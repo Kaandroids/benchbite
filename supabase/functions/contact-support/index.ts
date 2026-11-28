@@ -1,0 +1,20 @@
+// The app's contact form (ADR 0180): a message to support from the signed-in user, guest or
+// account, limited per account and address.
+import '@supabase/functions-js/edge-runtime.d.ts';
+import { withSupabase } from '@supabase/server';
+
+import type { Database } from '../_shared/database.types.ts';
+import { emailSender } from '../_shared/email.ts';
+import { handleContactSupport } from './handler.ts';
+
+export default {
+  // Only signed-in users, anonymous ones included, can call it. Reading the user's address and
+  // counting take the service role. CORS is off, because only the native app calls the function.
+  fetch: withSupabase<Database>({ auth: 'user', cors: 'disabled' }, (req, ctx) =>
+    handleContactSupport(req, {
+      admin: ctx.supabaseAdmin,
+      send: emailSender(),
+      userId: ctx.userClaims!.id,
+    }),
+  ),
+};

@@ -1,0 +1,95 @@
+import { assertEquals, assertStringIncludes } from '@std/assert';
+
+import type { Email } from '../_shared/email.ts';
+import type { Client } from '../_shared/supabase.ts';
+import { handleContactSupport } from './handler.ts';
+
+const USER = '00000000-0000-0000-0000-0000000000a1';
+
+/** A stand-in for the service role client, with the user it reads, and a sender that keeps mail. */
+function context({
+  user = { email: 'kaan@example.com', is_anonymous: false } as {
+    email?: string;
+    is_anonymous: boolean;
+  },
+  allowed = true,
+  sends = true,
+} = {}) {
+  const sent: Email[] = [];
+  const calls: { name: string; args: unknown }[] = [];
+  const admin = {
+    auth: {
+      admin: {
+        getUserById: () => Promise.resolve({ data: { user: { id: USER, ...user } }, error: null }),
+      },
+    },
+    rpc: (name: string, args: unknown) => {
+      calls.push({ name, args });
+      const data = name === 'count_contact_message' && allowed ? 7 : null;
+      return Promise.resolve({ data, error: null });
+    },
+  } as unknown as Client;
+  const send = (email: Email) => {
+    if (!sends) return Promise.reject(new Error('down'));
+    sent.push(email);
+    return Promise.resolve();
+  };
+  return { sent, calls, ctx: { admin, send, userId: USER } };
+}
+
+const post = (body: Record<string, unknown>) =>
+  new Request('http://localhost/contact-support', {
+    method: 'POST',
+    body: JSON.stringify({ topic: 'idea', message: 'A dark watch face.', locale: 'tr', ...body }),
+  });
+
+Deno.test(
+  "sends an account's message to support, to be answered at the account's address",
+  async () => {
+    const { sent, calls, ctx } = context();
+    const res = await handleContactSupport(post({ email: 'someone@else.com' }), ctx);
+    assertEquals(res.status, 200);
+    assertEquals(sent[0]!.replyTo, 'kaan@example.com');
+    assertEquals(sent[0]!.subject, '[Idea] A dark watch face.');
+    assertStringIncludes(sent[0]!.text, `Account: ${USER}`);
+    assertStringIncludes(sent[0]!.text, 'Sent from: the app');
+    assertStringIncludes(sent[0]!.text, 'Language: tr');
+    assertEquals(calls[0], {
+      name: 'count_contact_message',
+      args: { p_email: 'kaan@example.com', p_user_id: USER },
+    });
+  },
+);
+
+Deno.test("sends a guest's message, to be answered at the address the guest gives", async () => {
+  const { sent, ctx } = context({ user: { is_anonymous: true } });
+  const res = await handleContactSupport(post({ email: 'guest@example.com' }), ctx);
+  assertEquals(res.status, 200);
+  assertEquals(sent[0]!.replyTo, 'guest@example.com');
+});
+
+Deno.test('refuses a message not filled in, and a guest without an address', async () => {
+  for (const [what, user, body] of [
+    ['no message', undefined, { message: ' ' }],
+    ['an unknown topic', undefined, { topic: 'spam' }],
+    ['a guest without an address', { is_anonymous: true }, {}],
+  ] as const) {
+    const { sent, ctx } = context(user ? { user } : {});
+    const res = await handleContactSupport(post(body), ctx);
+    assertEquals(res.status, 400, what);
+    assertEquals(await res.json(), { error: 'invalid' }, what);
+    assertEquals(sent, [], what);
+  }
+});
+
+Deno.test('refuses past the limits, and takes back a message that could not be sent', async () => {
+  const limited = context({ allowed: false });
+  const res = await handleContactSupport(post({}), limited.ctx);
+  assertEquals(res.status, 429);
+  assertEquals(await res.json(), { error: 'too_many_messages' });
+
+  const down = context({ sends: false });
+  const failed = await handleContactSupport(post({}), down.ctx);
+  assertEquals(failed.status, 503);
+  assertEquals(down.calls[1], { name: 'take_back_contact_message', args: { p_id: 7 } });
+});
