@@ -20,7 +20,12 @@ Crown had to be turned to the weight just lifted again until the phone took the 
   goes past a set the phone has done. The weight, reps and distance; a timed set's target time
   stays the phone's.
 - **They are shown, not sent:** the tiles and the Crown start at them, and a tick of that set sends
-  only what was changed on it, as the phone then fills the rest in from the tick before.
+  only what was changed on it, as the phone then fills the rest in from the tick before. This
+  amends ADR 0111, under which Done sent the values shown and the watch decided only about its own
+  drafts: a value handed on now counts as there, and a Crown change made over it is kept when the
+  phone takes the tick that handed it on.
+- **In order:** each set ticked here with a value changed hands on its values, those it was handed
+  filling in what it did not change, as the phone takes the ticks one after another.
 
 ## Alternatives considered
 
@@ -35,3 +40,6 @@ Crown had to be turned to the weight just lifted again until the phone took the 
 - The rule lives in TypeScript and in Swift; `targets/watch-tests` covers the Swift side.
 - A value typed on the phone into a later set shows on the watch as handed on until the phone takes
   the tick, which then keeps the phone's.
+- The watch knows only what its own ticks changed: a value typed on the phone into a set the watch
+  then ticks untouched is handed on by the phone, but the watch shows the next set as the phone
+  last sent it until the phone takes the tick.
