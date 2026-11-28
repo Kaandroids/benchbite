@@ -166,7 +166,6 @@ export const tr: Messages = {
       title: 'Bize mesaj gönder',
       text: 'Verdiğin adrese genellikle iki iş günü içinde yanıt veririz.',
       topic: 'Konu nedir?',
-      // Each key must be one of CONTACT_TOPICS in supabase/functions/_shared/contact.ts.
       topics: {
         question: 'Bir soru',
         problem: 'Bir şey çalışmıyor',
