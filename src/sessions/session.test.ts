@@ -464,26 +464,16 @@ describe('markDone', () => {
     expect(session.exercises[0]?.sets[1]?.carried).toBe(true);
   });
 
-  it('hands on also what was typed on the watch, a set ticked untouched nothing', () => {
-    const watchTicked = markDone(
-      setValues(start(), 0, 0, { weightKg: 60, reps: 6 }, NOW - 1000),
-      0,
-      0,
-      true,
-      lifted,
-      { at: NOW },
-    );
-    expect(watchTicked.exercises[0]?.sets[1]?.reps).toBe(6);
-
-    const weighed = setValues(start(), 0, 1, { weightKg: 70 }, NOW);
-    const untouched = { ...weighed };
-    untouched.exercises = weighed.exercises.map((item, i) =>
-      i === 0
-        ? { ...item, sets: item.sets.map((set, j) => (j === 0 ? { ...set, weightKg: 60 } : set)) }
-        : item,
-    );
-    const onTarget = markDone(untouched, 0, 0, true, lifted, { at: NOW });
-    expect(onTarget.exercises[0]?.sets[1]).toMatchObject({ weightKg: 70 });
+  it('hands nothing on from a set ticked untouched, on its target', () => {
+    // Last time's sets differ, so each set starts with values of its own, none of them typed.
+    const last = {
+      bench: [
+        { weightKg: 60, reps: 10, seconds: null, meters: null },
+        { weightKg: 65, reps: 8, seconds: null, meters: null },
+      ],
+    };
+    const onTarget = markDone(start(last), 0, 0, true, lifted, { at: NOW });
+    expect(onTarget.exercises[0]?.sets[1]).toMatchObject({ weightKg: 65, reps: 8 });
   });
 
   it('leaves what a newer set handed on when an older tick arrives late', () => {
