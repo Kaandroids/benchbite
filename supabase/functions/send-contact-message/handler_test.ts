@@ -99,7 +99,8 @@ Deno.test(
   'takes a full message the browser sent, with \\r\\n breaks or in any script',
   async () => {
     for (const message of [
-      `${'x'.repeat(1989)}\r\n`.repeat(1) + 'y'.repeat(9),
+      // 1,999 characters as the textarea counts them, 2,998 as sent.
+      'a\r\n'.repeat(999) + 'a',
       '你'.repeat(2000),
       `Hello\r\n${'a'.repeat(1990)}`,
     ]) {
