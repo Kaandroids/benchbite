@@ -192,3 +192,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0174](0174-build-the-image-manipulator-from-source.md)                   | Build the image manipulator from source on iOS                                          | Accepted                                             |
 | [0175](0175-one-layout-for-the-account-emails.md)                         | One layout for the account emails                                                       | Accepted                                             |
 | [0176](0176-show-videos-of-the-exercises.md)                              | Show videos of the exercises                                                            | Accepted                                             |
+| [0177](0177-start-later-sets-with-the-set-just-logged.md)                 | Start the later sets with the set just logged                                           | Accepted                                             |
