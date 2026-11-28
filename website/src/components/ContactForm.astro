@@ -1,0 +1,160 @@
+---
+import { FUNCTIONS_URL } from '../functions';
+import { localePath, messagesFor, type Locale } from '../i18n';
+import { TURNSTILE_ORIGIN, TURNSTILE_SITE_KEY } from '../turnstile';
+
+type Props = { locale: Locale };
+
+const { locale } = Astro.props;
+const { form } = messagesFor(locale).support;
+const topics = Object.entries(form.topics);
+
+// Turnstile's script and its frame, allowed on this page alone.
+Astro.csp?.insertScriptResource(TURNSTILE_ORIGIN);
+Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
+---
+
+<!-- The contact form (ADR 0180): a message to support, sent on to support/sent or support/failed. -->
+<section class="card contact-form" id="message">
+  <div>
+    <h2 class="section-title">{form.title}</h2>
+    <p class="muted">{form.text}</p>
+  </div>
+  <form method="post" action={`${FUNCTIONS_URL}/send-contact-message`}>
+    <input type="hidden" name="locale" value={locale} />
+    <fieldset>
+      <legend class="label">{form.topic}</legend>
+      <div class="topics">
+        {
+          topics.map(([value, label], index) => (
+            <label class="topic">
+              <input type="radio" name="topic" value={value} checked={index === 0} required />
+              <span>{label}</span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+    <div class="pair">
+      <div>
+        <label class="label" for="contact-email">{form.email}</label>
+        <input
+          class="field"
+          id="contact-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          placeholder={form.emailPlaceholder}
+          maxlength="254"
+          required
+        />
+      </div>
+      <div>
+        <label class="label" for="contact-name">
+          {form.name} <span class="optional">{form.optional}</span>
+        </label>
+        <input class="field" id="contact-name" name="name" autocomplete="name" maxlength="100" />
+      </div>
+    </div>
+    <div>
+      <label class="label" for="contact-message">{form.message}</label>
+      <textarea class="field" id="contact-message" name="message" rows="6" maxlength="2000" required
+      ></textarea>
+    </div>
+    <div class="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-language={locale}></div>
+    <div class="end">
+      <p class="muted small">
+        {form.turnstile}{' '}
+        <a class="text-link" href={localePath(locale, 'privacy')}>{form.privacyLink}</a>
+      </p>
+      <button class="button" type="submit">{form.send}</button>
+    </div>
+  </form>
+</section>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+<style>
+  .contact-form,
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    font-weight: 800;
+  }
+
+  .optional {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .topic input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  .topic span {
+    display: block;
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .topic input:checked + span {
+    border-color: var(--primary-button);
+    background: var(--lunch-background);
+    color: var(--primary-text);
+  }
+
+  .topic input:focus-visible + span {
+    outline: 3px solid var(--primary-text);
+    outline-offset: 2px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 14px;
+  }
+
+  .field {
+    width: 100%;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .small {
+    max-width: 52ch;
+    font-size: 15px;
+  }
+</style>
