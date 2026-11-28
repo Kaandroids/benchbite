@@ -31,3 +31,15 @@ Deno.test("writes an Auth email with its code, in the user's language, as HTML a
   assertStringIncludes(email.text, '482913');
   assertEquals(email.html.includes('{{'), false);
 });
+
+Deno.test(
+  "the subjects of supabase/config.toml, which Auth sends with when the hook is off, are the hook's",
+  async () => {
+    const config = await Deno.readTextFile(new URL('../../config.toml', import.meta.url));
+    for (const locale of SITE_LOCALES) {
+      // The subject as Go writes it, with the token in place of the code.
+      const subject = authCodeEmail('account', locale, 'x', '{{ .Token }}').subject;
+      assertStringIncludes(config, subject, `the ${locale} subject`);
+    }
+  },
+);
