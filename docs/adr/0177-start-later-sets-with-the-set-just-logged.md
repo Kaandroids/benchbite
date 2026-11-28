@@ -22,6 +22,10 @@ and with the Crown on the Apple Watch, which turned it again and again (#744).
   carrying the difference.
 - **A set done as it started hands nothing on,** so a set ticked on its target leaves the next
   targets as they are.
+- **Up to the next set done, and again when corrected.** A set hands its values on only as far as
+  the next set already done, which keeps what it handed on, so a tick from the watch that arrives
+  late undoes nothing newer (ADR 0109). A done set corrected hands its new values on again, and a
+  timed set stopped with the phone's clock hands on its time as one stopped on the watch does.
 - **What the user typed stays.** A value typed into a later set is never overwritten, and the
   values handed on stay suggestions, shown faintly as targets are.
 

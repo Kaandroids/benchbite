@@ -482,11 +482,14 @@ describe('markDone', () => {
       exercises: [testExercise('bench', { sets: 3, restSeconds: 90 })],
     });
     let session = startSession('user-a', three, {}, { now: NOW });
-    session = setValues(session, 0, 0, { weightKg: 40, reps: 20 }, NOW);
     session = setValues(session, 0, 1, { weightKg: 50, reps: 15 }, NOW + 2000);
     session = markDone(session, 0, 1, true, lifted, { at: NOW + 2000 });
-    // The first set's tick, made on the watch at NOW, arrives now.
+    // The first set, typed and ticked on the watch at NOW, arrives now, as the protocol applies it.
+    session = setValues(session, 0, 0, { weightKg: 40, reps: 20 }, NOW);
     session = markDone(session, 0, 0, true, lifted, { at: NOW });
+    expect(session.exercises[0]?.sets[2]).toMatchObject({ weightKg: 50, reps: 15 });
+    // Nor does correcting the first set's weight.
+    session = setValues(session, 0, 0, { weightKg: 42 }, NOW + 3000);
     expect(session.exercises[0]?.sets[2]).toMatchObject({ weightKg: 50, reps: 15 });
   });
 

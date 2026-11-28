@@ -413,31 +413,23 @@ export function setValues(
       ? { ...s, weightKg: null, carried: undefined }
       : { ...s, weightKg, carried: true };
   };
-  const changed: Session = {
-    ...value,
-    exercises: value.exercises.map((item, i) =>
-      i === exercise
-        ? {
-            ...item,
-            sets: item.sets.map((s, j) =>
-              j === index
-                ? {
-                    ...s,
-                    ...values,
-                    ...(typedWeight ? { carried: undefined } : {}),
-                    valuesAt: {
-                      ...s.valuesAt,
-                      ...Object.fromEntries(Object.keys(values).map((field) => [field, now])),
-                    },
-                  }
-                : j > index && typedWeight
-                  ? follow(s)
-                  : s,
-            ),
-          }
-        : item,
-    ),
-  };
+  // Only up to the next set done, which keeps what it handed on (carryForward()).
+  const until = nextDoneSet(value, exercise, index);
+  const changed = changeSets(value, exercise, (s, j) =>
+    j === index
+      ? {
+          ...s,
+          ...values,
+          ...(typedWeight ? { carried: undefined } : {}),
+          valuesAt: {
+            ...s.valuesAt,
+            ...Object.fromEntries(Object.keys(values).map((field) => [field, now])),
+          },
+        }
+      : j > index && j < until && typedWeight
+        ? follow(s)
+        : s,
+  );
   // A done set corrected hands its new values on, as it did when it was ticked.
   return set?.done ? carryForward(changed, exercise, index) : changed;
 }
@@ -768,6 +760,7 @@ export function markDone(
   } else {
     next = toggleDoneUnchecked(clocked ? { ...value, clock: null } : value, exercise, index, at);
   }
+  // stopClock() has handed on already, which a second time changes nothing.
   if (done) {
     next = carryForward(next, exercise, index);
   }
@@ -784,6 +777,13 @@ export function markDone(
     rest: restUntil(rest, rest?.endsAt ?? null, now),
     restChangedAt: restOlder ? value.restChangedAt : next.restChangedAt,
   };
+}
+
+/** The index of the first set after `index` of the exercise that is done, or its number of sets. */
+function nextDoneSet(value: Session, exercise: number, index: number): number {
+  const sets = value.exercises[exercise]?.sets ?? [];
+  const next = sets.findIndex((set, j) => j > index && set.done);
+  return next === -1 ? sets.length : next;
 }
 
 /** The values a done set hands on to the later sets of its exercise. */
@@ -810,8 +810,7 @@ function carryForward(value: Session, exercise: number, index: number): Session 
   }
   // Up to the next set done, which hands on its own values: a tick that arrives late, or a done
   // set corrected, does not undo what a newer set handed on (ADR 0109).
-  const nextDone = sets.findIndex((set, j) => j > index && set.done);
-  const until = nextDone === -1 ? sets.length : nextDone;
+  const until = nextDoneSet(value, exercise, index);
   const carry = (set: SessionSet): SessionSet => {
     const next: SessionSet = { ...set };
     if (changed) {
