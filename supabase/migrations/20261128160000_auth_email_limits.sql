@@ -4,9 +4,11 @@
 -- wait between two emails; a guest adding an address needs no captcha (ADR 0171). Addresses are
 -- kept as hashes, as the counts need nothing more, and the rows go after two days.
 
+-- The user is not a foreign key: Auth sends a sign-up's code before the new user is written, in the
+-- same transaction, so the row would not be found yet. The rows go after two days anyway.
 create table public.auth_email_sends (
   id bigint generated always as identity primary key,
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null,
   address_hash bytea not null,
   sent_at timestamptz not null default now()
 );
