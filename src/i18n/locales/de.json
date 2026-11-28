@@ -121,7 +121,8 @@
       "wrongCurrentPassword": "Das ist nicht dein aktuelles Passwort.",
       "wrongPassword": "Das ist nicht dein Passwort.",
       "passwordRecentlyChanged": "Dein Passwort wurde am letzten Tag geändert, daher kann es das noch nicht bestätigen. Nutze einen Code aus deiner E-Mail.",
-      "tooManyTries": "Zu viele Versuche. Es wurde nichts gelöscht. Versuch es später noch einmal."
+      "tooManyTries": "Zu viele Versuche. Es wurde nichts gelöscht. Versuch es später noch einmal.",
+      "tooManyCodes": "Heute wurden zu viele Codes angefordert. Versuch es morgen noch einmal."
     },
     "email": "E-Mail",
     "emailPlaceholder": "du@beispiel.de",

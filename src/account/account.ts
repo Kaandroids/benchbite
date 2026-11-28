@@ -54,6 +54,7 @@ export type AccountError =
   | 'wrongPassword'
   | 'passwordRecentlyChanged'
   | 'tooManyTries'
+  | 'tooManyCodes'
   | 'emailTaken'
   | 'invalidEmail'
   | 'weakPassword'
@@ -64,6 +65,9 @@ export type AccountError =
   | 'captcha'
   | 'serverError'
   | 'unknown';
+
+/** The message of the Send Email Hook's refusal (TOO_MANY_EMAILS in send-auth-email). */
+const TOO_MANY_EMAILS = 'too_many_emails';
 
 // The codes Supabase Auth answers with, by what they mean to the user.
 const AUTH_ERRORS: Record<string, AccountError> = {
@@ -172,6 +176,11 @@ export function accountError(error: unknown): AccountError {
       : /longer than/i.test(error.message)
         ? 'passwordTooLong'
         : 'unknown';
+  }
+  // The Send Email Hook's refusal past five codes a day (ADR 0179), which Auth hands on by its
+  // message, with no code of its own.
+  if (isAuthApiError(error) && error.status === 429 && error.message === TOO_MANY_EMAILS) {
+    return 'tooManyCodes';
   }
   if (isAuthApiError(error) && error.code) {
     return AUTH_ERRORS[error.code] ?? 'unknown';

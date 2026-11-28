@@ -62,6 +62,10 @@ describe('accountError', () => {
     expect(accountError(apiError(code))).toBe(reason);
   });
 
+  it('reads the email hook’s refusal past five codes a day as too many codes', () => {
+    expect(accountError(new AuthApiError('too_many_emails', 429, 'unknown'))).toBe('tooManyCodes');
+  });
+
   it.each([
     ['Unable to validate email address: invalid format', 'invalidEmail'],
     ['Password cannot be longer than 72 characters', 'passwordTooLong'],
