@@ -8,7 +8,12 @@ export type Email = {
   text: string;
   /** Where a reply goes, as a message from someone to support; none for the app's own emails. */
   replyTo?: string;
+  /** Files sent with it, as a bug report's screenshot. */
+  attachments?: Attachment[];
 };
+
+/** A file sent with an email: its name, its media type and its content as base64. */
+export type Attachment = { filename: string; contentType: string; content: string };
 
 export type Send = (email: Email) => Promise<void>;
 
@@ -21,7 +26,7 @@ const FROM = { name: 'Benchbite', address: 'no-reply@benchbite.com' };
 export function emailSender(env: (name: string) => string | undefined = Deno.env.get): Send {
   const token = env('LETTERMINT_API_TOKEN');
   const mailpit = env('MAILPIT_URL');
-  return ({ to, subject, html, text, replyTo }) => {
+  return ({ to, subject, html, text, replyTo, attachments = [] }) => {
     if (token) {
       return post(
         'https://api.lettermint.co/v1/send',
@@ -33,6 +38,15 @@ export function emailSender(env: (name: string) => string | undefined = Deno.env
           html,
           text,
           ...(replyTo ? { reply_to: [replyTo] } : {}),
+          ...(attachments.length
+            ? {
+                attachments: attachments.map(({ filename, contentType, content }) => ({
+                  filename,
+                  content_type: contentType,
+                  content,
+                })),
+              }
+            : {}),
         },
       );
     }
@@ -47,6 +61,15 @@ export function emailSender(env: (name: string) => string | undefined = Deno.env
           HTML: html,
           Text: text,
           ...(replyTo ? { ReplyTo: [{ Email: replyTo }] } : {}),
+          ...(attachments.length
+            ? {
+                Attachments: attachments.map(({ filename, contentType, content }) => ({
+                  Filename: filename,
+                  ContentType: contentType,
+                  Content: content,
+                })),
+              }
+            : {}),
         },
       );
     }
