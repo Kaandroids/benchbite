@@ -40,6 +40,15 @@ final class WaitingTests: XCTestCase {
     XCTAssertEqual(late.handedOn(to: third, of: oneDone), [:])
   }
 
+  func testHandsOnWhatASetWasHandedBesideWhatItChanged() {
+    let threeSets = workout([exercise("a", sets(3))])
+    let shown = waiting(
+      tick(0, 0, values: [.weightKg: 60, .reps: 12]), tick(0, 1, values: [.weightKg: 70]))
+    let next = shown.nextSet(of: threeSets)!
+    XCTAssertEqual(next.setIndex, 2)
+    XCTAssertEqual(shown.handedOn(to: next, of: threeSets), [.weightKg: 70, .reps: 12])
+  }
+
   func testHandsOnTheLatestSetChangedPastOnesTickedUntouched() {
     let shown = waiting(tick(0, 0, values: [.weightKg: 60, .reps: 12]), tick(0, 1))
     let next = shown.nextSet(of: twoExercises)!

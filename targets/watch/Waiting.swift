@@ -107,28 +107,30 @@ struct WaitingCommands {
   }
 
   /// The values `next` starts with while ticks here wait for the phone, as it hands them on once it
-  /// takes them (carryForward in src/sessions/session.ts, ADR 0177): those of the latest set of the
-  /// same exercise before it ticked here with a value changed, unless a set between them is done.
-  /// Its weight, reps and distance; the time stays the phone's. None when nothing is handed on.
+  /// takes them (carryForward in src/sessions/session.ts, ADR 0178): walking the sets of its
+  /// exercise before it in order, each set ticked here with a value changed hands on its values,
+  /// those it was handed filling in what it did not change. Nothing goes past a set the phone has
+  /// done. The weight, reps and distance; the time stays the phone's. None when nothing is handed on.
   func handedOn(to next: NextSet, of workout: WatchWorkout) -> [SetField: Double] {
     let sets = workout.exercises[next.exerciseIndex].sets
     // A set done on the phone before `next` keeps what it handed on: a tick before it, which the
     // phone takes later, hands nothing past it.
     let lastDone = sets[..<next.setIndex].lastIndex(where: \.done) ?? -1
-    let latest = commands.values.compactMap { command -> (set: Int, values: [SetField: Double])? in
-      guard command.workoutId == workout.id,
-        case .tick(next.exerciseIndex, let set, _, let values) = command.change,
-        set > lastDone, set < next.setIndex,
-        Self.handedOnFields.contains(where: { values[$0] != nil })
-      else { return nil }
-      return (set, values)
-    }.max { $0.set < $1.set }
-    guard let latest else { return [:] }
-    let ticked = sets[latest.set]
-    return Dictionary(
-      uniqueKeysWithValues: Self.handedOnFields.compactMap { field in
-        (latest.values[field] ?? ticked.value(field)).map { (field, $0) }
-      })
+    var ticks: [Int: [SetField: Double]] = [:]
+    for command in commands.values where command.workoutId == workout.id {
+      if case .tick(next.exerciseIndex, let set, _, let values) = command.change {
+        ticks[set] = values
+      }
+    }
+    var handed: [SetField: Double] = [:]
+    for set in (lastDone + 1)..<max(lastDone + 1, next.setIndex) {
+      guard let values = ticks[set], Self.handedOnFields.contains(where: { values[$0] != nil })
+      else { continue }
+      for field in Self.handedOnFields {
+        handed[field] = values[field] ?? handed[field] ?? sets[set].value(field)
+      }
+    }
+    return handed
   }
 
   /// The values a tick with one of them changed hands on, as the phone's CARRIED_FIELDS.
