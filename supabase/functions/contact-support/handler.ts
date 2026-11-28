@@ -1,7 +1,7 @@
 // The work of contact-support (ADR 0180): the app's contact form. A message from the signed-in
 // user, guest or account, goes to support by email within the limits, with the account's address
 // to reply to, or for a guest the one they give.
-import { contactMessageOf, supportEmail } from '../_shared/contact.ts';
+import { contactMessageOf, deliverContactMessage } from '../_shared/contact.ts';
 import type { Send } from '../_shared/email.ts';
 import { readJson } from '../_shared/request.ts';
 import { siteLocale } from '../_shared/site.ts';
@@ -45,25 +45,13 @@ export async function handleContactSupport(
   });
   if (!contact) return refused('invalid', 400);
 
-  const { data: counted, error } = await admin.rpc('count_contact_message', {
-    p_email: contact.email,
-    p_user_id: userId,
-  });
-  if (error) {
-    logError('Counting the message to support failed', error);
-    return refused('unavailable', 503);
-  }
-  if (counted === null) return refused('too_many_messages', 429);
-  try {
-    await send(
-      supportEmail({ ...contact, locale: siteLocale(fields.locale), from: 'app', userId }),
-    );
-  } catch (cause) {
-    logError('Sending the message to support failed', cause);
-    // Not sent, so not counted: a mail service that is down does not use up the user's limits.
-    const { error: takeBack } = await admin.rpc('take_back_contact_message', { p_id: counted });
-    if (takeBack) logError('Taking back the message to support failed', takeBack);
-    return refused('unavailable', 503);
-  }
+  const delivered = await deliverContactMessage(
+    admin,
+    send,
+    { ...contact, locale: siteLocale(fields.locale), from: 'app', userId },
+    { p_user_id: userId },
+  );
+  if (delivered === 'limited') return refused('too_many_messages', 429);
+  if (delivered === 'failed') return refused('unavailable', 503);
   return Response.json({ sent: true });
 }

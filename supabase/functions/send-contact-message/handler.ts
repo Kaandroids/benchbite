@@ -2,12 +2,12 @@
 // Turnstile and within the limits goes to support by email, with the sender's address to reply to;
 // the form is then sent on to a page that says whether it went.
 import type { Send } from '../_shared/email.ts';
-import { contactMessageOf, supportEmail } from '../_shared/contact.ts';
+import { contactMessageOf, deliverContactMessage } from '../_shared/contact.ts';
 import { sha256Hex } from '../_shared/hash.ts';
 import { readForm } from '../_shared/request.ts';
 import { redirect, siteLocale, sitePage } from '../_shared/site.ts';
 import { clientIp } from '../_shared/site_link.ts';
-import { type Client, logError } from '../_shared/supabase.ts';
+import type { Client } from '../_shared/supabase.ts';
 import { turnstileAccepts } from '../_shared/turnstile.ts';
 
 export type ContactFormContext = {
@@ -55,23 +55,12 @@ export async function handleContactForm(req: Request, ctx: ContactFormContext): 
   ) {
     return failed;
   }
-  const { data: counted, error } = await ctx.admin.rpc('count_contact_message', {
-    p_email: contact.email,
-    p_ip_hash: await sha256Hex(ip),
-  });
-  if (error) {
-    logError('Counting the message to support failed', error);
-    return failed;
-  }
-  if (counted === null) return failed;
-  try {
-    await ctx.send(supportEmail({ ...contact, locale, from: 'website' }));
-  } catch (cause) {
-    logError('Sending the message to support failed', cause);
-    // Not sent, so not counted: a mail service that is down does not use up the sender's limits.
-    const { error: takeBack } = await ctx.admin.rpc('take_back_contact_message', { p_id: counted });
-    if (takeBack) logError('Taking back the message to support failed', takeBack);
-    return failed;
-  }
+  const delivered = await deliverContactMessage(
+    ctx.admin,
+    ctx.send,
+    { ...contact, locale, from: 'website' },
+    { p_ip_hash: await sha256Hex(ip) },
+  );
+  if (delivered !== 'sent') return failed;
   return redirect(sitePage(ctx.siteUrl, locale, 'support/sent'));
 }
