@@ -13,13 +13,16 @@ struct SetView: View {
     if let next = phone.nextSet(of: workout) {
       let set = next.set
       let key = SetKey(workoutId: workout.id, exercise: next.exerciseIndex, set: next.setIndex)
-      let draft = values(of: key, set: set)
-      // What the set shows and the Crown starts at: the values changed here, else those a set
-      // ticked here hands on while the phone has not taken it (ADR 0177), else the phone's.
-      let shown = phone.handedOn(to: next, of: workout).merging(draft) { $1 }
+      // What a set ticked here hands on while the phone has not taken it (ADR 0178).
+      let handed = phone.handedOn(to: next, of: workout)
+      let draft = values(of: key, set: set, handed: handed)
+      // What the set shows and the Crown starts at: the values changed here, else those handed
+      // on, else the phone's.
+      let shown = handed.merging(draft) { $1 }
       let editable = next.exercise.fields.filter { next.exercise.crown[$0] != nil }
-      // The watch decides only about its own drafts (ADR 0111): the Crown never turns a needed
-      // value to none, so a value changed here is never missing.
+      // The watch decides about its own drafts and what is handed on (ADR 0111, ADR 0178): the
+      // Crown never turns a needed value to none, so a value changed here is never missing, nor
+      // one handed on, which the phone fills in from the tick before.
       let missing = set.missing.filter { shown[$0] == nil }
       ScrollView {
         VStack(alignment: .leading, spacing: 6) {
@@ -60,7 +63,8 @@ struct SetView: View {
                     key: key, fields: fields,
                     starts: Dictionary(
                       uniqueKeysWithValues: fields.map { ($0, shown[$0] ?? set.value($0)) }),
-                    phone: Dictionary(uniqueKeysWithValues: fields.map { ($0, set.value($0)) }))
+                    phone: Dictionary(
+                      uniqueKeysWithValues: fields.map { ($0, handed[$0] ?? set.value($0)) }))
                 } label: {
                   ValueTile(value: formatted(shown[field] ?? set.value(field)), unit: field.unit)
                 }
@@ -118,9 +122,14 @@ struct SetView: View {
     }
   }
 
-  /// The values changed here for a set, but none the phone has changed since.
-  private func values(of key: SetKey, set: WatchSet) -> [SetField: Double] {
-    (drafts[key] ?? [:]).filter { $0.value.over == set.value($0.key) }.mapValues(\.value)
+  /// The values changed here for a set, but none the phone has changed since. A draft is over the
+  /// value the set showed, handed on or the phone's, so the phone taking the tick that handed it
+  /// on, which gives the set that value, keeps the draft.
+  private func values(
+    of key: SetKey, set: WatchSet, handed: [SetField: Double]
+  ) -> [SetField: Double] {
+    (drafts[key] ?? [:]).filter { $0.value.over == (handed[$0.key] ?? set.value($0.key)) }
+      .mapValues(\.value)
   }
 
   /// The rest a tick of the set starts, as the phone starts it (toggleDoneUnchecked in

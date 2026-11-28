@@ -110,7 +110,8 @@ struct WaitingCommands {
   /// takes them (carryForward in src/sessions/session.ts, ADR 0178): walking the sets of its
   /// exercise before it in order, each set ticked here with a value changed hands on its values,
   /// those it was handed filling in what it did not change. Nothing goes past a set the phone has
-  /// done. The weight, reps and distance; the time stays the phone's. None when nothing is handed on.
+  /// done. The weight, reps and distance; the time stays the phone's. None when nothing is handed
+  /// on.
   func handedOn(to next: NextSet, of workout: WatchWorkout) -> [SetField: Double] {
     let sets = workout.exercises[next.exerciseIndex].sets
     // A set done on the phone before `next` keeps what it handed on: a tick before it, which the
