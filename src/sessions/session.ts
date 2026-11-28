@@ -362,12 +362,19 @@ function changeSet(
   index: number,
   change: (set: SessionSet) => SessionSet,
 ): Session {
+  return changeSets(value, exercise, (set, j) => (j === index ? change(set) : set));
+}
+
+/** Changes the sets of one exercise, each with its index. */
+function changeSets(
+  value: Session,
+  exercise: number,
+  change: (set: SessionSet, index: number) => SessionSet,
+): Session {
   return {
     ...value,
     exercises: value.exercises.map((item, i) =>
-      i === exercise
-        ? { ...item, sets: item.sets.map((s, j) => (j === index ? change(s) : s)) }
-        : item,
+      i === exercise ? { ...item, sets: item.sets.map(change) } : item,
     ),
   };
 }
@@ -782,14 +789,21 @@ const CARRIED_FIELDS = ['weightKg', 'reps', 'meters'] as const;
  * hands nothing on, and a value typed into a later set stays. They stay suggestions, shown faintly.
  */
 function carryForward(value: Session, exercise: number, index: number): Session {
-  const done = value.exercises[exercise]?.sets[index];
-  const typed = done?.valuesAt ?? {};
-  const changed = CARRIED_FIELDS.some((field) => typed[field] !== undefined);
-  // The time the clock measured, or one typed: the later sets' target time.
-  const seconds = typed.seconds !== undefined ? (done?.seconds ?? undefined) : undefined;
-  if (!done || (!changed && seconds === undefined)) {
+  const sets = value.exercises[exercise]?.sets ?? [];
+  const done = sets[index];
+  if (!done) {
     return value;
   }
+  const changed = CARRIED_FIELDS.some((field) => done.valuesAt?.[field] !== undefined);
+  // The time the clock measured, or one typed: the later sets' target time.
+  const seconds = done.valuesAt?.seconds !== undefined ? done.seconds : null;
+  if (!changed && seconds === null) {
+    return value;
+  }
+  // Up to the next set done, which hands on its own values: a tick that arrives late, or a done
+  // set corrected, does not undo what a newer set handed on (ADR 0109).
+  const nextDone = sets.findIndex((set, j) => j > index && set.done);
+  const until = nextDone === -1 ? sets.length : nextDone;
   const carry = (set: SessionSet): SessionSet => {
     const next: SessionSet = { ...set };
     if (changed) {
@@ -803,19 +817,12 @@ function carryForward(value: Session, exercise: number, index: number): Session 
         next.carried = done.weightKg !== null ? true : undefined;
       }
     }
-    if (seconds !== undefined && set.valuesAt?.seconds === undefined) {
+    if (seconds !== null && set.valuesAt?.seconds === undefined) {
       next.targetSeconds = seconds;
     }
     return next;
   };
-  return {
-    ...value,
-    exercises: value.exercises.map((item, i) =>
-      i === exercise
-        ? { ...item, sets: item.sets.map((set, j) => (j > index && !set.done ? carry(set) : set)) }
-        : item,
-    ),
-  };
+  return changeSets(value, exercise, (set, j) => (j > index && j < until ? carry(set) : set));
 }
 
 /**

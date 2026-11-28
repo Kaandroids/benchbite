@@ -486,6 +486,20 @@ describe('markDone', () => {
     expect(onTarget.exercises[0]?.sets[1]).toMatchObject({ weightKg: 70 });
   });
 
+  it('leaves what a newer set handed on when an older tick arrives late', () => {
+    const three = testWorkout(9, {
+      type: 'push',
+      exercises: [testExercise('bench', { sets: 3, restSeconds: 90 })],
+    });
+    let session = startSession('user-a', three, {}, { now: NOW });
+    session = setValues(session, 0, 0, { weightKg: 40, reps: 20 }, NOW);
+    session = setValues(session, 0, 1, { weightKg: 50, reps: 15 }, NOW + 2000);
+    session = markDone(session, 0, 1, true, lifted, { at: NOW + 2000 });
+    // The first set's tick, made on the watch at NOW, arrives now.
+    session = markDone(session, 0, 0, true, lifted, { at: NOW });
+    expect(session.exercises[0]?.sets[2]).toMatchObject({ weightKg: 50, reps: 15 });
+  });
+
   it('never overwrites a value typed into a later set, nor a set already done', () => {
     let session = setValues(start(), 0, 1, { weightKg: 70 }, NOW);
     session = setValues(session, 0, 0, { weightKg: 50, reps: 20 }, NOW);
