@@ -454,6 +454,85 @@ describe('markDone', () => {
     expect(late.current).toBe(2);
   });
 
+  it('starts the later sets with what a set logged off its target (#744)', () => {
+    // Bench: two sets, both from the same target; the first is done at 50 kg × 20.
+    let session = setValues(start(), 0, 0, { weightKg: 50, reps: 20 }, NOW);
+    session = markDone(session, 0, 0, true, lifted, { at: NOW });
+    expect(session.exercises[0]?.sets[1]).toMatchObject({ weightKg: 50, reps: 20, done: false });
+    // Still suggestions, shown faintly, which a later change of the first set's weight follows.
+    expect(session.exercises[0]?.sets[1]?.valuesAt).toBeUndefined();
+    expect(session.exercises[0]?.sets[1]?.carried).toBe(true);
+  });
+
+  it('hands nothing on from a set ticked untouched, on its target', () => {
+    // Last time's sets differ, so each set starts with values of its own, none of them typed.
+    const last = {
+      bench: [
+        { weightKg: 60, reps: 10, seconds: null, meters: null },
+        { weightKg: 65, reps: 8, seconds: null, meters: null },
+      ],
+    };
+    const onTarget = markDone(start(last), 0, 0, true, lifted, { at: NOW });
+    expect(onTarget.exercises[0]?.sets[1]).toMatchObject({ weightKg: 65, reps: 8 });
+  });
+
+  it('leaves what a newer set handed on when an older tick arrives late', () => {
+    const three = testWorkout(9, {
+      type: 'push',
+      exercises: [testExercise('bench', { sets: 3, restSeconds: 90 })],
+    });
+    let session = startSession('user-a', three, {}, { now: NOW });
+    session = setValues(session, 0, 1, { weightKg: 50, reps: 15 }, NOW + 2000);
+    session = markDone(session, 0, 1, true, lifted, { at: NOW + 2000 });
+    // The first set, typed and ticked on the watch at NOW, arrives now, as the protocol applies it.
+    session = setValues(session, 0, 0, { weightKg: 40, reps: 20 }, NOW);
+    session = markDone(session, 0, 0, true, lifted, { at: NOW });
+    expect(session.exercises[0]?.sets[2]).toMatchObject({ weightKg: 50, reps: 15 });
+    // Nor does correcting the first set's weight.
+    session = setValues(session, 0, 0, { weightKg: 42 }, NOW + 3000);
+    expect(session.exercises[0]?.sets[2]).toMatchObject({ weightKg: 50, reps: 15 });
+  });
+
+  it('hands on a done set’s values again when it is corrected', () => {
+    let session = setValues(start(), 0, 0, { weightKg: 50, reps: 20 }, NOW);
+    session = markDone(session, 0, 0, true, lifted, { at: NOW });
+    session = setValues(session, 0, 0, { reps: 12 }, NOW + 1000);
+    expect(session.exercises[0]?.sets[1]).toMatchObject({ weightKg: 50, reps: 12 });
+  });
+
+  it('never overwrites a value typed into a later set, nor a set already done', () => {
+    let session = setValues(start(), 0, 1, { weightKg: 70 }, NOW);
+    session = setValues(session, 0, 0, { weightKg: 50, reps: 20 }, NOW);
+    session = markDone(session, 0, 0, true, lifted, { at: NOW + 1000 });
+    // The weight typed stays; the reps, not typed, follow.
+    expect(session.exercises[0]?.sets[1]).toMatchObject({ weightKg: 70, reps: 20 });
+  });
+
+  it('makes the time of a set stopped on the phone the later sets’ target time', () => {
+    const timed = testWorkout(8, {
+      type: 'push',
+      exercises: [testExercise('plank', { sets: 3, target: { seconds: 45, meters: null } })],
+    });
+    let session = startClock(startSession('user-a', timed, {}, { now: NOW }), 0, 0, NOW);
+    session = stopClock(session, NOW + 38_000);
+    expect(session.exercises[0]?.sets[1]?.targetSeconds).toBe(38);
+    expect(session.exercises[0]?.sets[2]?.targetSeconds).toBe(38);
+  });
+
+  it('makes a timed set’s time the later sets’ target time', () => {
+    const timed = testWorkout(8, {
+      type: 'push',
+      exercises: [testExercise('plank', { sets: 3, target: { seconds: 45, meters: null } })],
+    });
+    let session = startSession('user-a', timed, {}, { now: NOW });
+    session = startClock(session, 0, 0, NOW);
+    const held: SetKind = { fields: ['seconds'], timed: true, addedWeight: false };
+    session = markDone(session, 0, 0, true, held, { at: NOW + 38_000 });
+    expect(session.exercises[0]?.sets[0]).toMatchObject({ seconds: 38, done: true });
+    expect(session.exercises[0]?.sets[1]?.targetSeconds).toBe(38);
+    expect(session.exercises[0]?.sets[2]?.targetSeconds).toBe(38);
+  });
+
   it('ticks no set without what it needs, and leaves one already so', () => {
     const session = start();
     expect(markDone(session, 0, 0, true, lifted, { at: NOW })).toBe(session);

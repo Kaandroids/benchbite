@@ -362,12 +362,19 @@ function changeSet(
   index: number,
   change: (set: SessionSet) => SessionSet,
 ): Session {
+  return changeSets(value, exercise, (set, j) => (j === index ? change(set) : set));
+}
+
+/** Changes the sets of one exercise, each with its index. */
+function changeSets(
+  value: Session,
+  exercise: number,
+  change: (set: SessionSet, index: number) => SessionSet,
+): Session {
   return {
     ...value,
     exercises: value.exercises.map((item, i) =>
-      i === exercise
-        ? { ...item, sets: item.sets.map((s, j) => (j === index ? change(s) : s)) }
-        : item,
+      i === exercise ? { ...item, sets: item.sets.map(change) } : item,
     ),
   };
 }
@@ -376,7 +383,8 @@ function changeSet(
  * Sets values of a set, for example what the user typed. A weight also fills the later sets of the
  * exercise that are not done and have none yet, since most sets use the same weight. The weight is
  * saved as it is typed, so the sets it filled follow every change, also when it is cleared: typing
- * 50 fills them with 50, not with the 5 typed first. A weight typed or from last time stays.
+ * 50 fills them with 50, not with the 5 typed first. A weight typed or from last time stays. A
+ * done set corrected hands its values on again (carryForward()).
  */
 export function setValues(
   value: Session,
@@ -405,31 +413,25 @@ export function setValues(
       ? { ...s, weightKg: null, carried: undefined }
       : { ...s, weightKg, carried: true };
   };
-  return {
-    ...value,
-    exercises: value.exercises.map((item, i) =>
-      i === exercise
-        ? {
-            ...item,
-            sets: item.sets.map((s, j) =>
-              j === index
-                ? {
-                    ...s,
-                    ...values,
-                    ...(typedWeight ? { carried: undefined } : {}),
-                    valuesAt: {
-                      ...s.valuesAt,
-                      ...Object.fromEntries(Object.keys(values).map((field) => [field, now])),
-                    },
-                  }
-                : j > index && typedWeight
-                  ? follow(s)
-                  : s,
-            ),
-          }
-        : item,
-    ),
-  };
+  // Only up to the next set done, which keeps what it handed on (carryForward()).
+  const until = nextDoneSet(value, exercise, index);
+  const changed = changeSets(value, exercise, (s, j) =>
+    j === index
+      ? {
+          ...s,
+          ...values,
+          ...(typedWeight ? { carried: undefined } : {}),
+          valuesAt: {
+            ...s.valuesAt,
+            ...Object.fromEntries(Object.keys(values).map((field) => [field, now])),
+          },
+        }
+      : j > index && j < until && typedWeight
+        ? follow(s)
+        : s,
+  );
+  // A done set corrected hands its new values on, as it did when it was ticked.
+  return set?.done ? carryForward(changed, exercise, index) : changed;
 }
 
 /**
@@ -662,7 +664,12 @@ export function stopClock(value: Session, now = Date.now()): Session {
     Math.max(1, Math.floor((now - clock.startedAt) / 1000)),
   );
   const next = setValues({ ...value, clock: null }, clock.exercise, clock.set, { seconds }, now);
-  return toggleDoneUnchecked(next, clock.exercise, clock.set, now);
+  // Its time becomes the later sets' target time, stopped on the phone or the watch.
+  return carryForward(
+    toggleDoneUnchecked(next, clock.exercise, clock.set, now),
+    clock.exercise,
+    clock.set,
+  );
 }
 
 /**
@@ -714,7 +721,8 @@ export function tickedSince(set: SessionSet, at: number): boolean {
  * 0109). A set is not done without what it needs. A set whose clock runs is done with the clock's
  * time, or, done before the clock started, with its own, the clock stopping. A change older than
  * the set's last tick or untick changes nothing, and one older than the latest set keeps the open
- * exercise and the rest that set started. A rest that is over by `now` is none.
+ * exercise and the rest that set started. A rest that is over by `now` is none. A set done with a
+ * value typed hands its values on to the later sets of its exercise (carryForward()).
  */
 export function markDone(
   value: Session,
@@ -752,6 +760,10 @@ export function markDone(
   } else {
     next = toggleDoneUnchecked(clocked ? { ...value, clock: null } : value, exercise, index, at);
   }
+  // stopClock() has handed on already, which a second time changes nothing.
+  if (done) {
+    next = carryForward(next, exercise, index);
+  }
   const older = lastActivity(value) > at;
   // A rest started, changed or ended after the tick stays as it is, as does an exercise opened.
   const restOlder = older || (value.restChangedAt ?? 0) > at;
@@ -765,6 +777,59 @@ export function markDone(
     rest: restUntil(rest, rest?.endsAt ?? null, now),
     restChangedAt: restOlder ? value.restChangedAt : next.restChangedAt,
   };
+}
+
+/** The index of the first set after `index` of the exercise that is done, or its number of sets. */
+function nextDoneSet(value: Session, exercise: number, index: number): number {
+  const sets = value.exercises[exercise]?.sets ?? [];
+  const next = sets.findIndex((set, j) => j > index && set.done);
+  return next === -1 ? sets.length : next;
+}
+
+/** The values a done set hands on to the later sets of its exercise. */
+const CARRIED_FIELDS = ['weightKg', 'reps', 'meters'] as const;
+
+/**
+ * After a set is done with a value typed, on the phone or the watch, the later sets of its exercise
+ * that are not done start with what it logged (#744): its weight, reps and distance, and its time
+ * as their target time. The next set is usually the same as the one just done, so the user, and
+ * the watch's Crown, need not change every set again. A set done as it started, on its target,
+ * hands nothing on, and a value typed into a later set stays. They stay suggestions, shown faintly.
+ */
+function carryForward(value: Session, exercise: number, index: number): Session {
+  const sets = value.exercises[exercise]?.sets ?? [];
+  const done = sets[index];
+  if (!done) {
+    return value;
+  }
+  const changed = CARRIED_FIELDS.some((field) => done.valuesAt?.[field] !== undefined);
+  // The time the clock measured, or one typed: the later sets' target time.
+  const seconds = done.valuesAt?.seconds !== undefined ? done.seconds : null;
+  if (!changed && seconds === null) {
+    return value;
+  }
+  // Up to the next set done, which hands on its own values: a tick that arrives late, or a done
+  // set corrected, does not undo what a newer set handed on (ADR 0109).
+  const until = nextDoneSet(value, exercise, index);
+  const carry = (set: SessionSet): SessionSet => {
+    const next: SessionSet = { ...set };
+    if (changed) {
+      for (const field of CARRIED_FIELDS) {
+        if (set.valuesAt?.[field] === undefined) {
+          next[field] = done[field];
+        }
+      }
+      // A weight handed on follows an earlier set's weight typed later, as one filled in does.
+      if (set.valuesAt?.weightKg === undefined) {
+        next.carried = done.weightKg !== null ? true : undefined;
+      }
+    }
+    if (seconds !== null && set.valuesAt?.seconds === undefined) {
+      next.targetSeconds = seconds;
+    }
+    return next;
+  };
+  return changeSets(value, exercise, (set, j) => (j > index && j < until ? carry(set) : set));
 }
 
 /**
