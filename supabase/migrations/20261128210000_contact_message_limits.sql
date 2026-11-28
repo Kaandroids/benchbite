@@ -15,19 +15,21 @@ create index on public.contact_message_sends (address_hash, sent_at);
 create index on public.contact_message_sends (ip_hash, sent_at);
 create index on public.contact_message_sends (user_id, sent_at);
 
--- Only the Edge Functions, with the service role, reach it, through count_contact_message().
+-- Only the Edge Functions, with the service role, reach it, through count_contact_message() and
+-- take_back_contact_message().
 alter table public.contact_message_sends enable row level security;
 revoke all on public.contact_message_sends from anon, authenticated;
 
 -- Counts a message to support from `p_email`, sent from the website by `p_ip_hash` (the IP's
--- SHA-256) or from the app by `p_user_id`. True, and counted, within the limits; false,
--- and nothing counted, past them.
+-- SHA-256) or from the app by `p_user_id`. Within the limits it is counted and its row's id
+-- returned, for take_back_contact_message() if it cannot be sent; past them, null, and nothing
+-- counted.
 create function public.count_contact_message(
   p_email text,
   p_ip_hash bytea default null,
   p_user_id uuid default null
 )
-returns boolean
+returns bigint
 language plpgsql
 security definer
 set search_path = ''
@@ -35,6 +37,7 @@ as $$
 declare
   v_address bytea := extensions.digest(lower(trim(p_email)), 'sha256');
   v_ip bytea := p_ip_hash;
+  v_id bigint;
 begin
   perform pg_advisory_xact_lock(
     hashtextextended('contact_message_sends address ' || encode(v_address, 'hex'), 0)
@@ -66,18 +69,34 @@ begin
       where user_id = p_user_id and sent_at > now() - interval '24 hours'
     ) >= 5
   ) then
-    return false;
+    return null;
   end if;
 
   insert into public.contact_message_sends (address_hash, ip_hash, user_id)
-  values (v_address, v_ip, p_user_id);
-  return true;
+  values (v_address, v_ip, p_user_id)
+  returning id into v_id;
+  return v_id;
 end;
 $$;
 
 revoke execute on function public.count_contact_message(text, bytea, uuid)
   from public, anon, authenticated;
 grant execute on function public.count_contact_message(text, bytea, uuid) to service_role;
+
+-- Takes back a message counted by count_contact_message() that could not be sent, so that a mail
+-- service that is down does not use up the sender's limits.
+create function public.take_back_contact_message(p_id bigint)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.contact_message_sends where id = p_id;
+$$;
+
+revoke execute on function public.take_back_contact_message(bigint)
+  from public, anon, authenticated;
+grant execute on function public.take_back_contact_message(bigint) to service_role;
 
 create function public.remove_old_contact_message_sends()
 returns void
