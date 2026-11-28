@@ -68,15 +68,17 @@ jobs:
           secret = "env(TURNSTILE_SECRET_KEY)"
           TOML
 
-      # Auth and API settings come from supabase/config.toml, such as guest sign-ins and confirming
-      # email addresses. Only what the file declares is changed.
-      - name: Push the settings
-        run: pnpm supabase config push --yes
+      # The Send Email Hook's address and secret are the local stack's in the file (ADR 0179): the
+      # hosted project's take their place, and the step fails if either is not found.
+      - name: Point the Send Email Hook at the hosted function
+        run: |
+          sed -i \
+            -e "s#^uri = \"http://host.docker.internal:54321/functions/v1/send-auth-email\"#uri = \"https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/send-auth-email\"#" \
+            -e 's#^secrets = "v1,whsec_[^"]*"#secrets = "env(SEND_EMAIL_HOOK_SECRET)"#' \
+            supabase/config.toml
+          grep -q "^uri = \"https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/send-auth-email\"" supabase/config.toml
+          grep -q '^secrets = "env(SEND_EMAIL_HOOK_SECRET)"' supabase/config.toml
         env:
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
 
       # Applies only the migrations the project does not have yet. A migration dated before the
@@ -89,10 +91,38 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
 
+      # The function checks Auth's signature with the same secret the settings give Auth (ADR 0179),
+      # kept once, in the repository's production environment. Written to a file rather than given as
+      # an argument, so that it shows in no command line.
+      - name: Give the Send Email Hook's function its secret
+        run: |
+          test -n "$SEND_EMAIL_HOOK_SECRET"
+          umask 077
+          printf 'SEND_EMAIL_HOOK_SECRET=%s\n' "$SEND_EMAIL_HOOK_SECRET" > "$RUNNER_TEMP/hook.env"
+          pnpm supabase secrets set --env-file "$RUNNER_TEMP/hook.env" --yes
+          rm "$RUNNER_TEMP/hook.env"
+        env:
+          SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
       # CLI 3 asks before it deploys, and cannot ask in CI.
       - name: Deploy the Edge Functions
         run: pnpm supabase functions deploy --yes
         env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+
+      # Auth and API settings come from supabase/config.toml, such as guest sign-ins and confirming
+      # email addresses. Only what the file declares is changed. After the functions, so that the
+      # Send Email Hook is not switched on before its function is there (ADR 0179).
+      - name: Push the settings
+        run: pnpm supabase config push --yes
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
