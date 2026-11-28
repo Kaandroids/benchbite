@@ -476,6 +476,13 @@ verify_jwt = false
 import_map = "./functions/deno.json"
 entrypoint = "./functions/send-contact-message/index.ts"
 
+# The app's contact form (ADR 0180), for signed-in users, guests included.
+[functions.contact-support]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+entrypoint = "./functions/contact-support/index.ts"
+
 # Auth's Send Email Hook (ADR 0179). Auth signs its calls with the hook's secret, which the function
 # checks; it has no user's JWT.
 [functions.send-auth-email]

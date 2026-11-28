@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { AccountSection, DeleteAccountButton } from '@/account/account-section';
 import { HealthSection } from '@/health/health-section';
 import { PrivacySection } from '@/privacy/privacy-section';
+import { HelpSection } from '@/support/help-section';
 import { healthStore } from '@/health/health';
 import { Screen } from '@/components/ui/screen';
 import { Caption } from '@/components/ui/caption';
@@ -55,6 +56,9 @@ export function SettingsScreen() {
       </Section>
       <Section title={t('settings.privacy.title')}>
         <PrivacySection />
+      </Section>
+      <Section title={t('settings.help.title')}>
+        <HelpSection />
       </Section>
       <LicencesRow />
       <DeleteAccountButton />

@@ -1,6 +1,5 @@
 import {
   FunctionsFetchError,
-  FunctionsHttpError,
   isAuthApiError,
   isAuthRetryableFetchError,
 } from '@supabase/supabase-js';
@@ -12,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { type AccountRefusal, TOO_MANY_EMAILS } from '@shared/account_refusals';
 
 import { CaptchaError, captchaToken } from '@/captcha/captcha';
-import { functionRefusal } from '@/lib/errors';
+import { callFunction, type ExpectedRefusal, FunctionRefusal } from '@/lib/functions';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
 
@@ -108,38 +107,20 @@ class WrongPassword extends Error {
   readonly expected = true;
 }
 
-/** An Edge Function's answer that it did not do what was asked, with its reason. */
-class FunctionRefusal extends Error {
-  /**
-   * A refusal the screen explains, which reportError() leaves out: a reason the screens have their
-   * own words for, or a session that ended (401). A server error is none, nor a reason the screens
-   * only call unknown, which means the app asked wrongly.
-   */
-  readonly expected: boolean;
-
-  constructor(
-    readonly reason: string,
-    readonly status: number,
-  ) {
-    super(`The function refused: ${reason}`);
-    const known = FUNCTION_ERRORS[reason as AccountRefusal];
-    const explained = known !== undefined && known !== 'unknown' && known !== 'serverError';
-    this.expected = status === 401 || (status < 500 && explained);
-  }
-}
+/**
+ * A refusal of the account's functions that the screen explains, which reportError() leaves out: a
+ * reason the screens have their own words for, or a session that ended (401). A server error is
+ * none, nor a reason the screens only call unknown, which means the app asked wrongly.
+ */
+const explainedRefusal: ExpectedRefusal = (reason, status) => {
+  const known = FUNCTION_ERRORS[reason as AccountRefusal];
+  const explained = known !== undefined && known !== 'unknown' && known !== 'serverError';
+  return status === 401 || (status < 500 && explained);
+};
 
 /** Calls an Edge Function of the account, throwing its reason when it refuses. */
-async function callFunction(name: string, body?: Record<string, unknown>) {
-  const { error } = await supabase.functions.invoke(name, { body });
-  if (error instanceof FunctionsHttpError) {
-    const context = error.context as Response;
-    const answer: unknown = await context.json().catch(() => null);
-    throw new FunctionRefusal(functionRefusal(answer) ?? 'unknown', context.status);
-  }
-  if (error) {
-    throw error;
-  }
-}
+const callAccountFunction = (name: string, body?: Record<string, unknown>) =>
+  callFunction(name, body, explainedRefusal);
 
 /** The reason a request to Supabase Auth or the account's Edge Functions failed. */
 export function accountError(error: unknown): AccountError {
@@ -463,7 +444,7 @@ export function useSendDeletionCode() {
   const { i18n } = useTranslation();
   return useMutation({
     meta: { where: 'Could not send the code to delete the account' },
-    mutationFn: () => callFunction('send-deletion-code', { locale: i18n.language }),
+    mutationFn: () => callAccountFunction('send-deletion-code', { locale: i18n.language }),
   });
 }
 
@@ -482,9 +463,9 @@ export function useDeleteAccount() {
         if (!(await isAccountPassword(proof.password))) {
           throw new WrongPassword();
         }
-        await callFunction('delete-account', { signedIn: true });
+        await callAccountFunction('delete-account', { signedIn: true });
       } else {
-        await callFunction('delete-account', proof);
+        await callAccountFunction('delete-account', proof);
       }
       await leaveDeletedUser();
     },

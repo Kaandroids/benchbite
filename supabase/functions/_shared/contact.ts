@@ -2,8 +2,10 @@
 // email it reaches support@benchbite.com as, with the sender's address to reply to. The message is
 // not stored; only the counts that limit it are (count_contact_message()).
 import { escape } from './account_email.ts';
-import type { Email } from './email.ts';
+import { isContactEmail, MAX_MESSAGE } from './contact_limits.ts';
+import type { Email, Send } from './email.ts';
 import type { SiteLocale } from './site.ts';
+import { type Client, logError } from './supabase.ts';
 
 export const SUPPORT_ADDRESS = 'support@benchbite.com';
 
@@ -14,7 +16,6 @@ export const SUPPORT_ADDRESS = 'support@benchbite.com';
 export const CONTACT_TOPICS = ['question', 'idea', 'problem', 'privacy', 'other'] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
-export const MAX_MESSAGE = 2000;
 export const MAX_NAME = 100;
 
 const TOPIC_LABELS: Record<ContactTopic, string> = {
@@ -51,7 +52,7 @@ export function contactMessageOf(fields: {
   const name = text(fields.name);
   // As one character, as the form's maxlength counts it: browsers send a textarea's breaks as \r\n.
   const message = text(fields.message).replace(/\r\n?/g, '\n');
-  if (!topic || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return undefined;
+  if (!topic || !isContactEmail(email)) return undefined;
   if (!message || message.length > MAX_MESSAGE || name.length > MAX_NAME) return undefined;
   return { topic, email, ...(name ? { name } : {}), message };
 }
@@ -77,4 +78,35 @@ export function supportEmail(contact: ContactMessage): Email {
   <p style="color: #676a72">${facts.map(escape).join('<br>')}</p>
 </div>`,
   };
+}
+
+/**
+ * Counts a message within the limits, sends it to support, and takes it back from the count if it
+ * could not be sent, so that a mail service that is down does not use up the sender's limits.
+ * Counted by the IP's hash from the website, by the account from the app.
+ */
+export async function deliverContactMessage(
+  admin: Client,
+  send: Send,
+  contact: ContactMessage,
+  sender: { ipHash: string } | { userId: string },
+): Promise<'sent' | 'limited' | 'failed'> {
+  const { data: counted, error } = await admin.rpc('count_contact_message', {
+    p_email: contact.email,
+    ...('ipHash' in sender ? { p_ip_hash: sender.ipHash } : { p_user_id: sender.userId }),
+  });
+  if (error) {
+    logError('Counting the message to support failed', error);
+    return 'failed';
+  }
+  if (counted === null) return 'limited';
+  try {
+    await send(supportEmail(contact));
+    return 'sent';
+  } catch (cause) {
+    logError('Sending the message to support failed', cause);
+    const { error: takeBack } = await admin.rpc('take_back_contact_message', { p_id: counted });
+    if (takeBack) logError('Taking back the message to support failed', takeBack);
+    return 'failed';
+  }
 }

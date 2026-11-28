@@ -27,8 +27,13 @@ The support page had only the two email addresses, and the app had no way to wri
   account.
 - **Turnstile is allowed on the support page alone:** the page adds Cloudflare's origin to its
   Content-Security-Policy for scripts and frames (ADR 0129); the other pages keep theirs.
-- **The app gets the same form next,** in a Help section of the settings, sending as the signed-in
-  user or guest, and later a bug report with the app's technical details.
+- **The app has the same form,** under a Help section of the settings: `contact-support`, for
+  signed-in users and guests, sends it the same way. An account is answered at its own address,
+  whatever the app sends; a guest gives one. It is limited per account and address, with no
+  captcha, as the user is signed in. Its topics are the website's, with an idea in place of a
+  problem, which the bug report will take. A selected topic is outlined in the text's colour
+  rather than orange.
+- **A bug report comes later,** in the app only, with the app's technical details.
 
 ## Alternatives considered
 

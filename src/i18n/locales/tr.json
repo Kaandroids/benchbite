@@ -289,6 +289,11 @@
     "licences": {
       "body": "Benchbite’ın yapımında kullanılan açık kaynak kütüphaneler ve veriler.",
       "hint": "Lisansları ve teşekkürleri açar"
+    },
+    "help": {
+      "title": "Yardım",
+      "contactNote": "Sorular, fikirler, aklındaki her şey",
+      "contactHint": "Bize yazman için bir form açar"
     }
   },
   "loadError": {
@@ -2840,5 +2845,32 @@
     },
     "reported": "Tekrar olursa yakında bir güncelleme düzeltecek: bize bildirildi.",
     "goToday": "Bugün’e git"
+  },
+  "support": {
+    "contact": {
+      "title": "Bize ulaş",
+      "subtitle": "Her mesajı okur, genellikle iki iş günü içinde e-postayla yanıt veririz.",
+      "topic": "Konu nedir?",
+      "topics": {
+        "question": "Bir soru",
+        "idea": "Bir fikir",
+        "privacy": "Verilerim",
+        "other": "Başka bir şey"
+      },
+      "message": "Mesaj",
+      "messagePlaceholder": "Mesajını yaz",
+      "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",
+      "guestReply": "Yanıtı bu adrese göndereceğiz.",
+      "send": "Gönder",
+      "done": "Tamam",
+      "sentTitle": "Mesaj gönderildi",
+      "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
+      "errors": {
+        "tooMany": "Bugün zaten birkaç mesaj gönderdin. Bunun yerine support@benchbite.com adresine yaz.",
+        "invalid": "Mesajı ve e-posta adresini kontrol et.",
+        "offline": "Çevrimdışısın. Bağlandığında yeniden dene.",
+        "unavailable": "Mesaj gönderilemedi. Daha sonra yeniden dene ya da support@benchbite.com adresine yaz."
+      }
+    }
   }
 }
