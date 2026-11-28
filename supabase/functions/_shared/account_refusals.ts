@@ -13,6 +13,12 @@ export type AccountRefusal =
   | 'password_recently_changed'
   | 'too_many_tries';
 
+/**
+ * Why the Send Email Hook refuses a code past five a day (ADR 0179), which Auth hands the app as
+ * the message of a 429.
+ */
+export const TOO_MANY_EMAILS = 'too_many_emails';
+
 /** The answer that refuses, with why. */
 export function refused(reason: AccountRefusal, status: number): Response {
   return Response.json({ error: reason }, { status });

@@ -121,7 +121,8 @@
       "wrongCurrentPassword": "Bu şu anki şifren değil.",
       "wrongPassword": "Bu senin şifren değil.",
       "passwordRecentlyChanged": "Şifren son bir gün içinde değişti, bu yüzden bunu henüz onaylayamaz. E-postana gelen bir kodu kullan.",
-      "tooManyTries": "Çok fazla deneme oldu. Hiçbir şey silinmedi. Daha sonra tekrar dene."
+      "tooManyTries": "Çok fazla deneme oldu. Hiçbir şey silinmedi. Daha sonra tekrar dene.",
+      "tooManyCodes": "Bugün çok fazla kod istendi. Yarın tekrar dene."
     },
     "email": "E-posta",
     "emailPlaceholder": "sen@ornek.com",

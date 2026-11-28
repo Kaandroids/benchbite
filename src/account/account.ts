@@ -9,7 +9,7 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AccountRefusal } from '@shared/account_refusals';
+import { type AccountRefusal, TOO_MANY_EMAILS } from '@shared/account_refusals';
 
 import { CaptchaError, captchaToken } from '@/captcha/captcha';
 import { functionRefusal } from '@/lib/errors';
@@ -54,6 +54,7 @@ export type AccountError =
   | 'wrongPassword'
   | 'passwordRecentlyChanged'
   | 'tooManyTries'
+  | 'tooManyCodes'
   | 'emailTaken'
   | 'invalidEmail'
   | 'weakPassword'
@@ -172,6 +173,11 @@ export function accountError(error: unknown): AccountError {
       : /longer than/i.test(error.message)
         ? 'passwordTooLong'
         : 'unknown';
+  }
+  // The Send Email Hook's refusal past five codes a day (ADR 0179), which Auth hands on by its
+  // message, with no code of its own.
+  if (isAuthApiError(error) && error.status === 429 && error.message === TOO_MANY_EMAILS) {
+    return 'tooManyCodes';
   }
   if (isAuthApiError(error) && error.code) {
     return AUTH_ERRORS[error.code] ?? 'unknown';

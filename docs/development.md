@@ -83,6 +83,10 @@ Locally, Auth and the Edge Functions send email to Mailpit and not to anyone: re
 the Auth templates in `supabase/templates/` are written from it with `pnpm emails`, never by hand
 ([ADR 0175](adr/0175-one-layout-for-the-account-emails.md)). After changing `supabase/config.toml`
 or `supabase/templates/`, run `pnpm supabase stop` and `pnpm supabase start`, which keeps the data.
+Auth sends its codes through the `send-auth-email` function ([ADR 0179](adr/0179-limit-auth-emails-with-the-send-email-hook.md)),
+so serve the functions (`pnpm supabase functions serve --env-file supabase/functions/.env`) with
+`SEND_EMAIL_HOOK_SECRET` in that file, copied from `supabase/functions/.env.example`, before you
+sign up or ask for a code.
 
 ### Dev account
 
