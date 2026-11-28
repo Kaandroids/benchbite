@@ -78,8 +78,11 @@ jobs:
             supabase/config.toml
           grep -q "^uri = \"https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/send-auth-email\"" supabase/config.toml
           grep -q '^secrets = "env(SEND_EMAIL_HOOK_SECRET)"' supabase/config.toml
+          # Every later step reads the secret through the file; without it, nothing is deployed.
+          case "$SEND_EMAIL_HOOK_SECRET" in v1,whsec_?*) ;; *) echo "SEND_EMAIL_HOOK_SECRET is missing or not v1,whsec_…" >&2; exit 1 ;; esac
         env:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
 
       # Applies only the migrations the project does not have yet. A migration dated before the
       # newest one applied is refused, which the checks prevent (ADR 0030). The CLI targets the
@@ -87,6 +90,8 @@ jobs:
       - name: Apply the migrations
         run: pnpm supabase db push --remote --yes
         env:
+          # The CLI checks the whole config.toml for every command, the hook's secret included.
+          SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
@@ -110,6 +115,7 @@ jobs:
       - name: Deploy the Edge Functions
         run: pnpm supabase functions deploy --yes
         env:
+          SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
