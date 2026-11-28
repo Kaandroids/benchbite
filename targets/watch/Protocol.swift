@@ -188,8 +188,9 @@ struct WatchSet: Codable {
 struct WatchCommand {
   /// What a command changes, which the watch shows until the phone has applied it.
   enum Change {
-    /// With the rest it starts, as the watch reckons it until the phone says.
-    case tick(exercise: Int, set: Int, startsRest: ShownRest?)
+    /// With the rest it starts, as the watch reckons it until the phone says, and the values
+    /// changed here that it sends.
+    case tick(exercise: Int, set: Int, startsRest: ShownRest?, values: [SetField: Double])
     /// The rest ending at `endsAt`, or skipped.
     case rest(endsAt: Double?)
     case join
@@ -246,7 +247,8 @@ struct WatchCommand {
         endsAt: at + Double($0.seconds) * 1000, seconds: $0.seconds, next: $0.next)
     }
     return WatchCommand(
-      workoutId: workoutId, change: .tick(exercise: exercise, set: set, startsRest: startsRest),
+      workoutId: workoutId,
+      change: .tick(exercise: exercise, set: set, startsRest: startsRest, values: values),
       body: body, at: at)
   }
 
@@ -303,13 +305,13 @@ extension WatchCommand.Change {
   /// The exercise a pick opens, or a tick stays on, which the next set is found from.
   var leads: Int? {
     switch self {
-    case .open(let exercise), .tick(let exercise, _, _): return exercise
+    case .open(let exercise), .tick(let exercise, _, _, _): return exercise
     default: return nil
     }
   }
 
   func isTick(exercise: Int, set: Int) -> Bool {
-    guard case .tick(exercise, set, _) = self else { return false }
+    guard case .tick(exercise, set, _, _) = self else { return false }
     return true
   }
 
@@ -336,7 +338,7 @@ extension WatchCommand.Change {
 
   /// The rest a tick starts, as the watch reckons it.
   var startsRest: ShownRest? {
-    guard case .tick(_, _, let startsRest) = self else { return nil }
+    guard case .tick(_, _, let startsRest, _) = self else { return nil }
     return startsRest
   }
 }

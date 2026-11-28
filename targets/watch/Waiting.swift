@@ -52,7 +52,7 @@ struct WaitingCommands {
     Set(
       commands.values.compactMap { command -> SetIndex? in
         guard command.workoutId == workout.id,
-          case .tick(let exercise, let set, _) = command.change,
+          case .tick(let exercise, let set, _, _) = command.change,
           workout.exercises.indices.contains(exercise),
           workout.exercises[exercise].sets.indices.contains(set),
           !workout.exercises[exercise].sets[set].done
@@ -105,6 +105,37 @@ struct WaitingCommands {
     }
     return workout.afterTick(of: from, ticked: ticked).next
   }
+
+  /// The values `next` starts with while ticks here wait for the phone, as it hands them on once it
+  /// takes them (carryForward in src/sessions/session.ts, ADR 0178): walking the sets of its
+  /// exercise before it in order, each set ticked here with a value changed hands on its values,
+  /// those it was handed filling in what it did not change. Nothing goes past a set the phone has
+  /// done. The weight, reps and distance; the time stays the phone's. None when nothing is handed
+  /// on.
+  func handedOn(to next: NextSet, of workout: WatchWorkout) -> [SetField: Double] {
+    let sets = workout.exercises[next.exerciseIndex].sets
+    // A set done on the phone before `next` keeps what it handed on: a tick before it, which the
+    // phone takes later, hands nothing past it.
+    let lastDone = sets[..<next.setIndex].lastIndex(where: \.done) ?? -1
+    var ticks: [Int: [SetField: Double]] = [:]
+    for command in commands.values where command.workoutId == workout.id {
+      if case .tick(next.exerciseIndex, let set, _, let values) = command.change {
+        ticks[set] = values
+      }
+    }
+    var handed: [SetField: Double] = [:]
+    for set in (lastDone + 1)..<max(lastDone + 1, next.setIndex) {
+      guard let values = ticks[set], Self.handedOnFields.contains(where: { values[$0] != nil })
+      else { continue }
+      for field in Self.handedOnFields {
+        handed[field] = values[field] ?? handed[field] ?? sets[set].value(field)
+      }
+    }
+    return handed
+  }
+
+  /// The values a tick with one of them changed hands on, as the phone's CARRIED_FIELDS.
+  private static let handedOnFields: [SetField] = [.weightKg, .reps, .meters]
 
   /// The round of the superset of `next`'s exercise, with the ticks waiting for the phone taken as
   /// done; none on its own.
@@ -166,7 +197,7 @@ struct WaitingCommands {
   /// in the order made (ADR 0117).
   func repeats(_ command: WatchCommand, of workout: WatchWorkout?) -> Bool {
     switch command.change {
-    case .tick(let exercise, let set, _):
+    case .tick(let exercise, let set, _, _):
       return isTickWaiting(workoutId: command.workoutId, exercise: exercise, set: set)
     case .rest:
       return isRestWaiting(workoutId: command.workoutId)

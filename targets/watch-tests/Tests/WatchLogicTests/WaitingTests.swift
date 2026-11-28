@@ -12,10 +12,48 @@ final class WaitingTests: XCTestCase {
       reachable: reachable)
   }
 
-  func tick(_ exercise: Int, _ set: Int, rest: Int? = nil) -> WatchCommand? {
+  func tick(
+    _ exercise: Int, _ set: Int, rest: Int? = nil, values: [SetField: Double] = [:]
+  ) -> WatchCommand? {
     .setDone(
-      workoutId: "workout-1", exercise: exercise, set: set, done: true, values: [:],
+      workoutId: "workout-1", exercise: exercise, set: set, done: true, values: values,
       rest: rest.map { (seconds: $0, next: nil) })
+  }
+
+  func testStartsTheNextSetWithWhatATickHereChanged() {
+    // The first set ticked at 60 kg, its reps as the phone had them (8).
+    let shown = waiting(tick(0, 0, values: [.weightKg: 60]))
+    let next = shown.nextSet(of: twoExercises)!
+    XCTAssertEqual(next.setIndex, 1)
+    XCTAssertEqual(shown.handedOn(to: next, of: twoExercises), [.weightKg: 60, .reps: 8])
+  }
+
+  func testHandsNothingOnFromATickOnItsTargetNorPastASetDone() {
+    // Ticked as the phone sent it: nothing to hand on.
+    let untouched = waiting(tick(0, 0))
+    let second = untouched.nextSet(of: twoExercises)!
+    XCTAssertEqual(untouched.handedOn(to: second, of: twoExercises), [:])
+    // The second set is done on the phone, after which the first set's tick hands nothing on.
+    let oneDone = workout([exercise("a", [set(), set(done: true), set()])])
+    let late = waiting(tick(0, 0, values: [.weightKg: 60]))
+    let third = NextSet(exerciseIndex: 0, setIndex: 2, exercise: oneDone.exercises[0])
+    XCTAssertEqual(late.handedOn(to: third, of: oneDone), [:])
+  }
+
+  func testHandsOnWhatASetWasHandedBesideWhatItChanged() {
+    let threeSets = workout([exercise("a", sets(3))])
+    let shown = waiting(
+      tick(0, 0, values: [.weightKg: 60, .reps: 12]), tick(0, 1, values: [.weightKg: 70]))
+    let next = shown.nextSet(of: threeSets)!
+    XCTAssertEqual(next.setIndex, 2)
+    XCTAssertEqual(shown.handedOn(to: next, of: threeSets), [.weightKg: 70, .reps: 12])
+  }
+
+  func testHandsOnTheLatestSetChangedPastOnesTickedUntouched() {
+    let shown = waiting(tick(0, 0, values: [.weightKg: 60, .reps: 12]), tick(0, 1))
+    let next = shown.nextSet(of: twoExercises)!
+    XCTAssertEqual(next.setIndex, 2)
+    XCTAssertEqual(shown.handedOn(to: next, of: twoExercises), [.weightKg: 60, .reps: 12])
   }
 
   func testGoesOnPastTicksThePhoneHasNotTaken() {
