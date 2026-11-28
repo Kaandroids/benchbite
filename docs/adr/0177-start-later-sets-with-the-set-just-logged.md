@@ -40,3 +40,5 @@ and with the Crown on the Apple Watch, which turned it again and again (#744).
 - A user with a pyramid who goes off it once starts the following sets at the weight lifted, and
   changes them as before.
 - The rule of ADR 0138 still gives each set's target at the start of a workout.
+- While the phone is out of reach (ADR 0121), the watch opens the next set as the phone last sent
+  it, at its target, and starts with the values handed on once the phone takes the tick.
