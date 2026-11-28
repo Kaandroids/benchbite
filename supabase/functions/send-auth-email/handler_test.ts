@@ -16,8 +16,11 @@ function context({ allowed = true, countFails = false, sendFails = false } = {})
   const admin = {
     rpc: (name: string, args: unknown) => {
       counted.push({ name, args });
+      if (name === 'take_back_auth_emails') return Promise.resolve({ data: null, error: null });
       return Promise.resolve(
-        countFails ? { data: null, error: { message: 'down' } } : { data: allowed, error: null },
+        countFails
+          ? { data: null, error: { message: 'down' } }
+          : { data: allowed ? [1, 2] : null, error: null },
       );
     },
   } as unknown as Client;
@@ -150,6 +153,14 @@ Deno.test(
     );
     assertEquals((await refusal(res))?.http_code, 400);
     assertEquals(magic.sent, []);
+
+    const unsent = context({ sendFails: true });
+    await handleAuthEmail(
+      request({ email_action_type: 'signup', token: '482913', token_new: '' }),
+      unsent.ctx,
+    );
+    // Counted, then taken back, as it was not sent.
+    assertEquals(unsent.counted.at(-1), { name: 'take_back_auth_emails', args: { p_ids: [1, 2] } });
 
     for (const failing of [context({ countFails: true }), context({ sendFails: true })]) {
       const down = await handleAuthEmail(

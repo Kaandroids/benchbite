@@ -117,7 +117,7 @@ export async function handleAuthEmail(
     console.error('An auth email of a kind the hook does not send', { action: payload?.action });
     return refuse(400, 'unsupported_email');
   }
-  const { data: allowed, error } = await admin.rpc('count_auth_emails', {
+  const { data: counted, error } = await admin.rpc('count_auth_emails', {
     p_user_id: payload.user.id,
     p_addresses: emails.map((email) => email.to),
   });
@@ -125,7 +125,7 @@ export async function handleAuthEmail(
     logError('Counting the auth emails failed', error);
     return refuse(500, 'unavailable');
   }
-  if (!allowed) return refuse(429, TOO_MANY_EMAILS);
+  if (!counted) return refuse(429, TOO_MANY_EMAILS);
   const locale = siteLocale(payload.user.locale);
   const sent: Email[] = emails.map((email) =>
     authCodeEmail(email.kind, locale, email.to, email.token),
@@ -134,6 +134,9 @@ export async function handleAuthEmail(
     await Promise.all(sent.map(send));
   } catch (cause) {
     logError('Sending an auth email failed', cause);
+    // Not sent, so not counted: a mail service that is down should not use up the day's five.
+    const { error: takeBack } = await admin.rpc('take_back_auth_emails', { p_ids: counted });
+    if (takeBack) logError('Taking back the count of unsent auth emails failed', takeBack);
     return refuse(500, 'unavailable');
   }
   return Response.json({});

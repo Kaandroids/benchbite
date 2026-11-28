@@ -20,32 +20,38 @@ create index on public.auth_email_sends (address_hash, sent_at);
 alter table public.auth_email_sends enable row level security;
 revoke all on public.auth_email_sends from anon, authenticated;
 
--- Counts the emails one request of Auth sends: to `p_addresses`, for `p_user_id`. True, and
--- counted, when the account and every address stay within five in the last 24 hours with them;
--- false, and nothing counted, otherwise. A secure email change sends two, one to each address.
+-- Counts the emails one request of Auth sends: to `p_addresses`, for `p_user_id`. The ids of the
+-- rows counted, when the account and every address stay within five in the last 24 hours with
+-- them; null, and nothing counted, otherwise. A secure email change sends two, one to each address.
 create function public.count_auth_emails(p_user_id uuid, p_addresses text[])
-returns boolean
+returns bigint[]
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
+  -- Sorted, so that two requests with the same addresses take their locks in the same order.
   v_hashes bytea[] := array(
-    select extensions.digest(lower(trim(address)), 'sha256') from unnest(p_addresses) as address
+    select distinct extensions.digest(lower(trim(address)), 'sha256')
+    from unnest(p_addresses) as address
+    order by 1
   );
   v_hash bytea;
+  v_ids bigint[];
 begin
-  -- One request at a time per account, so that two at once cannot both pass the count.
-  perform pg_advisory_xact_lock(3, hashtext(p_user_id::text));
+  -- One request at a time per account and per address, so that two at once cannot both pass.
+  perform pg_advisory_xact_lock(hashtextextended('auth_email_sends user ' || p_user_id::text, 0));
   foreach v_hash in array v_hashes loop
-    perform pg_advisory_xact_lock(4, hashtext(encode(v_hash, 'hex')));
+    perform pg_advisory_xact_lock(
+      hashtextextended('auth_email_sends address ' || encode(v_hash, 'hex'), 0)
+    );
   end loop;
 
   if (
     select count(*) from public.auth_email_sends
     where user_id = p_user_id and sent_at > now() - interval '24 hours'
   ) + cardinality(v_hashes) > 5 then
-    return false;
+    return null;
   end if;
   if exists (
     select 1 from unnest(v_hashes) as wanted (hash)
@@ -54,18 +60,37 @@ begin
       where address_hash = wanted.hash and sent_at > now() - interval '24 hours'
     ) >= 5
   ) then
-    return false;
+    return null;
   end if;
 
-  insert into public.auth_email_sends (user_id, address_hash)
-  select p_user_id, hash from unnest(v_hashes) as hash;
-  return true;
+  with counted as (
+    insert into public.auth_email_sends (user_id, address_hash)
+    select p_user_id, hash from unnest(v_hashes) as hash
+    returning id
+  )
+  select array_agg(id) into v_ids from counted;
+  return v_ids;
 end;
 $$;
 
 revoke execute on function public.count_auth_emails(uuid, text[])
   from public, anon, authenticated;
 grant execute on function public.count_auth_emails(uuid, text[]) to service_role;
+
+-- Takes back the count of emails that could not be sent, so that a mail service that is down
+-- does not use up the day's five.
+create function public.take_back_auth_emails(p_ids bigint[])
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.auth_email_sends where id = any (p_ids);
+$$;
+
+revoke execute on function public.take_back_auth_emails(bigint[])
+  from public, anon, authenticated;
+grant execute on function public.take_back_auth_emails(bigint[]) to service_role;
 
 -- The counts need a day; a day more covers a clock or a run that is late.
 create function public.remove_old_auth_email_sends()

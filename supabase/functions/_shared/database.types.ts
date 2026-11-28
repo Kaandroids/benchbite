@@ -2728,7 +2728,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      count_auth_emails: { Args: { p_addresses: string[]; p_user_id: string }; Returns: boolean };
+      count_auth_emails: { Args: { p_addresses: string[]; p_user_id: string }; Returns: number[] };
       counted_workouts: { Args: { user_id: string }; Returns: number };
       counts_on_plan: {
         Args: {
@@ -3665,6 +3665,7 @@ export type Database = {
         Args: { p_code_hash: string; p_user: string };
         Returns: undefined;
       };
+      take_back_auth_emails: { Args: { p_ids: number[] }; Returns: undefined };
       take_data_export: { Args: { p_user: string }; Returns: boolean };
       target_kind: {
         Args: {
