@@ -14,13 +14,19 @@ function context({
   },
   allowed = true,
   sends = true,
+  readable = true,
 } = {}) {
   const sent: Email[] = [];
   const calls: { name: string; args: unknown }[] = [];
   const admin = {
     auth: {
       admin: {
-        getUserById: () => Promise.resolve({ data: { user: { id: USER, ...user } }, error: null }),
+        getUserById: () =>
+          Promise.resolve(
+            readable
+              ? { data: { user: { id: USER, ...user } }, error: null }
+              : { data: { user: null }, error: new Error('down') },
+          ),
       },
     },
     rpc: (name: string, args: unknown) => {
@@ -93,3 +99,15 @@ Deno.test('refuses past the limits, and takes back a message that could not be s
   assertEquals(failed.status, 503);
   assertEquals(down.calls[1], { name: 'take_back_contact_message', args: { p_id: 7 } });
 });
+
+Deno.test(
+  'answers unavailable, sending and counting nothing, when the user cannot be read',
+  async () => {
+    const { sent, calls, ctx } = context({ readable: false });
+    const res = await handleContactSupport(post({}), ctx);
+    assertEquals(res.status, 503);
+    assertEquals(await res.json(), { error: 'unavailable' });
+    assertEquals(sent, []);
+    assertEquals(calls, []);
+  },
+);
