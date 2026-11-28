@@ -49,7 +49,7 @@ export async function handleContactSupport(
     admin,
     send,
     { ...contact, locale: siteLocale(fields.locale), from: 'app', userId },
-    { p_user_id: userId },
+    { userId },
   );
   if (delivered === 'limited') return refused('too_many_messages', 429);
   if (delivered === 'failed') return refused('unavailable', 503);

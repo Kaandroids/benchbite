@@ -59,7 +59,7 @@ export async function handleContactForm(req: Request, ctx: ContactFormContext): 
     ctx.admin,
     ctx.send,
     { ...contact, locale, from: 'website' },
-    { p_ip_hash: await sha256Hex(ip) },
+    { ipHash: await sha256Hex(ip) },
   );
   if (delivered !== 'sent') return failed;
   return redirect(sitePage(ctx.siteUrl, locale, 'support/sent'));

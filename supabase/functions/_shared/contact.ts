@@ -2,6 +2,7 @@
 // email it reaches support@benchbite.com as, with the sender's address to reply to. The message is
 // not stored; only the counts that limit it are (count_contact_message()).
 import { escape } from './account_email.ts';
+import { isContactEmail, MAX_MESSAGE } from './contact_limits.ts';
 import type { Email, Send } from './email.ts';
 import type { SiteLocale } from './site.ts';
 import { type Client, logError } from './supabase.ts';
@@ -15,7 +16,6 @@ export const SUPPORT_ADDRESS = 'support@benchbite.com';
 export const CONTACT_TOPICS = ['question', 'idea', 'problem', 'privacy', 'other'] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
-export const MAX_MESSAGE = 2000;
 export const MAX_NAME = 100;
 
 const TOPIC_LABELS: Record<ContactTopic, string> = {
@@ -52,7 +52,7 @@ export function contactMessageOf(fields: {
   const name = text(fields.name);
   // As one character, as the form's maxlength counts it: browsers send a textarea's breaks as \r\n.
   const message = text(fields.message).replace(/\r\n?/g, '\n');
-  if (!topic || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return undefined;
+  if (!topic || !isContactEmail(email)) return undefined;
   if (!message || message.length > MAX_MESSAGE || name.length > MAX_NAME) return undefined;
   return { topic, email, ...(name ? { name } : {}), message };
 }
@@ -89,11 +89,11 @@ export async function deliverContactMessage(
   admin: Client,
   send: Send,
   contact: ContactMessage,
-  sender: { p_ip_hash: string } | { p_user_id: string },
+  sender: { ipHash: string } | { userId: string },
 ): Promise<'sent' | 'limited' | 'failed'> {
   const { data: counted, error } = await admin.rpc('count_contact_message', {
     p_email: contact.email,
-    ...sender,
+    ...('ipHash' in sender ? { p_ip_hash: sender.ipHash } : { p_user_id: sender.userId }),
   });
   if (error) {
     logError('Counting the message to support failed', error);

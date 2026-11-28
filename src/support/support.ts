@@ -1,22 +1,15 @@
 import { FunctionsFetchError } from '@supabase/supabase-js';
 import { useMutation } from '@tanstack/react-query';
 
+import { isContactEmail, MAX_MESSAGE } from '@shared/contact_limits';
+
 import { callFunction, type ExpectedRefusal, FunctionRefusal } from '@/lib/functions';
 
 /** What a message to support is about, as `CONTACT_TOPICS` of the functions names it (ADR 0180). */
 export const CONTACT_TOPICS = ['question', 'idea', 'privacy', 'other'] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
-/** The longest message, as the function takes it. */
-export const MAX_MESSAGE = 2000;
-
-/** The longest address to reply to, as the function takes it. */
-export const MAX_EMAIL = 254;
-
-/** Whether a guest's address to reply to is one the function takes, as contactMessageOf() checks. */
-export function isContactEmail(email: string): boolean {
-  return email.length <= MAX_EMAIL && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+export { isContactEmail, MAX_MESSAGE };
 
 export type ContactMessage = {
   topic: ContactTopic;
@@ -37,7 +30,7 @@ export function useSendContactMessage() {
   return useMutation({
     meta: { where: 'Could not send the message to support' },
     mutationFn: (message: ContactMessage) =>
-      callFunction('contact-support', { ...message }, expectedRefusal),
+      callFunction('contact-support', message, expectedRefusal),
   });
 }
 
