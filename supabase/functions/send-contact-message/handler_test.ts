@@ -94,3 +94,19 @@ Deno.test('answers only a form sent by POST', async () => {
   const res = await handleContactForm(new Request('http://localhost/send-contact-message'), ctx);
   assertEquals(res.status, 405);
 });
+
+Deno.test(
+  'takes a full message the browser sent, with \\r\\n breaks or in any script',
+  async () => {
+    for (const message of [
+      `${'x'.repeat(1989)}\r\n`.repeat(1) + 'y'.repeat(9),
+      '你'.repeat(2000),
+      `Hello\r\n${'a'.repeat(1990)}`,
+    ]) {
+      const { sent, ctx } = context();
+      const res = await handleContactForm(form({ message }), ctx);
+      assertEquals(res.headers.get('location'), `${SITE}/de/support/sent`);
+      assertEquals(sent[0]!.subject.includes('\r'), false);
+    }
+  },
+);

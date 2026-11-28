@@ -20,8 +20,11 @@ export type ContactFormContext = {
   fetcher?: typeof fetch;
 };
 
-/** A message of 2,000 characters, with the form's other fields and the widget's token. */
-const MAX_FORM = 16 * 1024;
+/**
+ * A message of 2,000 characters, with the form's other fields and the widget's token: 2,000
+ * characters of three UTF-8 bytes each are 18,000 characters once the form encodes each byte.
+ */
+const MAX_FORM = 32 * 1024;
 
 export async function handleContactForm(req: Request, ctx: ContactFormContext): Promise<Response> {
   if (req.method !== 'POST') {

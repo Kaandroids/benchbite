@@ -46,7 +46,8 @@ export function contactMessageOf(fields: {
   const topic = CONTACT_TOPICS.find((known) => known === fields.topic);
   const email = text(fields.email);
   const name = text(fields.name);
-  const message = text(fields.message);
+  // As one character, as the form's maxlength counts it: browsers send a textarea's breaks as \r\n.
+  const message = text(fields.message).replace(/\r\n?/g, '\n');
   if (!topic || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return undefined;
   if (!message || message.length > MAX_MESSAGE || name.length > MAX_NAME) return undefined;
   return { topic, email, ...(name ? { name } : {}), message };
