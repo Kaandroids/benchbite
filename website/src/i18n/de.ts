@@ -163,6 +163,32 @@ export const de: Messages = {
     questions: 'Häufige Fragen',
     deleteQuestion: 'Wie lösche ich mein Konto oder meine Gastdaten?',
     questionPlaceholder: '[FRAGE UND ANTWORT]',
+    form: {
+      title: 'Schreib uns eine Nachricht',
+      text: 'Wir antworten an die Adresse, die du angibst, meist innerhalb von zwei Werktagen.',
+      topic: 'Worum geht es?',
+      topics: {
+        question: 'Eine Frage',
+        problem: 'Etwas funktioniert nicht',
+        privacy: 'Meine Daten und Datenschutz',
+        other: 'Etwas anderes',
+      },
+      email: 'Deine E-Mail-Adresse',
+      emailPlaceholder: 'name@beispiel.de',
+      name: 'Dein Name',
+      optional: '(optional)',
+      message: 'Nachricht',
+      turnstile: 'Cloudflare Turnstile prüft unauffällig, dass du ein Mensch bist.',
+      privacyLink: 'Wie wir mit deiner Nachricht umgehen',
+      send: 'Nachricht senden',
+      sentTitle: 'Nachricht gesendet',
+      sentText:
+        'Danke! Wir antworten an die angegebene Adresse, meist innerhalb von zwei Werktagen.',
+      failedTitle: 'Deine Nachricht konnte nicht gesendet werden',
+      failedText:
+        'Etwas ist schiefgelaufen, oder von hier wurden heute schon mehrere Nachrichten gesendet. Schreib uns stattdessen per E-Mail:',
+      back: 'Zurück zum Support',
+    },
   },
   deleteAccount: {
     title: 'Dein Benchbite-Konto löschen',

@@ -738,6 +738,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      contact_message_sends: {
+        Row: {
+          address_hash: string;
+          id: number;
+          ip_hash: string | null;
+          sent_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_hash: string;
+          id?: never;
+          ip_hash?: string | null;
+          sent_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          address_hash?: string;
+          id?: never;
+          ip_hash?: string | null;
+          sent_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       custom_foods: {
         Row: {
           archived_at: string | null;
@@ -2729,6 +2754,10 @@ export type Database = {
         };
       };
       count_auth_emails: { Args: { p_addresses: string[]; p_user_id: string }; Returns: number[] };
+      count_contact_message: {
+        Args: { p_email: string; p_ip_hash?: string; p_user_id?: string };
+        Returns: number;
+      };
       counted_workouts: { Args: { user_id: string }; Returns: number };
       counts_on_plan: {
         Args: {
@@ -3484,6 +3513,7 @@ export type Database = {
       remove_old_auth_email_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_coach_chats: { Args: { p_limit?: number }; Returns: number };
       remove_old_consent_withdrawals: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_old_contact_message_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_data_exports: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_unconfirmed_users: { Args: Record<PropertyKey, never>; Returns: undefined };
       rename_workout_alternative: {
@@ -3666,6 +3696,7 @@ export type Database = {
         Returns: undefined;
       };
       take_back_auth_emails: { Args: { p_ids: number[] }; Returns: undefined };
+      take_back_contact_message: { Args: { p_id: number }; Returns: undefined };
       take_data_export: { Args: { p_user: string }; Returns: boolean };
       target_kind: {
         Args: {

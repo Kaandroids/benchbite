@@ -19,6 +19,8 @@ export type Page =
   | 'terms'
   | 'imprint'
   | 'support'
+  | 'support/sent'
+  | 'support/failed'
   | 'delete-account'
   | 'delete-account/sent'
   | 'delete-account/done'

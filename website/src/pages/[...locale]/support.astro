@@ -1,4 +1,5 @@
 ---
+import ContactForm from '../../components/ContactForm.astro';
 import Layout from '../../layouts/Layout.astro';
 import { PRIVACY_EMAIL, SUPPORT_EMAIL } from '../../contact';
 import { localePath, localeStaticPaths, messagesFor, type Locale } from '../../i18n';
@@ -25,6 +26,7 @@ const { support } = messagesFor(locale);
         <span>{PRIVACY_EMAIL}</span>
       </a>
     </div>
+    <ContactForm locale={locale} />
     <section class="questions">
       <h2 class="section-title">{support.questions}</h2>
       <a class="question" href={localePath(locale, 'delete-account')}>{support.deleteQuestion}</a>
