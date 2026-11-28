@@ -128,13 +128,16 @@ export async function handleAuthEmail(
   const sent: Email[] = emails.map((email) =>
     authCodeEmail(email.kind, locale, email.to, email.token),
   );
-  try {
-    await Promise.all(sent.map(send));
-  } catch (cause) {
-    logError('Sending an auth email failed', cause);
-    // Not sent, so not counted: a mail service that is down should not use up the day's five.
-    const { error: takeBack } = await admin.rpc('take_back_auth_emails', { p_ids: counted });
-    if (takeBack) logError('Taking back the count of unsent auth emails failed', takeBack);
+  const results = await Promise.allSettled(sent.map(send));
+  const failed = results.filter((result) => result.status === 'rejected');
+  if (failed.length > 0) {
+    logError('Sending an auth email failed', (failed[0] as PromiseRejectedResult).reason);
+    // Not sent, so not counted: a mail service that is down should not use up the day's five. One
+    // of two that did go out stays counted, as the counts cannot tell which address it was.
+    if (failed.length === results.length) {
+      const { error: takeBack } = await admin.rpc('take_back_auth_emails', { p_ids: counted });
+      if (takeBack) logError('Taking back the count of unsent auth emails failed', takeBack);
+    }
     return refuse(500, 'unavailable');
   }
   return Response.json({});

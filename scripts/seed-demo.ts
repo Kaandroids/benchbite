@@ -114,7 +114,7 @@ sql(`delete from auth.users where email = ${literal(EMAIL)}`);
 // Its sign-up code goes through the Send Email Hook, which allows five a day to an address
 // (ADR 0179): the earlier runs' are forgotten, so the seed can run as often as needed.
 sql(
-  `delete from public.auth_email_sends where address_hash = extensions.digest(${literal(EMAIL)}, 'sha256')`,
+  `delete from public.auth_email_sends where address_hash = extensions.digest(lower(trim(${literal(EMAIL)})), 'sha256')`,
 );
 const signUp = await request<{ id: string }>('POST', '/auth/v1/signup', {
   email: EMAIL,

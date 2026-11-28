@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-0000000000e1', null, true),
@@ -70,6 +70,12 @@ select throws_ok(
   '42501',
   null,
   'Signed-in users cannot count emails'
+);
+select throws_ok(
+  $$ select public.take_back_auth_emails(array[1::bigint]) $$,
+  '42501',
+  null,
+  'nor take a count back'
 );
 select throws_ok(
   $$ select * from public.auth_email_sends $$,

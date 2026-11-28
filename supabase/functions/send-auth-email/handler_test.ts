@@ -11,7 +11,7 @@ const A = '00000000-0000-0000-0000-00000000000a';
 const SECRET = `v1,whsec_${btoa('a test secret of thirty-two bytes')}`;
 
 /** A stand-in for the service role client, which counts the emails, and a sender that keeps them. */
-function context({ allowed = true, countFails = false, sendFails = false } = {}) {
+function context({ allowed = true, countFails = false, sendFails = false, failTo = '' } = {}) {
   const sent: Email[] = [];
   const counted: unknown[] = [];
   const admin = {
@@ -26,7 +26,7 @@ function context({ allowed = true, countFails = false, sendFails = false } = {})
     },
   } as unknown as Client;
   const send = (email: Email) => {
-    if (sendFails) return Promise.reject(new Error('down'));
+    if (sendFails || email.to === failTo) return Promise.reject(new Error('down'));
     sent.push(email);
     return Promise.resolve();
   };
@@ -180,4 +180,24 @@ Deno.test('refuses a request when the secret is not set', async () => {
     { ...ctx, secret: undefined },
   );
   assert((await refusal(res))?.http_code === 500);
+});
+
+Deno.test('keeps the count when one of two emails went out', async () => {
+  const half = context({ failTo: 'new@example.com' });
+  const res = await handleAuthEmail(
+    request(
+      { email_action_type: 'email_change', token: '333333', token_new: '444444' },
+      { id: A, email: 'old@example.com', new_email: 'new@example.com', user_metadata: {} },
+    ),
+    half.ctx,
+  );
+  assertEquals((await refusal(res))?.http_code, 500);
+  assertEquals(
+    half.sent.map((email) => email.to),
+    ['old@example.com'],
+  );
+  assertEquals(
+    half.counted.some((call) => (call as { name: string }).name === 'take_back_auth_emails'),
+    false,
+  );
 });
