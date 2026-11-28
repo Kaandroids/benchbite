@@ -15,7 +15,7 @@ struct SetView: View {
       let key = SetKey(workoutId: workout.id, exercise: next.exerciseIndex, set: next.setIndex)
       // What a set ticked here hands on while the phone has not taken it (ADR 0178).
       let handed = phone.handedOn(to: next, of: workout)
-      let draft = values(of: key, set: set, handed: handed)
+      let draft = values(of: key, set: set)
       // What the set shows and the Crown starts at: the values changed here, else those handed
       // on, else the phone's.
       let shown = handed.merging(draft) { $1 }
@@ -63,8 +63,8 @@ struct SetView: View {
                     key: key, fields: fields,
                     starts: Dictionary(
                       uniqueKeysWithValues: fields.map { ($0, shown[$0] ?? set.value($0)) }),
-                    phone: Dictionary(
-                      uniqueKeysWithValues: fields.map { ($0, handed[$0] ?? set.value($0)) }))
+                    phone: Dictionary(uniqueKeysWithValues: fields.map { ($0, set.value($0)) }),
+                    handed: Dictionary(uniqueKeysWithValues: fields.map { ($0, handed[$0]) }))
                 } label: {
                   ValueTile(value: formatted(shown[field] ?? set.value(field)), unit: field.unit)
                 }
@@ -106,7 +106,7 @@ struct SetView: View {
           fields: editing.fields, crown: next.exercise.crown, start: { editing.starts[$0] ?? nil }
         ) { field, value in
           drafts[editing.key, default: [:]][field] = Draft(
-            value: value, over: editing.phone[field] ?? nil)
+            value: value, over: editing.phone[field] ?? nil, handed: editing.handed[field] ?? nil)
         }
       }
       // Once the phone moves on, the drafts and the editor of the set before go: a set ticked
@@ -122,14 +122,14 @@ struct SetView: View {
     }
   }
 
-  /// The values changed here for a set, but none the phone has changed since. A draft is over the
-  /// value the set showed, handed on or the phone's, so the phone taking the tick that handed it
-  /// on, which gives the set that value, keeps the draft.
-  private func values(
-    of key: SetKey, set: WatchSet, handed: [SetField: Double]
-  ) -> [SetField: Double] {
-    (drafts[key] ?? [:]).filter { $0.value.over == (handed[$0.key] ?? set.value($0.key)) }
-      .mapValues(\.value)
+  /// The values changed here for a set, but none the phone has changed since: the phone still has
+  /// the value the draft was made over, or the one handed on then, which it gives the set when it
+  /// takes the tick before (ADR 0178).
+  private func values(of key: SetKey, set: WatchSet) -> [SetField: Double] {
+    (drafts[key] ?? [:]).filter { field, draft in
+      let phone = set.value(field)
+      return phone == draft.over || (draft.handed != nil && phone == draft.handed)
+    }.mapValues(\.value)
   }
 
   /// The rest a tick of the set starts, as the phone starts it (toggleDoneUnchecked in
@@ -156,11 +156,13 @@ struct SetKey: Hashable {
   let set: Int
 }
 
-/// A value changed here, and the phone's value it was changed over: one the phone changes after
-/// it wins, as the latest change.
+/// A value changed here, the phone's value it was changed over, and the value a tick waiting
+/// before it handed on then (ADR 0178): one the phone changes to anything else after it wins, as
+/// the latest change.
 private struct Draft {
   let value: Double
   let over: Double?
+  let handed: Double?
 }
 
 /// The editor open for a set, with the values it started from, taken when it opened, so that the
@@ -170,8 +172,9 @@ private struct Editing: Identifiable, Hashable {
   /// The value tapped and those after it.
   let fields: [SetField]
   let starts: [SetField: Double?]
-  /// The phone's values then, which the changes are made over.
+  /// The phone's values then, which the changes are made over, and those handed on then.
   let phone: [SetField: Double?]
+  let handed: [SetField: Double?]
   var id: Self { self }
 }
 
