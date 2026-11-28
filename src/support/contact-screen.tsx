@@ -17,12 +17,11 @@ import { useTheme } from '@/theme';
 import {
   CONTACT_TOPICS,
   contactError,
+  isContactEmail,
   MAX_MESSAGE,
   type ContactTopic,
   useSendContactMessage,
 } from './support';
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * A message to support (ADR 0180): a topic and the message, answered at the account's address, or
@@ -57,7 +56,7 @@ export function ContactScreen({ onBack }: { onBack: () => void }) {
   }
 
   const replyTo = isAccount && accountEmail ? accountEmail : email.trim();
-  const ready = message.trim() !== '' && EMAIL.test(replyTo);
+  const ready = message.trim() !== '' && isContactEmail(replyTo);
   const error = send.error ? t(`support.contact.errors.${contactError(send.error)}`) : null;
   const submit = () =>
     send.mutate(
