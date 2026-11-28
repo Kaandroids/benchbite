@@ -168,6 +168,7 @@ export const en = {
       title: 'Send us a message',
       text: 'We reply to the address you give, usually within two working days.',
       topic: 'What is it about?',
+      // Each key must be one of CONTACT_TOPICS in supabase/functions/_shared/contact.ts.
       topics: {
         question: 'A question',
         problem: 'Something isn’t working',

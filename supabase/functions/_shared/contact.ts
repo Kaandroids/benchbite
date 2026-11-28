@@ -7,7 +7,10 @@ import type { SiteLocale } from './site.ts';
 
 export const SUPPORT_ADDRESS = 'support@benchbite.com';
 
-/** What a message is about, as the website's and the app's choices name it. */
+/**
+ * What a message is about, as the website's and the app's choices name it; the website offers
+ * all but `idea`, which is the app's (website/src/i18n).
+ */
 export const CONTACT_TOPICS = ['question', 'idea', 'problem', 'privacy', 'other'] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 

@@ -167,6 +167,7 @@ export const de: Messages = {
       title: 'Schreib uns eine Nachricht',
       text: 'Wir antworten an die Adresse, die du angibst, meist innerhalb von zwei Werktagen.',
       topic: 'Worum geht es?',
+      // Each key must be one of CONTACT_TOPICS in supabase/functions/_shared/contact.ts.
       topics: {
         question: 'Eine Frage',
         problem: 'Etwas funktioniert nicht',
