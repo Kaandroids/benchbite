@@ -1,6 +1,6 @@
 # 0171. Check sign-ups with Cloudflare Turnstile
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0179
 - **Date:** 2026-11-25
 
 ## Context
