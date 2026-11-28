@@ -1,7 +1,14 @@
 // Sending an email from an Edge Function (ADR 0094). Edge Functions cannot use the usual SMTP
 // ports, so the hosted project sends through Lettermint's HTTP API; locally, Mailpit takes it.
 
-export type Email = { to: string; subject: string; html: string; text: string };
+export type Email = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** Where a reply goes, as a message from someone to support; none for the app's own emails. */
+  replyTo?: string;
+};
 
 export type Send = (email: Email) => Promise<void>;
 
@@ -14,12 +21,19 @@ const FROM = { name: 'Benchbite', address: 'no-reply@benchbite.com' };
 export function emailSender(env: (name: string) => string | undefined = Deno.env.get): Send {
   const token = env('LETTERMINT_API_TOKEN');
   const mailpit = env('MAILPIT_URL');
-  return ({ to, subject, html, text }) => {
+  return ({ to, subject, html, text, replyTo }) => {
     if (token) {
       return post(
         'https://api.lettermint.co/v1/send',
         { 'x-lettermint-token': token },
-        { from: `${FROM.name} <${FROM.address}>`, to: [to], subject, html, text },
+        {
+          from: `${FROM.name} <${FROM.address}>`,
+          to: [to],
+          subject,
+          html,
+          text,
+          ...(replyTo ? { reply_to: [replyTo] } : {}),
+        },
       );
     }
     if (mailpit) {
@@ -32,6 +46,7 @@ export function emailSender(env: (name: string) => string | undefined = Deno.env
           Subject: subject,
           HTML: html,
           Text: text,
+          ...(replyTo ? { ReplyTo: [{ Email: replyTo }] } : {}),
         },
       );
     }

@@ -44,3 +44,17 @@ Deno.test('fails when the email is not accepted, or there is no way to send', ()
     await assertRejects(() => emailSender(() => undefined)(EMAIL), Error, 'MAILPIT_URL');
   }),
 );
+
+Deno.test('sends a reply-to address when given, to Lettermint and to Mailpit', () =>
+  withFetch(202, async (requests) => {
+    const replying = { ...EMAIL, replyTo: 'alex@example.com' };
+    await emailSender((name) => (name === 'LETTERMINT_API_TOKEN' ? 'token' : undefined))(replying);
+    assertEquals((await requests[0]!.json()).reply_to, ['alex@example.com']);
+    await emailSender((name) => (name === 'MAILPIT_URL' ? 'http://mailpit:8025' : undefined))(
+      replying,
+    );
+    assertEquals((await requests[1]!.json()).ReplyTo, [{ Email: 'alex@example.com' }]);
+    await emailSender((name) => (name === 'LETTERMINT_API_TOKEN' ? 'token' : undefined))(EMAIL);
+    assertEquals('reply_to' in (await requests[2]!.json()), false);
+  }),
+);
