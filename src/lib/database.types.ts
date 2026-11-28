@@ -358,6 +358,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      auth_email_sends: {
+        Row: {
+          address_hash: string;
+          id: number;
+          sent_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_hash: string;
+          id?: never;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          address_hash?: string;
+          id?: never;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       coach_meal_cards: {
         Row: {
           created_at: string;
@@ -2706,6 +2728,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      count_auth_emails: { Args: { p_addresses: string[]; p_user_id: string }; Returns: boolean };
       counted_workouts: { Args: { user_id: string }; Returns: number };
       counts_on_plan: {
         Args: {
@@ -3458,6 +3481,7 @@ export type Database = {
       };
       refresh_day_nutrition_targets: { Args: { from_day: string }; Returns: undefined };
       remove_old_account_deletions: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_old_auth_email_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_coach_chats: { Args: { p_limit?: number }; Returns: number };
       remove_old_consent_withdrawals: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_data_exports: { Args: Record<PropertyKey, never>; Returns: undefined };
