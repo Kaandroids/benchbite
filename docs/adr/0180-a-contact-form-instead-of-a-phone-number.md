@@ -46,3 +46,5 @@ The support page had only the two email addresses, and the app had no way to wri
 - The privacy policy must name the contact form, the data it sends and Cloudflare Turnstile when
   the legal texts are written.
 - A person past the limits is told to write by email instead.
+- A message that could not be sent is taken back from the count, so a mail service that is down
+  does not use up the sender's limits.

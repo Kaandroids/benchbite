@@ -7,17 +7,26 @@ import { handleContactForm } from './handler.ts';
 const SITE = 'https://www.benchbite.com';
 
 /** A stand-in for the service role client and Cloudflare, and a sender that keeps what it sends. */
-function context({ allowed = true, human = true, secret = 'secret' as string | undefined } = {}) {
+function context({
+  allowed = true,
+  human = true,
+  secret = 'secret' as string | undefined,
+  sends = true,
+} = {}) {
   const sent: Email[] = [];
   const counted: unknown[] = [];
   const admin = {
     rpc: (name: string, args: unknown) => {
       counted.push({ name, args });
-      return Promise.resolve({ data: allowed, error: null });
+      return Promise.resolve({
+        data: name === 'count_contact_message' && allowed ? 42 : null,
+        error: null,
+      });
     },
   } as unknown as Client;
   const fetcher = (() => Promise.resolve(Response.json({ success: human }))) as typeof fetch;
   const send = (email: Email) => {
+    if (!sends) return Promise.reject(new Error('down'));
     sent.push(email);
     return Promise.resolve();
   };
@@ -111,3 +120,10 @@ Deno.test(
     }
   },
 );
+
+Deno.test('takes the message back from the count when it cannot be sent', async () => {
+  const { counted, ctx } = context({ sends: false });
+  const res = await handleContactForm(form({}), ctx);
+  assertEquals(res.headers.get('location'), `${SITE}/de/support/failed`);
+  assertEquals(counted[1], { name: 'take_back_contact_message', args: { p_id: 42 } });
+});

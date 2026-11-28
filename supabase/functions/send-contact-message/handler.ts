@@ -55,7 +55,7 @@ export async function handleContactForm(req: Request, ctx: ContactFormContext): 
   ) {
     return failed;
   }
-  const { data: allowed, error } = await ctx.admin.rpc('count_contact_message', {
+  const { data: counted, error } = await ctx.admin.rpc('count_contact_message', {
     p_email: contact.email,
     p_ip_hash: await sha256Hex(ip),
   });
@@ -63,11 +63,14 @@ export async function handleContactForm(req: Request, ctx: ContactFormContext): 
     logError('Counting the message to support failed', error);
     return failed;
   }
-  if (!allowed) return failed;
+  if (counted === null) return failed;
   try {
     await ctx.send(supportEmail({ ...contact, locale, from: 'website' }));
   } catch (cause) {
     logError('Sending the message to support failed', cause);
+    // Not sent, so not counted: a mail service that is down does not use up the sender's limits.
+    const { error: takeBack } = await ctx.admin.rpc('take_back_contact_message', { p_id: counted });
+    if (takeBack) logError('Taking back the message to support failed', takeBack);
     return failed;
   }
   return redirect(sitePage(ctx.siteUrl, locale, 'support/sent'));
