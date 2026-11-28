@@ -289,6 +289,11 @@
     "licences": {
       "body": "Die Open-Source-Bibliotheken und die Daten, mit denen Benchbite gebaut ist.",
       "hint": "Öffnet die Lizenzen und Danksagungen"
+    },
+    "help": {
+      "title": "Hilfe",
+      "contactNote": "Fragen, Ideen, alles andere",
+      "contactHint": "Öffnet ein Formular, um uns zu schreiben"
     }
   },
   "loadError": {
@@ -2840,5 +2845,32 @@
     },
     "reported": "Wenn es wieder passiert, behebt es bald ein Update: Wir wissen davon.",
     "goToday": "Zu Heute"
+  },
+  "support": {
+    "contact": {
+      "title": "Kontakt",
+      "subtitle": "Wir lesen jede Nachricht und antworten per E-Mail, meist innerhalb von zwei Werktagen.",
+      "topic": "Worum geht es?",
+      "topics": {
+        "question": "Eine Frage",
+        "idea": "Eine Idee",
+        "privacy": "Meine Daten",
+        "other": "Etwas anderes"
+      },
+      "message": "Nachricht",
+      "messagePlaceholder": "Schreib deine Nachricht",
+      "replyTo": "Wir antworten an {{email}}.",
+      "guestReply": "Wir antworten an diese Adresse.",
+      "send": "Senden",
+      "done": "Fertig",
+      "sentTitle": "Nachricht gesendet",
+      "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
+      "errors": {
+        "tooMany": "Du hast heute schon mehrere Nachrichten gesendet. Schreib uns stattdessen an support@benchbite.com.",
+        "invalid": "Prüf die Nachricht und die E-Mail-Adresse.",
+        "offline": "Du bist offline. Versuch es erneut, sobald du verbunden bist.",
+        "unavailable": "Die Nachricht konnte nicht gesendet werden. Versuch es später erneut oder schreib an support@benchbite.com."
+      }
+    }
   }
 }
