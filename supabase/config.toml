@@ -289,6 +289,15 @@ max_frequency = "5s"
 # Force log out if the user has been inactive longer than the specified duration.
 # inactivity_timeout = "8h"
 
+# Auth hands each email with a code to send-auth-email instead of sending it by SMTP, which counts it
+# against five a day per account and per address (ADR 0179). The secret is the local stack's own,
+# kept here as it guards nothing outside this computer; the deploy workflow puts the hosted
+# project's address and secret in their place.
+[auth.hook.send_email]
+enabled = true
+uri = "http://host.docker.internal:54321/functions/v1/send-auth-email"
+secrets = "v1,whsec_r/aX1OTsC5lJUDxYCj75ABBtv/y+3fpTba1y2VYOKWA="
+
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]
 # enabled = true
@@ -458,6 +467,14 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/deno.json"
 entrypoint = "./functions/delete-account/index.ts"
+
+# Auth's Send Email Hook (ADR 0179). Auth signs its calls with the hook's secret, which the function
+# checks; it has no user's JWT.
+[functions.send-auth-email]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+entrypoint = "./functions/send-auth-email/index.ts"
 
 # Emails the signed-in account a code that confirms deleting it (ADR 0095). The platform verifies
 # the user's JWT before the function runs.
