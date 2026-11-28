@@ -1,6 +1,6 @@
 # 0177. Start the later sets with the set just logged
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0178
 - **Date:** 2026-11-28
 
 ## Context

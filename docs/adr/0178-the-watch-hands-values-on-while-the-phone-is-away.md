@@ -13,9 +13,8 @@ Crown had to be turned to the weight just lifted again until the phone took the 
 ## Decision
 
 - **The watch works out the same values while its ticks wait:** the next set starts with the
-  values of the latest set of its exercise ticked here with a value changed, as the phone hands
-  them on once it takes the tick (`WaitingCommands.handedOn`, mirroring `carryForward`). A tick
-  keeps the values it sent for this.
+  values the sets ticked here hand on, as the phone hands them on once it takes the ticks
+  (`WaitingCommands.handedOn`, mirroring `carryForward`). A tick keeps the values it sent for this.
 - **The same limits as the phone's:** a tick with no value changed hands nothing on, and nothing
   goes past a set the phone has done. The weight, reps and distance; a timed set's target time
   stays the phone's.
@@ -41,5 +40,8 @@ Crown had to be turned to the weight just lifted again until the phone took the 
 - A value typed on the phone into a later set shows on the watch as handed on until the phone takes
   the tick, which then keeps the phone's.
 - The watch knows only what its own ticks changed: a value typed on the phone into a set the watch
-  then ticks untouched is handed on by the phone, but the watch shows the next set as the phone
-  last sent it until the phone takes the tick.
+  then ticks, in a field the tick did not change, is handed on by the phone, but the watch shows
+  the next set without it until the phone takes the tick.
+- A ticked set without a value in a field, such as an optional weight, hands the none on on the
+  phone; the watch then shows the later set's own value for that field until the phone takes the
+  tick.
