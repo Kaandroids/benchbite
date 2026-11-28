@@ -2755,7 +2755,7 @@ export type Database = {
       };
       count_auth_emails: { Args: { p_addresses: string[]; p_user_id: string }; Returns: number[] };
       count_contact_message: {
-        Args: { p_email: string; p_ip_hash: string; p_user_id: string };
+        Args: { p_email: string; p_ip_hash?: string; p_user_id?: string };
         Returns: boolean;
       };
       counted_workouts: { Args: { user_id: string }; Returns: number };
