@@ -9,7 +9,7 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AccountRefusal } from '@shared/account_refusals';
+import { type AccountRefusal, TOO_MANY_EMAILS } from '@shared/account_refusals';
 
 import { CaptchaError, captchaToken } from '@/captcha/captcha';
 import { functionRefusal } from '@/lib/errors';
@@ -65,9 +65,6 @@ export type AccountError =
   | 'captcha'
   | 'serverError'
   | 'unknown';
-
-/** The message of the Send Email Hook's refusal (TOO_MANY_EMAILS in send-auth-email). */
-const TOO_MANY_EMAILS = 'too_many_emails';
 
 // The codes Supabase Auth answers with, by what they mean to the user.
 const AUTH_ERRORS: Record<string, AccountError> = {

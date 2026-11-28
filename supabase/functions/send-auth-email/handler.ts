@@ -3,6 +3,7 @@
 // account and per recipient, and sends it in the user's language, or refuses it.
 import { Webhook } from 'standardwebhooks';
 
+import { TOO_MANY_EMAILS } from '../_shared/account_refusals.ts';
 import { type AuthCodeKind, authCodeEmail } from '../_shared/auth_templates.ts';
 import type { Email, Send } from '../_shared/email.ts';
 import { isObject } from '../_shared/json.ts';
@@ -20,9 +21,6 @@ export type AuthEmailContext = {
 
 /** Auth sends at most 20 KB; the rest is refused unread. */
 const MAX_BODY = 32 * 1024;
-
-/** The reason Auth hands the app when an email is refused for the limit, which the app explains. */
-export const TOO_MANY_EMAILS = 'too_many_emails';
 
 /**
  * An answer Auth takes as a refusal, which it hands the app with this status and message. The

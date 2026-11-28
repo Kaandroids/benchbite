@@ -3,7 +3,8 @@ import { Webhook } from 'standardwebhooks';
 
 import type { Email } from '../_shared/email.ts';
 import type { Client } from '../_shared/supabase.ts';
-import { handleAuthEmail, TOO_MANY_EMAILS } from './handler.ts';
+import { TOO_MANY_EMAILS } from '../_shared/account_refusals.ts';
+import { handleAuthEmail } from './handler.ts';
 
 const A = '00000000-0000-0000-0000-00000000000a';
 /** A secret for these tests only, in Auth's form. */
