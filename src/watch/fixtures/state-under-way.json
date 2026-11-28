@@ -172,7 +172,7 @@
             "missing": ["seconds"],
             "text": "",
             "lastText": null,
-            "targetSeconds": null,
+            "targetSeconds": 45,
             "timedByClock": true
           }
         ]
