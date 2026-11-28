@@ -49,5 +49,11 @@ could then send codes to anyone's address, up to the shared limit (#740).
 - Every auth email depends on the function: if it fails, Auth sends no code, and the app says
   that something went wrong. Its errors are in the function's logs.
 - A sixth code in a day to one account or address waits until the first of them is a day old.
+- Anyone who knows an address can use up its five codes a day by asking for them, a reset each
+  behind a captcha, an added address as a guest without one; the owner then gets no code to sign
+  up or reset their password until the first is a day old. This is accepted: it caps what a
+  stranger can send to the address, and a lock of a day passes on its own.
+- An email that could not be sent is taken back from the count, so a mail service that is down
+  does not use up the day's five.
 - The secret is set once, in the repository's `production` environment; the workflow gives it to
   the function and to Auth.
