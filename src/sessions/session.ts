@@ -383,7 +383,8 @@ function changeSets(
  * Sets values of a set, for example what the user typed. A weight also fills the later sets of the
  * exercise that are not done and have none yet, since most sets use the same weight. The weight is
  * saved as it is typed, so the sets it filled follow every change, also when it is cleared: typing
- * 50 fills them with 50, not with the 5 typed first. A weight typed or from last time stays.
+ * 50 fills them with 50, not with the 5 typed first. A weight typed or from last time stays. A
+ * done set corrected hands its values on again (carryForward()).
  */
 export function setValues(
   value: Session,
@@ -412,7 +413,7 @@ export function setValues(
       ? { ...s, weightKg: null, carried: undefined }
       : { ...s, weightKg, carried: true };
   };
-  return {
+  const changed: Session = {
     ...value,
     exercises: value.exercises.map((item, i) =>
       i === exercise
@@ -437,6 +438,8 @@ export function setValues(
         : item,
     ),
   };
+  // A done set corrected hands its new values on, as it did when it was ticked.
+  return set?.done ? carryForward(changed, exercise, index) : changed;
 }
 
 /**

@@ -500,6 +500,13 @@ describe('markDone', () => {
     expect(session.exercises[0]?.sets[2]).toMatchObject({ weightKg: 50, reps: 15 });
   });
 
+  it('hands on a done set’s values again when it is corrected', () => {
+    let session = setValues(start(), 0, 0, { weightKg: 50, reps: 20 }, NOW);
+    session = markDone(session, 0, 0, true, lifted, { at: NOW });
+    session = setValues(session, 0, 0, { reps: 12 }, NOW + 1000);
+    expect(session.exercises[0]?.sets[1]).toMatchObject({ weightKg: 50, reps: 12 });
+  });
+
   it('never overwrites a value typed into a later set, nor a set already done', () => {
     let session = setValues(start(), 0, 1, { weightKg: 70 }, NOW);
     session = setValues(session, 0, 0, { weightKg: 50, reps: 20 }, NOW);
