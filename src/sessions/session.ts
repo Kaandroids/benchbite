@@ -714,7 +714,8 @@ export function tickedSince(set: SessionSet, at: number): boolean {
  * 0109). A set is not done without what it needs. A set whose clock runs is done with the clock's
  * time, or, done before the clock started, with its own, the clock stopping. A change older than
  * the set's last tick or untick changes nothing, and one older than the latest set keeps the open
- * exercise and the rest that set started. A rest that is over by `now` is none.
+ * exercise and the rest that set started. A rest that is over by `now` is none. A set done with a
+ * value typed hands its values on to the later sets of its exercise (carryForward()).
  */
 export function markDone(
   value: Session,
@@ -752,6 +753,9 @@ export function markDone(
   } else {
     next = toggleDoneUnchecked(clocked ? { ...value, clock: null } : value, exercise, index, at);
   }
+  if (done) {
+    next = carryForward(next, exercise, index);
+  }
   const older = lastActivity(value) > at;
   // A rest started, changed or ended after the tick stays as it is, as does an exercise opened.
   const restOlder = older || (value.restChangedAt ?? 0) > at;
@@ -764,6 +768,53 @@ export function markDone(
     currentChangedAt: movedOn ? at : value.currentChangedAt,
     rest: restUntil(rest, rest?.endsAt ?? null, now),
     restChangedAt: restOlder ? value.restChangedAt : next.restChangedAt,
+  };
+}
+
+/** The values a done set hands on to the later sets of its exercise. */
+const CARRIED_FIELDS = ['weightKg', 'reps', 'meters'] as const;
+
+/**
+ * After a set is done with a value typed, on the phone or the watch, the later sets of its exercise
+ * that are not done start with what it logged (#744): its weight, reps and distance, and its time
+ * as their target time. The next set is usually the same as the one just done, so the user, and
+ * the watch's Crown, need not change every set again. A set done as it started, on its target,
+ * hands nothing on, and a value typed into a later set stays. They stay suggestions, shown faintly.
+ */
+function carryForward(value: Session, exercise: number, index: number): Session {
+  const done = value.exercises[exercise]?.sets[index];
+  const typed = done?.valuesAt ?? {};
+  const changed = CARRIED_FIELDS.some((field) => typed[field] !== undefined);
+  // The time the clock measured, or one typed: the later sets' target time.
+  const seconds = typed.seconds !== undefined ? (done?.seconds ?? undefined) : undefined;
+  if (!done || (!changed && seconds === undefined)) {
+    return value;
+  }
+  const carry = (set: SessionSet): SessionSet => {
+    const next: SessionSet = { ...set };
+    if (changed) {
+      for (const field of CARRIED_FIELDS) {
+        if (set.valuesAt?.[field] === undefined) {
+          next[field] = done[field];
+        }
+      }
+      // A weight handed on follows an earlier set's weight typed later, as one filled in does.
+      if (set.valuesAt?.weightKg === undefined) {
+        next.carried = done.weightKg !== null ? true : undefined;
+      }
+    }
+    if (seconds !== undefined && set.valuesAt?.seconds === undefined) {
+      next.targetSeconds = seconds;
+    }
+    return next;
+  };
+  return {
+    ...value,
+    exercises: value.exercises.map((item, i) =>
+      i === exercise
+        ? { ...item, sets: item.sets.map((set, j) => (j > index && !set.done ? carry(set) : set)) }
+        : item,
+    ),
   };
 }
 
