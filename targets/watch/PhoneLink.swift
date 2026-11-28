@@ -110,6 +110,10 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
 
   func nextSet(of workout: WatchWorkout) -> NextSet? { shown.nextSet(of: workout) }
 
+  func handedOn(to next: NextSet, of workout: WatchWorkout) -> [SetField: Double] {
+    shown.handedOn(to: next, of: workout)
+  }
+
   func supersetRound(of next: NextSet, in workout: WatchWorkout) -> (round: Int, rounds: Int)? {
     shown.supersetRound(of: next, in: workout)
   }

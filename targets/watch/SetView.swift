@@ -14,10 +14,13 @@ struct SetView: View {
       let set = next.set
       let key = SetKey(workoutId: workout.id, exercise: next.exerciseIndex, set: next.setIndex)
       let draft = values(of: key, set: set)
+      // What the set shows and the Crown starts at: the values changed here, else those a set
+      // ticked here hands on while the phone has not taken it (ADR 0177), else the phone's.
+      let shown = phone.handedOn(to: next, of: workout).merging(draft) { $1 }
       let editable = next.exercise.fields.filter { next.exercise.crown[$0] != nil }
       // The watch decides only about its own drafts (ADR 0111): the Crown never turns a needed
       // value to none, so a value changed here is never missing.
-      let missing = set.missing.filter { draft[$0] == nil }
+      let missing = set.missing.filter { shown[$0] == nil }
       ScrollView {
         VStack(alignment: .leading, spacing: 6) {
           StatusLine(workout: workout)
@@ -56,10 +59,10 @@ struct SetView: View {
                   editing = Editing(
                     key: key, fields: fields,
                     starts: Dictionary(
-                      uniqueKeysWithValues: fields.map { ($0, draft[$0] ?? set.value($0)) }),
+                      uniqueKeysWithValues: fields.map { ($0, shown[$0] ?? set.value($0)) }),
                     phone: Dictionary(uniqueKeysWithValues: fields.map { ($0, set.value($0)) }))
                 } label: {
-                  ValueTile(value: formatted(draft[field] ?? set.value(field)), unit: field.unit)
+                  ValueTile(value: formatted(shown[field] ?? set.value(field)), unit: field.unit)
                 }
                 .buttonStyle(.plain)
               }
