@@ -1,7 +1,9 @@
-// The Auth emails with a code, in the layout of account_email.ts (ADR 0175). Supabase Auth reads
-// them as Go templates from supabase/templates/, which `pnpm emails` writes by running this file,
+// The Auth emails with a code, in the layout of account_email.ts (ADR 0175). The Send Email Hook
+// sends them with the code (authCodeEmail(), ADR 0179). Supabase Auth reads them as Go templates
+// from supabase/templates/ when the hook is off, which `pnpm emails` writes by running this file,
 // and auth_templates_test.ts keeps alike. The 15 minutes are `otp_expiry` in supabase/config.toml.
 import { accountEmailHtml, code, note, paragraph } from './account_email.ts';
+import type { Email } from './email.ts';
 import { SITE_LOCALES, type SiteLocale } from './site.ts';
 
 type CodeCopy = { title: string; ask: string; note: string };
@@ -48,8 +50,39 @@ const TEMPLATES = {
 /** Where Auth puts the code; Go reads it, so it is left as it is. */
 const TOKEN = '{{ .Token }}';
 
-const email = (locale: SiteLocale, copy: CodeCopy) =>
-  accountEmailHtml(locale, copy.title, [paragraph(copy.ask), code(TOKEN), note(copy.note)]);
+const email = (locale: SiteLocale, copy: CodeCopy, token = TOKEN) =>
+  accountEmailHtml(locale, copy.title, [paragraph(copy.ask), code(token), note(copy.note)]);
+
+/** What an Auth email's code is for: to confirm an address, or to choose a new password. */
+export type AuthCodeKind = 'account' | 'password';
+
+const FILES: Record<AuthCodeKind, keyof typeof TEMPLATES> = {
+  account: 'account-code.html',
+  password: 'password-code.html',
+};
+
+/** Each language's subject, with the code first, as the subjects of supabase/config.toml. */
+const SUBJECTS: Record<SiteLocale, (token: string) => string> = {
+  en: (token) => `${token} is your Benchbite code`,
+  de: (token) => `${token} ist dein Benchbite-Code`,
+  tr: (token) => `${token} Benchbite kodun`,
+};
+
+/** An Auth email with its code, as the Send Email Hook sends it, as HTML and as text. */
+export function authCodeEmail(
+  kind: AuthCodeKind,
+  locale: SiteLocale,
+  to: string,
+  token: string,
+): Email {
+  const copy = TEMPLATES[FILES[kind]][locale];
+  return {
+    to,
+    subject: SUBJECTS[locale](token),
+    html: email(locale, copy, token),
+    text: [copy.title, copy.ask, token, copy.note].join('\n\n'),
+  };
+}
 
 /** Each template's file name and text: one email per language, chosen by the user's locale. */
 export function authTemplates(): Record<string, string> {

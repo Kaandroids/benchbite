@@ -1,6 +1,6 @@
 import { assertEquals, assertStringIncludes } from '@std/assert';
 
-import { authTemplates } from './auth_templates.ts';
+import { authCodeEmail, authTemplates } from './auth_templates.ts';
 import { SITE_LOCALES } from './site.ts';
 
 Deno.test(
@@ -20,4 +20,14 @@ Deno.test('each template leaves the code for Auth, in every language', () => {
       assertStringIncludes(text, `{{ ${i === 0 ? 'if' : 'else if'} eq .Data.locale "${locale}" }}`);
     });
   }
+});
+
+Deno.test("writes an Auth email with its code, in the user's language, as HTML and text", () => {
+  const email = authCodeEmail('password', 'de', 'kaan@example.com', '482913');
+  assertEquals(email.to, 'kaan@example.com');
+  assertEquals(email.subject, '482913 ist dein Benchbite-Code');
+  assertStringIncludes(email.html, '>482913</p>');
+  assertStringIncludes(email.html, 'Setze dein Passwort zurück');
+  assertStringIncludes(email.text, '482913');
+  assertEquals(email.html.includes('{{'), false);
 });
