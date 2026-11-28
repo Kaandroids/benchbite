@@ -20,9 +20,13 @@ alter table public.contact_message_sends enable row level security;
 revoke all on public.contact_message_sends from anon, authenticated;
 
 -- Counts a message to support from `p_email`, sent from the website by `p_ip_hash` (the IP's
--- SHA-256, as hex) or from the app by `p_user_id`. True, and counted, within the limits; false,
+-- SHA-256) or from the app by `p_user_id`. True, and counted, within the limits; false,
 -- and nothing counted, past them.
-create function public.count_contact_message(p_email text, p_ip_hash text, p_user_id uuid)
+create function public.count_contact_message(
+  p_email text,
+  p_ip_hash bytea default null,
+  p_user_id uuid default null
+)
 returns boolean
 language plpgsql
 security definer
@@ -30,7 +34,7 @@ set search_path = ''
 as $$
 declare
   v_address bytea := extensions.digest(lower(trim(p_email)), 'sha256');
-  v_ip bytea := case when p_ip_hash is null then null else decode(p_ip_hash, 'hex') end;
+  v_ip bytea := p_ip_hash;
 begin
   perform pg_advisory_xact_lock(
     hashtextextended('contact_message_sends address ' || encode(v_address, 'hex'), 0)
@@ -71,9 +75,9 @@ begin
 end;
 $$;
 
-revoke execute on function public.count_contact_message(text, text, uuid)
+revoke execute on function public.count_contact_message(text, bytea, uuid)
   from public, anon, authenticated;
-grant execute on function public.count_contact_message(text, text, uuid) to service_role;
+grant execute on function public.count_contact_message(text, bytea, uuid) to service_role;
 
 create function public.remove_old_contact_message_sends()
 returns void

@@ -9,22 +9,22 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1
 set local role service_role;
 
 select is(
-  (select bool_and(public.count_contact_message('a@example.com', md5(i::text), null)) from generate_series(1, 5) as i),
+  (select bool_and(public.count_contact_message('a@example.com', extensions.digest(i::text, 'sha256'), null)) from generate_series(1, 5) as i),
   true,
   'An address sends five messages a day'
 );
 select is(
-  public.count_contact_message('A@Example.com ', md5('other'), null),
+  public.count_contact_message('A@Example.com ', extensions.digest('other', 'sha256'), null),
   false,
   'and not a sixth, whatever its case'
 );
 select is(
-  (select bool_and(public.count_contact_message('ip' || i || '@example.com', md5('one ip'), null)) from generate_series(1, 5) as i),
+  (select bool_and(public.count_contact_message('ip' || i || '@example.com', extensions.digest('one ip', 'sha256'), null)) from generate_series(1, 5) as i),
   true,
   'An IP sends five an hour'
 );
 select is(
-  public.count_contact_message('ip6@example.com', md5('one ip'), null),
+  public.count_contact_message('ip6@example.com', extensions.digest('one ip', 'sha256'), null),
   false,
   'and not a sixth'
 );

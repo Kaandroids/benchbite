@@ -468,6 +468,14 @@ verify_jwt = true
 import_map = "./functions/deno.json"
 entrypoint = "./functions/delete-account/index.ts"
 
+# The website's contact form (ADR 0180). Anyone can write, so it has no user's JWT; Turnstile and
+# the limits per address and IP guard it.
+[functions.send-contact-message]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+entrypoint = "./functions/send-contact-message/index.ts"
+
 # Auth's Send Email Hook (ADR 0179). Auth signs its calls with the hook's secret, which the function
 # checks; it has no user's JWT.
 [functions.send-auth-email]

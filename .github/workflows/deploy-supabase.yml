@@ -97,16 +97,19 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
 
       # The function checks Auth's signature with the same secret the settings give Auth (ADR 0179),
-      # kept once, in the repository's production environment. Written to a file rather than given as
-      # an argument, so that it shows in no command line.
-      - name: Give the Send Email Hook's function its secret
+      # and the contact form checks Turnstile's tokens with the secret Auth checks the app's with
+      # (ADR 0180): each kept once, in the repository's production environment. Written to a file
+      # rather than given as an argument, so that they show in no command line.
+      - name: Give the functions their secrets
         run: |
           umask 077
-          printf 'SEND_EMAIL_HOOK_SECRET=%s\n' "$SEND_EMAIL_HOOK_SECRET" > "$RUNNER_TEMP/hook.env"
-          pnpm supabase secrets set --env-file "$RUNNER_TEMP/hook.env" --yes
-          rm "$RUNNER_TEMP/hook.env"
+          test -n "$TURNSTILE_SECRET_KEY"
+          printf 'SEND_EMAIL_HOOK_SECRET=%s\nTURNSTILE_SECRET_KEY=%s\n' "$SEND_EMAIL_HOOK_SECRET" "$TURNSTILE_SECRET_KEY" > "$RUNNER_TEMP/secrets.env"
+          pnpm supabase secrets set --env-file "$RUNNER_TEMP/secrets.env" --yes
+          rm "$RUNNER_TEMP/secrets.env"
         env:
           SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
 
