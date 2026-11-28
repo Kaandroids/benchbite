@@ -1,9 +1,17 @@
-// The work of contact-support (ADR 0180): the app's contact form. A message from the signed-in
-// user, guest or account, goes to support by email within the limits, with the account's address
-// to reply to, or for a guest the one they give.
-import { contactMessageOf, deliverContactMessage } from '../_shared/contact.ts';
+// The work of contact-support (ADR 0180): the app's contact form and bug report. A message from
+// the signed-in user, guest or account, goes to support by email within the limits, with the
+// account's address to reply to, or for a guest the one they give; a bug report also with the
+// technical details the user saw and a screenshot if they added one.
+import {
+  bugDetailsOf,
+  contactMessageOf,
+  deliverContactMessage,
+  screenshotOf,
+} from '../_shared/contact.ts';
 import type { Send } from '../_shared/email.ts';
 import { readJson } from '../_shared/request.ts';
+import { encodedBytes } from '../_shared/base64_bytes.ts';
+import { MAX_PHOTO_BYTES } from '../_shared/photos.ts';
 import { siteLocale } from '../_shared/site.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
@@ -20,8 +28,11 @@ export type ContactRefusal = 'method_not_allowed' | 'invalid' | 'too_many_messag
 
 const refused = (error: ContactRefusal, status: number) => Response.json({ error }, { status });
 
-/** A message of 2,000 characters of up to four UTF-8 bytes each, with the other fields. */
-const MAX_BODY = 16 * 1024;
+/**
+ * A message of 2,000 characters of up to four UTF-8 bytes each, with the other fields and a bug
+ * report's screenshot at its largest as base64.
+ */
+const MAX_BODY = encodedBytes(MAX_PHOTO_BYTES) + 16 * 1024;
 
 export async function handleContactSupport(
   req: Request,
@@ -43,12 +54,21 @@ export async function handleContactSupport(
     email: accountEmail ?? fields.email,
     message: fields.message,
   });
-  if (!contact) return refused('invalid', 400);
+  const details = bugDetailsOf(fields.details);
+  const screenshot = screenshotOf(fields.screenshot);
+  if (!contact || !details || screenshot === undefined) return refused('invalid', 400);
 
   const delivered = await deliverContactMessage(
     admin,
     send,
-    { ...contact, locale: siteLocale(fields.locale), from: 'app', userId },
+    {
+      ...contact,
+      locale: siteLocale(fields.locale),
+      from: 'app',
+      userId,
+      details,
+      ...(screenshot ? { screenshot } : {}),
+    },
     { userId },
   );
   if (delivered === 'limited') return refused('too_many_messages', 429);

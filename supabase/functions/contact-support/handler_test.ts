@@ -111,3 +111,43 @@ Deno.test(
     assertEquals(calls, []);
   },
 );
+
+// A JPEG's first bytes, as base64, and a PNG's.
+const JPEG = btoa('\xff\xd8\xff\xe0rest of the picture');
+const PNG = btoa('\x89PNG\r\n\x1a\nrest');
+
+Deno.test('sends a bug report with the details the user saw and the screenshot', async () => {
+  const { sent, ctx } = context();
+  const details = {
+    app: '0.1.0 (42)',
+    system: 'iOS 26.1',
+    device: 'iPhone 18 Pro Max',
+    language: 'tr',
+  };
+  const res = await handleContactSupport(
+    post({ topic: 'problem', message: 'The timer kept running.', details, screenshot: JPEG }),
+    ctx,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(sent[0]!.subject, '[Problem] The timer kept running.');
+  assertStringIncludes(sent[0]!.text, 'App: 0.1.0 (42)');
+  assertStringIncludes(sent[0]!.text, 'Device: iPhone 18 Pro Max');
+  assertEquals(sent[0]!.attachments, [
+    { filename: 'screenshot.jpg', contentType: 'image/jpeg', content: JPEG },
+  ]);
+});
+
+Deno.test('refuses details or a screenshot it does not know', async () => {
+  for (const [what, body] of [
+    ['an unknown detail', { details: { password: 'x' } }],
+    ['a detail too long', { details: { device: 'x'.repeat(101) } }],
+    ['details not an object', { details: 'iOS' }],
+    ['a screenshot not a JPEG', { screenshot: PNG }],
+    ['a screenshot not base64', { screenshot: '***' }],
+  ] as const) {
+    const { sent, ctx } = context();
+    const res = await handleContactSupport(post({ topic: 'problem', ...body }), ctx);
+    assertEquals(res.status, 400, what);
+    assertEquals(sent, [], what);
+  }
+});

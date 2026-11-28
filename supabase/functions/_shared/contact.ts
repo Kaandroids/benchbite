@@ -2,8 +2,16 @@
 // email it reaches support@benchbite.com as, with the sender's address to reply to. The message is
 // not stored; only the counts that limit it are (count_contact_message()).
 import { escape } from './account_email.ts';
-import { isContactEmail, MAX_MESSAGE } from './contact_limits.ts';
+import { decodedBytes, fromBase64 } from './base64_bytes.ts';
+import {
+  BUG_DETAILS,
+  type BugDetails,
+  isContactEmail,
+  MAX_DETAIL,
+  MAX_MESSAGE,
+} from './contact_limits.ts';
 import type { Email, Send } from './email.ts';
+import { MAX_PHOTO_BYTES } from './photos.ts';
 import type { SiteLocale } from './site.ts';
 import { type Client, logError } from './supabase.ts';
 
@@ -37,7 +45,39 @@ export type ContactMessage = {
   from: 'website' | 'app';
   /** The account it was sent from, in the app. */
   userId?: string;
+  /** A bug report's technical details, which the user saw before sending. */
+  details?: BugDetails;
+  /** A bug report's screenshot: a JPEG, as base64. */
+  screenshot?: string;
 };
+
+/** A bug report's technical details, checked; none when it has none, undefined when not valid. */
+export function bugDetailsOf(value: unknown): BugDetails | undefined {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const details: BugDetails = {};
+  for (const [key, detail] of Object.entries(value)) {
+    const known = BUG_DETAILS.find((name) => name === key);
+    if (!known || typeof detail !== 'string' || detail.length > MAX_DETAIL) return undefined;
+    details[known] = detail;
+  }
+  return details;
+}
+
+/**
+ * A bug report's screenshot, checked: a JPEG, as the app makes it, of at most a photo's size. None
+ * when there is none, undefined when it is something else.
+ */
+export function screenshotOf(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || decodedBytes(value) > MAX_PHOTO_BYTES) return undefined;
+  try {
+    const start = fromBase64(value.slice(0, 8));
+    return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** A message as a form gives it, checked; undefined when something is missing or too long. */
 export function contactMessageOf(fields: {
@@ -57,6 +97,13 @@ export function contactMessageOf(fields: {
   return { topic, email, ...(name ? { name } : {}), message };
 }
 
+const DETAIL_LABELS: Record<string, string> = {
+  app: 'App',
+  system: 'System',
+  device: 'Device',
+  language: 'App language',
+};
+
 /** The email support gets: the topic and the first words in its subject, a reply going to the sender. */
 export function supportEmail(contact: ContactMessage): Email {
   const firstLine = contact.message.split('\n')[0]!.slice(0, 60);
@@ -66,12 +113,22 @@ export function supportEmail(contact: ContactMessage): Email {
     `Language: ${contact.locale}`,
     `Sent from: ${contact.from === 'app' ? 'the app' : 'the website'}`,
     ...(contact.userId ? [`Account: ${contact.userId}`] : []),
+    ...Object.entries(contact.details ?? {}).map(
+      ([name, detail]) => `${DETAIL_LABELS[name]}: ${detail}`,
+    ),
   ];
   return {
     to: SUPPORT_ADDRESS,
     replyTo: contact.email,
     subject: `[${TOPIC_LABELS[contact.topic]}] ${firstLine}`,
     text: [contact.message, '—', ...facts].join('\n\n'),
+    ...(contact.screenshot
+      ? {
+          attachments: [
+            { filename: 'screenshot.jpg', contentType: 'image/jpeg', content: contact.screenshot },
+          ],
+        }
+      : {}),
     html: `<div style="font-family: sans-serif; font-size: 15px; line-height: 1.5">
   <p style="white-space: pre-wrap">${escape(contact.message)}</p>
   <hr>
