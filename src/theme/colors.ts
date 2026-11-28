@@ -38,6 +38,8 @@ export type ColorTokens = {
   /** A faint wash of the brand colour behind a picture, which cards stand out from. */
   primaryWash: string;
   success: string;
+  /** Behind a success icon, as the check of something sent. */
+  successBackground: string;
   warning: string;
   danger: string;
   /** Behind a note that warns before an action, with `text` and a `warning` icon on it. */
@@ -130,6 +132,7 @@ export const lightColors: ColorTokens = {
   iconBackground: '#FFEDE2',
   primaryWash: 'rgba(255, 106, 16, 0.1)',
   success: '#15803D',
+  successBackground: '#DCFCE7',
   warning: '#B45309',
   danger: '#DC2626',
   warningBackground: '#FEF3C7',
@@ -195,6 +198,7 @@ export const darkColors: ColorTokens = {
   iconBackground: '#2A2C31',
   primaryWash: 'rgba(255, 127, 38, 0.1)',
   success: '#4ADE80',
+  successBackground: '#14301F',
   warning: '#FBBF24',
   danger: '#F87171',
   warningBackground: '#2E2410',

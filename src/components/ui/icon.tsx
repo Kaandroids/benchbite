@@ -46,6 +46,7 @@ export const ICONS = {
   info: { ios: 'info', android: 'info_i', web: 'info_i' },
   injury: { ios: 'bandage', android: 'healing', web: 'healing' },
   link: { ios: 'link', android: 'link', web: 'link' },
+  mail: { ios: 'envelope', android: 'mail', web: 'mail' },
   lock: { ios: 'lock', android: 'lock', web: 'lock' },
   left: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   layers: { ios: 'square.stack.3d.up', android: 'layers', web: 'layers' },

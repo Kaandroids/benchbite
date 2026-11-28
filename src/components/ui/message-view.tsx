@@ -11,13 +11,14 @@ type MessageViewProps = {
   icon: IconName;
   title: string;
   message: string;
-  /** The icon's colours: the brand's, or danger's for something lost. */
+  /** The icon's colours: the brand's, danger's for something lost, success's for something sent. */
   tone?: keyof typeof TONES;
 };
 
 const TONES = {
   primary: { color: 'primary', background: 'iconBackground' },
   danger: { color: 'danger', background: 'dangerBackground' },
+  success: { color: 'success', background: 'successBackground' },
 } as const;
 
 /**
