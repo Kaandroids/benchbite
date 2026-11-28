@@ -71,7 +71,7 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
     </div>
   </form>
 </section>
-<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script is:inline src={`${TURNSTILE_ORIGIN}/turnstile/v0/api.js`} async defer></script>
 
 <style>
   .contact-form,
