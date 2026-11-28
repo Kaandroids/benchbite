@@ -508,6 +508,17 @@ describe('markDone', () => {
     expect(session.exercises[0]?.sets[1]).toMatchObject({ weightKg: 70, reps: 20 });
   });
 
+  it('makes the time of a set stopped on the phone the later sets’ target time', () => {
+    const timed = testWorkout(8, {
+      type: 'push',
+      exercises: [testExercise('plank', { sets: 3, target: { seconds: 45, meters: null } })],
+    });
+    let session = startClock(startSession('user-a', timed, {}, { now: NOW }), 0, 0, NOW);
+    session = stopClock(session, NOW + 38_000);
+    expect(session.exercises[0]?.sets[1]?.targetSeconds).toBe(38);
+    expect(session.exercises[0]?.sets[2]?.targetSeconds).toBe(38);
+  });
+
   it('makes a timed set’s time the later sets’ target time', () => {
     const timed = testWorkout(8, {
       type: 'push',

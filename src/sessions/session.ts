@@ -669,7 +669,12 @@ export function stopClock(value: Session, now = Date.now()): Session {
     Math.max(1, Math.floor((now - clock.startedAt) / 1000)),
   );
   const next = setValues({ ...value, clock: null }, clock.exercise, clock.set, { seconds }, now);
-  return toggleDoneUnchecked(next, clock.exercise, clock.set, now);
+  // Its time becomes the later sets' target time, stopped on the phone or the watch.
+  return carryForward(
+    toggleDoneUnchecked(next, clock.exercise, clock.set, now),
+    clock.exercise,
+    clock.set,
+  );
 }
 
 /**
