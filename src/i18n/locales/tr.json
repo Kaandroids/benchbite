@@ -293,7 +293,9 @@
     "help": {
       "title": "Yardım",
       "contactNote": "Sorular, fikirler, aklındaki her şey",
-      "contactHint": "Bize yazman için bir form açar"
+      "contactHint": "Bize yazman için bir form açar",
+      "bugNote": "Bir şey çalışmıyor",
+      "bugHint": "Hata bildirmen için bir form açar"
     }
   },
   "loadError": {
@@ -2859,18 +2861,34 @@
       },
       "message": "Mesaj",
       "messagePlaceholder": "Mesajını yaz",
-      "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",
-      "guestReply": "Yanıtı bu adrese göndereceğiz.",
       "send": "Gönder",
-      "done": "Tamam",
       "sentTitle": "Mesaj gönderildi",
-      "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
       "errors": {
         "tooMany": "Bugün zaten birkaç mesaj gönderdin. Bunun yerine support@benchbite.com adresine yaz.",
         "invalid": "Mesajı ve e-posta adresini kontrol et.",
         "offline": "Çevrimdışısın. Bağlandığında yeniden dene.",
         "unavailable": "Mesaj gönderilemedi. Daha sonra yeniden dene ya da support@benchbite.com adresine yaz."
       }
+    },
+    "bug": {
+      "title": "Hata bildir",
+      "subtitle": "Ne olduğunu anlat, inceleyelim. Daha fazlasına ihtiyacımız olursa e-postayla yazarız.",
+      "message": "Ne ters gitti?",
+      "messagePlaceholder": "Ne yapıyordun ve ne oldu?",
+      "addScreenshot": "Ekran görüntüsü ekle (en fazla 3)",
+      "screenshotAdded": "Ekran görüntüsü {{number}}",
+      "removeScreenshot": "Kaldır",
+      "details": "Teknik bilgileri ekle",
+      "detailsNote": "Uygulamanın sürümü, telefonun ve sistemi, dil. Başka bir şey değil.",
+      "send": "Raporu gönder",
+      "sentTitle": "Rapor gönderildi",
+      "screenshotUnreadable": "Bir ekran görüntüsü okunamadı. Kaldır ya da başka birini seç."
+    },
+    "form": {
+      "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",
+      "guestReply": "Yanıtı bu adrese göndereceğiz.",
+      "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
+      "done": "Tamam"
     }
   }
 }

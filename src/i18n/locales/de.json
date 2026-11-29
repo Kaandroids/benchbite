@@ -293,7 +293,9 @@
     "help": {
       "title": "Hilfe",
       "contactNote": "Fragen, Ideen, alles andere",
-      "contactHint": "Öffnet ein Formular, um uns zu schreiben"
+      "contactHint": "Öffnet ein Formular, um uns zu schreiben",
+      "bugNote": "Etwas funktioniert nicht",
+      "bugHint": "Öffnet ein Formular, um einen Fehler zu melden"
     }
   },
   "loadError": {
@@ -2859,18 +2861,34 @@
       },
       "message": "Nachricht",
       "messagePlaceholder": "Schreib deine Nachricht",
-      "replyTo": "Wir antworten an {{email}}.",
-      "guestReply": "Wir antworten an diese Adresse.",
       "send": "Senden",
-      "done": "Fertig",
       "sentTitle": "Nachricht gesendet",
-      "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
       "errors": {
         "tooMany": "Du hast heute schon mehrere Nachrichten gesendet. Schreib uns stattdessen an support@benchbite.com.",
         "invalid": "Prüf die Nachricht und die E-Mail-Adresse.",
         "offline": "Du bist offline. Versuch es erneut, sobald du verbunden bist.",
         "unavailable": "Die Nachricht konnte nicht gesendet werden. Versuch es später erneut oder schreib an support@benchbite.com."
       }
+    },
+    "bug": {
+      "title": "Fehler melden",
+      "subtitle": "Erzähl uns, was passiert ist, und wir sehen es uns an. Brauchen wir mehr, antworten wir per E-Mail.",
+      "message": "Was ist schiefgelaufen?",
+      "messagePlaceholder": "Was hast du gemacht, und was ist passiert?",
+      "addScreenshot": "Screenshot hinzufügen (bis zu 3)",
+      "screenshotAdded": "Screenshot {{number}}",
+      "removeScreenshot": "Entfernen",
+      "details": "Technische Angaben mitsenden",
+      "detailsNote": "Die App-Version, dein Telefon und sein System sowie die Sprache. Sonst nichts.",
+      "send": "Meldung senden",
+      "sentTitle": "Meldung gesendet",
+      "screenshotUnreadable": "Ein Screenshot konnte nicht gelesen werden. Entferne ihn oder wähle einen anderen."
+    },
+    "form": {
+      "replyTo": "Wir antworten an {{email}}.",
+      "guestReply": "Wir antworten an diese Adresse.",
+      "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
+      "done": "Fertig"
     }
   }
 }

@@ -15,3 +15,13 @@ it('leads to the contact form, and says what it is for', async () => {
   await fireEvent.press(row);
   expect(router.push).toHaveBeenCalledWith('/contact');
 });
+
+it('leads to the bug report, and says what it is for', async () => {
+  await render(<HelpSection />);
+  const row = screen.getByRole('button', { name: /^Report a bug/ });
+  expect(row).toHaveProp('accessibilityHint', 'Opens a form to report a bug');
+  expect(screen.getByText('Something isn’t working')).toBeOnTheScreen();
+
+  await fireEvent.press(row);
+  expect(router.push).toHaveBeenCalledWith('/bug-report');
+});

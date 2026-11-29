@@ -111,3 +111,66 @@ Deno.test(
     assertEquals(calls, []);
   },
 );
+
+// A JPEG's first bytes, as base64, and a PNG's.
+const JPEG = btoa('\xff\xd8\xff\xe0rest of the picture');
+const PNG = btoa('\x89PNG\r\n\x1a\nrest');
+
+Deno.test('sends a bug report with the details the user saw and its screenshots', async () => {
+  const { sent, ctx } = context();
+  const details = {
+    app: '0.1.0 (42)',
+    system: 'iOS 26.1',
+    device: 'iPhone 18 Pro Max',
+    language: 'tr',
+  };
+  const res = await handleContactSupport(
+    post({
+      topic: 'problem',
+      message: 'The timer kept running.',
+      details,
+      screenshots: [JPEG, JPEG],
+    }),
+    ctx,
+  );
+  assertEquals(res.status, 200);
+  assertEquals(sent[0]!.subject, '[Problem] The timer kept running.');
+  assertStringIncludes(sent[0]!.text, 'App: 0.1.0 (42)');
+  assertStringIncludes(sent[0]!.text, 'Device: iPhone 18 Pro Max');
+  assertEquals(sent[0]!.attachments, [
+    { filename: 'screenshot-1.jpg', contentType: 'image/jpeg', content: JPEG },
+    { filename: 'screenshot-2.jpg', contentType: 'image/jpeg', content: JPEG },
+  ]);
+});
+
+Deno.test('refuses details or screenshots it does not know, or more than three', async () => {
+  for (const [what, body] of [
+    ['an unknown detail', { details: { password: 'x' } }],
+    ['a detail too long', { details: { device: 'x'.repeat(101) } }],
+    ['details not an object', { details: 'iOS' }],
+    ['a screenshot not a JPEG', { screenshots: [JPEG, PNG] }],
+    ['four screenshots', { screenshots: [JPEG, JPEG, JPEG, JPEG] }],
+    ['a screenshot not in a list', { screenshots: JPEG }],
+    ['a screenshot not base64', { screenshots: ['***'] }],
+    ['a screenshot base64 only at its start', { screenshots: [JPEG.slice(0, 8) + '!'.repeat(64)] }],
+  ] as const) {
+    const { sent, ctx } = context();
+    const res = await handleContactSupport(post({ topic: 'problem', ...body }), ctx);
+    assertEquals(res.status, 400, what);
+    assertEquals(sent, [], what);
+  }
+});
+
+Deno.test(
+  'sends a bug report without technical details when the user leaves them out',
+  async () => {
+    for (const details of [undefined, {}]) {
+      const { sent, ctx } = context();
+      const res = await handleContactSupport(post({ topic: 'problem', details }), ctx);
+      assertEquals(res.status, 200);
+      for (const label of ['App:', 'System:', 'Device:', 'App language:']) {
+        assertEquals(sent[0]!.text.includes(label), false, label);
+      }
+    }
+  },
+);

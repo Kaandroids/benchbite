@@ -58,3 +58,22 @@ Deno.test('sends a reply-to address when given, to Lettermint and to Mailpit', (
     assertEquals('reply_to' in (await requests[2]!.json()), false);
   }),
 );
+
+Deno.test('sends attachments to Lettermint and to Mailpit in their shapes', () =>
+  withFetch(202, async (requests) => {
+    const attached = {
+      ...EMAIL,
+      attachments: [{ filename: 'screenshot.jpg', contentType: 'image/jpeg', content: '/9j/' }],
+    };
+    await emailSender((name) => (name === 'LETTERMINT_API_TOKEN' ? 'token' : undefined))(attached);
+    assertEquals((await requests[0]!.json()).attachments, [
+      { filename: 'screenshot.jpg', content_type: 'image/jpeg', content: '/9j/' },
+    ]);
+    await emailSender((name) => (name === 'MAILPIT_URL' ? 'http://mailpit:8025' : undefined))(
+      attached,
+    );
+    assertEquals((await requests[1]!.json()).Attachments, [
+      { Filename: 'screenshot.jpg', ContentType: 'image/jpeg', Content: '/9j/' },
+    ]);
+  }),
+);

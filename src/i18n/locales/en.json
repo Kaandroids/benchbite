@@ -293,7 +293,9 @@
     "help": {
       "title": "Help",
       "contactNote": "Questions, ideas, anything else",
-      "contactHint": "Opens a form to write to us"
+      "contactHint": "Opens a form to write to us",
+      "bugNote": "Something isn’t working",
+      "bugHint": "Opens a form to report a bug"
     }
   },
   "loadError": {
@@ -2859,18 +2861,34 @@
       },
       "message": "Message",
       "messagePlaceholder": "Write your message",
-      "replyTo": "We’ll reply to {{email}}.",
-      "guestReply": "We’ll reply to this address.",
       "send": "Send",
-      "done": "Done",
       "sentTitle": "Message sent",
-      "sentText": "Thanks! We’ll reply to {{email}}, usually within two working days.",
       "errors": {
         "tooMany": "You’ve sent several messages today already. Write to support@benchbite.com instead.",
         "invalid": "Check the message and the email address.",
         "offline": "You’re offline. Try again once you’re connected.",
         "unavailable": "The message couldn’t be sent. Try again later, or write to support@benchbite.com."
       }
+    },
+    "bug": {
+      "title": "Report a bug",
+      "subtitle": "Tell us what happened and we’ll look into it. We reply by email if we need more.",
+      "message": "What went wrong?",
+      "messagePlaceholder": "What did you do, and what happened?",
+      "addScreenshot": "Add a screenshot (up to 3)",
+      "screenshotAdded": "Screenshot {{number}}",
+      "removeScreenshot": "Remove",
+      "details": "Include technical details",
+      "detailsNote": "The app’s version, your phone and its system, and the language. Nothing else.",
+      "send": "Send report",
+      "sentTitle": "Report sent",
+      "screenshotUnreadable": "A screenshot couldn’t be read. Remove it or choose another."
+    },
+    "form": {
+      "replyTo": "We’ll reply to {{email}}.",
+      "guestReply": "We’ll reply to this address.",
+      "sentText": "Thanks! We’ll reply to {{email}}, usually within two working days.",
+      "done": "Done"
     }
   }
 }

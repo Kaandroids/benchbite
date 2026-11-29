@@ -174,8 +174,9 @@ function RootNavigator() {
             {/* The licences and credits, opened from the settings. */}
             <Stack.Screen name="licences/index" />
             <Stack.Screen name="licences/[licence]" />
-            {/* The contact form, opened from the settings' Help (ADR 0180). */}
+            {/* The contact form and the bug report, opened from the settings' Help (ADR 0180). */}
             <Stack.Screen name="contact" />
+            <Stack.Screen name="bug-report" />
             <Stack.Screen name="account/password" />
             {/* What premium adds, opened wherever the plan stops the user. */}
             <Stack.Screen name="premium" />
