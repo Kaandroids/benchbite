@@ -2,6 +2,7 @@
 // email it reaches support@benchbite.com as, with the sender's address to reply to. The message is
 // not stored; only the counts that limit it are (count_contact_message()).
 import { escape } from './account_email.ts';
+import { Base64Data } from './base64.ts';
 import { decodedBytes, fromBase64 } from './base64_bytes.ts';
 import {
   BUG_DETAILS,
@@ -72,6 +73,8 @@ export function screenshotOf(value: unknown): string | null | undefined {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string' || decodedBytes(value) > MAX_PHOTO_BYTES) return undefined;
   try {
+    // All of it base64, so that nothing else reaches the mail service as the attachment.
+    if (!Base64Data.safeParse(value).success) return undefined;
     const start = fromBase64(value.slice(0, 8));
     return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff ? value : undefined;
   } catch {

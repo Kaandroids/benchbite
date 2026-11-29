@@ -144,6 +144,7 @@ Deno.test('refuses details or a screenshot it does not know', async () => {
     ['details not an object', { details: 'iOS' }],
     ['a screenshot not a JPEG', { screenshot: PNG }],
     ['a screenshot not base64', { screenshot: '***' }],
+    ['a screenshot base64 only at its start', { screenshot: JPEG.slice(0, 8) + '!'.repeat(64) }],
   ] as const) {
     const { sent, ctx } = context();
     const res = await handleContactSupport(post({ topic: 'problem', ...body }), ctx);
