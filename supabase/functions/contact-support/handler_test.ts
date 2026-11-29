@@ -152,3 +152,17 @@ Deno.test('refuses details or a screenshot it does not know', async () => {
     assertEquals(sent, [], what);
   }
 });
+
+Deno.test(
+  'sends a bug report without technical details when the user leaves them out',
+  async () => {
+    for (const details of [undefined, {}]) {
+      const { sent, ctx } = context();
+      const res = await handleContactSupport(post({ topic: 'problem', details }), ctx);
+      assertEquals(res.status, 200);
+      for (const label of ['App:', 'System:', 'Device:', 'App language:']) {
+        assertEquals(sent[0]!.text.includes(label), false, label);
+      }
+    }
+  },
+);
