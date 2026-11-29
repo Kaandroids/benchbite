@@ -19,16 +19,19 @@ type DashedButtonProps = {
   label: string;
   tone: keyof typeof TONES;
   onPress: () => void;
+  disabled?: boolean;
 };
 
 /** A row with a dashed border, for adding what is not there yet or an action set apart. */
-export function DashedButton({ icon, label, tone, onPress }: DashedButtonProps) {
+export function DashedButton({ icon, label, tone, onPress, disabled = false }: DashedButtonProps) {
   const { colors, radii, spacing } = useTheme();
   const { text, border, background } = TONES[tone];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={[
         styles.button,
@@ -37,6 +40,7 @@ export function DashedButton({ icon, label, tone, onPress }: DashedButtonProps) 
           borderRadius: radii.md,
           borderColor: colors[border],
           backgroundColor: colors[background],
+          opacity: disabled ? 0.4 : 1,
         },
       ]}
     >

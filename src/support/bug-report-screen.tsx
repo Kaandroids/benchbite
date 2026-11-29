@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 
@@ -34,6 +34,13 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
   const [unreadable, setUnreadable] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const details = technicalDetails(i18n.language);
+  // The picker's copy goes once it is replaced, removed or sent, or the screen is left.
+  useEffect(
+    () => () => {
+      if (screenshot) discardPhotos([screenshot]);
+    },
+    [screenshot],
+  );
 
   if (sentTo !== null) {
     return <SentScreen title={t('support.bug.sentTitle')} email={sentTo} onBack={onBack} />;
@@ -41,13 +48,9 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
 
   const pick = async () => {
     const [picked] = await pickPhotos('library', 1);
-    if (picked) {
-      if (screenshot) discardPhotos([screenshot]);
-      setScreenshot(picked);
-    }
+    if (picked) setScreenshot(picked);
   };
   const remove = () => {
-    if (screenshot) discardPhotos([screenshot]);
     setScreenshot(null);
     setUnreadable(false);
   };
@@ -83,7 +86,7 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
       },
       {
         onSuccess: () => {
-          remove();
+          setScreenshot(null);
           setSentTo(reply.replyTo);
         },
       },
@@ -124,7 +127,12 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
           <Text variant="label" style={styles.flex}>
             {t('support.bug.screenshotAdded')}
           </Text>
-          <TextLink label={t('support.bug.removeScreenshot')} tone="muted" onPress={remove} />
+          <TextLink
+            label={t('support.bug.removeScreenshot')}
+            tone="muted"
+            onPress={remove}
+            disabled={busy}
+          />
         </Card>
       ) : (
         <DashedButton
@@ -132,6 +140,7 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
           tone="muted"
           label={t('support.bug.addScreenshot')}
           onPress={() => void pick()}
+          disabled={busy}
         />
       )}
       <View style={{ gap: spacing.sm }}>

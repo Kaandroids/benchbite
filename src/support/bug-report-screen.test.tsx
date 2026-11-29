@@ -106,3 +106,23 @@ it('says when the screenshot cannot be read, sending nothing', async () => {
   ).toBeOnTheScreen();
   expect(invoke).not.toHaveBeenCalled();
 });
+
+it('keeps the screenshot while the report is sent', async () => {
+  invoke.mockReturnValue(new Promise(() => {}) as never);
+  await render(<BugReportScreen onBack={onBack} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
+  await fireEvent.changeText(screen.getByLabelText('What went wrong?'), 'See the picture');
+  await send();
+
+  await waitFor(() => expect(invoke).toHaveBeenCalled());
+  expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+});
+
+it("deletes the picker's copy when the screen is left", async () => {
+  const { unmount } = await render(<BugReportScreen onBack={onBack} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
+  await screen.findByText('Screenshot added');
+  expect(discardPhotos).not.toHaveBeenCalled();
+  await unmount();
+  expect(discardPhotos).toHaveBeenCalledWith(['file:///cache/shot.png']);
+});
