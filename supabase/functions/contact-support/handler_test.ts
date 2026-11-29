@@ -116,7 +116,7 @@ Deno.test(
 const JPEG = btoa('\xff\xd8\xff\xe0rest of the picture');
 const PNG = btoa('\x89PNG\r\n\x1a\nrest');
 
-Deno.test('sends a bug report with the details the user saw and the screenshot', async () => {
+Deno.test('sends a bug report with the details the user saw and its screenshots', async () => {
   const { sent, ctx } = context();
   const details = {
     app: '0.1.0 (42)',
@@ -125,7 +125,12 @@ Deno.test('sends a bug report with the details the user saw and the screenshot',
     language: 'tr',
   };
   const res = await handleContactSupport(
-    post({ topic: 'problem', message: 'The timer kept running.', details, screenshot: JPEG }),
+    post({
+      topic: 'problem',
+      message: 'The timer kept running.',
+      details,
+      screenshots: [JPEG, JPEG],
+    }),
     ctx,
   );
   assertEquals(res.status, 200);
@@ -133,18 +138,21 @@ Deno.test('sends a bug report with the details the user saw and the screenshot',
   assertStringIncludes(sent[0]!.text, 'App: 0.1.0 (42)');
   assertStringIncludes(sent[0]!.text, 'Device: iPhone 18 Pro Max');
   assertEquals(sent[0]!.attachments, [
-    { filename: 'screenshot.jpg', contentType: 'image/jpeg', content: JPEG },
+    { filename: 'screenshot-1.jpg', contentType: 'image/jpeg', content: JPEG },
+    { filename: 'screenshot-2.jpg', contentType: 'image/jpeg', content: JPEG },
   ]);
 });
 
-Deno.test('refuses details or a screenshot it does not know', async () => {
+Deno.test('refuses details or screenshots it does not know, or more than three', async () => {
   for (const [what, body] of [
     ['an unknown detail', { details: { password: 'x' } }],
     ['a detail too long', { details: { device: 'x'.repeat(101) } }],
     ['details not an object', { details: 'iOS' }],
-    ['a screenshot not a JPEG', { screenshot: PNG }],
-    ['a screenshot not base64', { screenshot: '***' }],
-    ['a screenshot base64 only at its start', { screenshot: JPEG.slice(0, 8) + '!'.repeat(64) }],
+    ['a screenshot not a JPEG', { screenshots: [JPEG, PNG] }],
+    ['four screenshots', { screenshots: [JPEG, JPEG, JPEG, JPEG] }],
+    ['a screenshot not in a list', { screenshots: JPEG }],
+    ['a screenshot not base64', { screenshots: ['***'] }],
+    ['a screenshot base64 only at its start', { screenshots: [JPEG.slice(0, 8) + '!'.repeat(64)] }],
   ] as const) {
     const { sent, ctx } = context();
     const res = await handleContactSupport(post({ topic: 'problem', ...body }), ctx);

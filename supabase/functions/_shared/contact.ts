@@ -3,7 +3,7 @@
 // not stored; only the counts that limit it are (count_contact_message()).
 import { escape } from './account_email.ts';
 import { Base64Data } from './base64.ts';
-import { decodedBytes, fromBase64 } from './base64_bytes.ts';
+import { fromBase64 } from './base64_bytes.ts';
 import {
   BUG_DETAILS,
   type BugDetails,
@@ -12,7 +12,7 @@ import {
   MAX_MESSAGE,
 } from './contact_limits.ts';
 import type { Email, Send } from './email.ts';
-import { MAX_PHOTO_BYTES } from './photos.ts';
+import { MAX_PHOTOS, photosFit } from './photos.ts';
 import type { SiteLocale } from './site.ts';
 import { type Client, logError } from './supabase.ts';
 
@@ -48,8 +48,8 @@ export type ContactMessage = {
   userId?: string;
   /** A bug report's technical details, which the user saw before sending. */
   details?: BugDetails;
-  /** A bug report's screenshot: a JPEG, as base64. */
-  screenshot?: string;
+  /** A bug report's screenshots, up to three: JPEGs, as base64. */
+  screenshots?: string[];
 };
 
 /** A bug report's technical details, checked; null when it has none, undefined when not valid. */
@@ -65,17 +65,24 @@ export function bugDetailsOf(value: unknown): BugDetails | null | undefined {
   return details;
 }
 
+/** Whether base64 data is all base64 and a JPEG, as the app makes its screenshots. */
+function isJpeg(data: string): boolean {
+  // All of it base64, so that nothing else reaches the mail service as an attachment.
+  if (!Base64Data.safeParse(data).success) return false;
+  const start = fromBase64(data.slice(0, 8));
+  return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff;
+}
+
 /**
- * A bug report's screenshot, checked: a JPEG, as the app makes it, of at most a photo's size. Null
- * when there is none, undefined when it is something else.
+ * A bug report's screenshots, checked: up to three JPEGs, as the app makes them, within the
+ * photos' sizes (ADR 0062). Null when there are none, undefined when they are something else.
  */
-export function screenshotOf(value: unknown): string | null | undefined {
+export function screenshotsOf(value: unknown): string[] | null | undefined {
   if (value === undefined || value === null) return null;
-  if (typeof value !== 'string' || decodedBytes(value) > MAX_PHOTO_BYTES) return undefined;
-  // All of it base64, so that nothing else reaches the mail service as the attachment.
-  if (!Base64Data.safeParse(value).success) return undefined;
-  const start = fromBase64(value.slice(0, 8));
-  return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff ? value : undefined;
+  if (!Array.isArray(value) || value.length > MAX_PHOTOS) return undefined;
+  if (!value.every((data): data is string => typeof data === 'string')) return undefined;
+  if (!photosFit(value.map((data) => ({ data }))) || !value.every(isJpeg)) return undefined;
+  return value.length ? value : null;
 }
 
 /** A message as a form gives it, checked; undefined when something is missing or too long. */
@@ -122,11 +129,13 @@ export function supportEmail(contact: ContactMessage): Email {
     replyTo: contact.email,
     subject: `[${TOPIC_LABELS[contact.topic]}] ${firstLine}`,
     text: [contact.message, '—', ...facts].join('\n\n'),
-    ...(contact.screenshot
+    ...(contact.screenshots?.length
       ? {
-          attachments: [
-            { filename: 'screenshot.jpg', contentType: 'image/jpeg', content: contact.screenshot },
-          ],
+          attachments: contact.screenshots.map((content, index) => ({
+            filename: `screenshot-${index + 1}.jpg`,
+            contentType: 'image/jpeg',
+            content,
+          })),
         }
       : {}),
     html: `<div style="font-family: sans-serif; font-size: 15px; line-height: 1.5">

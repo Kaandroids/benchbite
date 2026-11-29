@@ -1,17 +1,16 @@
 // The work of contact-support (ADR 0180): the app's contact form and bug report. A message from
 // the signed-in user, guest or account, goes to support by email within the limits, with the
 // account's address to reply to, or for a guest the one they give; a bug report also with the
-// technical details the user saw and a screenshot if they added one.
+// technical details the user saw and up to three screenshots if they added any.
 import {
   bugDetailsOf,
   contactMessageOf,
   deliverContactMessage,
-  screenshotOf,
+  screenshotsOf,
 } from '../_shared/contact.ts';
 import type { Send } from '../_shared/email.ts';
 import { readJson } from '../_shared/request.ts';
-import { encodedBytes } from '../_shared/base64_bytes.ts';
-import { MAX_PHOTO_BYTES } from '../_shared/photos.ts';
+import { photosBodyBytes } from '../_shared/photos.ts';
 import { siteLocale } from '../_shared/site.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
@@ -30,9 +29,9 @@ const refused = (error: ContactRefusal, status: number) => Response.json({ error
 
 /**
  * A message of 2,000 characters of up to four UTF-8 bytes each, with the other fields and a bug
- * report's screenshot at its largest as base64.
+ * report's screenshots at their largest as base64.
  */
-const MAX_BODY = encodedBytes(MAX_PHOTO_BYTES) + 16 * 1024;
+const MAX_BODY = photosBodyBytes(16 * 1024);
 
 export async function handleContactSupport(
   req: Request,
@@ -55,8 +54,8 @@ export async function handleContactSupport(
     message: fields.message,
   });
   const details = bugDetailsOf(fields.details);
-  const screenshot = screenshotOf(fields.screenshot);
-  if (!contact || details === undefined || screenshot === undefined) {
+  const screenshots = screenshotsOf(fields.screenshots);
+  if (!contact || details === undefined || screenshots === undefined) {
     return refused('invalid', 400);
   }
 
@@ -69,7 +68,7 @@ export async function handleContactSupport(
       from: 'app',
       userId,
       ...(details ? { details } : {}),
-      ...(screenshot ? { screenshot } : {}),
+      ...(screenshots ? { screenshots } : {}),
     },
     { userId },
   );
