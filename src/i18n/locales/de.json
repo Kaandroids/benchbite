@@ -2875,14 +2875,14 @@
       "subtitle": "Erzähl uns, was passiert ist, und wir sehen es uns an. Brauchen wir mehr, antworten wir per E-Mail.",
       "message": "Was ist schiefgelaufen?",
       "messagePlaceholder": "Was hast du gemacht, und was ist passiert?",
-      "addScreenshot": "Screenshot hinzufügen",
-      "screenshotAdded": "Screenshot hinzugefügt",
+      "addScreenshot": "Screenshot hinzufügen (bis zu 3)",
+      "screenshotAdded": "Screenshot {{number}}",
       "removeScreenshot": "Entfernen",
       "details": "Technische Angaben mitsenden",
       "detailsNote": "Die App-Version, dein Telefon und sein System sowie die Sprache. Sonst nichts.",
       "send": "Meldung senden",
       "sentTitle": "Meldung gesendet",
-      "screenshotUnreadable": "Der Screenshot konnte nicht gelesen werden. Entferne ihn oder wähle einen anderen."
+      "screenshotUnreadable": "Ein Screenshot konnte nicht gelesen werden. Entferne ihn oder wähle einen anderen."
     },
     "form": {
       "replyTo": "Wir antworten an {{email}}.",

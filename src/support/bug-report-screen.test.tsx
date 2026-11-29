@@ -73,36 +73,36 @@ it('leaves the details out when the user turns them off', async () => {
 
 it('sends a screenshot as a JPEG, and deletes the copy once sent', async () => {
   await render(<BugReportScreen onBack={onBack} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
-  expect(await screen.findByText('Screenshot added')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
+  expect(await screen.findByText('Screenshot 1')).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('What went wrong?'), 'See the picture');
   await send();
 
   await waitFor(() => expect(screen.getByText('Report sent')).toBeOnTheScreen());
   expect(preparePhoto).toHaveBeenCalledWith('file:///cache/shot.png');
   expect(invoke.mock.calls[0]![1]).toEqual({
-    body: expect.objectContaining({ screenshot: '/9j/shot' }),
+    body: expect.objectContaining({ screenshots: ['/9j/shot'] }),
   });
   expect(discardPhotos).toHaveBeenCalledWith(['file:///cache/shot.png']);
 });
 
 it('removes a screenshot added by mistake', async () => {
   await render(<BugReportScreen onBack={onBack} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Remove' }));
-  expect(screen.getByRole('button', { name: 'Add a screenshot' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' })).toBeOnTheScreen();
   expect(discardPhotos).toHaveBeenCalledWith(['file:///cache/shot.png']);
 });
 
 it('says when the screenshot cannot be read, sending nothing', async () => {
   jest.mocked(preparePhoto).mockRejectedValue(new Error('unreadable'));
   await render(<BugReportScreen onBack={onBack} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
   await fireEvent.changeText(screen.getByLabelText('What went wrong?'), 'See the picture');
   await send();
 
   expect(
-    await screen.findByText('The screenshot couldn’t be read. Remove it or choose another.'),
+    await screen.findByText('A screenshot couldn’t be read. Remove it or choose another.'),
   ).toBeOnTheScreen();
   expect(invoke).not.toHaveBeenCalled();
 });
@@ -110,7 +110,7 @@ it('says when the screenshot cannot be read, sending nothing', async () => {
 it('keeps the screenshot while the report is sent', async () => {
   invoke.mockReturnValue(new Promise(() => {}) as never);
   await render(<BugReportScreen onBack={onBack} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
   await fireEvent.changeText(screen.getByLabelText('What went wrong?'), 'See the picture');
   await send();
 
@@ -120,9 +120,31 @@ it('keeps the screenshot while the report is sent', async () => {
 
 it("deletes the picker's copy when the screen is left", async () => {
   const { unmount } = await render(<BugReportScreen onBack={onBack} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot' }));
-  await screen.findByText('Screenshot added');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
+  await screen.findByText('Screenshot 1');
   expect(discardPhotos).not.toHaveBeenCalled();
   await unmount();
   expect(discardPhotos).toHaveBeenCalledWith(['file:///cache/shot.png']);
+});
+
+it('takes up to three screenshots, then offers no more', async () => {
+  jest
+    .mocked(pickPhotos)
+    .mockResolvedValueOnce(['file:///cache/a.png', 'file:///cache/b.png'])
+    .mockResolvedValueOnce(['file:///cache/c.png']);
+  await render(<BugReportScreen onBack={onBack} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
+  expect(pickPhotos).toHaveBeenLastCalledWith('library', 3);
+  expect(await screen.findByText('Screenshot 2')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a screenshot (up to 3)' }));
+  expect(pickPhotos).toHaveBeenLastCalledWith('library', 1);
+  expect(await screen.findByText('Screenshot 3')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Add a screenshot (up to 3)' })).toBeNull();
+
+  await fireEvent.changeText(screen.getByLabelText('What went wrong?'), 'Three pictures');
+  await send();
+  await waitFor(() => expect(screen.getByText('Report sent')).toBeOnTheScreen());
+  expect(invoke.mock.calls[0]![1]).toEqual({
+    body: expect.objectContaining({ screenshots: ['/9j/shot', '/9j/shot', '/9j/shot'] }),
+  });
 });

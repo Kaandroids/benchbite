@@ -2875,14 +2875,14 @@
       "subtitle": "Ne olduğunu anlat, inceleyelim. Daha fazlasına ihtiyacımız olursa e-postayla yazarız.",
       "message": "Ne ters gitti?",
       "messagePlaceholder": "Ne yapıyordun ve ne oldu?",
-      "addScreenshot": "Ekran görüntüsü ekle",
-      "screenshotAdded": "Ekran görüntüsü eklendi",
+      "addScreenshot": "Ekran görüntüsü ekle (en fazla 3)",
+      "screenshotAdded": "Ekran görüntüsü {{number}}",
       "removeScreenshot": "Kaldır",
       "details": "Teknik bilgileri ekle",
       "detailsNote": "Uygulamanın sürümü, telefonun ve sistemi, dil. Başka bir şey değil.",
       "send": "Raporu gönder",
       "sentTitle": "Rapor gönderildi",
-      "screenshotUnreadable": "Ekran görüntüsü okunamadı. Kaldır ya da başka birini seç."
+      "screenshotUnreadable": "Bir ekran görüntüsü okunamadı. Kaldır ya da başka birini seç."
     },
     "form": {
       "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",

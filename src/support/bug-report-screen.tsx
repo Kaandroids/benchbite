@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
 
@@ -10,6 +10,8 @@ import { Note } from '@/components/ui/note';
 import { SwitchCard } from '@/components/ui/switch-card';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { MAX_PHOTOS } from '@shared/photos';
+
 import { discardPhotos, pickPhotos, preparePhoto } from '@/lib/photos';
 import { reportError } from '@/lib/reporting';
 import { useTheme } from '@/theme';
@@ -19,7 +21,7 @@ import { contactError, useSendContactMessage } from './support';
 import { MessageField, ReplyAddress, SentScreen, useReplyAddress } from './support-form';
 
 /**
- * A bug report (ADR 0180): what went wrong, a screenshot if the user adds one, and the technical
+ * A bug report (ADR 0180): what went wrong, up to three screenshots if the user adds any, and the technical
  * details they see and can leave out. It reaches support as a problem, answered as a message is.
  */
 export function BugReportScreen({ onBack }: { onBack: () => void }) {
@@ -28,30 +30,30 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
   const send = useSendContactMessage();
   const reply = useReplyAddress();
   const [message, setMessage] = useState('');
-  const [screenshot, setScreenshot] = useState<string | null>(null);
+  const [screenshots, setScreenshots] = useState<string[]>([]);
   const [withDetails, setWithDetails] = useState(true);
   const [preparing, setPreparing] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const details = technicalDetails(i18n.language);
-  // The picker's copy goes once it is replaced, removed or sent, or the screen is left.
-  useEffect(
-    () => () => {
-      if (screenshot) discardPhotos([screenshot]);
-    },
-    [screenshot],
-  );
+  // The picker's copies go once removed or sent, and those left when the screen is left.
+  const kept = useRef(screenshots);
+  useEffect(() => {
+    kept.current = screenshots;
+  }, [screenshots]);
+  useEffect(() => () => discardPhotos(kept.current), []);
 
   if (sentTo !== null) {
     return <SentScreen title={t('support.bug.sentTitle')} email={sentTo} onBack={onBack} />;
   }
 
   const pick = async () => {
-    const [picked] = await pickPhotos('library', 1);
-    if (picked) setScreenshot(picked);
+    const picked = await pickPhotos('library', MAX_PHOTOS - screenshots.length);
+    setScreenshots((current) => [...current, ...picked].slice(0, MAX_PHOTOS));
   };
-  const remove = () => {
-    setScreenshot(null);
+  const remove = (uri: string) => {
+    discardPhotos([uri]);
+    setScreenshots((current) => current.filter((kept) => kept !== uri));
     setUnreadable(false);
   };
 
@@ -65,11 +67,13 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
   const submit = async () => {
     setUnreadable(false);
     setPreparing(true);
-    let data: string | undefined;
+    let data: string[];
     try {
-      data = screenshot ? (await preparePhoto(screenshot)).data : undefined;
+      data = (await Promise.all(screenshots.map((uri) => preparePhoto(uri)))).map(
+        (photo) => photo.data,
+      );
     } catch (cause) {
-      reportError('Could not prepare the bug report’s screenshot', cause);
+      reportError('Could not prepare the bug report’s screenshots', cause);
       setUnreadable(true);
       return;
     } finally {
@@ -82,11 +86,12 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
         locale: i18n.language,
         ...(reply.email ? { email: reply.email } : {}),
         ...(withDetails ? { details } : {}),
-        ...(data ? { screenshot: data } : {}),
+        ...(data.length ? { screenshots: data } : {}),
       },
       {
         onSuccess: () => {
-          setScreenshot(null);
+          discardPhotos(screenshots);
+          setScreenshots([]);
           setSentTo(reply.replyTo);
         },
       },
@@ -117,24 +122,25 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
         onChange={setMessage}
         editable={!busy}
       />
-      {screenshot ? (
-        <Card style={[styles.row, { gap: spacing.md }]}>
+      {screenshots.map((uri, index) => (
+        <Card key={uri} style={[styles.row, { gap: spacing.md }]}>
           <Image
-            source={{ uri: screenshot }}
+            source={{ uri }}
             accessibilityIgnoresInvertColors
             style={[styles.thumbnail, { borderRadius: radii.sm }]}
           />
           <Text variant="label" style={styles.flex}>
-            {t('support.bug.screenshotAdded')}
+            {t('support.bug.screenshotAdded', { number: index + 1 })}
           </Text>
           <TextLink
             label={t('support.bug.removeScreenshot')}
             tone="muted"
-            onPress={remove}
+            onPress={() => remove(uri)}
             disabled={busy}
           />
         </Card>
-      ) : (
+      ))}
+      {screenshots.length < MAX_PHOTOS ? (
         <DashedButton
           icon="image"
           tone="muted"
@@ -142,7 +148,7 @@ export function BugReportScreen({ onBack }: { onBack: () => void }) {
           onPress={() => void pick()}
           disabled={busy}
         />
-      )}
+      ) : null}
       <View style={{ gap: spacing.sm }}>
         <SwitchCard
           label={t('support.bug.details')}

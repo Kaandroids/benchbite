@@ -2875,14 +2875,14 @@
       "subtitle": "Tell us what happened and we’ll look into it. We reply by email if we need more.",
       "message": "What went wrong?",
       "messagePlaceholder": "What did you do, and what happened?",
-      "addScreenshot": "Add a screenshot",
-      "screenshotAdded": "Screenshot added",
+      "addScreenshot": "Add a screenshot (up to 3)",
+      "screenshotAdded": "Screenshot {{number}}",
       "removeScreenshot": "Remove",
       "details": "Include technical details",
       "detailsNote": "The app’s version, your phone and its system, and the language. Nothing else.",
       "send": "Send report",
       "sentTitle": "Report sent",
-      "screenshotUnreadable": "The screenshot couldn’t be read. Remove it or choose another."
+      "screenshotUnreadable": "A screenshot couldn’t be read. Remove it or choose another."
     },
     "form": {
       "replyTo": "We’ll reply to {{email}}.",
