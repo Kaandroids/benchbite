@@ -52,9 +52,9 @@ export type ContactMessage = {
   screenshot?: string;
 };
 
-/** A bug report's technical details, checked; none when it has none, undefined when not valid. */
-export function bugDetailsOf(value: unknown): BugDetails | undefined {
-  if (value === undefined || value === null) return {};
+/** A bug report's technical details, checked; null when it has none, undefined when not valid. */
+export function bugDetailsOf(value: unknown): BugDetails | null | undefined {
+  if (value === undefined || value === null) return null;
   if (typeof value !== 'object' || Array.isArray(value)) return undefined;
   const details: BugDetails = {};
   for (const [key, detail] of Object.entries(value)) {
@@ -66,7 +66,7 @@ export function bugDetailsOf(value: unknown): BugDetails | undefined {
 }
 
 /**
- * A bug report's screenshot, checked: a JPEG, as the app makes it, of at most a photo's size. None
+ * A bug report's screenshot, checked: a JPEG, as the app makes it, of at most a photo's size. Null
  * when there is none, undefined when it is something else.
  */
 export function screenshotOf(value: unknown): string | null | undefined {
@@ -100,7 +100,7 @@ export function contactMessageOf(fields: {
   return { topic, email, ...(name ? { name } : {}), message };
 }
 
-const DETAIL_LABELS: Record<string, string> = {
+const DETAIL_LABELS: Record<(typeof BUG_DETAILS)[number], string> = {
   app: 'App',
   system: 'System',
   device: 'Device',
