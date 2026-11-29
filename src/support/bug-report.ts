@@ -1,5 +1,5 @@
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
-import { modelName } from 'expo-device';
+import { modelName, osVersion } from 'expo-device';
 import { Platform } from 'react-native';
 
 import type { BugDetails } from '@shared/contact_limits';
@@ -13,7 +13,8 @@ export function technicalDetails(language: string): Required<BugDetails> {
     Platform.OS === 'ios' ? 'iOS' : Platform.OS === 'android' ? 'Android' : Platform.OS;
   return {
     app: `${nativeApplicationVersion ?? '?'} (${nativeBuildVersion ?? '?'})`,
-    system: `${system} ${Platform.Version}`,
+    // The release, as Android 15, rather than Android's API level that Platform.Version gives.
+    system: `${system} ${osVersion ?? Platform.Version}`,
     device: modelName ?? 'Unknown',
     language,
   };
