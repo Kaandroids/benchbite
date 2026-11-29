@@ -1,27 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { EmailField } from '@/account/account-fields';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
-import { FieldLabel, useFieldStyle } from '@/components/ui/field';
+import { FieldLabel } from '@/components/ui/field';
 import { FormScreen } from '@/components/ui/form-screen';
-import { MessageView } from '@/components/ui/message-view';
 import { Note } from '@/components/ui/note';
-import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
-import { useIsAccount, useUserEmail } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
-import {
-  CONTACT_TOPICS,
-  contactError,
-  isContactEmail,
-  MAX_MESSAGE,
-  type ContactTopic,
-  useSendContactMessage,
-} from './support';
+import { CONTACT_TOPICS, contactError, type ContactTopic, useSendContactMessage } from './support';
+import { MessageField, ReplyAddress, SentScreen, useReplyAddress } from './support-form';
 
 /**
  * A message to support (ADR 0180): a topic and the message, answered at the account's address, or
@@ -29,44 +18,23 @@ import {
  */
 export function ContactScreen({ onBack }: { onBack: () => void }) {
   const { t, i18n } = useTranslation();
-  const { colors, spacing } = useTheme();
-  const field = useFieldStyle();
-  const isAccount = useIsAccount();
-  const accountEmail = useUserEmail();
+  const { spacing } = useTheme();
   const send = useSendContactMessage();
+  const reply = useReplyAddress();
   const [topic, setTopic] = useState<ContactTopic>('question');
   const [message, setMessage] = useState('');
-  const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   if (sentTo !== null) {
-    return (
-      <Screen
-        onBack={onBack}
-        footer={<Button label={t('support.contact.done')} onPress={onBack} />}
-      >
-        <MessageView
-          icon="check"
-          tone="success"
-          title={t('support.contact.sentTitle')}
-          message={t('support.contact.sentText', { email: sentTo })}
-        />
-      </Screen>
-    );
+    return <SentScreen title={t('support.contact.sentTitle')} email={sentTo} onBack={onBack} />;
   }
 
-  const replyTo = isAccount && accountEmail ? accountEmail : email.trim();
-  const ready = message.trim() !== '' && isContactEmail(replyTo);
+  const ready = message.trim() !== '' && reply.valid;
   const error = send.error ? t(`support.contact.errors.${contactError(send.error)}`) : null;
   const submit = () =>
     send.mutate(
-      {
-        topic,
-        message,
-        locale: i18n.language,
-        ...(isAccount ? {} : { email: replyTo }),
-      },
-      { onSuccess: () => setSentTo(replyTo) },
+      { topic, message, locale: i18n.language, ...(reply.email ? { email: reply.email } : {}) },
+      { onSuccess: () => setSentTo(reply.replyTo) },
     );
 
   return (
@@ -100,33 +68,14 @@ export function ContactScreen({ onBack }: { onBack: () => void }) {
           ))}
         </View>
       </View>
-      <View style={{ gap: spacing.sm }}>
-        <FieldLabel text={t('support.contact.message')} />
-        <TextInput
-          accessibilityLabel={t('support.contact.message')}
-          value={message}
-          onChangeText={setMessage}
-          editable={!send.isPending}
-          multiline
-          maxLength={MAX_MESSAGE}
-          placeholder={t('support.contact.messagePlaceholder')}
-          placeholderTextColor={colors.placeholder}
-          textAlignVertical="top"
-          style={[field, styles.message, { paddingTop: spacing.md, paddingBottom: spacing.md }]}
-        />
-      </View>
-      {isAccount && accountEmail ? (
-        <Text variant="caption" color="textMuted">
-          {t('support.contact.replyTo', { email: accountEmail })}
-        </Text>
-      ) : (
-        <View style={{ gap: spacing.sm }}>
-          <EmailField value={email} onChange={setEmail} editable={!send.isPending} />
-          <Text variant="caption" color="textMuted">
-            {t('support.contact.guestReply')}
-          </Text>
-        </View>
-      )}
+      <MessageField
+        label={t('support.contact.message')}
+        placeholder={t('support.contact.messagePlaceholder')}
+        value={message}
+        onChange={setMessage}
+        editable={!send.isPending}
+      />
+      <ReplyAddress reply={reply} editable={!send.isPending} />
     </FormScreen>
   );
 }
@@ -135,8 +84,5 @@ const styles = StyleSheet.create({
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-  },
-  message: {
-    minHeight: 140,
   },
 });
