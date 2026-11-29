@@ -72,14 +72,10 @@ export function bugDetailsOf(value: unknown): BugDetails | null | undefined {
 export function screenshotOf(value: unknown): string | null | undefined {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string' || decodedBytes(value) > MAX_PHOTO_BYTES) return undefined;
-  try {
-    // All of it base64, so that nothing else reaches the mail service as the attachment.
-    if (!Base64Data.safeParse(value).success) return undefined;
-    const start = fromBase64(value.slice(0, 8));
-    return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff ? value : undefined;
-  } catch {
-    return undefined;
-  }
+  // All of it base64, so that nothing else reaches the mail service as the attachment.
+  if (!Base64Data.safeParse(value).success) return undefined;
+  const start = fromBase64(value.slice(0, 8));
+  return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff ? value : undefined;
 }
 
 /** A message as a form gives it, checked; undefined when something is missing or too long. */
