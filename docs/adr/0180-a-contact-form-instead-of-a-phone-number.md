@@ -34,11 +34,11 @@ The support page had only the two email addresses, and the app had no way to wri
   problem, which the bug report will take. A selected topic is outlined in the text's colour
   rather than orange.
 - **A bug report in the app,** under Help beside the contact form, sent through the same function
-  as a problem: what went wrong, a screenshot if the user adds one (scaled on the device as a meal
-  photo is, sent as an attachment, kept nowhere), and the technical details the user sees before
+  as a problem: what went wrong, up to three screenshots if the user adds any (scaled on the
+  device as a meal photo is, sent as attachments, kept nowhere), and the technical details the user sees before
   sending and can turn off: the app's version and build, the system, the device's model
   (`expo-device`) and the app's language. The function takes only those details, each short, and
-  only a JPEG of at most a photo's size.
+  only JPEGs within the photos' sizes.
 
 ## Alternatives considered
 
