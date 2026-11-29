@@ -2861,12 +2861,8 @@
       },
       "message": "Nachricht",
       "messagePlaceholder": "Schreib deine Nachricht",
-      "replyTo": "Wir antworten an {{email}}.",
-      "guestReply": "Wir antworten an diese Adresse.",
       "send": "Senden",
-      "done": "Fertig",
       "sentTitle": "Nachricht gesendet",
-      "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
       "errors": {
         "tooMany": "Du hast heute schon mehrere Nachrichten gesendet. Schreib uns stattdessen an support@benchbite.com.",
         "invalid": "Prüf die Nachricht und die E-Mail-Adresse.",
@@ -2887,6 +2883,12 @@
       "send": "Meldung senden",
       "sentTitle": "Meldung gesendet",
       "screenshotUnreadable": "Der Screenshot konnte nicht gelesen werden. Entferne ihn oder wähle einen anderen."
+    },
+    "form": {
+      "replyTo": "Wir antworten an {{email}}.",
+      "guestReply": "Wir antworten an diese Adresse.",
+      "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
+      "done": "Fertig"
     }
   }
 }

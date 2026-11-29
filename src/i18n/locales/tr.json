@@ -2861,12 +2861,8 @@
       },
       "message": "Mesaj",
       "messagePlaceholder": "Mesajını yaz",
-      "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",
-      "guestReply": "Yanıtı bu adrese göndereceğiz.",
       "send": "Gönder",
-      "done": "Tamam",
       "sentTitle": "Mesaj gönderildi",
-      "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
       "errors": {
         "tooMany": "Bugün zaten birkaç mesaj gönderdin. Bunun yerine support@benchbite.com adresine yaz.",
         "invalid": "Mesajı ve e-posta adresini kontrol et.",
@@ -2887,6 +2883,12 @@
       "send": "Raporu gönder",
       "sentTitle": "Rapor gönderildi",
       "screenshotUnreadable": "Ekran görüntüsü okunamadı. Kaldır ya da başka birini seç."
+    },
+    "form": {
+      "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",
+      "guestReply": "Yanıtı bu adrese göndereceğiz.",
+      "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
+      "done": "Tamam"
     }
   }
 }

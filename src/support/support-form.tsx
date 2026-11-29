@@ -48,7 +48,7 @@ export function ReplyAddress({
   if (reply.own) {
     return (
       <Text variant="caption" color="textMuted">
-        {t('support.contact.replyTo', { email: reply.own })}
+        {t('support.form.replyTo', { email: reply.own })}
       </Text>
     );
   }
@@ -56,7 +56,7 @@ export function ReplyAddress({
     <View style={{ gap: spacing.sm }}>
       <EmailField value={reply.typed} onChange={reply.setTyped} editable={editable} />
       <Text variant="caption" color="textMuted">
-        {t('support.contact.guestReply')}
+        {t('support.form.guestReply')}
       </Text>
     </View>
   );
@@ -109,12 +109,12 @@ export function SentScreen({
 }) {
   const { t } = useTranslation();
   return (
-    <Screen onBack={onBack} footer={<Button label={t('support.contact.done')} onPress={onBack} />}>
+    <Screen onBack={onBack} footer={<Button label={t('support.form.done')} onPress={onBack} />}>
       <MessageView
         icon="check"
         tone="success"
         title={title}
-        message={t('support.contact.sentText', { email })}
+        message={t('support.form.sentText', { email })}
       />
     </Screen>
   );

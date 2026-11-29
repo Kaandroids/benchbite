@@ -2861,12 +2861,8 @@
       },
       "message": "Message",
       "messagePlaceholder": "Write your message",
-      "replyTo": "We’ll reply to {{email}}.",
-      "guestReply": "We’ll reply to this address.",
       "send": "Send",
-      "done": "Done",
       "sentTitle": "Message sent",
-      "sentText": "Thanks! We’ll reply to {{email}}, usually within two working days.",
       "errors": {
         "tooMany": "You’ve sent several messages today already. Write to support@benchbite.com instead.",
         "invalid": "Check the message and the email address.",
@@ -2887,6 +2883,12 @@
       "send": "Send report",
       "sentTitle": "Report sent",
       "screenshotUnreadable": "The screenshot couldn’t be read. Remove it or choose another."
+    },
+    "form": {
+      "replyTo": "We’ll reply to {{email}}.",
+      "guestReply": "We’ll reply to this address.",
+      "sentText": "Thanks! We’ll reply to {{email}}, usually within two working days.",
+      "done": "Done"
     }
   }
 }
