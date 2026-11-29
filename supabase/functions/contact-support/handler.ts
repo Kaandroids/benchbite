@@ -56,7 +56,9 @@ export async function handleContactSupport(
   });
   const details = bugDetailsOf(fields.details);
   const screenshot = screenshotOf(fields.screenshot);
-  if (!contact || !details || screenshot === undefined) return refused('invalid', 400);
+  if (!contact || details === undefined || screenshot === undefined) {
+    return refused('invalid', 400);
+  }
 
   const delivered = await deliverContactMessage(
     admin,
@@ -66,7 +68,7 @@ export async function handleContactSupport(
       locale: siteLocale(fields.locale),
       from: 'app',
       userId,
-      details,
+      ...(details ? { details } : {}),
       ...(screenshot ? { screenshot } : {}),
     },
     { userId },

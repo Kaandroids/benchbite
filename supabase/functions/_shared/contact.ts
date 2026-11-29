@@ -116,9 +116,10 @@ export function supportEmail(contact: ContactMessage): Email {
     `Language: ${contact.locale}`,
     `Sent from: ${contact.from === 'app' ? 'the app' : 'the website'}`,
     ...(contact.userId ? [`Account: ${contact.userId}`] : []),
-    ...Object.entries(contact.details ?? {}).map(
-      ([name, detail]) => `${DETAIL_LABELS[name]}: ${detail}`,
-    ),
+    ...BUG_DETAILS.flatMap((name) => {
+      const detail = contact.details?.[name];
+      return detail === undefined ? [] : [`${DETAIL_LABELS[name]}: ${detail}`];
+    }),
   ];
   return {
     to: SUPPORT_ADDRESS,
