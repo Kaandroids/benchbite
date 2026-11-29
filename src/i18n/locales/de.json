@@ -293,7 +293,9 @@
     "help": {
       "title": "Hilfe",
       "contactNote": "Fragen, Ideen, alles andere",
-      "contactHint": "Öffnet ein Formular, um uns zu schreiben"
+      "contactHint": "Öffnet ein Formular, um uns zu schreiben",
+      "bugNote": "Etwas funktioniert nicht",
+      "bugHint": "Öffnet ein Formular, um einen Fehler zu melden"
     }
   },
   "loadError": {
@@ -2871,6 +2873,20 @@
         "offline": "Du bist offline. Versuch es erneut, sobald du verbunden bist.",
         "unavailable": "Die Nachricht konnte nicht gesendet werden. Versuch es später erneut oder schreib an support@benchbite.com."
       }
+    },
+    "bug": {
+      "title": "Fehler melden",
+      "subtitle": "Erzähl uns, was passiert ist, und wir sehen es uns an. Brauchen wir mehr, antworten wir per E-Mail.",
+      "message": "Was ist schiefgelaufen?",
+      "messagePlaceholder": "Was hast du gemacht, und was ist passiert?",
+      "addScreenshot": "Screenshot hinzufügen",
+      "screenshotAdded": "Screenshot hinzugefügt",
+      "removeScreenshot": "Entfernen",
+      "details": "Technische Angaben mitsenden",
+      "detailsNote": "Die App-Version, dein Telefon und sein System sowie die Sprache. Sonst nichts.",
+      "send": "Meldung senden",
+      "sentTitle": "Meldung gesendet",
+      "screenshotUnreadable": "Der Screenshot konnte nicht gelesen werden. Entferne ihn oder wähle einen anderen."
     }
   }
 }

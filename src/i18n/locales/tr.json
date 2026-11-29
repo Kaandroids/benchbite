@@ -293,7 +293,9 @@
     "help": {
       "title": "Yardım",
       "contactNote": "Sorular, fikirler, aklındaki her şey",
-      "contactHint": "Bize yazman için bir form açar"
+      "contactHint": "Bize yazman için bir form açar",
+      "bugNote": "Bir şey çalışmıyor",
+      "bugHint": "Hata bildirmen için bir form açar"
     }
   },
   "loadError": {
@@ -2871,6 +2873,20 @@
         "offline": "Çevrimdışısın. Bağlandığında yeniden dene.",
         "unavailable": "Mesaj gönderilemedi. Daha sonra yeniden dene ya da support@benchbite.com adresine yaz."
       }
+    },
+    "bug": {
+      "title": "Hata bildir",
+      "subtitle": "Ne olduğunu anlat, inceleyelim. Daha fazlasına ihtiyacımız olursa e-postayla yazarız.",
+      "message": "Ne ters gitti?",
+      "messagePlaceholder": "Ne yapıyordun ve ne oldu?",
+      "addScreenshot": "Ekran görüntüsü ekle",
+      "screenshotAdded": "Ekran görüntüsü eklendi",
+      "removeScreenshot": "Kaldır",
+      "details": "Teknik bilgileri ekle",
+      "detailsNote": "Uygulamanın sürümü, telefonun ve sistemi, dil. Başka bir şey değil.",
+      "send": "Raporu gönder",
+      "sentTitle": "Rapor gönderildi",
+      "screenshotUnreadable": "Ekran görüntüsü okunamadı. Kaldır ya da başka birini seç."
     }
   }
 }
