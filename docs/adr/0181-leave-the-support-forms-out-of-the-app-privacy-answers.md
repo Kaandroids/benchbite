@@ -22,6 +22,8 @@ shown in the form, with the person's name or account; and is sent by the person 
 
 - **What the support forms send is left out of the manifest and the App Privacy answers,** under
   Apple's optional disclosure. `docs/store-privacy.md` says why, and lists what they send.
+- **Both forms say that the message goes with the account and the app's language,** in a line
+  under the reply address, so that all they send is shown before it goes.
 - **Play's Data safety covers them,** as Play has no such exemption: every type they send is
   already in its answers, as optional.
 - **The privacy policy names them** (ADR 0180), so the three texts of ADR 0155 say the same except

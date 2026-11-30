@@ -9,20 +9,20 @@ one exception is customer service requests, which Apple's answers leave out
 
 ## What the app collects
 
-| Data                                                                                              | Where it comes from                                                                    | Kept                                                                                                                         |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Sex, birth year, height, weight, activity, goals and targets                                      | onboarding and the profile; the calorie targets come from them                         | with the account                                                                                                             |
-| Workouts, sets, plans, steps, water, meals and foods                                              | logged in the app, or read from Apple Health and Health Connect when on                | with the account                                                                                                             |
-| Heart rate and active calories of workouts                                                        | Apple Health, Health Connect, the Apple Watch app                                      | with the account                                                                                                             |
-| Name                                                                                              | the name the user gives Bite and the profile (`display_name`)                          | with the account                                                                                                             |
-| Email address                                                                                     | an account, which is optional (guests have none), or a support message's reply address | with the account                                                                                                             |
-| User id                                                                                           | Supabase Auth, guests too                                                              | with the account                                                                                                             |
-| Photos                                                                                            | of the user's own exercises, of meals for Bite's estimate, in Bite's chat              | exercises: with the account; meal estimates: not kept; Bite's chat: 30 days after they were sent, or sooner with their chat  |
-| Voice messages                                                                                    | Bite's chat                                                                            | 30 days after they were sent, or sooner with their chat                                                                      |
-| Messages to Bite, Bite's notes, own foods and recipes                                             | written in the app                                                                     | chat: 30 days after the last message (7 days if the user never wrote in it); the rest: with the account                      |
-| What each request to the AI used                                                                  | the Edge Functions, for the monthly allowance                                          | with the account (counted per month)                                                                                         |
-| Messages to support: the message, reply address, screenshots and technical details                | Contact us and Report a bug                                                            | not stored: emailed to the support mailbox; hashes of the address and IP, the account and the time, two days, for the limits |
-| Crash reports and JavaScript errors, scrubbed of personal data on the phone and by Sentry's rules | Sentry ([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md))                   | Sentry's retention, not linked to the account                                                                                |
+| Data                                                                                                         | Where it comes from                                                                    | Kept                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Sex, birth year, height, weight, activity, goals and targets                                                 | onboarding and the profile; the calorie targets come from them                         | with the account                                                                                                             |
+| Workouts, sets, plans, steps, water, meals and foods                                                         | logged in the app, or read from Apple Health and Health Connect when on                | with the account                                                                                                             |
+| Heart rate and active calories of workouts                                                                   | Apple Health, Health Connect, the Apple Watch app                                      | with the account                                                                                                             |
+| Name                                                                                                         | the name the user gives Bite and the profile (`display_name`)                          | with the account                                                                                                             |
+| Email address                                                                                                | an account, which is optional (guests have none), or a support message's reply address | with the account                                                                                                             |
+| User id                                                                                                      | Supabase Auth, guests too                                                              | with the account                                                                                                             |
+| Photos                                                                                                       | of the user's own exercises, of meals for Bite's estimate, in Bite's chat              | exercises: with the account; meal estimates: not kept; Bite's chat: 30 days after they were sent, or sooner with their chat  |
+| Voice messages                                                                                               | Bite's chat                                                                            | 30 days after they were sent, or sooner with their chat                                                                      |
+| Messages to Bite, Bite's notes, own foods and recipes                                                        | written in the app                                                                     | chat: 30 days after the last message (7 days if the user never wrote in it); the rest: with the account                      |
+| What each request to the AI used                                                                             | the Edge Functions, for the monthly allowance                                          | with the account (counted per month)                                                                                         |
+| Messages to support: the message, reply address, screenshots, technical details, account id and app language | Contact us and Report a bug                                                            | not stored: emailed to the support mailbox; hashes of the address and IP, the account and the time, two days, for the limits |
+| Crash reports and JavaScript errors, scrubbed of personal data on the phone and by Sentry's rules            | Sentry ([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md))                   | Sentry's retention, not linked to the account                                                                                |
 
 Not collected: location, contacts, advertising or device ids, browsing history, search history
 outside the app, purchases (until #434), push tokens (reminders are local notifications). Nothing
@@ -56,13 +56,15 @@ Leave every other type unticked. The privacy policy URL is `https://www.benchbit
 [ADR 0181](adr/0181-leave-the-support-forms-out-of-the-app-privacy-answers.md)) are left
 out of these answers, as Apple's
 [optional disclosure](https://developer.apple.com/app-store/app-privacy-details/) allows for
-customer service requests. What they send (the message, the reply address, up to three screenshots
-and the technical details) meets all four of its criteria:
+customer service requests. What they send (the message, the reply address, up to three screenshots,
+the technical details, and with every message the account id and the app's language) meets all
+four of its criteria:
 
 - it is not used for tracking, advertising or marketing, or for anything but answering;
 - a person sends it only now and then, by choice, and it is no part of what the app is for;
-- the form shows what goes: the reply address, the screenshots, and the technical details, which
-  can be left out;
+- the form shows what goes: the reply address, with the line that the message goes with the
+  account and the app's language under it, the screenshots, and the technical details, which can
+  be left out;
 - the person sends it each time with the Send button.
 
 The message is not stored: it reaches the support mailbox by email, and the database keeps only
@@ -100,8 +102,8 @@ Each type is **collected**, **not processed ephemerally**, for **App functionali
 | App info and performance | Diagnostics                  | optional                                                    |
 
 Play has no exemption like Apple's for customer service requests. Contact us and Report a bug send
-nothing beyond these types, all of them optional: the reply address, the message, screenshots and
-the technical details.
+nothing beyond these types, all of them optional: the reply address, the message, screenshots, the
+technical details, and the user id and app language that go with every message.
 
 ## Google Play Console: Health apps and Health Connect
 
