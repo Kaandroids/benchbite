@@ -2885,8 +2885,8 @@
       "screenshotUnreadable": "Bir ekran görüntüsü okunamadı. Kaldır ya da başka birini seç."
     },
     "form": {
-      "replyTo": "Yanıtı {{email}} adresine göndereceğiz.",
-      "guestReply": "Yanıtı bu adrese göndereceğiz.",
+      "replyTo": "Yanıtı {{email}} adresine göndereceğiz. Mesajın hesabınla ve uygulamanın diliyle birlikte gider.",
+      "guestReply": "Yanıtı bu adrese göndereceğiz. Mesajın misafir profilinle ve uygulamanın diliyle birlikte gider.",
       "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
       "done": "Tamam"
     }

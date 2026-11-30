@@ -29,7 +29,11 @@ beforeEach(() => {
 
 it("sends an account's message with its topic, to be answered at the account's address", async () => {
   await render(<ContactScreen onBack={onBack} />);
-  expect(screen.getByText('We’ll reply to kaan@example.com.')).toBeOnTheScreen();
+  expect(
+    screen.getByText(
+      'We’ll reply to kaan@example.com. Your message goes with your account and the app’s language.',
+    ),
+  ).toBeOnTheScreen();
   expect(screen.queryByLabelText('Email')).toBeNull();
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
 
@@ -53,6 +57,11 @@ it('asks a guest for an address to reply to', async () => {
   jest.mocked(useIsAccount).mockReturnValue(false);
   jest.mocked(useUserEmail).mockReturnValue(undefined);
   await render(<ContactScreen onBack={onBack} />);
+  expect(
+    screen.getByText(
+      'We’ll reply to this address. Your message goes with your guest profile and the app’s language.',
+    ),
+  ).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello');
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText('Email'), ' guest@example.com ');

@@ -2885,8 +2885,8 @@
       "screenshotUnreadable": "Ein Screenshot konnte nicht gelesen werden. Entferne ihn oder wähle einen anderen."
     },
     "form": {
-      "replyTo": "Wir antworten an {{email}}.",
-      "guestReply": "Wir antworten an diese Adresse.",
+      "replyTo": "Wir antworten an {{email}}. Deine Nachricht geht mit deinem Konto und der Sprache der App an uns.",
+      "guestReply": "Wir antworten an diese Adresse. Deine Nachricht geht mit deinem Gastprofil und der Sprache der App an uns.",
       "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
       "done": "Fertig"
     }
