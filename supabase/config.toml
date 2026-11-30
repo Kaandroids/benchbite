@@ -177,7 +177,9 @@ enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = true
 # Allow/disallow testing manual linking of accounts
-enable_manual_linking = false
+# On, so that a guest becomes an account by linking an Apple or Google ID token to the same user,
+# keeping its id and data (ADR 0184).
+enable_manual_linking = true
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
 minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
@@ -214,7 +216,8 @@ web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
 # Off here: the hosted project checks Cloudflare Turnstile, which the deploy workflow adds with its
-# secret, as it does the email sender (ADR 0171). The app sends a token either way.
+# secret, as it does the email sender (ADR 0171). The app sends a token either way, except with an
+# Apple or Google ID token, for which Auth checks none (ADR 0184).
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"
@@ -343,10 +346,12 @@ max_frequency = "5s"
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
 [auth.external.apple]
-enabled = false
-client_id = ""
-# DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
-secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+# The app signs in natively with Apple's ID token (ADR 0184): Auth only checks that the token is
+# for one of the app's bundle ids, the release's and the development build's. The secret is for
+# Apple's web sign-in, which the app does not use.
+enabled = true
+client_id = "com.benchbite.app,com.benchbite.app.dev"
+secret = ""
 # Overrides the default auth callback URL derived from auth.external_url.
 redirect_uri = ""
 # Overrides the default auth provider URL. Used to support self-hosted gitlab, single-tenant Azure,

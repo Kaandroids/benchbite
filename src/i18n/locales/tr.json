@@ -107,6 +107,7 @@
     "errors": {
       "invalidCredentials": "Bu e-posta ve şifreyle eşleşen bir hesap yok.",
       "emailTaken": "Bu e-postayla zaten bir hesap var.",
+      "identityTaken": "Bu Apple veya Google hesabı zaten başka bir Benchbite hesabına bağlı.",
       "invalidEmail": "Geçerli bir e-posta adresi gir.",
       "weakPassword": "Şifren en az {{min}} karakter olmalı.",
       "passwordTooLong": "Şifren en fazla {{max}} karakter olabilir.",

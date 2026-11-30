@@ -228,6 +228,12 @@ export function useSession(): SessionContextValue {
   return value;
 }
 
+/** The signed-in user, guest or account, once there is a session. */
+export function useSessionUser(): Session['user'] | null {
+  const state = useSession();
+  return state.status === 'ready' ? state.session.user : null;
+}
+
 /** The signed-in user's id, once there is a session. */
 export function useUserId(): string | undefined {
   const state = useSession();
