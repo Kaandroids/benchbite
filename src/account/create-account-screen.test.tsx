@@ -10,7 +10,17 @@ import { CreateAccountScreen } from './create-account-screen';
 jest.mock('@/lib/supabase', () => ({
   supabase: { auth: { updateUser: jest.fn(), signUp: jest.fn(), verifyOtp: jest.fn() } },
 }));
-jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
+// useSessionUser reads the mocked session, as the real one does.
+jest.mock('@/providers/session-provider', () => {
+  const useSession = jest.fn();
+  return {
+    useSession,
+    useSessionUser: () => {
+      const state = useSession();
+      return state.status === 'ready' ? state.session.user : null;
+    },
+  };
+});
 
 const auth = jest.mocked(supabase.auth);
 const onClose = jest.fn();

@@ -13,7 +13,7 @@ import { type AccountRefusal, TOO_MANY_EMAILS } from '@shared/account_refusals';
 import { CaptchaError, captchaToken } from '@/captcha/captcha';
 import { callFunction, type ExpectedRefusal, FunctionRefusal } from '@/lib/functions';
 import { supabase } from '@/lib/supabase';
-import { useSession } from '@/providers/session-provider';
+import { useSession, useSessionUser } from '@/providers/session-provider';
 
 import { PASSWORD_LIMITS } from './passwords';
 
@@ -104,6 +104,15 @@ class WrongCurrentPassword extends Error {
   readonly expected = true;
 }
 
+/**
+ * The Apple or Google ID a guest tried to link belongs to another account, or its email does
+ * (ADR 0184): to the person both mean that account has it.
+ */
+export class IdentityTaken extends Error {
+  /** A refusal the screen explains, which reportError() leaves out. */
+  readonly expected = true;
+}
+
 /** The password given to confirm deleting the account was not its own. */
 class WrongPassword extends Error {
   /** A refusal the screen explains, which reportError() leaves out. */
@@ -132,6 +141,9 @@ export function accountError(error: unknown): AccountError {
   }
   if (error instanceof WrongPassword) {
     return 'wrongPassword';
+  }
+  if (error instanceof IdentityTaken) {
+    return 'identityTaken';
   }
   if (error instanceof FunctionRefusal) {
     return (
@@ -265,8 +277,7 @@ const normalized = ({ email, password }: Credentials): Credentials => ({
  */
 export function useCreateAccount() {
   const { i18n } = useTranslation();
-  const session = useSession();
-  const user = session.status === 'ready' ? session.session.user : null;
+  const user = useSessionUser();
   return useMutation({
     meta: { where: 'Could not create the account' },
     mutationFn: async (credentials: Credentials): Promise<NewAccountKind> => {
