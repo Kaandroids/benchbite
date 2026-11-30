@@ -25,6 +25,8 @@ const PORTION_STEP = 0.5;
 const MAX_PORTIONS = 20;
 const GRAMS_STEP = 10;
 const MAX_GRAMS = 5000;
+/** The longest amount in grams, such as 4999.5: the most an entry holds, to one decimal. */
+const GRAMS_MAX_LENGTH = 6;
 
 /** Typed grams as an entry keeps them, to one decimal; null unless above 0 and up to the most. */
 function typedGrams(text: string): number | null {
@@ -223,7 +225,7 @@ export function AmountForm({
                   }}
                   keyboardType="decimal-pad"
                   selectTextOnFocus
-                  maxLength={6}
+                  maxLength={GRAMS_MAX_LENGTH}
                   // Grows with the system font as far as the portion count does.
                   maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
                   style={[
@@ -339,10 +341,10 @@ export function AmountForm({
 const DISPLAY_FONT_SCALE = MAX_FONT_SCALE.display ?? 1;
 
 /**
- * How wide the widest amount in grams is, such as 4999.5, in ems of the display type: its figures
- * are all 0.6 em wide, and a point or comma 0.27 em.
+ * How wide the longest amount in grams is, such as 4999.5, in ems of the display type: all its
+ * characters but one are figures, 0.6 em wide each, and that one a point or comma of 0.27 em.
  */
-const GRAMS_FIELD_EMS = 5 * 0.6 + 0.27;
+const GRAMS_FIELD_EMS = (GRAMS_MAX_LENGTH - 1) * 0.6 + 0.27;
 
 const styles = StyleSheet.create({
   chips: {
