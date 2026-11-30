@@ -57,6 +57,7 @@ class GoogleSignInModule : Module() {
   }
 
   companion object {
+    // The key modules/google-sign-in/plugin.js writes the web client id by.
     const val WEB_CLIENT_ID = "com.benchbite.googlesignin.WEB_CLIENT_ID"
   }
 }
