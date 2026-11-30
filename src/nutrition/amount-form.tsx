@@ -236,6 +236,14 @@ export function AmountForm({
                       // move the card.
                       height:
                         typography.display.lineHeight * Math.min(fontScale, DISPLAY_FONT_SCALE),
+                      // Room for the widest amount from the start: iOS keeps the width an input
+                      // had when the steppers change its text, so 990 g stepped up to 1000 g
+                      // showed 100.
+                      minWidth: Math.ceil(
+                        typography.display.fontSize *
+                          GRAMS_FIELD_EMS *
+                          Math.min(fontScale, DISPLAY_FONT_SCALE),
+                      ),
                       color: colors.text,
                       borderBottomColor: colors.border,
                     },
@@ -331,6 +339,12 @@ export function AmountForm({
 /** How far the `display` text of the portion count grows with the system font. */
 const DISPLAY_FONT_SCALE = MAX_FONT_SCALE.display ?? 1;
 
+/**
+ * How wide the widest amount in grams is, such as 4999.5, in ems of the display type: its figures
+ * are all 0.6 em wide, and a point or comma 0.27 em.
+ */
+const GRAMS_FIELD_EMS = 5 * 0.6 + 0.27;
+
 const styles = StyleSheet.create({
   chips: {
     flexDirection: 'row',
@@ -345,7 +359,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   gramsInput: {
-    minWidth: 80,
     textAlign: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: 0,
