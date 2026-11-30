@@ -338,7 +338,11 @@ function Refused({ refusal, onClose }: { refusal: Refusal; onClose: () => void }
       />
     )
   ) : (
-    <RefusalCard refusal={refusal} resetsAt={access.data?.resetsAt} />
+    <RefusalCard
+      refusal={refusal}
+      resetsAt={access.data?.resetsAt}
+      untilRenewed={access.data !== undefined && !access.data.resetsAt}
+    />
   );
 }
 

@@ -306,7 +306,11 @@ function Chat({ access, fromChats, fromNotebook, title, start, continueWith }: C
           {readOnly ? (
             <LockedComposer />
           ) : refusal ? (
-            <RefusalCard refusal={refusal} resetsAt={access?.resetsAt} />
+            <RefusalCard
+              refusal={refusal}
+              resetsAt={access?.resetsAt}
+              untilRenewed={access !== undefined && !access.resetsAt}
+            />
           ) : (
             <ChatComposer
               onSend={following((message) =>
