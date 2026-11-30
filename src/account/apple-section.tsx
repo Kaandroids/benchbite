@@ -25,7 +25,7 @@ type AppleSectionProps = {
  */
 export function AppleSection({ onPress, busy, type = 'continue' }: AppleSectionProps) {
   const { t } = useTranslation();
-  const { colors, radii, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const available = useAppleAvailable();
   if (!available) {
     return null;
@@ -39,23 +39,34 @@ export function AppleSection({ onPress, busy, type = 'continue' }: AppleSectionP
         </Text>
         <View style={[styles.line, { backgroundColor: colors.border }]} />
       </View>
-      <View
-        pointerEvents={busy ? 'none' : 'auto'}
-        accessibilityState={{ disabled: busy, busy }}
-        style={{ opacity: busy ? 0.5 : 1 }}
-      >
-        <AppleAuthentication.AppleAuthenticationButton
-          buttonType={
-            type === 'signIn'
-              ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
-              : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE
-          }
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-          cornerRadius={radii.lg}
-          onPress={onPress}
-          style={styles.button}
-        />
-      </View>
+      <AppleButton type={type} busy={busy} onPress={onPress} />
+    </View>
+  );
+}
+
+/**
+ * Apple's own button, drawn by the system as its rules ask; dimmed and doing nothing while
+ * `busy`.
+ */
+export function AppleButton({ onPress, busy, type = 'continue' }: AppleSectionProps) {
+  const { radii } = useTheme();
+  return (
+    <View
+      pointerEvents={busy ? 'none' : 'auto'}
+      accessibilityState={{ disabled: busy, busy }}
+      style={{ opacity: busy ? 0.5 : 1 }}
+    >
+      <AppleAuthentication.AppleAuthenticationButton
+        buttonType={
+          type === 'signIn'
+            ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN
+            : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE
+        }
+        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+        cornerRadius={radii.lg}
+        onPress={onPress}
+        style={styles.button}
+      />
     </View>
   );
 }

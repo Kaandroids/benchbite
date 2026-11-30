@@ -1,6 +1,5 @@
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { IconTile } from '@/components/ui/icon-tile';
@@ -11,6 +10,7 @@ import { useTheme } from '@/theme';
 
 import { accountErrorMessage } from './account';
 import { useAppleSignIn } from './apple';
+import { AppleButton } from './apple-section';
 
 type AppleTakenSheetProps = {
   onClose: () => void;
@@ -23,7 +23,7 @@ type AppleTakenSheetProps = {
  */
 export function AppleTakenSheet({ onClose }: AppleTakenSheetProps) {
   const { t } = useTranslation();
-  const { radii, spacing } = useTheme();
+  const { spacing } = useTheme();
   const signIn = useAppleSignIn();
   return (
     <Sheet onClose={signIn.isPending ? () => {} : onClose}>
@@ -33,19 +33,7 @@ export function AppleTakenSheet({ onClose }: AppleTakenSheetProps) {
         <Text color="textMuted">{t('account.appleTaken.body')}</Text>
       </View>
       {signIn.isError ? <Note tone="danger">{accountErrorMessage(t, signIn.error)}</Note> : null}
-      <View
-        pointerEvents={signIn.isPending ? 'none' : 'auto'}
-        accessibilityState={{ disabled: signIn.isPending, busy: signIn.isPending }}
-        style={{ opacity: signIn.isPending ? 0.5 : 1 }}
-      >
-        <AppleAuthentication.AppleAuthenticationButton
-          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-          cornerRadius={radii.lg}
-          onPress={() => signIn.mutate()}
-          style={styles.button}
-        />
-      </View>
+      <AppleButton type="signIn" busy={signIn.isPending} onPress={() => signIn.mutate()} />
       <Button
         label={t('account.appleTaken.stayGuest')}
         variant="secondary"
@@ -55,10 +43,3 @@ export function AppleTakenSheet({ onClose }: AppleTakenSheetProps) {
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    width: '100%',
-    height: 52,
-  },
-});
