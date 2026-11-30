@@ -24,8 +24,8 @@ Benchbite grants it, and nothing but its own rule keeps it to once.
 - **A trial is once per Benchbite account, whatever the channel:** the App Store, Google Play or
   the website. One had in any channel uses it up in all of them.
 - **The database keeps a lasting record** of each trial: the account, the channel and when it
-  started, written when a trial is reported (through RevenueCat, which reports the website's
-  purchases too) and never removed while the account exists. `had_trial` reads that record, not
+  started, written when a trial is reported, whatever the channel, and never removed while the
+  account exists. `had_trial` reads that record, not
   the current subscription.
 - **Where Benchbite grants the trial, the server enforces it:** a trial on the website is refused
   to an account that has had one, and needs a payment method, as the stores' do.
