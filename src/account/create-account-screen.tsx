@@ -9,13 +9,7 @@ import { Note } from '@/components/ui/note';
 import { TextLink } from '@/components/ui/text-link';
 import { FormScreen } from '@/components/ui/form-screen';
 
-import {
-  accountError,
-  errorField,
-  useAccountError,
-  useCreateAccount,
-  type NewAccountKind,
-} from './account';
+import { errorField, useAccountError, useCreateAccount, type NewAccountKind } from './account';
 import { AccountReadyScreen } from './account-ready-screen';
 import { useContinueWithApple } from './apple';
 import { AppleSection } from './apple-section';
@@ -49,8 +43,6 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
   >(null);
   const apple = useContinueWithApple();
   const appleError = useAccountError(apple.error);
-  // An Apple ID another account has: the sheet offers that account, so no message here too.
-  const [appleTaken, setAppleTaken] = useState(false);
   const busy = create.isPending || apple.isPending;
   const continueWithApple = () =>
     apple.mutate(undefined, {
@@ -60,7 +52,6 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
           setStep({ name: 'ready' });
         }
       },
-      onError: (error) => setAppleTaken(accountError(error) === 'identityTaken'),
     });
 
   if (step?.name === 'ready') {
@@ -128,7 +119,10 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
         isNew
       />
       <AppleSection onPress={continueWithApple} busy={busy} />
-      {appleTaken ? <AppleTakenSheet onClose={() => setAppleTaken(false)} /> : null}
+      {/* An Apple ID another account has: the sheet offers that account, so no note for it. */}
+      {appleError.reason === 'identityTaken' ? (
+        <AppleTakenSheet onClose={() => apple.reset()} />
+      ) : null}
     </FormScreen>
   );
 }
