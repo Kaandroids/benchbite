@@ -2246,7 +2246,8 @@
       "limit_reached": {
         "title": "Du hast Bite fürs Erste aufgebraucht",
         "message": "Ich bin am {{date}} zurück. Dein Plan, deine Mahlzeiten und Workouts laufen wie gewohnt weiter.",
-        "messageUntilRenewed": "Ich bin zurück, sobald sich dein Abo verlängert. Dein Plan, deine Mahlzeiten und Workouts laufen wie gewohnt weiter."
+        "messageUntilRenewed": "Ich bin zurück, sobald sich dein Abo verlängert. Dein Plan, deine Mahlzeiten und Workouts laufen wie gewohnt weiter.",
+        "messageWithoutDate": "Dein Plan, deine Mahlzeiten und Workouts laufen wie gewohnt weiter."
       },
       "plan_required": {
         "title": "Bite gibt es mit Premium",
