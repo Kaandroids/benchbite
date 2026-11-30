@@ -1,6 +1,6 @@
 # 0180. A contact form instead of a phone number
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0181
 - **Date:** 2026-11-28
 
 ## Context

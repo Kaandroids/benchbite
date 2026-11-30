@@ -2885,8 +2885,8 @@
       "screenshotUnreadable": "A screenshot couldn’t be read. Remove it or choose another."
     },
     "form": {
-      "replyTo": "We’ll reply to {{email}}.",
-      "guestReply": "We’ll reply to this address.",
+      "replyTo": "We’ll reply to {{email}}. Your message goes with your account and the app’s language.",
+      "guestReply": "We’ll reply to this address. Your message goes with your guest profile and the app’s language.",
       "sentText": "Thanks! We’ll reply to {{email}}, usually within two working days.",
       "done": "Done"
     }

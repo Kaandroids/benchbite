@@ -1,6 +1,6 @@
 # 0155. Declare encryption and data use to Apple in the app config
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0181
 - **Date:** 2026-11-20
 
 ## Context
