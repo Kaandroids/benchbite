@@ -194,12 +194,14 @@ describe('CreateAccountScreen', () => {
     } as never);
     await renderScreen();
     await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
-    expect(await screen.findByText('This Apple ID already has an account')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Your Apple Account already has a Benchbite account'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/already belongs to another Benchbite account/)).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Stay a guest' }));
     await waitFor(() =>
-      expect(screen.queryByText('This Apple ID already has an account')).toBeNull(),
+      expect(screen.queryByText('Your Apple Account already has a Benchbite account')).toBeNull(),
     );
   });
 

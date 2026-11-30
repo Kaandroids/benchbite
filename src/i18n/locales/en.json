@@ -139,7 +139,7 @@
     "logInInstead": "Log in instead",
     "or": "or",
     "appleTaken": {
-      "title": "This Apple ID already has an account",
+      "title": "Your Apple Account already has a Benchbite account",
       "body": "You can log in to it instead. What you saved as a guest on this phone won’t move to that account.",
       "stayGuest": "Stay a guest"
     },

@@ -139,7 +139,7 @@
     "logInInstead": "Stattdessen anmelden",
     "or": "oder",
     "appleTaken": {
-      "title": "Diese Apple-ID hat schon ein Konto",
+      "title": "Dein Apple Account hat schon ein Benchbite-Konto",
       "body": "Du kannst dich stattdessen dort anmelden. Was du als Gast auf diesem Handy gespeichert hast, kommt nicht in dieses Konto mit.",
       "stayGuest": "Gast bleiben"
     },
