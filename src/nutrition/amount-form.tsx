@@ -25,6 +25,8 @@ const PORTION_STEP = 0.5;
 const MAX_PORTIONS = 20;
 const GRAMS_STEP = 10;
 const MAX_GRAMS = 5000;
+/** The longest amount in grams, such as 4999.5: the most an entry holds, to one decimal. */
+const GRAMS_MAX_LENGTH = 6;
 
 /** Typed grams as an entry keeps them, to one decimal; null unless above 0 and up to the most. */
 function typedGrams(text: string): number | null {
@@ -97,6 +99,8 @@ export function AmountForm({
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const { fontScale } = useWindowDimensions();
+  // How far the display type has grown with the system font.
+  const displayScale = Math.min(fontScale, DISPLAY_FONT_SCALE);
   const { format } = useNumberFormat();
   const portionLabel = usePortionLabel();
   const [portionIndex, setPortionIndex] = useState(() => portionIndexOf(portions, initial));
@@ -221,7 +225,7 @@ export function AmountForm({
                   }}
                   keyboardType="decimal-pad"
                   selectTextOnFocus
-                  maxLength={6}
+                  maxLength={GRAMS_MAX_LENGTH}
                   // Grows with the system font as far as the portion count does.
                   maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
                   style={[
@@ -234,8 +238,13 @@ export function AmountForm({
                       fontSize: typography.display.fontSize,
                       // The height of the portion count, so that switching between them does not
                       // move the card.
-                      height:
-                        typography.display.lineHeight * Math.min(fontScale, DISPLAY_FONT_SCALE),
+                      height: typography.display.lineHeight * displayScale,
+                      // Room for the widest amount from the start: iOS keeps the width an input
+                      // had when the steppers change its text, so 990 g stepped up to 1000 g
+                      // showed 100.
+                      minWidth: Math.ceil(
+                        typography.display.fontSize * GRAMS_FIELD_EMS * displayScale,
+                      ),
                       color: colors.text,
                       borderBottomColor: colors.border,
                     },
@@ -331,6 +340,12 @@ export function AmountForm({
 /** How far the `display` text of the portion count grows with the system font. */
 const DISPLAY_FONT_SCALE = MAX_FONT_SCALE.display ?? 1;
 
+/**
+ * How wide the longest amount in grams is, such as 4999.5, in ems of the display type: all its
+ * characters but one are figures, 0.6 em wide each, and that one a point or comma of 0.27 em.
+ */
+const GRAMS_FIELD_EMS = (GRAMS_MAX_LENGTH - 1) * 0.6 + 0.27;
+
 const styles = StyleSheet.create({
   chips: {
     flexDirection: 'row',
@@ -345,7 +360,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   gramsInput: {
-    minWidth: 80,
     textAlign: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: 0,
