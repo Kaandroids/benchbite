@@ -64,6 +64,10 @@ This amends ADR 0004 and ADR 0011.
 ## Consequences
 
 - A person who closes the app halfway through the onboarding answers its questions again.
+- A draft an earlier version stored is removed as a key, but SQLite can keep its bytes in the
+  database file until the space is used again, so a backup taken soon after may still carry them.
+  This happens once, to someone who updates in the middle of the onboarding, before the first
+  release; the file is not vacuumed for it.
 - A value with health data that is added to the device later is kept in memory, or out of
   backups, and recorded here.
 - Any item of #56 left as it is can be taken up again: the leaked-password check, for example,
