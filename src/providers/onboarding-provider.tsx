@@ -37,7 +37,7 @@ type OnboardingContextValue = {
   checking: boolean;
   /** The step the user is on and the answers so far. */
   draft: Draft;
-  /** Records the step on screen, so that the onboarding resumes there. */
+  /** Records the step on screen, so that the onboarding resumes there while the app runs. */
   setStep: (step: Step) => void;
   /** Merges answers into the draft. */
   answer: (answers: OnboardingAnswers) => void;
@@ -72,9 +72,10 @@ const LOADING: OnboardingContextValue = {
 };
 
 /**
- * Holds the onboarding's state of the signed-in user and keeps it on the device after every
- * change. When the user changes, for example because a new guest account replaced an expired
- * one, the state is loaded again for the new user.
+ * Holds the onboarding's state of the signed-in user: whether it was finished, stored on the
+ * device, and the draft, kept in memory while the app runs (ADR 0182). When the user changes, for
+ * example because a new guest account replaced an expired one, the state is loaded again for the
+ * new user.
  */
 export function OnboardingProvider({ children }: PropsWithChildren) {
   const sessionState = useSession();

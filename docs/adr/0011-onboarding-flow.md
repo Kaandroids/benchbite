@@ -1,6 +1,6 @@
 # 0011. Guide new users through an onboarding flow kept on the device until it is finished
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0182
 - **Date:** 2026-10-21
 
 ## Context

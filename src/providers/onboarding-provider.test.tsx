@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { sessionValue } from '@/test/context-mocks';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
+import { forgetDrafts, loadDraft, saveDraft } from '@/onboarding/storage';
+
 import { CHECK_TIMEOUT_MS, OnboardingProvider, useOnboarding } from './onboarding-provider';
 import { useIsAccount, useSession } from './session-provider';
 
@@ -49,11 +51,6 @@ function signIn(userId: string | null, isAnonymous = true) {
 /** A profile whose onboarding was finished, as the server answers. */
 const FINISHED = { onboarding_completed_at: '2026-10-01T10:00:00Z' };
 
-function storedDraft(userId: string) {
-  const value = stored.get(`onboarding.${userId}.draft`);
-  return value ? JSON.parse(value) : null;
-}
-
 function renderOnboarding(queryClient = createTestQueryClient()) {
   return renderHook(() => useOnboarding(), {
     wrapper: ({ children }: PropsWithChildren) => (
@@ -67,6 +64,7 @@ function renderOnboarding(queryClient = createTestQueryClient()) {
 beforeEach(() => {
   jest.clearAllMocks();
   stored.clear();
+  forgetDrafts();
   signIn('user-1');
   jest.mocked(supabase.from).mockReturnValue({ select } as never);
   maybeSingle.mockResolvedValue({ data: null, error: null });
@@ -86,11 +84,8 @@ describe('OnboardingProvider', () => {
     expect(supabase.from).not.toHaveBeenCalled();
   });
 
-  it('loads the stored draft and completed flag of the user', async () => {
-    stored.set(
-      'onboarding.user-1.draft',
-      JSON.stringify({ version: 1, step: 'height', answers: { goal: 'lose_fat' } }),
-    );
+  it('loads the draft held for the user and the stored completed flag', async () => {
+    saveDraft('user-1', { step: 'height', answers: { goal: 'lose_fat' } });
     const { result } = await renderOnboarding();
     expect(result.current.draft).toEqual({ step: 'height', answers: { goal: 'lose_fat' } });
     expect(result.current.completed).toBe(false);
@@ -113,11 +108,36 @@ describe('OnboardingProvider', () => {
 
     await act(() => result.current.answer({ goal: 'stay_healthy' }));
     expect(result.current.draft.answers).toEqual({ goal: 'stay_healthy', weightKg: 80 });
-    expect(storedDraft('user-1')).toEqual({
-      version: 1,
+    expect(loadDraft('user-1')).toEqual({
       step: 'welcome',
       answers: { goal: 'stay_healthy', weightKg: 80 },
     });
+    // Health data: the answers are never written to the device.
+    expect([...stored.keys()].filter((key) => key.endsWith('.draft'))).toEqual([]);
+  });
+
+  it('starts the onboarding again after the app closed in the middle of it', async () => {
+    const { result } = await renderOnboarding();
+    await act(() => result.current.answer({ goal: 'lose_fat', weightKg: 80 }));
+    await act(() => result.current.setStep('weight'));
+    // What closing the app forgets.
+    forgetDrafts();
+
+    const { result: again } = await renderOnboarding();
+    expect(again.current.draft).toEqual({ step: 'welcome', answers: {} });
+    expect(again.current.completed).toBe(false);
+  });
+
+  it('removes a draft an earlier version stored on the device', async () => {
+    stored.set(
+      'onboarding.user-1.draft',
+      JSON.stringify({ version: 1, step: 'height', answers: { weightKg: 80 } }),
+    );
+    stored.set('onboarding.user-1.completed', 'true');
+    maybeSingle.mockResolvedValue({ data: FINISHED, error: null });
+    await renderOnboarding();
+    expect(stored.has('onboarding.user-1.draft')).toBe(false);
+    expect(stored.get('onboarding.user-1.completed')).toBe('true');
   });
 
   // Regression: new functions after every answer ran the steps' focus effects again, which let a
@@ -138,7 +158,7 @@ describe('OnboardingProvider', () => {
     const { result } = await renderOnboarding();
     await act(() => result.current.setStep('goal'));
     expect(result.current.draft.step).toBe('goal');
-    expect(storedDraft('user-1')).toMatchObject({ step: 'goal' });
+    expect(loadDraft('user-1')).toMatchObject({ step: 'goal' });
   });
 
   it('marks the onboarding completed and clears the draft', async () => {
@@ -148,11 +168,11 @@ describe('OnboardingProvider', () => {
     expect(result.current.completed).toBe(true);
     expect(result.current.draft).toEqual({ step: 'welcome', answers: {} });
     expect(stored.get('onboarding.user-1.completed')).toBe('true');
-    expect(storedDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
 
     // The last step may record itself once more; that must not bring the draft back.
     await act(() => result.current.setStep('summary'));
-    expect(storedDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
   });
 
   it('starts again on reset', async () => {
@@ -163,14 +183,11 @@ describe('OnboardingProvider', () => {
     expect(stored.has('onboarding.user-1.completed')).toBe(false);
 
     await act(() => result.current.setStep('goal'));
-    expect(storedDraft('user-1')).toMatchObject({ step: 'goal' });
+    expect(loadDraft('user-1')).toMatchObject({ step: 'goal' });
   });
 
   it('marks the onboarding completed when the server says it was finished', async () => {
-    stored.set(
-      'onboarding.user-1.draft',
-      JSON.stringify({ version: 1, step: 'weight', answers: { weightKg: 80 } }),
-    );
+    saveDraft('user-1', { step: 'weight', answers: { weightKg: 80 } });
     maybeSingle.mockResolvedValue({
       data: { onboarding_completed_at: '2026-10-01T10:00:00Z' },
       error: null,
@@ -181,7 +198,7 @@ describe('OnboardingProvider', () => {
     expect(eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(stored.get('onboarding.user-1.completed')).toBe('true');
     // The answers are on the server, so the draft with health data goes.
-    expect(storedDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
     expect(result.current.draft.answers).toEqual({});
   });
 
@@ -327,10 +344,8 @@ describe('OnboardingProvider', () => {
   });
 
   it('gives a different user a fresh state and forgets other users', async () => {
-    stored.set(
-      'onboarding.user-1.draft',
-      JSON.stringify({ version: 1, step: 'height', answers: { goal: 'lose_fat' } }),
-    );
+    saveDraft('user-1', { step: 'height', answers: { goal: 'lose_fat' } });
+    stored.set('onboarding.user-3.completed', 'true');
     stored.set('unrelated', 'kept');
     const { result, rerender } = await renderOnboarding();
     expect(result.current.draft.step).toBe('height');
@@ -339,7 +354,8 @@ describe('OnboardingProvider', () => {
     await rerender({});
     expect(result.current.draft).toEqual({ step: 'welcome', answers: {} });
     expect(result.current.completed).toBe(false);
-    expect(stored.has('onboarding.user-1.draft')).toBe(false);
+    expect(loadDraft('user-1')).toBeNull();
+    expect(stored.has('onboarding.user-3.completed')).toBe(false);
     expect(stored.get('unrelated')).toBe('kept');
     expect(eq).toHaveBeenLastCalledWith('user_id', 'user-2');
   });
