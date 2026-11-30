@@ -1,6 +1,6 @@
 # 0078. A premium plan with a seven-day trial
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0183
 - **Date:** 2026-11-02
 
 ## Context
