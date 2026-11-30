@@ -97,6 +97,8 @@ export function AmountForm({
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const { fontScale } = useWindowDimensions();
+  // How far the display type has grown with the system font.
+  const displayScale = Math.min(fontScale, DISPLAY_FONT_SCALE);
   const { format } = useNumberFormat();
   const portionLabel = usePortionLabel();
   const [portionIndex, setPortionIndex] = useState(() => portionIndexOf(portions, initial));
@@ -234,15 +236,12 @@ export function AmountForm({
                       fontSize: typography.display.fontSize,
                       // The height of the portion count, so that switching between them does not
                       // move the card.
-                      height:
-                        typography.display.lineHeight * Math.min(fontScale, DISPLAY_FONT_SCALE),
+                      height: typography.display.lineHeight * displayScale,
                       // Room for the widest amount from the start: iOS keeps the width an input
                       // had when the steppers change its text, so 990 g stepped up to 1000 g
                       // showed 100.
                       minWidth: Math.ceil(
-                        typography.display.fontSize *
-                          GRAMS_FIELD_EMS *
-                          Math.min(fontScale, DISPLAY_FONT_SCALE),
+                        typography.display.fontSize * GRAMS_FIELD_EMS * displayScale,
                       ),
                       color: colors.text,
                       borderBottomColor: colors.border,
