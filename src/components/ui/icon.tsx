@@ -7,6 +7,8 @@ import { useTheme, type ColorTokens } from '@/theme';
 export const ICONS = {
   account: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
   activity: { ios: 'figure.mixed.cardio', android: 'sports_gymnastics', web: 'sports_gymnastics' },
+  // Only for an account that signs in with Apple; Material Symbols has no Apple logo.
+  apple: { ios: 'apple.logo', android: 'account_circle', web: 'account_circle' },
   archive: { ios: 'archivebox', android: 'inventory_2', web: 'inventory_2' },
   arrow: { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' },
   arrowDown: { ios: 'arrow.down', android: 'arrow_downward', web: 'arrow_downward' },
