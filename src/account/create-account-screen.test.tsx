@@ -1,5 +1,5 @@
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
-import { signInAsync } from 'expo-apple-authentication';
+import { isAvailableAsync, signInAsync } from 'expo-apple-authentication';
 
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
@@ -212,5 +212,48 @@ describe('CreateAccountScreen', () => {
     await waitFor(() => expect(signInAsync).toHaveBeenCalled());
     expect(screen.getByText('Create your account')).toBeOnTheScreen();
     expect(auth.linkIdentity).not.toHaveBeenCalled();
+  });
+
+  it('logs in to the account the Apple ID has, from the sheet', async () => {
+    auth.linkIdentity.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Identity is already linked', 422, 'identity_already_exists'),
+    } as never);
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: null } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    await waitFor(() =>
+      expect(auth.signInWithIdToken).toHaveBeenCalledWith({
+        provider: 'apple',
+        token: 'apple-id-token',
+        nonce: 'raw-nonce',
+      }),
+    );
+  });
+
+  it('says in the sheet why logging in to that account failed', async () => {
+    auth.linkIdentity.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Identity is already linked', 422, 'identity_already_exists'),
+    } as never);
+    auth.signInWithIdToken.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+    } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    expect(
+      await screen.findByText('Too many tries. Wait a moment and try again.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('offers no Apple where Sign in with Apple is not available', async () => {
+    jest.mocked(isAvailableAsync).mockResolvedValueOnce(false);
+    await renderScreen();
+    await waitFor(() => expect(isAvailableAsync).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
+    expect(screen.queryByText('or')).toBeNull();
   });
 });

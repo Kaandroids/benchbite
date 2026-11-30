@@ -210,4 +210,28 @@ describe('LogInScreen', () => {
     );
     expect(auth.linkIdentity).not.toHaveBeenCalled();
   });
+
+  it('starts no email login with return while an Apple login is running', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
+    auth.signInWithIdToken.mockReturnValue(new Promise(() => {}) as never);
+    await renderScreen();
+    await fill('kaan@example.com', 'secret12');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Log in' })).toBeDisabled());
+    await fireEvent(screen.getByLabelText('Password'), 'submitEditing');
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('says why logging in with Apple failed', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
+    auth.signInWithIdToken.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+    } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    expect(
+      await screen.findByText('Too many tries. Wait a moment and try again.'),
+    ).toBeOnTheScreen();
+  });
 });
