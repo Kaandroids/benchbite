@@ -13,7 +13,7 @@ import { IdentityTaken } from './account';
 export type IdTokenProvider = 'apple' | 'google';
 
 /** What the provider's sheet gave: the ID token, and the nonce whose hash it carries. */
-export type IdTokenCredential = { token: string; nonce: string };
+type IdTokenCredential = { token: string; nonce: string };
 
 /** Asks the provider for an ID token carrying `hashedNonce`: the token, or null when closed. */
 export type AskProvider = (hashedNonce: string) => Promise<string | null>;
