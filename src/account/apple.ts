@@ -3,15 +3,15 @@
 // a session, or one whose Apple ID already has an account, signs in with it.
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
+import { AuthApiError, isAuthApiError } from '@supabase/supabase-js';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
-import { captchaToken } from '@/captcha/captcha';
 import { supabase } from '@/lib/supabase';
-import { useIsAccount } from '@/providers/session-provider';
+import { useSession } from '@/providers/session-provider';
 
 /** What Apple's sheet gave: the ID token, and the nonce whose hash it carries. */
-export type AppleCredential = { token: string; nonce: string };
+type AppleCredential = { token: string; nonce: string };
 
 /** The person closed Apple's sheet; nothing to tell them. */
 const CANCELLED = 'ERR_REQUEST_CANCELED';
@@ -32,7 +32,7 @@ export function useAppleAvailable(): boolean {
  * and puts it in the token; Supabase gets the nonce itself and checks the two, so a token caught
  * on the way cannot be sent again.
  */
-export async function appleCredential(): Promise<AppleCredential | null> {
+async function appleCredential(): Promise<AppleCredential | null> {
   const nonce = randomUUID();
   const hashed = await digestStringAsync(CryptoDigestAlgorithm.SHA256, nonce);
   try {
@@ -58,12 +58,14 @@ export type AppleOutcome = 'linked' | 'signedIn' | 'cancelled';
 
 /**
  * Continues with Apple: a guest's Apple ID is linked to the guest, who becomes an account with all
- * their data; anyone else signs in to the account of that Apple ID, made for it if there is none.
+ * their data; anyone else signs in to the account of that Apple ID, made for it if there is none,
+ * as logging in with an email does for an account that is signed in.
  * An Apple ID that already belongs to another account cannot be linked: the screen offers to log
  * in to that account with `useAppleSignIn`, which leaves the guest's data behind.
  */
 export function useContinueWithApple() {
-  const isAccount = useIsAccount();
+  const session = useSession();
+  const user = session.status === 'ready' ? session.session.user : null;
   return useMutation({
     meta: { where: 'Could not continue with Apple' },
     mutationFn: async (): Promise<AppleOutcome> => {
@@ -71,16 +73,20 @@ export function useContinueWithApple() {
       if (!credential) {
         return 'cancelled';
       }
-      const { data } = await supabase.auth.getSession();
-      if (data.session && !isAccount) {
-        const { error } = await supabase.auth.linkIdentity({ provider: 'apple', ...credential });
-        if (error) {
-          throw error;
-        }
-        return 'linked';
+      if (!user?.is_anonymous) {
+        await signInWithApple(credential);
+        return 'signedIn';
       }
-      await signInWithApple(credential);
-      return 'signedIn';
+      const { error } = await supabase.auth.linkIdentity({ provider: 'apple', ...credential });
+      // A guest takes the Apple ID's email when it links: one that another account has is refused
+      // as taken, which to the person is the same as the Apple ID belonging to that account.
+      if (isAuthApiError(error) && error.code === 'email_exists') {
+        throw new AuthApiError(error.message, error.status, 'identity_already_exists');
+      }
+      if (error) {
+        throw error;
+      }
+      return 'linked';
     },
   });
 }
@@ -100,13 +106,9 @@ export function useAppleSignIn() {
   });
 }
 
+// No captcha: Auth does not check one for an ID token, which Apple's signature and the nonce prove.
 async function signInWithApple({ token, nonce }: AppleCredential) {
-  const { error } = await supabase.auth.signInWithIdToken({
-    provider: 'apple',
-    token,
-    nonce,
-    options: { captchaToken: await captchaToken() },
-  });
+  const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token, nonce });
   if (error) {
     throw error;
   }

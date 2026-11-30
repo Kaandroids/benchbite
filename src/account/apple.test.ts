@@ -2,7 +2,8 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { digestStringAsync, randomUUID } from 'expo-crypto';
 
 import { supabase } from '@/lib/supabase';
-import { useIsAccount } from '@/providers/session-provider';
+import { useSession } from '@/providers/session-provider';
+import { sessionValue } from '@/test/context-mocks';
 import { act, renderHook } from '@/test/render';
 
 import { accountError } from './account';
@@ -20,10 +21,10 @@ jest.mock('expo-crypto', () => ({
 }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), linkIdentity: jest.fn(), signInWithIdToken: jest.fn() },
+    auth: { linkIdentity: jest.fn(), signInWithIdToken: jest.fn() },
   },
 }));
-jest.mock('@/providers/session-provider', () => ({ useIsAccount: jest.fn() }));
+jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
 
 const auth = jest.mocked(supabase.auth);
 
@@ -38,11 +39,13 @@ async function settle(mutate: () => Promise<unknown>): Promise<unknown> {
 const CREDENTIAL = { token: 'apple-id-token', nonce: 'raw-nonce' };
 
 function signedIn(as: 'guest' | 'account' | 'nobody') {
-  jest.mocked(useIsAccount).mockReturnValue(as === 'account');
-  auth.getSession.mockResolvedValue({
-    data: { session: as === 'nobody' ? null : { user: { id: 'user-1' } } },
-    error: null,
-  } as never);
+  jest
+    .mocked(useSession)
+    .mockReturnValue(
+      as === 'nobody'
+        ? sessionValue({ status: 'loading' })
+        : sessionValue('user-1', { isAnonymous: as === 'guest' }),
+    );
 }
 
 beforeEach(() => {
@@ -65,11 +68,8 @@ describe('useContinueWithApple', () => {
       nonce: 'hashed-nonce',
       requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
     });
-    expect(auth.signInWithIdToken).toHaveBeenCalledWith({
-      provider: 'apple',
-      ...CREDENTIAL,
-      options: { captchaToken: 'captcha-token' },
-    });
+    // No captcha: Auth does not check one for an ID token.
+    expect(auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'apple', ...CREDENTIAL });
   });
 
   it('links the Apple ID to a guest, who keeps their id and data', async () => {
@@ -106,6 +106,28 @@ describe('useContinueWithApple', () => {
     } as never);
     const { result } = await renderHook(useContinueWithApple);
     expect(accountError(await settle(result.current.mutateAsync))).toBe('identityTaken');
+  });
+
+  it('takes an Apple email another account has as that account having the Apple ID', async () => {
+    signedIn('guest');
+    const { AuthApiError } = jest.requireActual('@supabase/supabase-js');
+    auth.linkIdentity.mockResolvedValue({
+      data: {},
+      error: new AuthApiError(
+        'A user with this email address has already been registered',
+        400,
+        'email_exists',
+      ),
+    } as never);
+    const { result } = await renderHook(useContinueWithApple);
+    expect(accountError(await settle(result.current.mutateAsync))).toBe('identityTaken');
+  });
+
+  it('signs an account in again, as logging in with an email does', async () => {
+    signedIn('account');
+    const { result } = await renderHook(useContinueWithApple);
+    expect(await settle(result.current.mutateAsync)).toBe('signedIn');
+    expect(auth.linkIdentity).not.toHaveBeenCalled();
   });
 
   it('fails when Apple gives no identity token', async () => {
