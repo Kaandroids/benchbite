@@ -24,7 +24,17 @@ jest.mock('@/lib/supabase', () => ({
     auth: { linkIdentity: jest.fn(), signInWithIdToken: jest.fn() },
   },
 }));
-jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
+// useSessionUser reads the mocked session, as the real one does.
+jest.mock('@/providers/session-provider', () => {
+  const useSession = jest.fn();
+  return {
+    useSession,
+    useSessionUser: () => {
+      const state = useSession();
+      return state.status === 'ready' ? state.session.user : null;
+    },
+  };
+});
 
 const auth = jest.mocked(supabase.auth);
 
