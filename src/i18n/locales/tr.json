@@ -139,7 +139,7 @@
     "logInInstead": "Bunun yerine giriş yap",
     "or": "veya",
     "appleTaken": {
-      "title": "Bu Apple kimliğinin zaten bir hesabı var",
+      "title": "Apple Hesabının zaten bir Benchbite hesabı var",
       "body": "Bunun yerine o hesaba giriş yapabilirsin. Bu telefonda misafir olarak kaydettiklerin o hesaba taşınmaz.",
       "stayGuest": "Misafir kal"
     },
