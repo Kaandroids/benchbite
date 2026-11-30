@@ -137,6 +137,12 @@
     "haveAccount": "Already have an account?",
     "logIn": "Log in",
     "logInInstead": "Log in instead",
+    "or": "or",
+    "appleTaken": {
+      "title": "This Apple ID already has an account",
+      "body": "You can log in to it instead. What you saved as a guest on this phone won’t move to that account.",
+      "stayGuest": "Stay a guest"
+    },
     "logInTitle": "Log in",
     "logInSubtitle": "Welcome back. Your plan and workouts are waiting.",
     "noAccount": "No account yet?",
@@ -204,6 +210,8 @@
     "guestMessage": "Create an account so your plan and workouts stay yours, also on a new phone.",
     "createAccount": "Create an account",
     "signedInAs": "Signed in as",
+    "signedInWithApple": "Signed in with Apple",
+    "noPasswordApple": "No password to change: you log in with Apple.",
     "logOut": "Log out",
     "logOutTitle": "Log out?",
     "logOutMessage": "Your plan and workouts stay in your account. This phone starts over as a new guest.",

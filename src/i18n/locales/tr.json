@@ -137,6 +137,12 @@
     "haveAccount": "Zaten hesabın var mı?",
     "logIn": "Giriş yap",
     "logInInstead": "Bunun yerine giriş yap",
+    "or": "veya",
+    "appleTaken": {
+      "title": "Bu Apple kimliğinin zaten bir hesabı var",
+      "body": "Bunun yerine o hesaba giriş yapabilirsin. Bu telefonda misafir olarak kaydettiklerin o hesaba taşınmaz.",
+      "stayGuest": "Misafir kal"
+    },
     "logInTitle": "Giriş yap",
     "logInSubtitle": "Tekrar hoş geldin. Planın ve antrenmanların seni bekliyor.",
     "noAccount": "Henüz hesabın yok mu?",
@@ -204,6 +210,8 @@
     "guestMessage": "Planın ve antrenmanların sende kalsın diye bir hesap oluştur, yeni bir telefonda da.",
     "createAccount": "Hesap oluştur",
     "signedInAs": "Giriş yapılan hesap",
+    "signedInWithApple": "Apple ile giriş yapıldı",
+    "noPasswordApple": "Değiştirilecek bir şifre yok: Apple ile giriş yapıyorsun.",
     "logOut": "Çıkış yap",
     "logOutTitle": "Çıkış yapılsın mı?",
     "logOutMessage": "Planın ve antrenmanların hesabında kalır. Bu telefon yeni bir misafirle baştan başlar.",
