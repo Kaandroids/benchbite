@@ -39,8 +39,8 @@ that `complete_onboarding` saves.
 - **The session and the settings stay in the store and in backups,** so that a guest who moves to
   a new phone through a backup keeps their account (ADR 0004).
 - **The rest of #56 is left as it is, by decision:**
-  - the password rule stays at eight characters with no rules on its characters, which current
-    advice (NIST SP 800-63B) does not recommend;
+  - the password rule stays at eight characters with no rules on its characters, as NIST SP
+    800-63B advises: it recommends against composition rules;
   - no multi-factor authentication is offered;
   - the supply chain keeps pnpm's default release age and CI's Deno 2.x;
   - the plan `complete_onboarding` saves stays the app's, checked for its size and weekdays: a
