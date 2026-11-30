@@ -10,7 +10,7 @@ import { useAppleAvailable } from './apple';
 /** Apple's button is drawn by the system; it needs a height of its own. */
 const BUTTON_HEIGHT = 52;
 
-type AppleSectionProps = {
+type AppleButtonProps = {
   onPress: () => void;
   /** While a request is running: the button is dimmed and does nothing. */
   busy: boolean;
@@ -23,7 +23,7 @@ type AppleSectionProps = {
  * rules ask to be drawn as it is. Nothing where Sign in with Apple is not available, as on
  * Android.
  */
-export function AppleSection({ onPress, busy, type = 'continue' }: AppleSectionProps) {
+export function AppleSection({ onPress, busy, type = 'continue' }: AppleButtonProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const available = useAppleAvailable();
@@ -48,7 +48,7 @@ export function AppleSection({ onPress, busy, type = 'continue' }: AppleSectionP
  * Apple's own button, drawn by the system as its rules ask; dimmed and doing nothing while
  * `busy`.
  */
-export function AppleButton({ onPress, busy, type = 'continue' }: AppleSectionProps) {
+export function AppleButton({ onPress, busy, type = 'continue' }: AppleButtonProps) {
   const { radii } = useTheme();
   return (
     <View
