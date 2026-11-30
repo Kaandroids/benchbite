@@ -55,7 +55,7 @@ This amends ADR 0078 and ADR 0083.
   direct sales.
 - The terms' § 6 (2) changes with this decision, before they are published (#48).
 - A person can still get a second store trial with a second store account, at the cost of one
-  trial's AI budget.
+  trial's AI budget. Offering such an account store products without a trial would close it (#777).
 - When a second store trial that was honoured ends, the person chooses again what stays (ADR
   0083), as after any premium: a new choice no longer always comes with a paid period. It is
   accepted for how rarely it can happen.
