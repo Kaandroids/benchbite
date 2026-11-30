@@ -1,7 +1,8 @@
 // Gives the build Google's client ids (ADR 0185): on iOS the SDK's keys in Info.plist and the
 // address Google's sign-in comes back to, the iOS client id reversed; on Android the web client id
 // Credential Manager asks for, in the manifest. iOS needs both ids, Android only the web client's;
-// without them that system has no Google sign-in. The ids are not secrets: they are in every build, and only name the app to Google.
+// without them that system has no Google sign-in. The ids are not secrets: they are in every
+// build, and only name the app to Google.
 const { AndroidConfig, withAndroidManifest, withInfoPlist } = require('expo/config-plugins');
 
 // The key GoogleSignInModule.kt reads the web client id by.

@@ -26,7 +26,8 @@ ADR 0184 also left open what logging in with Apple or Google does to a guest.
 - **Google's client ids are in the app's config,** as they are in every build and name the app to
   Google, not secrets: the web client, whose id Google's tokens carry on Android, and an iOS client
   for each bundle id, the release's and the development build's. A config plugin of the module
-  writes them where each system's SDK reads them. A build without them offers no Google sign-in.
+  writes them where each system's SDK reads them. A build without the web client's id offers no
+  Google sign-in, and on iOS none without the bundle id's iOS client either.
   Google matches the Android clients by package and signing key, so they are not in the config.
 - **Supabase lists the web client and both iOS clients** as Google's client ids, and checks the
   nonce.
