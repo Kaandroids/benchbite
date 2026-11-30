@@ -1,4 +1,5 @@
 import { AuthApiError } from '@supabase/supabase-js';
+import { signInAsync } from 'expo-apple-authentication';
 import { TextInput } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
@@ -14,8 +15,18 @@ jest.mock('@/lib/supabase', () => ({
       resend: jest.fn(),
       verifyOtp: jest.fn(),
       updateUser: jest.fn(),
+      linkIdentity: jest.fn(),
+      signInWithIdToken: jest.fn(),
     },
   },
+}));
+jest.mock('expo-apple-authentication', () =>
+  jest.requireActual('@/test/expo-apple-authentication'),
+);
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => 'raw-nonce',
+  digestStringAsync: () => Promise.resolve('hashed-nonce'),
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
 }));
 
 const auth = jest.mocked(supabase.auth);
@@ -183,5 +194,44 @@ describe('LogInScreen', () => {
     expect(onClose).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Create one' }));
     expect(onCreateAccount).toHaveBeenCalled();
+  });
+
+  it('logs in with Apple, a guest too, without linking', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: null } as never);
+    await render(<LogInScreen onClose={jest.fn()} onCreateAccount={jest.fn()} leavesGuestData />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    await waitFor(() =>
+      expect(auth.signInWithIdToken).toHaveBeenCalledWith({
+        provider: 'apple',
+        token: 'apple-id-token',
+        nonce: 'raw-nonce',
+      }),
+    );
+    expect(auth.linkIdentity).not.toHaveBeenCalled();
+  });
+
+  it('starts no email login with return while an Apple login is running', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
+    auth.signInWithIdToken.mockReturnValue(new Promise(() => {}) as never);
+    await renderScreen();
+    await fill('kaan@example.com', 'secret12');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Log in' })).toBeDisabled());
+    await fireEvent(screen.getByLabelText('Password'), 'submitEditing');
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('says why logging in with Apple failed', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
+    auth.signInWithIdToken.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+    } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Apple' }));
+    expect(
+      await screen.findByText('Too many tries. Wait a moment and try again.'),
+    ).toBeOnTheScreen();
   });
 });

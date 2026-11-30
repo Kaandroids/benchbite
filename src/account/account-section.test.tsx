@@ -2,7 +2,12 @@ import { AuthRetryableFetchError } from '@supabase/supabase-js';
 import { router } from 'expo-router';
 import { Alert, type AlertButton } from 'react-native';
 
-import { useIsAccount, useSession, useUserEmail } from '@/providers/session-provider';
+import {
+  useIsAccount,
+  useSession,
+  useSessionUser,
+  useUserEmail,
+} from '@/providers/session-provider';
 import { sessionValue } from '@/test/context-mocks';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
@@ -12,18 +17,21 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
+  useSessionUser: jest.fn(),
   useIsAccount: jest.fn(),
   useUserEmail: jest.fn(),
 }));
 
 const signOut = jest.fn();
 
-function given(isAccount: boolean) {
+function given(isAccount: boolean, providers = ['email']) {
   const value = sessionValue('user-1', { isAnonymous: !isAccount, signOut });
   if (value.status === 'ready' && isAccount) {
     value.session.user.email = 'kaan@example.com';
+    value.session.user.app_metadata = { providers };
   }
   jest.mocked(useSession).mockReturnValue(value);
+  jest.mocked(useSessionUser).mockReturnValue(value.status === 'ready' ? value.session.user : null);
   jest.mocked(useIsAccount).mockReturnValue(isAccount);
   jest.mocked(useUserEmail).mockReturnValue(isAccount ? 'kaan@example.com' : undefined);
 }
@@ -71,6 +79,21 @@ describe('AccountSection', () => {
     given(false);
     await render(<AccountSection />);
     expect(screen.queryByRole('button', { name: 'Change password' })).not.toBeOnTheScreen();
+  });
+
+  it('says an Apple account signs in with Apple, with no password to change', async () => {
+    given(true, ['apple']);
+    await render(<AccountSection />);
+    expect(screen.getByText('Signed in with Apple')).toBeOnTheScreen();
+    expect(screen.getByText('No password to change: you log in with Apple.')).toBeOnTheScreen();
+    expect(screen.queryByText('Change password')).toBeNull();
+  });
+
+  it('keeps the password of an email account that also signed in with Apple', async () => {
+    given(true, ['email', 'apple']);
+    await render(<AccountSection />);
+    expect(screen.getByText('Signed in as')).toBeOnTheScreen();
+    expect(screen.getByText('Change password')).toBeOnTheScreen();
   });
 
   it('says why logging out failed', async () => {
