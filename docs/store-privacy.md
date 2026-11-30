@@ -49,6 +49,23 @@ For every type below: **Used for** App Functionality only. **Linked to the user*
 
 Leave every other type unticked. The privacy policy URL is `https://www.benchbite.com/privacy`.
 
+**Contact us and Report a bug** ([ADR 0180](adr/0180-a-contact-form-instead-of-a-phone-number.md)) are left
+out of these answers, as Apple's
+[optional disclosure](https://developer.apple.com/app-store/app-privacy-details/) allows for
+customer service requests. What they send (the message, the reply address, up to three screenshots
+and the technical details) meets all four of its criteria:
+
+- it is not used for tracking, advertising or marketing, or for anything but answering;
+- a person sends it only now and then, by choice, and it is no part of what the app is for;
+- the form shows what goes: the reply address, the screenshots, and the technical details, which
+  can be left out;
+- the person sends it each time with the Send button.
+
+The message is not stored: it reaches the support mailbox by email, and the database keeps only
+what the limits need. Should the forms ever send data on their own, or the messages be used for
+more than answering, the types they carry are declared here, with Other Diagnostic Data then
+linked to the user.
+
 HealthKit has no question of its own here; App Review checks it against guideline 5.1.3: health
 data is not used for advertising, not kept in iCloud, and the app says why it reads and writes it
 (`NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `app.json`).
@@ -77,6 +94,10 @@ Each type is **collected**, **not processed ephemerally**, for **App functionali
 | App activity             | Other actions                | optional (Bite's use, for its allowance) |
 | App info and performance | Crash logs                   | optional (only when the app crashes)     |
 | App info and performance | Diagnostics                  | optional                                 |
+
+Play has no exemption like Apple's for customer service requests. Contact us and Report a bug send
+nothing beyond these types, all of them optional: the reply address, the message, screenshots and
+the technical details.
 
 ## Google Play Console: Health apps and Health Connect
 
