@@ -38,7 +38,7 @@ Benchbite grants it, and nothing but its own rule keeps it to once.
 - **The terms say the same** (§ 6 (2)): the trial is offered once per account; in the App Store and
   Google Play, also once per store account, as their rules say.
 
-This amends ADR 0078.
+This amends ADR 0078 and ADR 0083.
 
 ## Alternatives considered
 
@@ -56,3 +56,6 @@ This amends ADR 0078.
 - The terms' § 6 (2) changes with this decision, before they are published (#48).
 - A person can still get a second store trial with a second store account, at the cost of one
   trial's AI budget.
+- When a second store trial that was honoured ends, the person chooses again what stays (ADR
+  0083), as after any premium: a new choice no longer always comes with a paid period. It is
+  accepted for how rarely it can happen.
