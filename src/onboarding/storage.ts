@@ -1,6 +1,10 @@
 // The onboarding's state on the device: the draft of an unfinished onboarding, and whether it was
-// finished. Both are stored per user, so a new guest account never sees another user's answers,
-// and read synchronously, so the app can choose its first screen without waiting.
+// finished. Both are kept per user, so a new guest account never sees another user's answers, and
+// read synchronously, so the app can choose its first screen without waiting.
+//
+// The draft holds health data (sex, birth year, height, weight), so it is kept in memory only and
+// never written to the device, whose storage goes into iCloud and Google backups (ADR 0182): an
+// onboarding left when the app closes starts again. Whether it was finished is stored.
 //
 // Storage errors are logged and treated as "nothing stored": the worst case is going through the
 // onboarding again, which is better than an app that crashes on launch.
@@ -9,41 +13,35 @@ import { Storage } from 'expo-sqlite/kv-store';
 import { readItem, writeItem } from '@/lib/device-storage';
 import { reportError } from '@/lib/reporting';
 
-import { isStep, type Step } from './steps';
+import type { Step } from './steps';
 import type { OnboardingAnswers } from './types';
 
 const PREFIX = 'onboarding.';
-/** Raised when the answers change shape, so that an older draft is discarded instead of misread. */
-const DRAFT_VERSION = 1;
+/** Where earlier versions of the app stored the draft; removed when the app starts. */
+const DRAFT_SUFFIX = '.draft';
 
 export type Draft = { step: Step; answers: OnboardingAnswers };
 
-const draftKey = (userId: string) => `${PREFIX}${userId}.draft`;
 const completedKey = (userId: string) => `${PREFIX}${userId}.completed`;
 
+/** Each user's draft, for as long as the app runs. */
+const drafts = new Map<string, Draft>();
+
 export function loadDraft(userId: string): Draft | null {
-  const stored = readItem(draftKey(userId));
-  if (!stored) {
-    return null;
-  }
-  try {
-    const draft = JSON.parse(stored) as { version?: number; step?: string; answers?: unknown };
-    if (draft.version !== DRAFT_VERSION || !draft.step || !isStep(draft.step)) {
-      return null;
-    }
-    return { step: draft.step, answers: (draft.answers ?? {}) as OnboardingAnswers };
-  } catch {
-    // A damaged draft only costs the user their unfinished answers.
-    return null;
-  }
+  return drafts.get(userId) ?? null;
 }
 
 export function saveDraft(userId: string, draft: Draft) {
-  writeItem(draftKey(userId), JSON.stringify({ version: DRAFT_VERSION, ...draft }));
+  drafts.set(userId, draft);
 }
 
 export function clearDraft(userId: string) {
-  writeItem(draftKey(userId), null);
+  drafts.delete(userId);
+}
+
+/** Forgets every draft, as the app does when it closes. */
+export function forgetDrafts() {
+  drafts.clear();
 }
 
 export function loadCompleted(userId: string): boolean {
@@ -56,12 +54,19 @@ export function saveCompleted(userId: string, completed: boolean) {
 
 /**
  * Removes what other users left on this device, such as the draft of a guest account that was
- * replaced. Drafts hold health data, so they should not outlive their account.
+ * replaced, and every draft an earlier version of the app stored. Drafts hold health data, so they
+ * should not outlive their account, nor stay on the device.
  */
 export function forgetOtherUsers(userId: string) {
+  for (const other of drafts.keys()) {
+    if (other !== userId) {
+      drafts.delete(other);
+    }
+  }
   try {
     for (const key of Storage.getAllKeysSync()) {
-      if (key.startsWith(PREFIX) && !key.startsWith(`${PREFIX}${userId}.`)) {
+      const own = key.startsWith(`${PREFIX}${userId}.`);
+      if (key.startsWith(PREFIX) && (!own || key.endsWith(DRAFT_SUFFIX))) {
         Storage.removeItemSync(key);
       }
     }

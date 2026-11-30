@@ -2,6 +2,7 @@ import { Storage } from 'expo-sqlite/kv-store';
 
 import {
   clearDraft,
+  forgetDrafts,
   forgetOtherUsers,
   loadCompleted,
   loadDraft,
@@ -31,6 +32,7 @@ describe('onboarding storage', () => {
 
   beforeEach(() => {
     items.clear();
+    forgetDrafts();
     warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
@@ -45,6 +47,12 @@ describe('onboarding storage', () => {
       expect(loadDraft('user-1')).toEqual(draft);
     });
 
+    it('never writes a draft to the device', () => {
+      saveDraft('user-1', { step: 'weight', answers: { weightKg: 80 } });
+      expect(items.size).toBe(0);
+      expect(Storage.setItemSync).not.toHaveBeenCalled();
+    });
+
     it('keeps the drafts of different users apart', () => {
       saveDraft('user-1', { step: 'weight', answers: { goal: 'lose_fat' } });
       saveDraft('user-2', { step: 'goal', answers: {} });
@@ -57,36 +65,19 @@ describe('onboarding storage', () => {
       saveDraft('user-1', { step: 'weight', answers: {} });
       clearDraft('user-1');
       expect(loadDraft('user-1')).toBeNull();
-      expect(items.size).toBe(0);
     });
 
-    it('discards a draft of another version', () => {
+    it('has no draft once the app closes', () => {
+      saveDraft('user-1', { step: 'weight', answers: {} });
+      forgetDrafts();
+      expect(loadDraft('user-1')).toBeNull();
+    });
+
+    it('does not read a draft an earlier version stored', () => {
       items.set(
         'onboarding.user-1.draft',
-        JSON.stringify({ version: 2, step: 'weight', answers: {} }),
+        JSON.stringify({ version: 1, step: 'weight', answers: {} }),
       );
-      expect(loadDraft('user-1')).toBeNull();
-      items.set('onboarding.user-1.draft', JSON.stringify({ step: 'weight', answers: {} }));
-      expect(loadDraft('user-1')).toBeNull();
-    });
-
-    it('discards a draft whose step no longer exists', () => {
-      items.set(
-        'onboarding.user-1.draft',
-        JSON.stringify({ version: 1, step: 'old-step', answers: {} }),
-      );
-      expect(loadDraft('user-1')).toBeNull();
-      items.set('onboarding.user-1.draft', JSON.stringify({ version: 1, answers: {} }));
-      expect(loadDraft('user-1')).toBeNull();
-    });
-
-    it('treats a draft without answers as empty answers', () => {
-      items.set('onboarding.user-1.draft', JSON.stringify({ version: 1, step: 'goal' }));
-      expect(loadDraft('user-1')).toEqual({ step: 'goal', answers: {} });
-    });
-
-    it('discards a damaged draft', () => {
-      items.set('onboarding.user-1.draft', '{"version":1,"step":');
       expect(loadDraft('user-1')).toBeNull();
     });
   });
@@ -119,16 +110,24 @@ describe('onboarding storage', () => {
       saveDraft('user-2', { step: 'goal', answers: {} });
       saveCompleted('user-2', true);
       // A user whose id starts with the current one's must not be mistaken for it.
-      saveDraft('user-10', { step: 'goal', answers: {} });
+      saveCompleted('user-10', true);
       items.set('settings.theme', 'dark');
 
       forgetOtherUsers('user-1');
 
-      expect([...items.keys()].sort()).toEqual([
-        'onboarding.user-1.completed',
-        'onboarding.user-1.draft',
-        'settings.theme',
-      ]);
+      expect([...items.keys()].sort()).toEqual(['onboarding.user-1.completed', 'settings.theme']);
+      expect(loadDraft('user-1')?.step).toBe('weight');
+      expect(loadDraft('user-2')).toBeNull();
+    });
+
+    it('removes every draft an earlier version stored, the own one too', () => {
+      items.set('onboarding.user-1.draft', '{}');
+      items.set('onboarding.user-2.draft', '{}');
+      saveCompleted('user-1', true);
+
+      forgetOtherUsers('user-1');
+
+      expect([...items.keys()]).toEqual(['onboarding.user-1.completed']);
     });
   });
 
@@ -139,26 +138,21 @@ describe('onboarding storage', () => {
       jest.mocked(Storage.getItemSync).mockImplementationOnce(() => {
         throw failure;
       });
-      expect(loadDraft('user-1')).toBeNull();
-      jest.mocked(Storage.getItemSync).mockImplementationOnce(() => {
-        throw failure;
-      });
       expect(loadCompleted('user-1')).toBe(false);
-      expect(warn).toHaveBeenCalledTimes(2);
-      expect(warn).toHaveBeenCalledWith('Could not read onboarding.user-1.draft', failure);
+      expect(warn).toHaveBeenCalledWith('Could not read onboarding.user-1.completed', failure);
     });
 
     it('ignores a failed write', () => {
       jest.mocked(Storage.setItemSync).mockImplementationOnce(() => {
         throw failure;
       });
-      expect(() => saveDraft('user-1', { step: 'goal', answers: {} })).not.toThrow();
+      expect(() => saveCompleted('user-1', true)).not.toThrow();
       jest.mocked(Storage.removeItemSync).mockImplementationOnce(() => {
         throw failure;
       });
-      expect(() => clearDraft('user-1')).not.toThrow();
+      expect(() => saveCompleted('user-1', false)).not.toThrow();
       expect(warn).toHaveBeenCalledTimes(2);
-      expect(warn).toHaveBeenCalledWith('Could not write onboarding.user-1.draft', failure);
+      expect(warn).toHaveBeenCalledWith('Could not write onboarding.user-1.completed', failure);
     });
 
     it('ignores a failure while forgetting other users', () => {
