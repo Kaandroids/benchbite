@@ -9,8 +9,17 @@ import { Note } from '@/components/ui/note';
 import { TextLink } from '@/components/ui/text-link';
 import { FormScreen } from '@/components/ui/form-screen';
 
-import { errorField, useCreateAccount, type NewAccountKind } from './account';
+import {
+  accountError,
+  errorField,
+  useAccountError,
+  useCreateAccount,
+  type NewAccountKind,
+} from './account';
 import { AccountReadyScreen } from './account-ready-screen';
+import { useContinueWithApple } from './apple';
+import { AppleSection } from './apple-section';
+import { AppleTakenSheet } from './apple-taken-sheet';
 import { ConfirmEmailScreen } from './confirm-email-screen';
 import { EmailField, PasswordField } from './account-fields';
 import { isPasswordValid } from './passwords';
@@ -24,7 +33,10 @@ type CreateAccountScreenProps = {
   onCreated?: () => void;
 };
 
-/** Creates an account with an email address and a password, confirmed by a code (ADR 0091). */
+/**
+ * Creates an account with an email address and a password, confirmed by a code (ADR 0091), or
+ * with Apple (ADR 0184), which a guest links to keep their data.
+ */
 export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccountScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -35,6 +47,21 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
   const [step, setStep] = useState<
     { name: 'code'; kind: NewAccountKind } | { name: 'ready' } | null
   >(null);
+  const apple = useContinueWithApple();
+  const appleError = useAccountError(apple.error);
+  // An Apple ID another account has: the sheet offers that account, so no message here too.
+  const [appleTaken, setAppleTaken] = useState(false);
+  const busy = create.isPending || apple.isPending;
+  const continueWithApple = () =>
+    apple.mutate(undefined, {
+      // Signing in starts the app again as that user, so only a linked guest goes on here.
+      onSuccess: (outcome) => {
+        if (outcome === 'linked') {
+          setStep({ name: 'ready' });
+        }
+      },
+      onError: (error) => setAppleTaken(accountError(error) === 'identityTaken'),
+    });
 
   if (step?.name === 'ready') {
     return <AccountReadyScreen onContinue={() => onCreated?.()} />;
@@ -60,9 +87,12 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
       footer={
         <View style={{ gap: spacing.lg }}>
           {reason && !field ? <Note tone="danger">{message ?? ''}</Note> : null}
+          {appleError.reason && appleError.reason !== 'identityTaken' ? (
+            <Note tone="danger">{appleError.message}</Note>
+          ) : null}
           <Button
             label={t('account.create')}
-            disabled={!ready}
+            disabled={!ready || apple.isPending}
             loading={create.isPending}
             onPress={() =>
               create.mutate(
@@ -97,6 +127,8 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
         error={field === 'password' ? message : null}
         isNew
       />
+      <AppleSection onPress={continueWithApple} busy={busy} />
+      {appleTaken ? <AppleTakenSheet onClose={() => setAppleTaken(false)} /> : null}
     </FormScreen>
   );
 }

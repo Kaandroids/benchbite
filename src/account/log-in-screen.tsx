@@ -9,7 +9,9 @@ import { Note } from '@/components/ui/note';
 import { FormScreen } from '@/components/ui/form-screen';
 import { TextLink } from '@/components/ui/text-link';
 
-import { accountError, useResendCode, useSignIn } from './account';
+import { accountError, useAccountError, useResendCode, useSignIn } from './account';
+import { useAppleSignIn } from './apple';
+import { AppleSection } from './apple-section';
 import { EmailField, PasswordField } from './account-fields';
 import { ConfirmEmailScreen } from './confirm-email-screen';
 import { ForgotPasswordScreen } from './forgot-password-screen';
@@ -36,6 +38,10 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
   const { email, password, setEmail, setPassword, message } = useCredentialsForm(signIn);
   const [step, setStep] = useState<'confirm' | 'forgot' | null>(null);
   const passwordField = useRef<TextInputInstance>(null);
+  // Logs in to the Apple ID's account, a guest too, who leaves their data behind as the note above
+  // says; keeping it is creating an account (ADR 0184).
+  const apple = useAppleSignIn();
+  const appleError = useAccountError(apple.error);
 
   if (step === 'forgot') {
     return (
@@ -83,9 +89,10 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
       footer={
         <View style={{ gap: spacing.lg }}>
           {message ? <Note tone="danger">{message}</Note> : null}
+          {appleError.message ? <Note tone="danger">{appleError.message}</Note> : null}
           <Button
             label={t('account.logIn')}
-            disabled={!filled}
+            disabled={!filled || apple.isPending}
             loading={signIn.isPending}
             onPress={logIn}
           />
@@ -120,6 +127,11 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
         align="end"
         size="regular"
         onPress={() => setStep('forgot')}
+      />
+      <AppleSection
+        type="signIn"
+        onPress={() => apple.mutate()}
+        busy={signIn.isPending || apple.isPending}
       />
     </FormScreen>
   );
