@@ -2245,7 +2245,8 @@
     "refusals": {
       "limit_reached": {
         "title": "Bite kullanımın şimdilik doldu",
-        "message": "{{date}} tarihinde geri döneceğim. Planın, öğünlerin ve antrenmanların her zamanki gibi çalışmaya devam ediyor."
+        "message": "{{date}} tarihinde geri döneceğim. Planın, öğünlerin ve antrenmanların her zamanki gibi çalışmaya devam ediyor.",
+        "messageUntilRenewed": "Aboneliğin yenilenir yenilenmez geri döneceğim. Planın, öğünlerin ve antrenmanların her zamanki gibi çalışmaya devam ediyor."
       },
       "plan_required": {
         "title": "Bite premium ile gelir",

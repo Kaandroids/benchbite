@@ -2245,7 +2245,8 @@
     "refusals": {
       "limit_reached": {
         "title": "You've used up Bite for now",
-        "message": "I'm back on {{date}}. Your plan, meals and workouts keep working as usual."
+        "message": "I'm back on {{date}}. Your plan, meals and workouts keep working as usual.",
+        "messageUntilRenewed": "I'll be back as soon as your plan renews. Your plan, meals and workouts keep working as usual."
       },
       "plan_required": {
         "title": "Bite comes with premium",
