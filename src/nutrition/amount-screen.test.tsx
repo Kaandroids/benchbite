@@ -134,6 +134,20 @@ describe('AmountScreen', () => {
     dimensions.mockRestore();
   });
 
+  it('makes room in the grams field for four figures before the steppers reach them', async () => {
+    await render(
+      <AmountScreen food={{ kind: 'library', id: 'M141300' }} meal="lunch" day="2026-10-27" />,
+    );
+    await fireEvent.press(screen.getByText('Grams'));
+    await fireEvent.changeText(screen.getByLabelText('Grams'), '990');
+    await fireEvent.press(screen.getByLabelText('More'));
+    const input = screen.getByLabelText('Grams');
+    expect(input.props.value).toBe('1000');
+    // 4999.5 in Nunito at 40 pt, five figures of 24 pt and a point of 10.8 pt, grown as far as the
+    // display type grows (1.3) with the large font of the test's window.
+    expect(ReactNative.StyleSheet.flatten(input.props.style)).toMatchObject({ minWidth: 171 });
+  });
+
   it('turns Add off while the grams typed are no amount', async () => {
     await render(
       <AmountScreen food={{ kind: 'library', id: 'M141300' }} meal="lunch" day="2026-10-27" />,
