@@ -14,7 +14,8 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.dependency 'GoogleSignIn', '~> 10.1'
+  # Exact, as ios/ and its Podfile.lock are not committed: raised by hand (ADR 0185).
+  s.dependency 'GoogleSignIn', '10.1.0'
 
   s.source_files = "**/*.{h,m,swift}"
   s.pod_target_xcconfig = {
