@@ -10,7 +10,7 @@ import { IconTile } from '@/components/ui/icon-tile';
 import { LinkPrompt } from '@/components/ui/link-prompt';
 import { SettingRow } from '@/components/ui/setting-row';
 import { Text } from '@/components/ui/text';
-import { useIsAccount, useUserEmail } from '@/providers/session-provider';
+import { useIsAccount, useSessionUser, useUserEmail } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
 import { accountErrorMessage, useSignOut } from './account';
@@ -57,10 +57,21 @@ function Guest() {
   );
 }
 
+/**
+ * How the account signs in, as far as the settings tell it: with a password when it has an email
+ * identity, else with Apple (ADR 0184). An email account that later signed in with Apple keeps
+ * its password.
+ */
+function useSignsInWithApple(): boolean {
+  const providers = useSessionUser()?.app_metadata.providers as string[] | undefined;
+  return providers !== undefined && providers.includes('apple') && !providers.includes('email');
+}
+
 function SignedIn() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const email = useUserEmail();
+  const withApple = useSignsInWithApple();
   const signOut = useSignOut();
 
   const logOut = () =>
@@ -81,10 +92,14 @@ function SignedIn() {
   return (
     <>
       <Card style={[styles.row, { gap: spacing.md }]}>
-        <IconTile name="account" />
+        {withApple ? (
+          <IconTile name="apple" color="text" background="track" />
+        ) : (
+          <IconTile name="account" />
+        )}
         <View style={styles.flex}>
           <Text variant="caption" color="textMuted">
-            {t('settings.signedInAs')}
+            {t(withApple ? 'settings.signedInWithApple' : 'settings.signedInAs')}
           </Text>
           <Text variant="label" numberOfLines={1}>
             {email}
@@ -104,11 +119,17 @@ function SignedIn() {
           <Icon name="logOut" size={22} color="danger" weight="bold" />
         </Pressable>
       </Card>
-      <SettingRow
-        label={t('account.changePassword')}
-        hint={t('account.changePasswordHint')}
-        onPress={() => router.push('/account/password')}
-      />
+      {withApple ? (
+        <Text variant="caption" color="textMuted" style={{ marginHorizontal: spacing.xs }}>
+          {t('settings.noPasswordApple')}
+        </Text>
+      ) : (
+        <SettingRow
+          label={t('account.changePassword')}
+          hint={t('account.changePasswordHint')}
+          onPress={() => router.push('/account/password')}
+        />
+      )}
     </>
   );
 }
