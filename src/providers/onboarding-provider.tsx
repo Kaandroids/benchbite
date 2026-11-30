@@ -73,8 +73,9 @@ const LOADING: OnboardingContextValue = {
 
 /**
  * Holds the onboarding's state of the signed-in user: whether it was finished, stored on the
- * device, and the draft, kept in memory while the app runs (ADR 0182). When the user changes, for example because a new guest account replaced an expired
- * one, the state is loaded again for the new user.
+ * device, and the draft, kept in memory while the app runs (ADR 0182). When the user changes, for
+ * example because a new guest account replaced an expired one, the state is loaded again for the
+ * new user.
  */
 export function OnboardingProvider({ children }: PropsWithChildren) {
   const sessionState = useSession();
