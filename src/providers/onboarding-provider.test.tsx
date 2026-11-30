@@ -51,9 +51,6 @@ function signIn(userId: string | null, isAnonymous = true) {
 /** A profile whose onboarding was finished, as the server answers. */
 const FINISHED = { onboarding_completed_at: '2026-10-01T10:00:00Z' };
 
-/** The user's draft as the app holds it. */
-const heldDraft = (userId: string) => loadDraft(userId);
-
 function renderOnboarding(queryClient = createTestQueryClient()) {
   return renderHook(() => useOnboarding(), {
     wrapper: ({ children }: PropsWithChildren) => (
@@ -111,7 +108,7 @@ describe('OnboardingProvider', () => {
 
     await act(() => result.current.answer({ goal: 'stay_healthy' }));
     expect(result.current.draft.answers).toEqual({ goal: 'stay_healthy', weightKg: 80 });
-    expect(heldDraft('user-1')).toEqual({
+    expect(loadDraft('user-1')).toEqual({
       step: 'welcome',
       answers: { goal: 'stay_healthy', weightKg: 80 },
     });
@@ -161,7 +158,7 @@ describe('OnboardingProvider', () => {
     const { result } = await renderOnboarding();
     await act(() => result.current.setStep('goal'));
     expect(result.current.draft.step).toBe('goal');
-    expect(heldDraft('user-1')).toMatchObject({ step: 'goal' });
+    expect(loadDraft('user-1')).toMatchObject({ step: 'goal' });
   });
 
   it('marks the onboarding completed and clears the draft', async () => {
@@ -171,11 +168,11 @@ describe('OnboardingProvider', () => {
     expect(result.current.completed).toBe(true);
     expect(result.current.draft).toEqual({ step: 'welcome', answers: {} });
     expect(stored.get('onboarding.user-1.completed')).toBe('true');
-    expect(heldDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
 
     // The last step may record itself once more; that must not bring the draft back.
     await act(() => result.current.setStep('summary'));
-    expect(heldDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
   });
 
   it('starts again on reset', async () => {
@@ -186,7 +183,7 @@ describe('OnboardingProvider', () => {
     expect(stored.has('onboarding.user-1.completed')).toBe(false);
 
     await act(() => result.current.setStep('goal'));
-    expect(heldDraft('user-1')).toMatchObject({ step: 'goal' });
+    expect(loadDraft('user-1')).toMatchObject({ step: 'goal' });
   });
 
   it('marks the onboarding completed when the server says it was finished', async () => {
@@ -201,7 +198,7 @@ describe('OnboardingProvider', () => {
     expect(eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(stored.get('onboarding.user-1.completed')).toBe('true');
     // The answers are on the server, so the draft with health data goes.
-    expect(heldDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
     expect(result.current.draft.answers).toEqual({});
   });
 
@@ -357,7 +354,7 @@ describe('OnboardingProvider', () => {
     await rerender({});
     expect(result.current.draft).toEqual({ step: 'welcome', answers: {} });
     expect(result.current.completed).toBe(false);
-    expect(heldDraft('user-1')).toBeNull();
+    expect(loadDraft('user-1')).toBeNull();
     expect(stored.has('onboarding.user-3.completed')).toBe(false);
     expect(stored.get('unrelated')).toBe('kept');
     expect(eq).toHaveBeenLastCalledWith('user_id', 'user-2');
