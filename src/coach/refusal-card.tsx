@@ -13,7 +13,10 @@ import { BiteAvatar } from './bite-avatar';
 
 type RefusalCardProps = {
   refusal: Refusal;
-  /** When Bite opens again, for a user whose week's or month's use is up. */
+  /**
+   * When Bite opens again, for a user whose week's or month's use is up; none in the hour a plan
+   * lasts past its period, as nothing opens again until it is renewed.
+   */
   resetsAt?: Date;
 };
 
@@ -36,9 +39,11 @@ export function RefusalCard({ refusal, resetsAt }: RefusalCardProps) {
         <View style={[styles.flex, { gap: spacing.xs }]}>
           <Text variant="label">{t(`bite.refusals.${refusal}.title`)}</Text>
           <Text variant="caption" color="textMuted">
-            {t(`bite.refusals.${refusal}.message`, {
-              date: resetsAt ? monthDay(resetsAt) : '',
-            })}
+            {refusal === 'limit_reached' && !resetsAt
+              ? t('bite.refusals.limit_reached.messageUntilRenewed')
+              : t(`bite.refusals.${refusal}.message`, {
+                  date: resetsAt ? monthDay(resetsAt) : '',
+                })}
           </Text>
         </View>
       </View>
