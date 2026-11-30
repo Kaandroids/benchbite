@@ -30,13 +30,15 @@ can stay as it does when a guest adds an email (ADR 0031).
   keys and the app's client ids. No web sign-in, so Apple's provider needs no secret.
 - **A nonce with every token:** the app makes one, gives the provider its SHA-256 and Supabase the
   nonce itself, which Supabase compares with the hash in the token, so a token caught on the way
-  cannot be used again. Signing in also sends the captcha token, as with a password (ADR 0171).
+  cannot be used again. No captcha: Auth does not check one for an ID token, which the provider's
+  signature and the nonce prove (ADR 0171 covers the password and the guest's sign-in).
 - **A guest links, everyone else signs in:** a guest's Apple or Google identity is linked to the
-  guest (`enable_manual_linking`), who becomes an account with the same id and data. Someone without
-  a session signs in, and an account is made for an identity Supabase has not seen.
-- **An identity another account has** cannot be linked (`identity_already_exists`): a sheet offers
-  to log in to that account instead, which leaves the guest's data behind as logging in by email
-  does, or to stay a guest.
+  guest (`enable_manual_linking`), who becomes an account with the same id and data. Anyone else
+  signs in; an account is made for an identity Supabase has not seen, unless an account has the
+  same confirmed email, which Supabase joins it to on its own.
+- **An identity another account has**, or whose email another account has, cannot be linked
+  (`identity_already_exists`, `email_exists`): a sheet offers to log in to that account instead,
+  which leaves the guest's data behind as logging in by email does, or to stay a guest.
 - **Deleting an account that used Apple** asks the person to confirm with Apple, in place of the
   email code (ADR 0095). The Edge Function trades the authorization code that comes with it for
   Apple's tokens and revokes them, as guideline 5.1.1(v) asks, then deletes the account. Google has
@@ -54,9 +56,9 @@ can stay as it does when a guest adds an email (ADR 0031).
   without a quicker way in.
 - **Keeping Apple's refresh token to revoke it on deletion:** no extra step when deleting, but a
   token of every Apple account kept on the server, for a step that happens once per account.
-- **Linking by email address:** Supabase can join identities with the same confirmed email, but an
-  Apple relay address never matches, and joining on email alone would hand an account to whoever
-  controls an address.
+- **Keeping a guest's data by matching email addresses:** a relay address never matches, so the
+  guest is linked by its session instead. Supabase still joins a sign-in to an account with the same
+  confirmed email; that opens nothing, as whoever controls the address can reset its password.
 
 ## Consequences
 
