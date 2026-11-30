@@ -65,7 +65,7 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
 
   const filled = email.trim() !== '' && password !== '';
   // The return key logs in when the button would: both fields filled, not already logging in.
-  const canLogIn = filled && !signIn.isPending;
+  const canLogIn = filled && !signIn.isPending && !apple.isPending;
   const logIn = () =>
     signIn.mutate(
       { email, password },
