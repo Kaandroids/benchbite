@@ -39,7 +39,7 @@ export function clearDraft(userId: string) {
   drafts.delete(userId);
 }
 
-/** Forgets every draft, as the app does when it closes. */
+/** Forgets every draft, as closing the app does; for tests. */
 export function forgetDrafts() {
   drafts.clear();
 }
