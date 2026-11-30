@@ -31,9 +31,9 @@ jest.mock('./chat-stream', () => ({
 const ACCESS = [...ACCESS_KEY, 'coach_chat'];
 
 /** Lets ai_access() answer with `reason`, or allow the user. */
-function access(reason: string | null = null) {
+function access(reason: string | null = null, resetsAt: string | null = '2026-11-01T00:00:00Z') {
   jest.mocked(supabase.rpc).mockResolvedValue({
-    data: { allowed: reason === null, reason, resets_at: '2026-11-01T00:00:00Z' },
+    data: { allowed: reason === null, reason, resets_at: resetsAt },
     error: null,
   } as never);
 }
@@ -243,6 +243,16 @@ it('shows why the user cannot chat in place of the composer', async () => {
   expect(screen.getByText(/I'm back on November 1/)).toBeOnTheScreen();
   expect(screen.queryByLabelText('Message')).toBeNull();
   expect(screen.queryByRole('button', { name: 'How was my week?' })).toBeNull();
+});
+
+// In the hour a plan lasts past its period, nothing opens again until it is renewed (#683).
+it('says Bite is back once the plan renews when its use is up with no day to reopen', async () => {
+  access('limit_reached', null);
+  await renderBite();
+
+  expect(await screen.findByText("You've used up Bite for now")).toBeOnTheScreen();
+  expect(screen.getByText(/I'll be back as soon as your plan renews/)).toBeOnTheScreen();
+  expect(screen.queryByText(/I'm back on/)).toBeNull();
 });
 
 it('says Bite is taking a break, without numbers, once the AI spend of all users is used up', async () => {

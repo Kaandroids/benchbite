@@ -374,6 +374,29 @@ describe('MealPhotoScreen', () => {
     expect(screen.getByText("You've used up Bite for now")).toBeTruthy();
   });
 
+  it('tells a plan with Bite in its grace hour that it is back once the plan renews', async () => {
+    jest
+      .mocked(useAiAccess)
+      .mockReturnValue({ data: { byCount: false }, isPending: false } as never);
+    const first = pendingEstimate();
+    await render(<MealPhotoScreen meal="lunch" day="2026-10-30" photos={['file://a.jpg']} />);
+    await first.fail(new EstimateFailure('limit_reached'));
+
+    expect(screen.getByText(/as soon as your plan renews/)).toBeTruthy();
+  });
+
+  // A free user's photos open again on a day of their own, which the card cannot name then.
+  it('promises no renewal when the access could not be read', async () => {
+    jest.mocked(useAiAccess).mockReturnValue({ data: undefined, isPending: false } as never);
+    const first = pendingEstimate();
+    await render(<MealPhotoScreen meal="lunch" day="2026-10-30" photos={['file://a.jpg']} />);
+    await first.fail(new EstimateFailure('limit_reached'));
+
+    expect(screen.getByText("You've used up Bite for now")).toBeTruthy();
+    expect(screen.getByText('Your plan, meals and workouts keep working as usual.')).toBeTruthy();
+    expect(screen.queryByText(/as soon as your plan renews/)).toBeNull();
+  });
+
   it('tells why Bite cannot be used now, as the chat does', async () => {
     const first = pendingEstimate();
     await render(<MealPhotoScreen meal="lunch" day="2026-10-30" photos={['file://a.jpg']} />);
