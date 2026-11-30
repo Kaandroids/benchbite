@@ -26,7 +26,8 @@ Benchbite grants it, and nothing but its own rule keeps it to once.
 - **The database keeps a lasting record** of each trial: the account, the channel and when it
   started, written when a trial is reported, whatever the channel, and never removed while the
   account exists. `had_trial` reads that record, not
-  the current subscription.
+  the current subscription. The change that adds it fills it from the subscriptions there are, so
+  that no account that had a plan is offered the trial again.
 - **Where Benchbite grants the trial, the server enforces it:** a trial on the website is refused
   to an account that has had one, and needs a payment method, as the stores' do.
 - **In the stores, the app offers the trial only when both allow it:** the account has had no
