@@ -42,10 +42,6 @@ linked pod, so what the app's own says has to cover them. The watch app had none
   manifest is exactly what `app.json` declares. The merging also links the app's manifest into
   every app of the project, the watch app among them, where it meets the watch's own under one
   name and fails the build.
-- **The support forms are not declared** (added 2026-11-30): what Contact us and Report a bug send
-  meets Apple's criteria for optional disclosure of customer service requests (ADR 0180,
-  `docs/store-privacy.md`). The manifest and the App Privacy answers leave them out; Play's Data
-  safety, which has no such exemption, covers them with the optional types it lists.
 - **Three texts say the same:** the manifest, the privacy policy, and the stores' privacy
   details (#552). A change to what the app collects changes all three.
 
