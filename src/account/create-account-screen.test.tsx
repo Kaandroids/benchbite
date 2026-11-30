@@ -1,4 +1,5 @@
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import { signInAsync } from 'expo-apple-authentication';
 
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
@@ -8,7 +9,23 @@ import { act, fireEvent, render, screen, waitFor } from '@/test/render';
 import { CreateAccountScreen } from './create-account-screen';
 
 jest.mock('@/lib/supabase', () => ({
-  supabase: { auth: { updateUser: jest.fn(), signUp: jest.fn(), verifyOtp: jest.fn() } },
+  supabase: {
+    auth: {
+      updateUser: jest.fn(),
+      signUp: jest.fn(),
+      verifyOtp: jest.fn(),
+      linkIdentity: jest.fn(),
+      signInWithIdToken: jest.fn(),
+    },
+  },
+}));
+jest.mock('expo-apple-authentication', () =>
+  jest.requireActual('@/test/expo-apple-authentication'),
+);
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => 'raw-nonce',
+  digestStringAsync: () => Promise.resolve('hashed-nonce'),
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
 }));
 // useSessionUser reads the mocked session, as the real one does.
 jest.mock('@/providers/session-provider', () => {
@@ -41,6 +58,8 @@ beforeEach(() => {
   jest.mocked(useSession).mockReturnValue(sessionValue('guest'));
   auth.updateUser.mockResolvedValue({ data: {}, error: null } as never);
   auth.verifyOtp.mockResolvedValue({ data: {}, error: null } as never);
+  auth.linkIdentity.mockResolvedValue({ data: {}, error: null } as never);
+  jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
 });
 
 describe('CreateAccountScreen', () => {
@@ -155,5 +174,43 @@ describe('CreateAccountScreen', () => {
     expect(onClose).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
     expect(onLogIn).toHaveBeenCalled();
+  });
+
+  it('makes a guest an account with Apple, keeping their data, and says it is ready', async () => {
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+    expect(await screen.findByText('Your account is ready')).toBeOnTheScreen();
+    expect(auth.linkIdentity).toHaveBeenCalledWith({
+      provider: 'apple',
+      token: 'apple-id-token',
+      nonce: 'raw-nonce',
+    });
+  });
+
+  it('offers the account an Apple ID already has, or to stay a guest', async () => {
+    auth.linkIdentity.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Identity is already linked', 422, 'identity_already_exists'),
+    } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+    expect(await screen.findByText('This Apple ID already has an account')).toBeOnTheScreen();
+    expect(screen.queryByText(/already belongs to another Benchbite account/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Stay a guest' }));
+    await waitFor(() =>
+      expect(screen.queryByText('This Apple ID already has an account')).toBeNull(),
+    );
+  });
+
+  it('leaves the screen as it was when Apple’s sheet is closed', async () => {
+    jest
+      .mocked(signInAsync)
+      .mockRejectedValue(Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }));
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Apple' }));
+    await waitFor(() => expect(signInAsync).toHaveBeenCalled());
+    expect(screen.getByText('Create your account')).toBeOnTheScreen();
+    expect(auth.linkIdentity).not.toHaveBeenCalled();
   });
 });
