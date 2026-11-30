@@ -4,8 +4,9 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // Google's OAuth clients (ADR 0185), which are not secrets: the web client, whose id Google's
-// tokens carry on Android and Supabase checks, and an iOS client for each bundle id. Without the web
-// client's id there is no Google sign-in, and on iOS none without the bundle id's iOS client either.
+// tokens carry on Android and Supabase checks, and an iOS client for each bundle id. Without the
+// web client's id there is no Google sign-in, and on iOS none without the bundle id's iOS client
+// either.
 const GOOGLE_WEB_CLIENT_ID = '';
 const GOOGLE_IOS_CLIENT_IDS = { production: '', development: '' };
 
