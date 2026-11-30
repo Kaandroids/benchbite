@@ -1,6 +1,6 @@
 # 0004. Store the auth session with expo-sqlite's localStorage
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0182
 - **Date:** 2026-10-20
 
 ## Context
