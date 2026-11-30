@@ -107,6 +107,7 @@
     "errors": {
       "invalidCredentials": "That email and password don’t match an account.",
       "emailTaken": "There’s already an account with this email.",
+      "identityTaken": "This Apple or Google account already belongs to another Benchbite account.",
       "invalidEmail": "Enter a valid email address.",
       "weakPassword": "Use a password with at least {{min}} characters.",
       "passwordTooLong": "Use a password with at most {{max}} characters.",

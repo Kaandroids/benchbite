@@ -55,6 +55,7 @@ export type AccountError =
   | 'tooManyTries'
   | 'tooManyCodes'
   | 'emailTaken'
+  | 'identityTaken'
   | 'invalidEmail'
   | 'weakPassword'
   | 'passwordTooLong'
@@ -72,6 +73,8 @@ const AUTH_ERRORS: Record<string, AccountError> = {
   otp_expired: 'invalidCode',
   email_exists: 'emailTaken',
   user_already_exists: 'emailTaken',
+  // An Apple or Google ID a guest tried to link already belongs to another account (ADR 0184).
+  identity_already_exists: 'identityTaken',
   email_address_invalid: 'invalidEmail',
   weak_password: 'weakPassword',
   over_request_rate_limit: 'rateLimited',
