@@ -3,16 +3,33 @@
 // release build is made with APP_VARIANT=production.
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+// Google's OAuth clients (ADR 0185), which are not secrets: the web client, whose id Google's tokens
+// carry on Android and Supabase checks, and an iOS client for each bundle id. Without them the build
+// has no Google sign-in.
+const GOOGLE_WEB_CLIENT_ID = '';
+const GOOGLE_IOS_CLIENT_IDS = { production: '', development: '' };
+
+const withGoogle = (app: ExpoConfig, iosClientId: string): ExpoConfig => ({
+  ...app,
+  plugins: [
+    ...(app.plugins ?? []),
+    ['./modules/google-sign-in/plugin.js', { iosClientId, webClientId: GOOGLE_WEB_CLIENT_ID }],
+  ],
+});
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   if (process.env.APP_VARIANT === 'production') {
-    return app;
+    return withGoogle(app, GOOGLE_IOS_CLIENT_IDS.production);
   }
-  return {
-    ...app,
-    name: 'Benchbite Dev',
-    scheme: 'benchbite-dev',
-    ios: { ...app.ios, bundleIdentifier: 'com.benchbite.app.dev' },
-    android: { ...app.android, package: 'com.benchbite.app.dev' },
-  };
+  return withGoogle(
+    {
+      ...app,
+      name: 'Benchbite Dev',
+      scheme: 'benchbite-dev',
+      ios: { ...app.ios, bundleIdentifier: 'com.benchbite.app.dev' },
+      android: { ...app.android, package: 'com.benchbite.app.dev' },
+    },
+    GOOGLE_IOS_CLIENT_IDS.development,
+  );
 };
