@@ -1,10 +1,11 @@
 -- Saving a password asks send-password-email to email the owner (#481, ADR 0167): a welcome for an
 -- account's first password, "changed" for any later one, nothing for a password forgotten as an
--- address is confirmed or for a guest, and never a password that is not saved for it.
+-- address is confirmed or for a guest, and never a password that is not saved for it. The first
+-- password of an account made with Apple or Google says it was added (ADR 0186).
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(9);
 
 delete from vault.secrets where name in ('project_url', 'secret_key');
 select vault.create_secret('http://functions.test', 'project_url');
@@ -66,6 +67,22 @@ update auth.users set encrypted_password = 'guest-password'
   where id = '00000000-0000-0000-0000-00000000000b';
 select is((select count(*) from pg_temp.asked())::integer, 3, 'A guest is emailed nothing');
 
+-- D was made with Apple and E with Google: neither has a password until it adds one.
+insert into auth.users (id, email, encrypted_password, email_confirmed_at, is_anonymous) values
+  ('00000000-0000-0000-0000-00000000000d', 'd@privaterelay.appleid.com', '', now(), false),
+  ('00000000-0000-0000-0000-00000000000e', 'e@gmail.com', '', now(), false);
+insert into auth.identities (provider_id, user_id, identity_data, provider) values
+  ('apple-d', '00000000-0000-0000-0000-00000000000d', '{"sub": "apple-d"}', 'apple'),
+  ('google-e', '00000000-0000-0000-0000-00000000000e', '{"sub": "google-e"}', 'google');
+update auth.users set encrypted_password = 'added'
+  where id in ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e');
+select results_eq(
+  $$ select * from pg_temp.asked() offset 3 $$,
+  $$ values ('00000000-0000-0000-0000-00000000000d'::uuid, 'added'),
+            ('00000000-0000-0000-0000-00000000000e'::uuid, 'added') $$,
+  'The first password of an account made with Apple or Google says it was added'
+);
+
 -- Without the Vault secrets the password is still saved, without its email.
 delete from vault.secrets where name in ('project_url', 'secret_key');
 select lives_ok(
@@ -75,7 +92,7 @@ select lives_ok(
 );
 select is(
   (select count(*) from net.http_request_queue
-   where url like '%send-password-email')::integer, 3,
+   where url like '%send-password-email')::integer, 5,
   'and nothing is asked'
 );
 
