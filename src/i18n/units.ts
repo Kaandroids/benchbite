@@ -26,6 +26,8 @@ const CM_PER_INCH = 2.54;
 /** Rounds to one decimal, the precision weights and heights are stored with. */
 export const toTenth = (value: number) => Math.round(value * 10) / 10;
 
+export const toHundredth = (value: number) => Math.round(value * 100) / 100;
+
 /** A weight in kilograms in the given unit, unrounded: the caller rounds it as it shows it. */
 export function weightInUnit(unit: WeightUnit, kg: number): number {
   return unit === 'kg' ? kg : kg / KG_PER_LB;
@@ -43,7 +45,7 @@ export function weightIn(unit: WeightUnit, kg: number): number {
  * show a pound value up to a tenth off there.
  */
 export function weightToKg(unit: WeightUnit, value: number): number {
-  return unit === 'kg' ? toTenth(value) : Math.round(value * KG_PER_LB * 100) / 100;
+  return unit === 'kg' ? toTenth(value) : toHundredth(value * KG_PER_LB);
 }
 
 /** A weekly pace in kilograms, in the given unit with two decimals, as paces are small. */
