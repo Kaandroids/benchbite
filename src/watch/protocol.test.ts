@@ -44,6 +44,7 @@ const names = (exerciseOf: ExerciseOf) => ({
   exerciseOf,
   name: 'Full body',
   language: 'en',
+  unit: 'kg' as const,
   describe: (values: SetValues, kind: SetKind) => describeSet(values, kind, WORDS),
 });
 /** The bench press as the library has it: lifted, with a barbell. */
@@ -133,12 +134,15 @@ describe('parseCommand', () => {
   });
 });
 
-it('keeps values as the phone keeps what is typed', () => {
+it('keeps values as the phone keeps what is typed, a weight to the hundredth', () => {
   const values = (sent: Record<string, unknown>) => {
     const parsed = command(NOW, { type: 'setValues', exercise: 0, set: 0, values: sent });
     return parsed.type === 'setValues' ? parsed.values : null;
   };
-  expect(values({ weightKg: 62.3, reps: 8.5 })).toEqual({ weightKg: 62.25, reps: 9 });
+  expect(values({ weightKg: 62.304, reps: 8.5 })).toEqual({ weightKg: 62.3, reps: 9 });
+  // Turned in pounds, as the watch sends them: 135.5 lb and 155 lb read back the same.
+  expect(values({ weightKg: 61.46 })).toEqual({ weightKg: 61.46 });
+  expect(values({ weightKg: 70.31 })).toEqual({ weightKg: 70.31 });
   // Nothing, or more than a set can hold, as when typed.
   expect(values({ reps: 0, seconds: -5 })).toEqual({ reps: null, seconds: null });
   expect(values({ weightKg: 5000 })).toEqual({ weightKg: 999.75 });
@@ -213,22 +217,39 @@ describe('stateOf', () => {
 
   it('turns only the distance of a timed set, as the clock measures its time', () => {
     const rowing = setKindOf(['distance', 'duration'], { seconds: null, meters: 2000 });
-    expect(crownOf(rowing, undefined)).toEqual({ meters: { min: 50, max: 1_000_000, step: 50 } });
-    expect(crownOf(setKindOf(['duration'], { seconds: 45, meters: null }), undefined)).toEqual({});
+    expect(crownOf(rowing, undefined, 'kg')).toEqual({
+      meters: { min: 50, max: 1_000_000, step: 50 },
+    });
+    expect(
+      crownOf(setKindOf(['duration'], { seconds: 45, meters: null }), undefined, 'kg'),
+    ).toEqual({});
     // A carry turns its distance too, though it is ticked rather than timed.
     expect(
-      crownOf(setKindOf(['weight', 'distance'], { seconds: null, meters: 50 }), undefined),
+      crownOf(setKindOf(['weight', 'distance'], { seconds: null, meters: 50 }), undefined, 'kg'),
     ).toEqual({ meters: { min: 50, max: 1_000_000, step: 50 } });
   });
 
   it('turns a weight added to the body down to none, and by the equipment’s step', () => {
     const pullUp = setKindOf(['reps'], { reps: { min: 8, max: 12 } });
-    expect(crownOf(pullUp, 'dumbbell').weightKg).toEqual({
+    expect(crownOf(pullUp, 'dumbbell', 'kg').weightKg).toEqual({
       min: 0,
       max: 999.75,
       step: 2,
       fine: 0.5,
     });
+  });
+
+  it('turns a weight in pounds by half a pound and by 5 lb, its values staying kilograms', () => {
+    const bench = setKindOf(['weight', 'reps'], { reps: { min: 8, max: 12 } });
+    expect(crownOf(bench, 'barbell', 'lb').weightKg).toEqual({
+      min: 5,
+      max: 2204,
+      step: 5,
+      fine: 0.5,
+    });
+    const session = toggleDoneUnchecked(start(), 0, 0, NOW + MINUTE);
+    const state = stateOf(session, { ...names(withBench), unit: 'lb' }, 1, []);
+    expect(state.workout?.weightUnit).toBe('lb');
   });
 
   it('says what each set still needs, as the phone does', () => {

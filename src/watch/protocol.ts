@@ -3,6 +3,7 @@
 // a set or the rest should be, never what to toggle, so that one that arrives twice or late does
 // no harm.
 import type { LibraryExercise } from '@/exercises/library';
+import { toHundredth, weightInUnit, type WeightUnit } from '@/i18n/units';
 import type { MetricsOf } from '@/sessions/records';
 import {
   addSet,
@@ -54,7 +55,7 @@ export type WatchSet = SetValues & {
 
 /**
  * How the Crown turns a value: from `min` to `max`, by `step`; with `fine`, by it while turned
- * slowly and by `step` while turned fast (ADR 0125).
+ * slowly and by `step` while turned fast (ADR 0125). A weight's is in the workout's unit.
  */
 export type CrownRange = { min: number; max: number; step: number; fine?: number };
 
@@ -100,6 +101,11 @@ export type WatchWorkout = {
    * else it offers to join (ADR 0112).
    */
   follows: boolean;
+  /**
+   * The unit the watch shows and turns its weights in (ADR 0188), as the phone shows them; the
+   * weights it sends and takes stay in kilograms.
+   */
+  weightUnit: WeightUnit;
 };
 
 /**
@@ -161,7 +167,10 @@ export type WatchCommand = CommandBase &
     | { type: 'finish' }
   );
 
-/** The step of a weight turned slowly with the Crown, which reaches any common weight (ADR 0125). */
+/**
+ * The step of a weight turned slowly with the Crown, in its unit, which reaches any common weight
+ * (ADR 0125): half a kilogram, or half a pound, as pounds are typed (ADR 0188).
+ */
 const WEIGHT_FINE = 0.5;
 
 /**
@@ -171,14 +180,15 @@ const WEIGHT_FINE = 0.5;
 const METERS_STEP = 50;
 
 /**
- * How the Crown turns a set's values: the weight by half a kilo turned slowly and by what its
- * equipment goes up by turned fast, down to none only when it is added to the body, and the reps
- * by one; for a set of a distance only its distance, by 50 m, and for a timed one nothing, as the
- * clock measures the time; each up to what a set can hold.
+ * How the Crown turns a set's values: the weight, in the workout's unit, by half of it turned
+ * slowly and by what its equipment goes up by turned fast, down to none only when it is added to
+ * the body, and the reps by one; for a set of a distance only its distance, by 50 m, and for a
+ * timed one nothing, as the clock measures the time; each up to what a set can hold.
  */
 export function crownOf(
   kind: SetKind,
   equipment: LibraryExercise['equipment'] | undefined,
+  unit: WeightUnit,
 ): Partial<Record<SetField, CrownRange>> {
   if (kind.fields.includes('meters')) {
     return { meters: { min: METERS_STEP, max: SET_LIMITS.meters, step: METERS_STEP } };
@@ -186,12 +196,16 @@ export function crownOf(
   if (kind.timed) {
     return {};
   }
-  // In kilograms until the watch takes the user's unit (#794).
-  const step = weightStepOf(equipment, 'kg');
+  // Steps are kept in kilograms; in pounds 5 lb, as 2.26796185 kg.
+  const step = toHundredth(weightInUnit(unit, weightStepOf(equipment, unit)));
   return {
     weightKg: {
       min: kind.addedWeight ? 0 : step,
-      max: SET_LIMITS.weightKg,
+      // In pounds down to the tenth that still fits, as pounds show.
+      max:
+        unit === 'kg'
+          ? SET_LIMITS.weightKg
+          : Math.floor(weightInUnit('lb', SET_LIMITS.weightKg) * 10) / 10,
       step,
       fine: WEIGHT_FINE,
     },
@@ -230,11 +244,14 @@ export function stateOf(
     exerciseOf,
     name,
     language,
+    unit,
     describe,
   }: {
     exerciseOf: ExerciseOf;
     name: string | null;
     language: string;
+    /** The unit workouts show (useWorkoutUnit()). */
+    unit: WeightUnit;
     /** A set as the phone describes it, in its language (useDescribeSet()). */
     describe: (values: SetValues, kind: SetKind) => string;
   },
@@ -266,7 +283,7 @@ export function stateOf(
           name: known?.name ?? null,
           target: exercise.target,
           fields: kind.fields,
-          crown: crownOf(kind, known?.equipment),
+          crown: crownOf(kind, known?.equipment, unit),
           restSeconds: exercise.restSeconds,
           superset: exercise.superset ?? null,
           sets: exercise.sets.map((set, index) => {
@@ -289,6 +306,7 @@ export function stateOf(
       }),
       applied: session.watchCommands ?? [],
       follows: session.watchFollows ?? false,
+      weightUnit: unit,
     },
   };
 }
@@ -312,8 +330,10 @@ function valuesOf(value: unknown): Partial<SetValues> | null {
   for (const [field, given] of Object.entries(value)) {
     if (!Object.hasOwn(EMPTY_SET, field)) return null;
     if (given !== null && typeof given !== 'number') return null;
-    // The watch takes kilograms until it shows the user's unit (#794).
-    values[field as SetField] = given === null ? null : setValueOf(field as SetField, given, 'kg');
+    // A weight in kilograms to the hundredth, as the watch keeps one turned in pounds (ADR 0190);
+    // the watch rounds one turned in kilograms to the quarter itself.
+    values[field as SetField] =
+      given === null ? null : setValueOf(field as SetField, given, 'hundredth');
   }
   return Object.keys(values).length > 0 ? values : null;
 }

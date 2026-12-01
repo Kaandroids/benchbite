@@ -1,5 +1,5 @@
 import type { LibraryExercise } from '@/exercises/library';
-import type { WeightUnit } from '@/i18n/units';
+import { toHundredth, type WeightUnit } from '@/i18n/units';
 import { minutesAndSeconds } from '@/lib/time';
 import type { WorkoutTarget } from '@/workouts/workouts';
 
@@ -107,19 +107,33 @@ export const SET_LIMITS: Record<SetField, number> = {
 };
 
 /**
- * A value as a set keeps it, from what was typed or sent by the watch: the weight to a quarter
- * kilogram, or for a user of pounds to the hundredth that keeps a half pound (ADR 0188), and the
- * rest whole, at most what a set can hold; none when it rounds to nothing.
+ * How finely a weight in kilograms is kept: to a quarter kilogram as one typed in kilograms, or to
+ * the hundredth that keeps a tenth of a pound, as one typed in pounds (ADR 0188) or sent by the
+ * watch (ADR 0190).
  */
-export function setValueOf(field: SetField, value: number, unit: WeightUnit): number | null {
+export type WeightPrecision = 'quarter' | 'hundredth';
+
+/** The precision a weight typed in a unit is kept to. */
+export const precisionOf = (unit: WeightUnit): WeightPrecision =>
+  unit === 'lb' ? 'hundredth' : 'quarter';
+
+/**
+ * A value as a set keeps it, from what was typed or sent by the watch: a weight, in kilograms, to
+ * its precision, and the rest whole, at most what a set can hold; none when it rounds to nothing.
+ */
+export function setValueOf(
+  field: SetField,
+  value: number,
+  precision: WeightPrecision,
+): number | null {
   if (!Number.isFinite(value) || value <= 0) {
     return null;
   }
   const rounded =
     field !== 'weightKg'
       ? Math.round(value)
-      : unit === 'lb'
-        ? Math.round(value * 100) / 100
+      : precision === 'hundredth'
+        ? toHundredth(value)
         : Math.round(value * 4) / 4;
   return rounded > 0 ? Math.min(rounded, SET_LIMITS[field]) : null;
 }
