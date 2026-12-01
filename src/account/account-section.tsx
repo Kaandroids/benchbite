@@ -11,10 +11,10 @@ import { IconTile } from '@/components/ui/icon-tile';
 import { LinkPrompt } from '@/components/ui/link-prompt';
 import { SettingRow } from '@/components/ui/setting-row';
 import { Text } from '@/components/ui/text';
-import { useIsAccount, useUserEmail } from '@/providers/session-provider';
+import { useIsAccount, useProviders, useUserEmail } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
-import { accountErrorMessage, useProviders, useSignOut } from './account';
+import { accountErrorMessage, useSignOut } from './account';
 import { useHasPassword, usePasswordJustAdded } from './add-password';
 
 /** The settings' account section: a guest is offered an account, an account can log out. */

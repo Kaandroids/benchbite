@@ -3,7 +3,8 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
-import { useProviders } from './account';
+import { useProviders } from '@/providers/session-provider';
+
 import { unlessClosed } from './apple-confirm';
 import { useContinueWithIdToken, useIdTokenSignIn } from './id-token';
 

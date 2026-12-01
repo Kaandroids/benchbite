@@ -4,6 +4,7 @@ import { Alert, type AlertButton } from 'react-native';
 
 import {
   useIsAccount,
+  useProviders,
   useSession,
   useSessionUser,
   useUserEmail,
@@ -24,6 +25,7 @@ jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
   useSessionUser: jest.fn(),
   useIsAccount: jest.fn(),
+  useProviders: jest.fn(),
   useUserEmail: jest.fn(),
 }));
 
@@ -38,6 +40,7 @@ function given(isAccount: boolean, providers = ['email']) {
   jest.mocked(useSession).mockReturnValue(value);
   jest.mocked(useSessionUser).mockReturnValue(value.status === 'ready' ? value.session.user : null);
   jest.mocked(useIsAccount).mockReturnValue(isAccount);
+  jest.mocked(useProviders).mockReturnValue(isAccount ? providers : []);
   jest.mocked(useUserEmail).mockReturnValue(isAccount ? 'kaan@example.com' : undefined);
   jest.mocked(useHasPassword).mockReturnValue(isAccount ? providers.includes('email') : undefined);
 }
