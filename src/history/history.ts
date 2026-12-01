@@ -172,45 +172,41 @@ export type LogPage = { logs: LogSummary[]; next?: LogCursor };
  * The workouts finished since a time, with their times and calories, as the health catch-up reads
  * and saves them.
  */
-export async function recentLogs(
-  since: Date,
-): Promise<{ id: number; startedAt: Date; finishedAt: Date; kcal: number | null }[]> {
+/** A finished workout by its id and its times, as the health store is read for it. */
+export type LogTimes = { id: number; startedAt: Date; finishedAt: Date };
+
+const toLogTimes = (row: { id: number; started_at: string; finished_at: string }): LogTimes => ({
+  id: row.id,
+  startedAt: new Date(row.started_at),
+  finishedAt: new Date(row.finished_at),
+});
+
+export async function recentLogs(since: Date): Promise<(LogTimes & { kcal: number | null })[]> {
   const { data, error } = await supabase
     .from('workout_log_summaries')
     .select('id, started_at, finished_at, kcal')
     .gte('finished_at', since.toISOString())
     .limit(20);
   if (error) throw error;
-  return data.map((row) => ({
-    id: row.id,
-    startedAt: new Date(row.started_at),
-    finishedAt: new Date(row.finished_at),
-    kcal: row.kcal,
-  }));
+  return data.map((row) => ({ ...toLogTimes(row), kcal: row.kcal }));
 }
 
 /**
  * The workouts finished from `since` until `until` that keep nothing a watch measured, the latest
  * first, at most 20.
  */
-export async function logsWithoutHealth(
-  since: Date,
-  until: Date,
-): Promise<{ id: number; startedAt: Date; finishedAt: Date }[]> {
+export async function logsWithoutHealth(since: Date, until: Date): Promise<LogTimes[]> {
   const { data, error } = await supabase
     .from('workout_log_summaries')
     .select('id, started_at, finished_at')
-    .is('health_source', null)
+    // What set_workout_health() always keeps of a heart rate, unlike its source.
+    .is('heart_rate_max', null)
     .gte('finished_at', since.toISOString())
     .lt('finished_at', until.toISOString())
     .order('finished_at', { ascending: false })
     .limit(20);
   if (error) throw error;
-  return data.map((row) => ({
-    id: row.id,
-    startedAt: new Date(row.started_at),
-    finishedAt: new Date(row.finished_at),
-  }));
+  return data.map(toLogTimes);
 }
 
 /** The latest `count` finished workouts, or the `count` before `after`, latest first. */

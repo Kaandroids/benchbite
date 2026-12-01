@@ -9,7 +9,7 @@ What a watch measured during a workout, its heart rate and calories, is read fro
 
 ## Decision
 
-- **Once a day, the logs of the last 30 days that keep nothing a watch measured are read again** (`health_source` is null), besides the last day's, as the catch-up runs. At most 20, the latest first.
+- **Once a day, the logs of the last 30 days that keep nothing a watch measured are read again** (no heart rate is kept), besides the last day's, as the catch-up runs. At most 20, the latest first.
 - **Connecting again reads them at once:** the day they were last read on is forgotten when the store is disconnected, and with the rest of a user's data on the device (ADR 0031).
 - What is found is kept as before, with `set_workout_health()`.
 
