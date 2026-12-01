@@ -15,6 +15,8 @@ send-password-email (ADR 0167) welcomes an account for its first password, as on
 email gets its first password when its address is confirmed. Auth does not tell the app whether
 an account has a password.
 
+This amends the part of ADR 0167 about the first password's email.
+
 ## Decision
 
 - **The settings of an account without a password offer to add one** (the approved mock-up), for

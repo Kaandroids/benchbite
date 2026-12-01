@@ -1,6 +1,6 @@
 # 0167. Welcome a new account and tell of a changed password
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0186
 - **Date:** 2026-11-24
 
 ## Context
