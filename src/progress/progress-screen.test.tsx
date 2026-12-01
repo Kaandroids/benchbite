@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from '@/test/render';
-import { useLatestWeight, useLogWeight, useWeightUnit, type WeightEntry } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
+import { useLatestWeight, useLogWeight, type WeightEntry } from '@/weight/weights';
 
 import { ProgressScreen } from './progress-screen';
 
+jest.mock('@/profile/units', () => ({ useWeightUnit: jest.fn() }));
 jest.mock('@/weight/weights', () => ({
   useLatestWeight: jest.fn(),
   useLogWeight: jest.fn(),
-  useWeightUnit: jest.fn(),
   useWeightHistory: () => ({ data: [], isPending: false }),
   weightChange: () => null,
 }));

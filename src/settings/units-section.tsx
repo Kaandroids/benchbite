@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
-import { UNIT_CHOICES, useSetUnits, useUnits } from '@/profile/units';
+import { UNIT_CHOICES, unitsKey, useSetUnits, useUnits } from '@/profile/units';
 
 /** The units of weight and height, as one choice of four (#793). */
 export function UnitsSection() {
@@ -16,13 +16,13 @@ export function UnitsSection() {
     <>
       <SegmentedControl
         accessibilityLabel={t('settings.units')}
-        options={UNIT_CHOICES.map(({ weight, height }) => ({
-          value: `${weight}-${height}`,
-          label: t(`settings.unitChoices.${weight}-${height}`),
+        options={UNIT_CHOICES.map((choice) => ({
+          value: unitsKey(choice),
+          label: t(`settings.unitChoices.${unitsKey(choice)}`),
         }))}
-        value={`${units.data.weight}-${units.data.height}`}
+        value={unitsKey(units.data)}
         onChange={(value) => {
-          const chosen = UNIT_CHOICES.find(({ weight, height }) => `${weight}-${height}` === value);
+          const chosen = UNIT_CHOICES.find((choice) => unitsKey(choice) === value);
           if (chosen) setUnits.mutate(chosen);
         }}
       />

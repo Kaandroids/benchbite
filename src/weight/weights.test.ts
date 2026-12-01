@@ -1,25 +1,15 @@
 import { QueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
-import { lastUser, useSession } from '@/providers/session-provider';
+import { useSession } from '@/providers/session-provider';
 import { STREAK_KEY } from '@/streak/streak';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 import { sessionValue } from '@/test/context-mocks';
 
-import {
-  keepWeightUnit,
-  useLatestWeight,
-  useLogWeight,
-  useWeightHistory,
-  useWeightUnit,
-  weightChange,
-} from './weights';
+import { useLatestWeight, useLogWeight, useWeightHistory, weightChange } from './weights';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
-jest.mock('@/providers/session-provider', () => ({
-  useSession: jest.fn(),
-  lastUser: jest.fn(() => 'user-1'),
-}));
+jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
 
 const maybeSingle = jest.fn();
 const limit = jest.fn(() => ({ maybeSingle }));
@@ -32,42 +22,6 @@ beforeEach(() => {
   jest.mocked(supabase.from).mockReturnValue({ select, upsert } as never);
   jest.mocked(supabase.rpc).mockResolvedValue({ data: null, error: null } as never);
   jest.mocked(useSession).mockReturnValue(sessionValue('user-1'));
-  jest.mocked(lastUser).mockReturnValue('user-1');
-});
-
-describe('useWeightUnit', () => {
-  it('loads the unit from the profile', async () => {
-    maybeSingle.mockResolvedValue({ data: { weight_unit: 'lb' }, error: null });
-    const { result } = await renderHook(() => useWeightUnit());
-    await waitFor(() => expect(result.current.data).toBe('lb'));
-    expect(supabase.from).toHaveBeenCalledWith('profiles');
-    expect(select).toHaveBeenCalledWith('weight_unit');
-  });
-
-  it('is kilograms without a profile', async () => {
-    maybeSingle.mockResolvedValue({ data: null, error: null });
-    const { result } = await renderHook(() => useWeightUnit());
-    await waitFor(() => expect(result.current.data).toBe('kg'));
-  });
-
-  it('is the unit kept on the device until the profile is read, as offline', async () => {
-    maybeSingle.mockResolvedValue({ data: { weight_unit: 'lb' }, error: null });
-    const read = await renderHook(() => useWeightUnit());
-    await waitFor(() => expect(read.result.current.data).toBe('lb'));
-
-    // A new start, offline: the profile is never read.
-    maybeSingle.mockReturnValue(new Promise(() => {}));
-    const offline = await renderHook(() => useWeightUnit());
-    expect(offline.result.current.data).toBe('lb');
-  });
-
-  it('keeps no unit of another user', async () => {
-    keepWeightUnit('lb');
-    jest.mocked(lastUser).mockReturnValue('user-2');
-    maybeSingle.mockReturnValue(new Promise(() => {}));
-    const { result } = await renderHook(() => useWeightUnit());
-    expect(result.current.data).toBeUndefined();
-  });
 });
 
 describe('useLatestWeight', () => {

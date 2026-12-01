@@ -1,7 +1,7 @@
 // The unit of weight that workouts show (ADR 0188): the profile's, which the settings' Units
 // change (#793). Kilograms stay what is stored; only showing and typing a weight convert.
 import { useNumberFormat, weightInUnit, type WeightUnit } from '@/i18n/units';
-import { useWeightUnit } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
 
 /** The unit of weight workouts show and take; kilograms until the profile's is read. */
 export function useWorkoutUnit(): WeightUnit {

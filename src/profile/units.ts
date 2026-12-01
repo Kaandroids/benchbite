@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Units } from '@/i18n/units';
+import type { Units, WeightUnit } from '@/i18n/units';
+import { readVersioned, writeVersioned } from '@/lib/device-storage';
 import { supabase } from '@/lib/supabase';
-import { useSession } from '@/providers/session-provider';
-import { keepWeightUnit, WEIGHT_UNIT_KEY } from '@/weight/weights';
+import { lastUser, useSession } from '@/providers/session-provider';
 
 /**
  * The choices of units the settings offer (#793, ADR 0188): the unit of every weight, in workouts
@@ -16,29 +16,59 @@ export const UNIT_CHOICES: readonly Units[] = [
   { weight: 'lb', height: 'ft' },
 ];
 
+/** A choice of units by a key of its own, as "lb-ft", which its text is named by too. */
+export const unitsKey = ({ weight, height }: Units) => `${weight}-${height}` as const;
+
 const QUERY_KEY = ['profile', 'units'];
 const MUTATION_KEY = ['set-units'];
 
+/** Where the units last read or chosen are kept on the device, with the user they are of. */
+const STORAGE_KEY = 'profile.units';
+const STORAGE_VERSION = 1;
+
+/** Keeps the signed-in user's units on the device, as they were read or chosen. */
+function keepUnits(units: Units) {
+  const user = lastUser();
+  writeVersioned(STORAGE_KEY, STORAGE_VERSION, 'kept', user ? { user, units } : null);
+}
+
+/** The units kept on the device for the user signed in last; none for another user. */
+function keptUnits(): Units | undefined {
+  const kept = readVersioned<{ user: string; units: Units }>(STORAGE_KEY, STORAGE_VERSION, 'kept');
+  return kept && kept.user === lastUser() ? kept.units : undefined;
+}
+
+const unitsQuery = {
+  queryKey: QUERY_KEY,
+  queryFn: async (): Promise<Units> => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('weight_unit, height_unit')
+      .maybeSingle();
+    if (error) {
+      throw error;
+    }
+    const units: Units = { weight: data?.weight_unit ?? 'kg', height: data?.height_unit ?? 'cm' };
+    keepUnits(units);
+    return units;
+  },
+  // The units last read on this device, until the profile is: offline, a user of pounds would
+  // otherwise see and type kilograms in a workout carried on from before.
+  placeholderData: keptUnits,
+};
+
 /** The signed-in user's units; kilograms and centimetres without a profile. */
 export function useUnits() {
-  return useQuery({
-    queryKey: QUERY_KEY,
-    queryFn: async (): Promise<Units> => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('weight_unit, height_unit')
-        .maybeSingle();
-      if (error) {
-        throw error;
-      }
-      return { weight: data?.weight_unit ?? 'kg', height: data?.height_unit ?? 'cm' };
-    },
-  });
+  return useQuery(unitsQuery);
+}
+
+/** The unit of every weight, in workouts and of the body (ADR 0188). */
+export function useWeightUnit() {
+  return useQuery({ ...unitsQuery, select: (units: Units): WeightUnit => units.weight });
 }
 
 /**
- * Changes the signed-in user's units. They show at once, also in every weight the unit of weight
- * shows, and are loaded again once the last change is saved, so that quick changes end on the one
+ * Changes the signed-in user's units. They show at once, also in every weight, and are loaded again once the last change is saved, so that quick changes end on the one
  * saved last.
  */
 export function useSetUnits() {
@@ -60,20 +90,13 @@ export function useSetUnits() {
       }
     },
     onMutate: async (units) => {
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: QUERY_KEY }),
-        queryClient.cancelQueries({ queryKey: WEIGHT_UNIT_KEY }),
-      ]);
+      await queryClient.cancelQueries({ queryKey: QUERY_KEY });
       queryClient.setQueryData(QUERY_KEY, units);
-      queryClient.setQueryData(WEIGHT_UNIT_KEY, units.weight);
-      keepWeightUnit(units.weight);
+      keepUnits(units);
     },
     onSettled: () =>
       queryClient.isMutating({ mutationKey: MUTATION_KEY }) === 1
-        ? Promise.all([
-            queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
-            queryClient.invalidateQueries({ queryKey: WEIGHT_UNIT_KEY }),
-          ])
+        ? queryClient.invalidateQueries({ queryKey: QUERY_KEY })
         : undefined,
   });
 }

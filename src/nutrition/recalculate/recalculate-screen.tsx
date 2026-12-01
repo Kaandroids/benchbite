@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { allLoaded, LoadState } from '@/components/load-state';
 import { Screen } from '@/components/ui/screen';
-import { useLatestWeight, useWeightUnit } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
+import { useLatestWeight } from '@/weight/weights';
 
 import { useTargetBasis } from '../targets';
 import { ActivityStep } from './activity-step';
