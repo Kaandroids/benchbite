@@ -144,6 +144,12 @@ const HISTORY = 20;
  */
 const MAX_TOOL_ROUNDS = 5;
 
+/**
+ * How long into a turn a round that failed before a word may still be asked once more: the
+ * function lives 150 s, and the second try may wait 45 s for its first part (ADR 0189).
+ */
+const ASK_AGAIN_WITHIN_MS = 60_000;
+
 /** How many lookups one round may make; more are answered with an error. */
 const MAX_CALLS_PER_ROUND = 5;
 
@@ -465,8 +471,10 @@ async function answer(
     let toldNoCard = false;
     let toldNoLookups = false;
     let toldTextCall = false;
-    // A round that broke off before it gave anything is asked once more a turn (#796).
+    // A round that failed before it gave anything is asked once more a turn (#796), while the
+    // function has time left for it: it lives 150 s, and asking again may wait 45 s more.
     let askedAgain = false;
+    const turnStarted = Date.now();
     while (!(await stop.look({ now: true }))) {
       // Once the lookups are used up, Bite answers with what it has, and may not call a tool.
       const answerOnly = lookups >= MAX_TOOL_ROUNDS;
@@ -503,9 +511,14 @@ async function answer(
           }
         }
       } catch (error) {
-        if (!askedAgain && !gave && error instanceof ModelError && error.retryable) {
+        const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
+        if (!askedAgain && !gave && timeLeft && error instanceof ModelError && error.retryable) {
           askedAgain = true;
-          console.warn("Bite's answer broke off before it began, asked once more", {
+          // The failed request reached the model and is counted: the question stays, whatever
+          // the second try does.
+          if (error.billed) outcome.asked = true;
+          console.warn("Bite's answer failed before it began, asked once more", {
+            status: error.status,
             message: error.message,
           });
           continue;
