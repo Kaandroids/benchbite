@@ -45,12 +45,29 @@ export function developerApi(apiKey: string): GeminiEndpoint {
 /** An answer whose connection ended before it did: worth another try, and billed for what came. */
 const BROKE_OFF = { status: 503, retryable: true, billed: true };
 
+/**
+ * An answer that stopped coming: worth another try, and counted as billed, as what it used is not
+ * known. Without a limit a stalled stream held the Edge Function until the platform ended it, and
+ * the user's place for a call with it (#796).
+ */
+const STALLED = { status: 504, retryable: true, billed: true };
+
+/**
+ * How long an answer may take: a stream to send its first part, the model's reasoning included,
+ * and each part after it; a whole answer to come.
+ */
+export type GeminiWaits = { firstMs: number; nextMs: number; wholeMs: number };
+
+const WAITS: GeminiWaits = { firstMs: 45_000, nextMs: 30_000, wholeMs: 90_000 };
+
 export type GeminiOptions = {
   endpoint: GeminiEndpoint;
   /** The model and settings of each task. */
   models: (task: Task) => ModelConfig;
   /** For tests. */
   fetch?: typeof fetch;
+  /** For tests: how long an answer may take. */
+  waits?: GeminiWaits;
 };
 
 // The shapes of Gemini's REST API, as far as we use them.
@@ -109,23 +126,42 @@ export class GeminiModel implements LanguageModel {
   }
 
   async generate(request: ModelRequest): Promise<ModelResponse> {
-    const { model, response } = await this.#call(request, 'generateContent');
-    let body: GeminiResponse;
+    const stall = new Stall(this.#waits.wholeMs);
     try {
-      body = await response.json();
-    } catch (error) {
-      // As when the connection drops before the whole answer came; what it used is unknown.
-      throw new ModelError(`Gemini: the answer broke off: ${messageOf(error)}`, BROKE_OFF);
+      const { model, response } = await stall.race(
+        this.#call(request, 'generateContent', stall.signal),
+      );
+      let body: GeminiResponse;
+      try {
+        body = await stall.race(response.json());
+      } catch (error) {
+        if (error instanceof ModelError) throw error;
+        // As when the connection drops before the whole answer came; what it used is unknown.
+        throw new ModelError(`Gemini: the answer broke off: ${messageOf(error)}`, BROKE_OFF);
+      }
+      return {
+        parts: answerParts(body).map(fromGeminiPart),
+        usage: usageOf(body, model),
+        finish: finishOf(body),
+      };
+    } finally {
+      stall.end();
     }
-    return {
-      parts: answerParts(body).map(fromGeminiPart),
-      usage: usageOf(body, model),
-      finish: finishOf(body),
-    };
   }
 
   async *stream(request: ModelRequest): AsyncIterable<StreamEvent> {
-    const { model, response } = await this.#call(request, 'streamGenerateContent?alt=sse');
+    // The first part may take the model's reasoning; each one after it comes soon, or not at all.
+    const stall = new Stall(this.#waits.firstMs);
+    let model: string;
+    let response: Response;
+    try {
+      ({ model, response } = await stall.race(
+        this.#call(request, 'streamGenerateContent?alt=sse', stall.signal),
+      ));
+    } catch (error) {
+      stall.end();
+      throw error;
+    }
     let last: GeminiResponse = {};
     let usage: GeminiResponse['usageMetadata'];
     const chunks = serverSentEvents(response.body!)[Symbol.asyncIterator]();
@@ -133,10 +169,12 @@ export class GeminiModel implements LanguageModel {
       while (true) {
         let next: IteratorResult<GeminiResponse>;
         try {
-          next = await chunks.next();
+          next = await stall.race(chunks.next());
         } catch (error) {
+          if (error instanceof ModelError) throw error;
           throw new ModelError(`Gemini: the stream broke off: ${messageOf(error)}`, BROKE_OFF);
         }
+        stall.restart(this.#waits.nextMs);
         if (next.done) {
           // A stream that ends cleanly but without its last chunk was cut off all the same.
           if (!last.candidates?.[0]?.finishReason && !last.promptFeedback?.blockReason) {
@@ -162,8 +200,11 @@ export class GeminiModel implements LanguageModel {
         }
       }
     } finally {
-      // Left before its end, the stream closes its connection, so that the request stops.
-      await chunks.return?.();
+      stall.end();
+      // Left before its end, the stream closes its connection, so that the request stops. A stalled
+      // one is aborted already, and its read may never end, which closing would wait for.
+      if (stall.signal.aborted) void chunks.return?.().catch(() => {});
+      else await chunks.return?.();
     }
     const finish = finishOf(last);
     const reason = last.candidates?.[0]?.finishReason ?? last.promptFeedback?.blockReason;
@@ -175,21 +216,75 @@ export class GeminiModel implements LanguageModel {
     };
   }
 
-  async #call(request: ModelRequest, method: string) {
+  get #waits(): GeminiWaits {
+    return this.#options.waits ?? WAITS;
+  }
+
+  async #call(request: ModelRequest, method: string, signal?: AbortSignal) {
     const config = this.#options.models(request.task);
-    const response = await this.#post(config.model, method, toGeminiRequest(request, config));
+    const response = await this.#post(
+      config.model,
+      method,
+      toGeminiRequest(request, config),
+      signal,
+    );
     return { model: config.model, response };
   }
 
-  async #post(model: string, method: string, body: unknown): Promise<Response> {
+  async #post(
+    model: string,
+    method: string,
+    body: unknown,
+    signal?: AbortSignal,
+  ): Promise<Response> {
     const { endpoint } = this.#options;
     const response = await (this.#options.fetch ?? fetch)(endpoint.url(model, method), {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await endpoint.headers()) },
       body: JSON.stringify(body),
+      signal,
     });
     if (!response.ok) throw await modelError(response);
     return response;
+  }
+}
+
+/**
+ * A limit on how long an answer may take, which aborts its request once passed: what it races then
+ * throws a stalled model error, also where the connection would not notice the abort.
+ */
+class Stall {
+  readonly #abort = new AbortController();
+  readonly #stalled: Promise<never>;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(ms: number) {
+    this.#stalled = new Promise((_, reject) => {
+      this.#abort.signal.addEventListener('abort', () =>
+        reject(new ModelError('Gemini: the answer stalled', STALLED)),
+      );
+    });
+    // Each race handles it; one that is never raced must not be an unhandled rejection.
+    this.#stalled.catch(() => {});
+    this.restart(ms);
+  }
+
+  get signal(): AbortSignal {
+    return this.#abort.signal;
+  }
+
+  /** The limit starts again, from now. */
+  restart(ms: number) {
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => this.#abort.abort(), ms);
+  }
+
+  race<T>(work: Promise<T>): Promise<T> {
+    return Promise.race([work, this.#stalled]);
+  }
+
+  end() {
+    clearTimeout(this.#timer);
   }
 }
 

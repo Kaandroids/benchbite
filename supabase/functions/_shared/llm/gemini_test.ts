@@ -447,3 +447,54 @@ Deno.test('sends a response schema as Gemini takes it, its string limits told in
     },
   );
 });
+
+/** A Gemini whose answers stop coming: a stream after `sent` chunks, or never a response. */
+function stalling(sent: string[] | 'nothing') {
+  const encoder = new TextEncoder();
+  const signals: AbortSignal[] = [];
+  const model = new GeminiModel({
+    endpoint: developerApi('test-key'),
+    models: () => CHAT,
+    waits: { firstMs: 20, nextMs: 20, wholeMs: 20 },
+    fetch: (_input, init) => {
+      signals.push(init!.signal!);
+      if (sent === 'nothing') return new Promise(() => {});
+      // A body that never ends nor notices the abort, as the worst connection would.
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of sent) controller.enqueue(encoder.encode(chunk));
+        },
+      });
+      return Promise.resolve(new Response(body));
+    },
+  });
+  return { model, signals };
+}
+
+Deno.test(
+  'throws a retryable, billed model error when a stream stops coming, and aborts it',
+  async () => {
+    for (const sent of [
+      'nothing',
+      [],
+      ['data: {"candidates":[{"content":{"parts":[{"text":"Hel"}]}}]}\n\n'],
+    ] as const) {
+      const { model, signals } = stalling(sent === 'nothing' ? 'nothing' : [...sent]);
+      const error = await assertRejects(async () => {
+        for await (const _ of model.stream(request));
+      }, ModelError);
+      assertEquals(
+        [error.message, error.status, error.retryable, error.billed],
+        ['Gemini: the answer stalled', 504, true, true],
+      );
+      assertEquals(signals[0]!.aborted, true);
+    }
+  },
+);
+
+Deno.test('throws a stalled model error when a whole answer does not come', async () => {
+  const { model, signals } = stalling('nothing');
+  const error = await assertRejects(() => model.generate(request), ModelError);
+  assertEquals(error.message, 'Gemini: the answer stalled');
+  assertEquals(signals[0]!.aborted, true);
+});
