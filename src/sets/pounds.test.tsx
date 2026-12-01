@@ -1,5 +1,5 @@
-// Workouts in pounds (#794, ADR 0188): what each place shows of a weight stored in kilograms, once
-// workouts follow a profile of pounds.
+// Workouts in pounds (ADR 0188): what each place shows of a weight stored in kilograms, for a
+// profile of pounds.
 import { useMetricFormat, weightMetricIn } from '@/history/record-format';
 import { useTotalFormat } from '@/history/format';
 import { render, renderHook, screen } from '@/test/render';
@@ -10,7 +10,6 @@ import { useDescribeSet } from './set-words';
 import { setKindOf } from './fields';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('./pounds-flag', () => ({ POUNDS_IN_WORKOUTS: true }));
 jest.mock('@/weight/weights', () => ({ useWeightUnit: () => ({ data: 'lb' }) }));
 
 const LIFTED = setKindOf(['weight', 'reps'], { reps: { min: 8, max: 12 } });
