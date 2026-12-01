@@ -63,6 +63,15 @@ Deno.test('welcomes an account for its first password, in its language', async (
   assertStringIncludes(sent[0].text, 'Melde dich mit dieser Adresse und dem Passwort an');
 });
 
+Deno.test('tells an account made with Apple or Google that a password was added', async () => {
+  const { sent, context: ctx } = context();
+  const res = await handlePasswordEmail(request({ userId: A, kind: 'added' }), ctx);
+  assertEquals(res.status, 200);
+  assertEquals(sent[0].subject, 'A password was added to your Benchbite account');
+  assertStringIncludes(sent[0].text, 'or with Apple or Google as before');
+  assertEquals(sent[0].html.includes('bite.png'), false);
+});
+
 Deno.test('says a later password was changed', async () => {
   const { sent, context: ctx } = context();
   const res = await handlePasswordEmail(request({ userId: A, kind: 'changed' }), ctx);

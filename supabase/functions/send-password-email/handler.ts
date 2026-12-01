@@ -14,7 +14,7 @@ export type PasswordEmailContext = {
   send: Send;
 };
 
-const KINDS: readonly PasswordEmailKind[] = ['welcome', 'changed'];
+const KINDS: readonly PasswordEmailKind[] = ['welcome', 'added', 'changed'];
 
 export async function handlePasswordEmail(
   req: Request,
