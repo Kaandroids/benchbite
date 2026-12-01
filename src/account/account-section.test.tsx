@@ -16,7 +16,10 @@ import { useHasPassword } from './add-password';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('./add-password', () => ({ useHasPassword: jest.fn() }));
+jest.mock('./add-password', () => ({
+  ...jest.requireActual('./add-password'),
+  useHasPassword: jest.fn(),
+}));
 jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
   useSessionUser: jest.fn(),

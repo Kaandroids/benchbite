@@ -222,7 +222,6 @@
     "createAccount": "Create an account",
     "signedInAs": "Signed in as",
     "signedInWithApple": "Signed in with Apple",
-    "addPassword": "Add a password",
     "addPasswordNote": "To log in with your email address too, as on Android.",
     "addPasswordHint": "Opens where you add a password",
     "passwordAdded": "Password saved. You can now also log in with your email address.",

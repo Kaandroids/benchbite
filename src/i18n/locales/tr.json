@@ -222,7 +222,6 @@
     "createAccount": "Hesap oluştur",
     "signedInAs": "Giriş yapılan hesap",
     "signedInWithApple": "Apple ile giriş yapıldı",
-    "addPassword": "Şifre ekle",
     "addPasswordNote": "E-posta adresinle de giriş yapmak için, örneğin Android’de.",
     "addPasswordHint": "Şifre eklediğin yeri açar",
     "passwordAdded": "Şifre kaydedildi. Artık e-posta adresinle de giriş yapabilirsin.",

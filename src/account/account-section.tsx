@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -16,7 +15,7 @@ import { useIsAccount, useSessionUser, useUserEmail } from '@/providers/session-
 import { useTheme } from '@/theme';
 
 import { accountErrorMessage, useSignOut } from './account';
-import { useHasPassword } from './add-password';
+import { useHasPassword, usePasswordJustAdded } from './add-password';
 
 /** The settings' account section: a guest is offered an account, an account can log out. */
 export function AccountSection() {
@@ -84,13 +83,7 @@ function SignedIn() {
   // is read, an account with an email identity is taken to have one.
   const hasPassword = useHasPassword();
   const hasEmail = useProviders().includes('email');
-  // Says so once the password is added, as this stays open under the screen that adds it.
-  const [seen, setSeen] = useState(hasPassword);
-  const [added, setAdded] = useState(false);
-  if (hasPassword !== seen) {
-    setAdded(seen === false && hasPassword === true);
-    setSeen(hasPassword);
-  }
+  const added = usePasswordJustAdded(hasPassword);
 
   const logOut = () =>
     Alert.alert(t('settings.logOutTitle'), t('settings.logOutMessage'), [
@@ -146,7 +139,7 @@ function SignedIn() {
         />
       ) : hasPassword === false ? (
         <SettingRow
-          label={t('settings.addPassword')}
+          label={t('account.addPassword.title')}
           note={t('settings.addPasswordNote')}
           hint={t('settings.addPasswordHint')}
           onPress={() => router.push('/account/add-password')}
