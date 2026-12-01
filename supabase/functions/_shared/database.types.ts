@@ -3580,18 +3580,31 @@ export type Database = {
         };
         Returns: boolean;
       };
-      set_targets: {
-        Args: { workout_id: number };
-        Returns: {
-          exercise_id: string;
-          exercise_position: number;
-          own: boolean;
-          reps: number;
-          seconds: number;
-          set_position: number;
-          weight_kg: number;
-        }[];
-      };
+      set_targets:
+        | {
+            Args: { workout_id: number };
+            Returns: {
+              exercise_id: string;
+              exercise_position: number;
+              own: boolean;
+              reps: number;
+              seconds: number;
+              set_position: number;
+              weight_kg: number;
+            }[];
+          }
+        | {
+            Args: { unit: Database['public']['Enums']['weight_unit']; workout_id: number };
+            Returns: {
+              exercise_id: string;
+              exercise_position: number;
+              own: boolean;
+              reps: number;
+              seconds: number;
+              set_position: number;
+              weight_kg: number;
+            }[];
+          };
       set_workout_active: {
         Args: { active: boolean; today: string; workout_id: number };
         Returns: undefined;
@@ -3772,10 +3785,15 @@ export type Database = {
       };
       weekly_loss_kg: { Args: { kept: number; target: number }; Returns: number };
       weight_on: { Args: { day: string; user_id: string }; Returns: number };
-      weight_step: {
-        Args: { equipment: Database['public']['Enums']['equipment'] };
-        Returns: number;
-      };
+      weight_step:
+        | { Args: { equipment: Database['public']['Enums']['equipment'] }; Returns: number }
+        | {
+            Args: {
+              equipment: Database['public']['Enums']['equipment'];
+              unit: Database['public']['Enums']['weight_unit'];
+            };
+            Returns: number;
+          };
       with_grace: {
         Args: {
           span: unknown;

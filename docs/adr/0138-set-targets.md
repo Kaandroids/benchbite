@@ -1,6 +1,6 @@
 # 0138. Give each set a target, the user's own or worked out from last time
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0188
 - **Date:** 2026-11-16
 
 ## Context

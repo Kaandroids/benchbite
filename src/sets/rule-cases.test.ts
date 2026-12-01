@@ -1,6 +1,7 @@
 // The app's copies of the database's rules, checked against the cases the database's own pgTAP
 // test checks too (supabase/tests/rules/cases.json, #546): a change to one side alone fails.
 import { fromIsoDate } from '@/i18n/dates';
+import type { WeightUnit } from '@/i18n/units';
 import { oneRepMax, recordValues } from '@/sessions/records';
 import { weekSchedule } from '@/workouts/week-schedule';
 import { testWorkout } from '@/workouts/test-data';
@@ -28,9 +29,9 @@ describe('record_candidates()', () => {
 });
 
 describe('weight_step()', () => {
-  it.each(cases.weightStep)('steps $equipment by $expected', (item) => {
+  it.each(cases.weightStep)('steps $equipment in $unit by $expected kg', (item) => {
     const equipment = (item.equipment ?? undefined) as LibraryExercise['equipment'] | undefined;
-    expect(weightStepOf(equipment)).toBe(item.expected);
+    expect(weightStepOf(equipment, item.unit as WeightUnit)).toBe(item.expected);
   });
 });
 

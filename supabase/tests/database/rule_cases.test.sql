@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(33);
 
 select is(public.one_rep_max(100, 1), 100::numeric, 'one_rep_max(100, 1)');
 select is(public.one_rep_max(100, 10), 133.3::numeric, 'one_rep_max(100, 10)');
@@ -15,11 +15,15 @@ select is(public.one_rep_max(93.75, 4), 106.3::numeric, 'one_rep_max(93.75, 4)')
 select is(public.one_rep_max(82.1, 15), 123.2::numeric, 'one_rep_max(82.1, 15)');
 select is(public.one_rep_max(20.9, 15), 31.4::numeric, 'one_rep_max(20.9, 15)');
 
-select is(public.weight_step('barbell'), 2.5::numeric, 'weight_step(barbell)');
-select is(public.weight_step('dumbbell'), 2::numeric, 'weight_step(dumbbell)');
-select is(public.weight_step('kettlebells'), 4::numeric, 'weight_step(kettlebells)');
-select is(public.weight_step('machine'), 2.5::numeric, 'weight_step(machine)');
-select is(public.weight_step(null), 2.5::numeric, 'weight_step(null)');
+select is(public.weight_step('barbell', 'kg'), 2.5::numeric, 'weight_step(barbell, kg)');
+select is(public.weight_step('dumbbell', 'kg'), 2::numeric, 'weight_step(dumbbell, kg)');
+select is(public.weight_step('kettlebells', 'kg'), 4::numeric, 'weight_step(kettlebells, kg)');
+select is(public.weight_step('machine', 'kg'), 2.5::numeric, 'weight_step(machine, kg)');
+select is(public.weight_step(null, 'kg'), 2.5::numeric, 'weight_step(null, kg)');
+select is(public.weight_step('barbell', 'lb'), 2.26796185::numeric, 'weight_step(barbell, lb)');
+select is(public.weight_step('dumbbell', 'lb'), 2.26796185::numeric, 'weight_step(dumbbell, lb)');
+select is(public.weight_step('kettlebells', 'lb'), 2.26796185::numeric, 'weight_step(kettlebells, lb)');
+select is(public.weight_step(null, 'lb'), 2.26796185::numeric, 'weight_step(null, lb)');
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000005e1', 'rules@example.com');
 create temporary table cases (n integer, log_id bigint, exercise_id text) on commit drop;
