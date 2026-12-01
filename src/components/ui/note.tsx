@@ -9,6 +9,7 @@ const TONES = {
   info: { icon: 'info', color: 'info', background: 'infoBackground' },
   warning: { icon: 'warning', color: 'warning', background: 'warningBackground' },
   danger: { icon: 'error', color: 'danger', background: 'dangerBackground' },
+  success: { icon: 'check', color: 'success', background: 'successBackground' },
 } as const satisfies Record<
   string,
   { icon: IconName; color: keyof ColorTokens; background: keyof ColorTokens }
