@@ -17,7 +17,8 @@ import { Text } from '@/components/ui/text';
 import { useMonthDayFormat } from '@/i18n/dates';
 import { useNumberFormat, weightIn } from '@/i18n/units';
 import { typography, useTheme } from '@/theme';
-import { useLatestWeight, useWeightUnit } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
+import { useLatestWeight } from '@/weight/weights';
 
 import { BASIS_ICONS } from './basis-icons';
 import { MacroDot } from './macro-dot';

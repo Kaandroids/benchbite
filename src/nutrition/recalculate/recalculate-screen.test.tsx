@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { BackHandler } from 'react-native';
 
 import { act, fireEvent, render, screen } from '@/test/render';
-import { useLatestWeight, useWeightUnit } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
+import { useLatestWeight } from '@/weight/weights';
 
 import { useNutritionTargets, useRecalculateTargets, useTargetBasis } from '../targets';
 import { openSave } from './building-step';
@@ -30,7 +31,8 @@ jest.mock('../targets', () => ({
   useNutritionTargets: jest.fn(),
   useRecalculateTargets: jest.fn(),
 }));
-jest.mock('@/weight/weights', () => ({ useLatestWeight: jest.fn(), useWeightUnit: jest.fn() }));
+jest.mock('@/weight/weights', () => ({ useLatestWeight: jest.fn() }));
+jest.mock('@/profile/units', () => ({ useWeightUnit: jest.fn() }));
 
 const loaded = <T,>(data: T) =>
   ({ data, isPending: false, isError: false, isFetching: false, refetch: jest.fn() }) as never;

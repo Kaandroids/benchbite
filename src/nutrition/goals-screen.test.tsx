@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 
 import { fireEvent, render, screen } from '@/test/render';
-import { useLatestWeight, useWeightUnit } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
+import { useLatestWeight } from '@/weight/weights';
 
 import { GoalsScreen } from './goals-screen';
 import {
@@ -22,7 +23,8 @@ jest.mock('./targets', () => ({
   useSetOwnTargets: jest.fn(),
   useUseCalculatedTargets: jest.fn(),
 }));
-jest.mock('@/weight/weights', () => ({ useLatestWeight: jest.fn(), useWeightUnit: jest.fn() }));
+jest.mock('@/weight/weights', () => ({ useLatestWeight: jest.fn() }));
+jest.mock('@/profile/units', () => ({ useWeightUnit: jest.fn() }));
 
 const loaded = <T,>(data: T) =>
   ({ data, isPending: false, isError: false, isFetching: false, refetch: jest.fn() }) as never;

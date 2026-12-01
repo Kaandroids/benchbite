@@ -1,14 +1,14 @@
-// The unit of weight that workouts show (#794, ADR 0188): the profile's, once workouts follow it.
-// Kilograms stay what is stored; only showing and typing a weight convert.
+// The unit of weight that workouts show (ADR 0188): the profile's, which the settings' Units
+// change (#793). Kilograms stay what is stored; only showing and typing a weight convert.
 import { useNumberFormat, weightInUnit, type WeightUnit } from '@/i18n/units';
-import { useWeightUnit } from '@/weight/weights';
+import { useWeightUnit } from '@/profile/units';
 
-import { POUNDS_IN_WORKOUTS } from './pounds-flag';
-
-/** The unit of weight workouts show and take. */
+/**
+ * The unit of weight workouts show and take: the one kept on the device until the profile's is
+ * read, and kilograms without either.
+ */
 export function useWorkoutUnit(): WeightUnit {
-  const unit = useWeightUnit().data ?? 'kg';
-  return POUNDS_IN_WORKOUTS ? unit : 'kg';
+  return useWeightUnit().data ?? 'kg';
 }
 
 /**

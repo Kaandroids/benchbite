@@ -249,6 +249,14 @@
     "waterGoal": "Daily water goal",
     "waterGoalNote": "The glasses to fill on the Nutrition tab, {{ml}} ml each.",
     "liters": "{{amount}} L",
+    "units": "Units",
+    "unitsNote": "Weight for your workouts and your body, height for your body.",
+    "unitChoices": {
+      "kg-cm": "kg · cm",
+      "kg-ft": "kg · ft, in",
+      "lb-cm": "lb · cm",
+      "lb-ft": "lb · ft, in"
+    },
     "plan": {
       "free": "Free plan",
       "trial": "Free trial",

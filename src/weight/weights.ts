@@ -7,15 +7,11 @@ import {
 } from '@tanstack/react-query';
 
 import { toIsoDate } from '@/i18n/dates';
-import type { WeightUnit } from '@/i18n/units';
 import { supabase } from '@/lib/supabase';
 import { reloadTargets } from '@/nutrition/targets';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
 
 import { WEIGHTS_KEY } from './weights-key';
-
-/** The query key of the unit weights are shown in. */
-const WEIGHT_UNIT_KEY = ['profile', 'weight-unit'];
 
 export type WeightEntry = {
   weightKg: number;
@@ -37,20 +33,6 @@ const toEntry = (row: {
   fromHealth: row.from_health,
   source: row.source,
 });
-
-/** The unit the signed-in user chose for weights in the onboarding; kilograms without a profile. */
-export function useWeightUnit() {
-  return useQuery({
-    queryKey: WEIGHT_UNIT_KEY,
-    queryFn: async (): Promise<WeightUnit> => {
-      const { data, error } = await supabase.from('profiles').select('weight_unit').maybeSingle();
-      if (error) {
-        throw error;
-      }
-      return data?.weight_unit ?? 'kg';
-    },
-  });
-}
 
 /** The signed-in user's latest weight, or null before the first one. */
 export function useLatestWeight() {

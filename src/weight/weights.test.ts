@@ -6,13 +6,7 @@ import { STREAK_KEY } from '@/streak/streak';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 import { sessionValue } from '@/test/context-mocks';
 
-import {
-  useLatestWeight,
-  useLogWeight,
-  useWeightHistory,
-  useWeightUnit,
-  weightChange,
-} from './weights';
+import { useLatestWeight, useLogWeight, useWeightHistory, weightChange } from './weights';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
 jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
@@ -28,22 +22,6 @@ beforeEach(() => {
   jest.mocked(supabase.from).mockReturnValue({ select, upsert } as never);
   jest.mocked(supabase.rpc).mockResolvedValue({ data: null, error: null } as never);
   jest.mocked(useSession).mockReturnValue(sessionValue('user-1'));
-});
-
-describe('useWeightUnit', () => {
-  it('loads the unit from the profile', async () => {
-    maybeSingle.mockResolvedValue({ data: { weight_unit: 'lb' }, error: null });
-    const { result } = await renderHook(() => useWeightUnit());
-    await waitFor(() => expect(result.current.data).toBe('lb'));
-    expect(supabase.from).toHaveBeenCalledWith('profiles');
-    expect(select).toHaveBeenCalledWith('weight_unit');
-  });
-
-  it('is kilograms without a profile', async () => {
-    maybeSingle.mockResolvedValue({ data: null, error: null });
-    const { result } = await renderHook(() => useWeightUnit());
-    await waitFor(() => expect(result.current.data).toBe('kg'));
-  });
 });
 
 describe('useLatestWeight', () => {

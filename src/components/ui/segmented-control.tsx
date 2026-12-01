@@ -80,7 +80,14 @@ export function SegmentedControl<T extends string>({
             }}
             style={styles.segment}
           >
-            <Text variant="bodyStrong" color={selected ? 'text' : 'textMuted'} numberOfLines={1}>
+            {/* A label too long for its segment shrinks a little to fit, rather than be cut. */}
+            <Text
+              variant="bodyStrong"
+              color={selected ? 'text' : 'textMuted'}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {option.label}
             </Text>
           </Pressable>
