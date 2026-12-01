@@ -22,7 +22,7 @@ export type RuleCases = {
     set: SetValues;
     expected: Record<string, number>;
   }[];
-  weightStep: { equipment: string | null; expected: number }[];
+  weightStep: { equipment: string | null; unit: 'kg' | 'lb'; expected: number }[];
   weekSchedule: {
     name: string;
     /** The device's day, YYYY-MM-DD; the week is the one it is in. */
@@ -58,8 +58,8 @@ export function ruleCasesSql(root: string): string {
       `select is(public.one_rep_max(${weightKg}, ${reps}), ${expected}::numeric, 'one_rep_max(${weightKg}, ${reps})');`,
   );
   const weightStep = cases.weightStep.map(
-    ({ equipment, expected }) =>
-      `select is(public.weight_step(${sql(equipment)}), ${expected}::numeric, 'weight_step(${equipment ?? 'null'})');`,
+    ({ equipment, unit, expected }) =>
+      `select is(public.weight_step(${sql(equipment)}, ${sql(unit)}), ${expected}::numeric, 'weight_step(${equipment ?? 'null'}, ${unit})');`,
   );
   // Each set in a log of its own, for a library exercise that records what the case's does.
   const logs = cases.recordValues.map(({ metrics, set }, index) =>

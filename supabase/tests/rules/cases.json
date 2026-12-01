@@ -173,23 +173,48 @@
   "weightStep": [
     {
       "equipment": "barbell",
+      "unit": "kg",
       "expected": 2.5
     },
     {
       "equipment": "dumbbell",
+      "unit": "kg",
       "expected": 2
     },
     {
       "equipment": "kettlebells",
+      "unit": "kg",
       "expected": 4
     },
     {
       "equipment": "machine",
+      "unit": "kg",
       "expected": 2.5
     },
     {
       "equipment": null,
+      "unit": "kg",
       "expected": 2.5
+    },
+    {
+      "equipment": "barbell",
+      "unit": "lb",
+      "expected": 2.26796185
+    },
+    {
+      "equipment": "dumbbell",
+      "unit": "lb",
+      "expected": 2.26796185
+    },
+    {
+      "equipment": "kettlebells",
+      "unit": "lb",
+      "expected": 2.26796185
+    },
+    {
+      "equipment": null,
+      "unit": "lb",
+      "expected": 2.26796185
     }
   ],
   "weekSchedule": [
