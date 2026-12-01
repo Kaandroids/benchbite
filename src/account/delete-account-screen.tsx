@@ -27,6 +27,8 @@ import {
   useSendDeletionCode,
 } from './account';
 import { PasswordField } from './account-fields';
+import { useConfirmsWithApple } from './apple';
+import { ConfirmWithAppleButton } from './apple-button';
 import { CodeEntry, useCodeEntry } from './code-entry';
 
 /** What goes, as the user knows it; the database deletes the rest with them. */
@@ -45,9 +47,10 @@ const WHAT_GOES: {
 
 /**
  * Says what deleting takes, with keeping it as the main button; deleting asks once more in a sheet.
- * A guest deletes from the sheet. An account is sent a code there, and deletes with it, or with its
- * password, on a screen of its own (ADR 0095). Once deleted the app starts over as a new guest,
- * which leaves this screen by itself.
+ * A guest deletes from the sheet. An account that signs in with Apple confirms with Apple there, on
+ * iOS, which revokes Apple's token (ADR 0187). Any other account is sent a code there, and deletes
+ * with it, or with its password, on a screen of its own (ADR 0095). Once deleted the app starts
+ * over as a new guest, which leaves this screen by itself.
  */
 export function DeleteAccountScreen() {
   const isAccount = useIsAccount();
@@ -90,10 +93,22 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
   const { colors, spacing } = useTheme();
   const deleteAccount = useDeleteAccount();
   const sendCode = useSendDeletionCode();
+  const withApple = useConfirmsWithApple();
+  // How the sheet asks to be sure: a guest not at all, an Apple account with Apple, else a code.
+  const confirmBy = !isAccount ? 'guest' : withApple ? 'apple' : 'code';
   const { message } = useAccountError(sendCode.error ?? deleteAccount.error);
   const [asking, setAsking] = useState(false);
   const [exporting, setExporting] = useState(false);
   const pending = deleteAccount.isPending || sendCode.isPending;
+  // Apple could not confirm, as on an iPhone with another Apple Account: the email code still
+  // deletes, without revoking Apple's token (ADR 0187).
+  const appleFailed = confirmBy === 'apple' && deleteAccount.isError;
+  const sendTheCode = () =>
+    sendCode.mutate(undefined, {
+      onSuccess: onCodeSent,
+      // A code sent a moment ago still works, as when coming back to send one.
+      onError: (error) => (accountError(error) === 'codeWait' ? onCodeSent() : setAsking(false)),
+    });
 
   return (
     <Screen
@@ -104,6 +119,14 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
             <Text variant="caption" color="danger" align="center" accessibilityLiveRegion="polite">
               {message}
             </Text>
+          ) : null}
+          {appleFailed ? (
+            <TextLink
+              label={t('account.delete.sendCodeInstead')}
+              size="regular"
+              disabled={pending}
+              onPress={sendTheCode}
+            />
           ) : null}
           <Button
             label={t(isAccount ? 'account.delete.keep' : 'account.delete.keepGuest')}
@@ -157,7 +180,11 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
         <BiteSheet
           title={t('account.delete.sheetTitle')}
           body={
-            isAccount ? t('account.delete.sheetCodeBody', { email }) : t('account.delete.sheetBody')
+            confirmBy === 'guest'
+              ? t('account.delete.sheetBody')
+              : confirmBy === 'apple'
+                ? t('account.delete.sheetAppleBody')
+                : t('account.delete.sheetCodeBody', { email })
           }
           expression="sad"
           // It cannot be called back while it runs, so the sheet stays until it is decided.
@@ -165,19 +192,17 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
             if (!pending) setAsking(false);
           }}
         >
-          {isAccount ? (
+          {confirmBy === 'apple' ? (
+            <ConfirmWithAppleButton
+              busy={pending}
+              onPress={() => deleteAccount.mutate('apple', { onError: () => setAsking(false) })}
+            />
+          ) : confirmBy === 'code' ? (
             <Button
               label={t('account.delete.sendCode')}
               variant="danger"
               loading={pending}
-              onPress={() =>
-                sendCode.mutate(undefined, {
-                  onSuccess: onCodeSent,
-                  // A code sent a moment ago still works, as when coming back to send one.
-                  onError: (error) =>
-                    accountError(error) === 'codeWait' ? onCodeSent() : setAsking(false),
-                })
-              }
+              onPress={sendTheCode}
             />
           ) : (
             <Button

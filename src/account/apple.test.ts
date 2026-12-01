@@ -10,6 +10,7 @@ jest.mock('expo-apple-authentication', () => ({
   signInAsync: jest.fn(),
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
 }));
+jest.mock('@/providers/session-provider', () => ({ useProviders: jest.fn() }));
 // What is done with the token is id-token's, tested there: here, only how Apple is asked.
 jest.mock('./id-token', () => ({ useContinueWithIdToken: jest.fn(), useIdTokenSignIn: jest.fn() }));
 

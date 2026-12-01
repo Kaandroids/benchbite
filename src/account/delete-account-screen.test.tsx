@@ -1,14 +1,25 @@
 import { AuthApiError, FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
+import { isAvailableAsync, signInAsync } from 'expo-apple-authentication';
 import { router } from 'expo-router';
 
 import { supabase } from '@/lib/supabase';
-import { useIsAccount, useSession, useUserEmail } from '@/providers/session-provider';
+import {
+  useIsAccount,
+  useProviders,
+  useSession,
+  useSessionUser,
+  useUserEmail,
+} from '@/providers/session-provider';
 import { sessionValue } from '@/test/context-mocks';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { DeleteAccountScreen } from './delete-account-screen';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('expo-apple-authentication', () =>
+  jest.requireActual('@/test/expo-apple-authentication'),
+);
+jest.mock('expo-application', () => ({ applicationId: 'com.benchbite.app' }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     functions: { invoke: jest.fn() },
@@ -23,16 +34,23 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
   useIsAccount: jest.fn(),
+  useProviders: jest.fn(),
+  useSessionUser: jest.fn(),
   useUserEmail: jest.fn(),
 }));
 
 const leaveDeletedUser = jest.fn();
 
-function given(isAccount: boolean) {
+function given(isAccount: boolean, providers = ['email']) {
   jest.mocked(useIsAccount).mockReturnValue(isAccount);
+  jest.mocked(useProviders).mockReturnValue(isAccount ? providers : []);
   jest.mocked(useUserEmail).mockReturnValue(isAccount ? 'kaan@example.com' : undefined);
   const value = sessionValue('user-1', { isAnonymous: !isAccount });
+  if (value.status === 'ready') {
+    value.session.user.app_metadata = { providers };
+  }
   jest.mocked(useSession).mockReturnValue({ ...value, leaveDeletedUser });
+  jest.mocked(useSessionUser).mockReturnValue(value.status === 'ready' ? value.session.user : null);
 }
 
 /** What an Edge Function answers when it refuses, as supabase-js reports it. */
@@ -315,4 +333,90 @@ it('offers to export the data before the account goes', async () => {
   await render(<DeleteAccountScreen />);
   await fireEvent.press(screen.getByRole('button', { name: 'Export your data first' }));
   expect(screen.getByText('In the file')).toBeOnTheScreen();
+});
+
+describe('an account that signs in with Apple', () => {
+  beforeEach(() => {
+    given(true, ['apple']);
+    jest
+      .mocked(signInAsync)
+      .mockResolvedValue({ authorizationCode: 'apple-code', identityToken: 't' } as never);
+  });
+
+  /** Opens the sheet, which asks to confirm with Apple. */
+  async function openSheet() {
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+    expect(
+      await screen.findByText(
+        'To be sure it’s you, confirm with Apple. Benchbite then stops using your Apple Account.',
+      ),
+    ).toBeOnTheScreen();
+  }
+
+  it('confirms with Apple, and is deleted with Apple’s code, sending no email code', async () => {
+    await openSheet();
+    expect(screen.queryByRole('button', { name: 'Send code' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm with Apple' }));
+    await waitFor(() => expect(leaveDeletedUser).toHaveBeenCalled());
+    expect(signInAsync).toHaveBeenCalledWith({ requestedScopes: [] });
+    expect(supabase.functions.invoke).toHaveBeenCalledWith(
+      'delete-account',
+      expect.objectContaining({
+        body: { apple: { code: 'apple-code', clientId: 'com.benchbite.app' } },
+      }),
+    );
+    expect(supabase.functions.invoke).not.toHaveBeenCalledWith(
+      'send-deletion-code',
+      expect.anything(),
+    );
+  });
+
+  it('deletes nothing when Apple’s sheet is closed', async () => {
+    jest
+      .mocked(signInAsync)
+      .mockRejectedValue(Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }));
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm with Apple' }));
+    await waitFor(() => expect(signInAsync).toHaveBeenCalled());
+    expect(supabase.functions.invoke).not.toHaveBeenCalled();
+    expect(leaveDeletedUser).not.toHaveBeenCalled();
+  });
+
+  it('is told when another Apple Account confirmed, and nothing is deleted', async () => {
+    answering({ 'delete-account': refused('apple_mismatch', 403) });
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm with Apple' }));
+    expect(
+      await screen.findByText(
+        'That Apple Account isn’t the one this account signs in with. Nothing was deleted.',
+      ),
+    ).toBeOnTheScreen();
+    expect(leaveDeletedUser).not.toHaveBeenCalled();
+  });
+
+  it('can be sent an email code instead once Apple could not confirm', async () => {
+    answering({ 'delete-account': refused('apple_mismatch', 403) });
+    await openSheet();
+    expect(screen.queryByRole('button', { name: 'Send a code to your email instead' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm with Apple' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Send a code to your email instead' }),
+    );
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith(
+        'send-deletion-code',
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByText('Check your email')).toBeOnTheScreen();
+  });
+
+  it('is sent an email code where Apple cannot confirm, as on Android', async () => {
+    jest.mocked(isAvailableAsync).mockResolvedValueOnce(false);
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Confirm with Apple' })).toBeNull();
+  });
 });

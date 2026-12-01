@@ -15,6 +15,7 @@ import { callFunction, type ExpectedRefusal, FunctionRefusal } from '@/lib/funct
 import { supabase } from '@/lib/supabase';
 import { useSession, useSessionUser } from '@/providers/session-provider';
 
+import { confirmWithApple } from './apple-confirm';
 import { PASSWORD_LIMITS } from './passwords';
 
 export type Credentials = { email: string; password: string };
@@ -457,8 +458,12 @@ export function useSignOut() {
   });
 }
 
-/** What proves the owner of an account asks to delete it (ADR 0095); a guest needs nothing. */
-export type DeletionProof = { code: string } | { password: string };
+/**
+ * What proves the owner of an account asks to delete it (ADR 0095): a code, the password, or, for
+ * an account that signs in with Apple, Apple's confirmation, asked for here (ADR 0187). A guest
+ * needs nothing.
+ */
+export type DeletionProof = { code: string } | { password: string } | 'apple';
 
 /** Emails the account a code that confirms deleting it, in the app's language (ADR 0095). */
 export function useSendDeletionCode() {
@@ -480,7 +485,14 @@ export function useDeleteAccount() {
   return useMutation({
     meta: { where: 'Could not delete the account' },
     mutationFn: async (proof?: DeletionProof) => {
-      if (proof && 'password' in proof) {
+      if (proof === 'apple') {
+        const apple = await confirmWithApple();
+        // Closed Apple's sheet: nothing is deleted, and nothing to tell.
+        if (!apple) {
+          return;
+        }
+        await callAccountFunction('delete-account', { apple });
+      } else if (proof && 'password' in proof) {
         if (!(await isAccountPassword(proof.password))) {
           throw new WrongPassword();
         }

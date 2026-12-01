@@ -234,6 +234,11 @@ export function useSessionUser(): Session['user'] | null {
   return state.status === 'ready' ? state.session.user : null;
 }
 
+/** The ways the account signs in that Auth lists for it, such as email, apple and google. */
+export function useProviders(): string[] {
+  return (useSessionUser()?.app_metadata.providers as string[] | undefined) ?? [];
+}
+
 /** The signed-in user's id, once there is a session. */
 export function useUserId(): string | undefined {
   const state = useSession();
