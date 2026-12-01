@@ -12,9 +12,11 @@ import { sessionValue } from '@/test/context-mocks';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { AccountSection, DeleteAccountButton } from './account-section';
+import { useHasPassword } from './add-password';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('./add-password', () => ({ useHasPassword: jest.fn() }));
 jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
   useSessionUser: jest.fn(),
@@ -34,6 +36,7 @@ function given(isAccount: boolean, providers = ['email']) {
   jest.mocked(useSessionUser).mockReturnValue(value.status === 'ready' ? value.session.user : null);
   jest.mocked(useIsAccount).mockReturnValue(isAccount);
   jest.mocked(useUserEmail).mockReturnValue(isAccount ? 'kaan@example.com' : undefined);
+  jest.mocked(useHasPassword).mockReturnValue(isAccount ? providers.includes('email') : undefined);
 }
 
 /** Taps the button of the alert shown last that has the given text. */
@@ -81,12 +84,33 @@ describe('AccountSection', () => {
     expect(screen.queryByRole('button', { name: 'Change password' })).not.toBeOnTheScreen();
   });
 
-  it('says an Apple account signs in with Apple, with no password to change', async () => {
+  it('offers an Apple account without a password to add one', async () => {
     given(true, ['apple']);
     await render(<AccountSection />);
     expect(screen.getByText('Signed in with Apple')).toBeOnTheScreen();
-    expect(screen.getByText('No password to change: you log in with Apple.')).toBeOnTheScreen();
     expect(screen.queryByText('Change password')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^Add a password/ }));
+    expect(router.push).toHaveBeenCalledWith('/account/add-password');
+  });
+
+  it('says the password was added, and offers to change it from then on', async () => {
+    given(true, ['apple']);
+    const { rerender } = await render(<AccountSection />);
+    expect(screen.queryByText(/Password saved/)).toBeNull();
+    jest.mocked(useHasPassword).mockReturnValue(true);
+    await rerender(<AccountSection />);
+    expect(
+      screen.getByText('Password saved. You can now also log in with your email address.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Change password' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Add a password/ })).toBeNull();
+  });
+
+  it('offers no row before it knows whether there is a password to add', async () => {
+    given(true, ['google']);
+    jest.mocked(useHasPassword).mockReturnValue(undefined);
+    await render(<AccountSection />);
+    expect(screen.queryByRole('button', { name: /^Add a password/ })).toBeNull();
   });
 
   it('keeps the password of an email account that also signed in with Apple', async () => {

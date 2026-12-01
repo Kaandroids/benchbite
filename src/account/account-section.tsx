@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DashedButton } from '@/components/ui/dashed-button';
+import { Note } from '@/components/ui/note';
 import { Icon } from '@/components/ui/icon';
 import { IconTile } from '@/components/ui/icon-tile';
 import { LinkPrompt } from '@/components/ui/link-prompt';
@@ -14,6 +16,7 @@ import { useIsAccount, useSessionUser, useUserEmail } from '@/providers/session-
 import { useTheme } from '@/theme';
 
 import { accountErrorMessage, useSignOut } from './account';
+import { useHasPassword } from './add-password';
 
 /** The settings' account section: a guest is offered an account, an account can log out. */
 export function AccountSection() {
@@ -58,13 +61,17 @@ function Guest() {
 }
 
 /**
- * How the account signs in, as far as the settings tell it: with a password when it has an email
- * identity, else with Apple (ADR 0184). An email account that later signed in with Apple keeps
- * its password.
+ * How the account was made, as far as the settings tell it: with Apple when it has an Apple identity
+ * and no email one (ADR 0184). An email account that later signed in with Apple keeps its password.
  */
 function useSignsInWithApple(): boolean {
-  const providers = useSessionUser()?.app_metadata.providers as string[] | undefined;
-  return providers !== undefined && providers.includes('apple') && !providers.includes('email');
+  const providers = useProviders();
+  return providers.includes('apple') && !providers.includes('email');
+}
+
+/** The ways the account signs in that Auth lists for it, such as email, apple and google. */
+function useProviders(): string[] {
+  return (useSessionUser()?.app_metadata.providers as string[] | undefined) ?? [];
 }
 
 function SignedIn() {
@@ -73,6 +80,17 @@ function SignedIn() {
   const email = useUserEmail();
   const withApple = useSignsInWithApple();
   const signOut = useSignOut();
+  // An account made with Apple or Google has no password until it adds one (ADR 0186). Until that
+  // is read, an account with an email identity is taken to have one.
+  const hasPassword = useHasPassword();
+  const hasEmail = useProviders().includes('email');
+  // Says so once the password is added, as this stays open under the screen that adds it.
+  const [seen, setSeen] = useState(hasPassword);
+  const [added, setAdded] = useState(false);
+  if (hasPassword !== seen) {
+    setAdded(seen === false && hasPassword === true);
+    setSeen(hasPassword);
+  }
 
   const logOut = () =>
     Alert.alert(t('settings.logOutTitle'), t('settings.logOutMessage'), [
@@ -119,17 +137,21 @@ function SignedIn() {
           <Icon name="logOut" size={22} color="danger" weight="bold" />
         </Pressable>
       </Card>
-      {withApple ? (
-        <Text variant="caption" color="textMuted" style={{ marginHorizontal: spacing.xs }}>
-          {t('settings.noPasswordApple')}
-        </Text>
-      ) : (
+      {added ? <Note tone="success">{t('settings.passwordAdded')}</Note> : null}
+      {(hasPassword ?? hasEmail) ? (
         <SettingRow
           label={t('account.changePassword')}
           hint={t('account.changePasswordHint')}
           onPress={() => router.push('/account/password')}
         />
-      )}
+      ) : hasPassword === false ? (
+        <SettingRow
+          label={t('settings.addPassword')}
+          note={t('settings.addPasswordNote')}
+          hint={t('settings.addPasswordHint')}
+          onPress={() => router.push('/account/add-password')}
+        />
+      ) : null}
     </>
   );
 }
