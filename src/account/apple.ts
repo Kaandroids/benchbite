@@ -3,8 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useQuery } from '@tanstack/react-query';
 import { Platform } from 'react-native';
 
-import { useSessionUser } from '@/providers/session-provider';
-
+import { useProviders } from './account';
 import { unlessClosed } from './apple-confirm';
 import { useContinueWithIdToken, useIdTokenSignIn } from './id-token';
 
@@ -42,9 +41,8 @@ async function askApple(hashedNonce: string): Promise<string | null> {
  * asks, to revoke Apple's token (ADR 0187): on iOS only.
  */
 export function useConfirmsWithApple(): boolean {
-  const available = useAppleAvailable();
-  const providers = useSessionUser()?.app_metadata.providers as string[] | undefined;
-  return available && providers?.includes('apple') === true;
+  const providers = useProviders();
+  return useAppleAvailable() && providers.includes('apple');
 }
 
 /** Continues with Apple: links a guest's Apple Account, or signs in with it (`id-token`). */

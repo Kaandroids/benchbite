@@ -458,6 +458,11 @@ export function useSignOut() {
   });
 }
 
+/** The ways the account signs in that Auth lists for it, such as email, apple and google. */
+export function useProviders(): string[] {
+  return (useSessionUser()?.app_metadata.providers as string[] | undefined) ?? [];
+}
+
 /**
  * What proves the owner of an account asks to delete it (ADR 0095): a code, the password, or, for
  * an account that signs in with Apple, Apple's confirmation, asked for here (ADR 0187). A guest

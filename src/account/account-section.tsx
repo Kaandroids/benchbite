@@ -11,10 +11,10 @@ import { IconTile } from '@/components/ui/icon-tile';
 import { LinkPrompt } from '@/components/ui/link-prompt';
 import { SettingRow } from '@/components/ui/setting-row';
 import { Text } from '@/components/ui/text';
-import { useIsAccount, useSessionUser, useUserEmail } from '@/providers/session-provider';
+import { useIsAccount, useUserEmail } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
-import { accountErrorMessage, useSignOut } from './account';
+import { accountErrorMessage, useProviders, useSignOut } from './account';
 import { useHasPassword, usePasswordJustAdded } from './add-password';
 
 /** The settings' account section: a guest is offered an account, an account can log out. */
@@ -66,11 +66,6 @@ function Guest() {
 function useSignsInWithApple(): boolean {
   const providers = useProviders();
   return providers.includes('apple') && !providers.includes('email');
-}
-
-/** The ways the account signs in that Auth lists for it, such as email, apple and google. */
-function useProviders(): string[] {
-  return (useSessionUser()?.app_metadata.providers as string[] | undefined) ?? [];
 }
 
 function SignedIn() {
