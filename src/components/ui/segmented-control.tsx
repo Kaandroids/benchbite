@@ -80,7 +80,7 @@ export function SegmentedControl<T extends string>({
             }}
             style={styles.segment}
           >
-            {/* A longer label, as "lb · ft, in" of four, shrinks a little to fit. */}
+            {/* A label too long for its segment shrinks a little to fit, rather than be cut. */}
             <Text
               variant="bodyStrong"
               color={selected ? 'text' : 'textMuted'}
