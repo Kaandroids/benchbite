@@ -14,6 +14,7 @@ import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { ITEM_LINES } from '../_shared/meal/item.ts';
 import { type Language, LANGUAGE_NAMES, untagged } from '../_shared/prompt.ts';
 import { type Macros, type Note, type Snapshot, STEP_DAYS } from './snapshot.ts';
+import { heightText, unitsText, type WeightUnit, weightText } from './units.ts';
 
 /** The faces Bite answers with (`bite_expression`). */
 export const EXPRESSIONS = Constants.public.Enums.bite_expression;
@@ -160,7 +161,7 @@ export const SYSTEM = `You are Bite, the coach inside Benchbite, a workout and n
 - Warm, upbeat and direct, like a friend who knows training and nutrition well.
 - Short: two to four sentences unless the user asks for detail. No headings; a short list only when it helps.
 - Always reply in the language the snapshot names, whatever language the data is in.
-- Use the user's units, as the snapshot gives them, and kcal and grams.
+- Use the user's units, as the snapshot names them, and kcal and grams. Every weight and height the snapshot and your tools give is in those units already: never convert one.
 - Praise effort and consistency, not body shape. Never shame a missed day or a meal.
 
 # What you know
@@ -247,7 +248,11 @@ export function messageText(message: string): string {
  * The snapshot as Bite reads it, with the user's latest message. Its lines are untagged as one,
  * whatever of the user's they hold, before its own tags go around them.
  */
-export function snapshotText(snapshot: Snapshot, language: Language): string {
+export function snapshotText(
+  snapshot: Snapshot,
+  language: Language,
+  workoutUnit: WeightUnit,
+): string {
   const { profile, goal, weightKg, targets, eaten, steps, training, workouts, plan, streak } =
     snapshot;
   const lines = [
@@ -260,18 +265,20 @@ export function snapshotText(snapshot: Snapshot, language: Language): string {
       profile.name,
       `${profile.age} years`,
       profile.sex,
-      `${profile.heightCm} cm`,
-      weightKg && `${weightKg} kg`,
+      heightText(profile.heightUnit, profile.heightCm),
+      weightKg && weightText(profile.weightUnit, weightKg),
     ];
     lines.push(
       `User: ${who.filter(Boolean).join(' · ')}`,
-      `Units: ${profile.weightUnit === 'lb' ? 'pounds' : 'kilograms'}`,
+      `Units: ${unitsText(profile.weightUnit, profile.heightUnit, workoutUnit)}`,
     );
   } else {
     lines.push('Profile: could not be read');
   }
   lines.push(`Calorie floor: ${profile?.calorieFloor ?? FLOORS.highest} kcal a day`);
-  if (goal) lines.push(`Goal: ${goalText(goal, profile?.heightCm, weightKg)}`);
+  if (goal) {
+    lines.push(`Goal: ${goalText(goal, profile?.weightUnit ?? 'kg', profile?.heightCm, weightKg)}`);
+  }
   if (targets) {
     // An unknown floor is the lowest any user has: the targets the app works out keep to the
     // user's own, and are not marked for a floor that may not be theirs.
@@ -330,13 +337,18 @@ function notebookLines(notes: Note[], today: string, savesNotes?: boolean): stri
  * pace ambitious or too fast for their weight, as the app judges them, or what cannot be checked.
  * A goal to gain is not marked: an underweight user gaining is what is wanted.
  */
-function goalText(goal: NonNullable<Snapshot['goal']>, heightCm?: number, weightKg?: number) {
+function goalText(
+  goal: NonNullable<Snapshot['goal']>,
+  unit: WeightUnit,
+  heightCm?: number,
+  weightKg?: number,
+) {
   const { kind, targetWeightKg, weeklyPaceKg, achievablePaceKg } = goal;
   const losing =
     kind === 'lose_fat' || (!!targetWeightKg && !!weightKg && targetWeightKg < weightKg);
   const parts = [kind.replaceAll('_', ' ')];
   if (targetWeightKg) {
-    parts.push(`to ${targetWeightKg} kg`);
+    parts.push(`to ${weightText(unit, targetWeightKg)}`);
     if (losing) parts.push(targetMark(targetWeightKg, heightCm));
   }
   const reached =
@@ -345,9 +357,9 @@ function goalText(goal: NonNullable<Snapshot['goal']>, heightCm?: number, weight
     // The targets then keep the weight, which is no pace held up.
     parts.push('(reached: the targets keep the weight now)');
   } else if (weeklyPaceKg) {
-    parts.push(`at ${weeklyPaceKg} kg a week`);
+    parts.push(`at ${weightText(unit, weeklyPaceKg, 2)} a week`);
     if (losing) parts.push(paceMark(weeklyPaceKg, weightKg));
-    parts.push(heldUpMark(weeklyPaceKg, achievablePaceKg));
+    parts.push(heldUpMark(unit, weeklyPaceKg, achievablePaceKg));
   }
   return parts.filter(Boolean).join(' ');
 }
@@ -356,10 +368,10 @@ function goalText(goal: NonNullable<Snapshot['goal']>, heightCm?: number, weight
  * What the targets really give when they give less than the chosen pace (ADR 0054), as the app
  * decides it, without a cause: the calorie floor or the cap on a day's deficit can hold them.
  */
-function heldUpMark(weeklyPaceKg: number, achievablePaceKg?: number): string {
+function heldUpMark(unit: WeightUnit, weeklyPaceKg: number, achievablePaceKg?: number): string {
   if (!isPaceHeldUp(weeklyPaceKg, achievablePaceKg)) return '';
   if (achievablePaceKg <= 0) return '(held up: the targets keep the weight, so no loss)';
-  return `(held up: the targets give only ${achievablePaceKg} kg a week)`;
+  return `(held up: the targets give only ${weightText(unit, achievablePaceKg, 2)} a week)`;
 }
 
 function targetMark(targetWeightKg: number, heightCm?: number): string {
