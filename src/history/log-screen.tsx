@@ -27,6 +27,7 @@ import type { SetValues } from '@/sets/values';
 import { fonts, useTheme } from '@/theme';
 import { useAlternativeName } from '@/workouts/alternatives';
 import { useWorkoutName, workoutLength } from '@/workouts/format';
+import { useWholeWeight } from '@/sets/workout-unit';
 
 import { useTotalFormat } from './format';
 import {
@@ -57,6 +58,7 @@ export function LogScreen({ id }: { id: number }) {
   const workoutName = useWorkoutName();
   const alternativeName = useAlternativeName();
   const { format } = useNumberFormat();
+  const { unit, whole } = useWholeWeight();
   const formatTotal = useTotalFormat();
   const log = summary.data;
   const waitingForWatch = useAwaitingWatch(log);
@@ -99,7 +101,7 @@ export function LogScreen({ id }: { id: number }) {
   const stats = [
     { value: totalTime, label: t('history.stats.time') },
     { value: doneOf(log.sets, log.plannedSets), label: t('history.stats.sets') },
-    { value: format(Math.round(log.kilograms)), label: 'kg' },
+    { value: whole(log.kilograms), label: unit },
     // The summary's calories: only the watch's are measured, the others are marked as estimates.
     ...(burned
       ? [{ value: `${burned.measured ? '' : '~'}${format(burned.kcal)}`, label: 'kcal' }]

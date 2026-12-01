@@ -36,7 +36,11 @@ const LIBRARY: Record<string, ReturnType<ExerciseOf>> = {
   plank: { name: 'Plank', metrics: ['duration'], equipment: 'body only' },
   drag: { name: 'Backward drag', metrics: ['weight', 'distance'], equipment: 'other' },
 };
-const WORDS = { number: String, reps: (count: number) => `${count} reps` };
+const WORDS = {
+  number: String,
+  reps: (count: number) => `${count} reps`,
+  weight: (kg: number) => `${kg} kg`,
+};
 const names = {
   exerciseOf: (id: string) => LIBRARY[id],
   name: 'Full body',

@@ -312,7 +312,8 @@ function valuesOf(value: unknown): Partial<SetValues> | null {
   for (const [field, given] of Object.entries(value)) {
     if (!Object.hasOwn(EMPTY_SET, field)) return null;
     if (given !== null && typeof given !== 'number') return null;
-    values[field as SetField] = given === null ? null : setValueOf(field as SetField, given);
+    // The watch takes kilograms until it shows the user's unit (#794).
+    values[field as SetField] = given === null ? null : setValueOf(field as SetField, given, 'kg');
   }
   return Object.keys(values).length > 0 ? values : null;
 }

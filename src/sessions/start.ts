@@ -12,6 +12,7 @@ import { startsOnWatch } from '@/watch/start-on-watch';
 import { useWorkoutName } from '@/workouts/format';
 import { fetchWorkoutHeld, reloadPlan, type Workout } from '@/workouts/workouts';
 import { openWorkout } from '@/workouts/open';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import { fetchBests, fetchLastSetsOrNone, fetchSetTargets } from './logs';
 import { offerRestAlarm } from './rest-alarm';
@@ -47,6 +48,7 @@ export function useStartWorkout() {
   const askMove = useStartMove();
   const workoutName = useWorkoutName();
   const openPremium = useOpenPremium();
+  const unit = useWorkoutUnit();
   return async (workout: Workout, { beforeStart }: { beforeStart?: () => void } = {}) => {
     if (!userId) {
       return;
@@ -95,7 +97,7 @@ export function useStartWorkout() {
         }),
       // Without them, as without a connection, the user's own targets the workout holds still
       // count; the other sets start from last time.
-      fetchSetTargets(workout.id).catch((error: unknown): SetTargets => {
+      fetchSetTargets(workout.id, unit).catch((error: unknown): SetTargets => {
         reportError('Could not load the set targets', error);
         return ownSetTargets(workout);
       }),

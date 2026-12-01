@@ -1760,7 +1760,9 @@
       "set": "SET",
       "last": "GEÇEN SEFER",
       "kg": "KG",
+      "lb": "LB",
       "addedKg": "+KG",
+      "addedLb": "+LB",
       "reps": "TEKRAR",
       "meters": "M",
       "seconds": "SÜRE"
@@ -1806,6 +1808,7 @@
       "time": "süre",
       "sets": "set",
       "kilograms": "kg kaldırıldı",
+      "pounds": "lb kaldırıldı",
       "skipped": "Atlandı",
       "save": "Antrenmanı kaydet",
       "keepGoing": "Devam et",
@@ -1931,6 +1934,7 @@
     "sessions": "Antrenmanlar · {{count}}",
     "pace": "{{time}} /km",
     "volumeGain": "+{{kilograms}} kg hacim",
+    "volumeGainLb": "+{{pounds}} lb hacim",
     "empty": {
       "title": "Henüz geçmiş yok",
       "message": "Bu hareketi bir antrenmanda yaptığında setlerin ve rekorların burada görünür."
@@ -2096,6 +2100,7 @@
       "minutes": "{{minutes}} dk",
       "hours": "{{hours}} sa",
       "kilograms": "{{kilograms}} kg",
+      "pounds": "{{pounds}} lb",
       "tonnes": "{{tonnes}} t",
       "none": "Bu aralıkta antrenman yok.",
       "error": "Antrenmanların yüklenemedi."

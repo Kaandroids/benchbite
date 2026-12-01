@@ -11,6 +11,9 @@ import {
   useMetricFormat,
 } from './record-format';
 
+// The unit workouts show reads the profile through it.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const target = { reps: { min: 8, max: 12 } };
 
 describe('metricsOf', () => {

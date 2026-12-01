@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
-import { useNumberFormat } from '@/i18n/units';
+import { useNumberFormat, weightInUnit, type WeightUnit } from '@/i18n/units';
 import { minutesAndSeconds } from '@/lib/time';
 import type { SetKind } from '@/sets/fields';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import type { ProgressPoint } from './exercise-history';
 import type { Scale } from '@/components/progress-chart';
@@ -105,22 +106,24 @@ export function scaleOf(metric: ProgressMetric): Scale {
 
 /**
  * Formats a metric's values: with their unit, such as "85 kg", "1:15" or "3:40 /km", and as the
- * short number on the chart's axis.
+ * short number on the chart's axis. A weight comes in the unit workouts show, as
+ * `weightMetricIn()` gives it.
  */
 export function useMetricFormat() {
   const { t } = useTranslation();
   const { format } = useNumberFormat();
-  const kilograms = (value: number) => format(value, { maximumFractionDigits: 1 });
+  const unit = useWorkoutUnit();
+  const weight = (value: number) => format(value, { maximumFractionDigits: 1 });
   const time = (value: number) => minutesAndSeconds(Math.round(value));
   return {
     value: (metric: ProgressMetric, value: number) => {
       switch (metric) {
         case 'heaviest':
         case 'volume':
-          return `${kilograms(value)} kg`;
-        // An estimate, in whole kilograms as on the records.
+          return `${weight(value)} ${unit}`;
+        // An estimate, whole, as on the records.
         case 'oneRepMax':
-          return `${kilograms(Math.round(value))} kg`;
+          return `${weight(Math.round(value))} ${unit}`;
         case 'mostReps':
         case 'totalReps':
           return t('history.exercise.reps', { count: value });
@@ -134,6 +137,13 @@ export function useMetricFormat() {
       }
     },
     tick: (metric: ProgressMetric, value: number) =>
-      scaleOf(metric) === 'time' ? time(value) : kilograms(value),
+      scaleOf(metric) === 'time' ? time(value) : weight(value),
   };
+}
+
+/** A metric's value in the unit workouts show: a weight, in kilograms, converted; others as they are. */
+export function weightMetricIn(unit: WeightUnit, metric: ProgressMetric, value: number): number {
+  return metric === 'heaviest' || metric === 'volume' || metric === 'oneRepMax'
+    ? weightInUnit(unit, value)
+    : value;
 }

@@ -4,10 +4,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTitle } from '@/components/ui/sheet';
-import { useNumberFormat } from '@/i18n/units';
 import { minutesAndSeconds } from '@/lib/time';
 import { SET_LIMITS } from '@/sets/fields';
 import { useTheme } from '@/theme';
+import { useSetWords } from '@/sets/set-words';
 
 import type { SetTarget } from './set-targets';
 import { StepperCard, stepperRow, type StepperRow } from './stepper-card';
@@ -31,7 +31,7 @@ type SetTargetSheetProps = {
 export function SetTargetSheet({ index, target, weight, onDone, onClose }: SetTargetSheetProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const { format } = useNumberFormat();
+  const words = useSetWords();
   const [changed, setChanged] = useState(target);
   const set = (change: Partial<SetTarget>) => setChanged((current) => ({ ...current, ...change }));
 
@@ -44,7 +44,7 @@ export function SetTargetSheet({ index, target, weight, onDone, onClose }: SetTa
         changed.weightKg ?? 0,
         { min: 0, max: SET_LIMITS.weightKg, step: weight.step },
         (next) => set({ weightKg: next === 0 ? null : next }),
-        changed.weightKg === null ? '–' : `${format(changed.weightKg)} kg`,
+        changed.weightKg === null ? '–' : words.weight(changed.weightKg),
       ),
     );
   }

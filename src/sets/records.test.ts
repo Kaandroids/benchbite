@@ -2,6 +2,9 @@ import { renderHook } from '@/test/render';
 
 import { useRecordFormat, useRecordGainFormat, useRecordKindLabel } from './records';
 
+// The unit workouts show reads the profile through it.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const set = { weightKg: 80, reps: 8, seconds: null, meters: null };
 
 describe('useRecordFormat', () => {
