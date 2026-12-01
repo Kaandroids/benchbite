@@ -55,7 +55,7 @@ export function TrainingCard({ entering, today }: TrainingCardProps) {
     unit === 'lb'
       ? t('progress.training.pounds', { pounds: whole(kg) })
       : kg < 1000
-        ? t('progress.training.kilograms', { kilograms: format(Math.round(kg)) })
+        ? t('progress.training.kilograms', { kilograms: whole(kg) })
         : t('progress.training.tonnes', {
             tonnes: format(kg / 1000, { maximumFractionDigits: kg < 100_000 ? 1 : 0 }),
           });
