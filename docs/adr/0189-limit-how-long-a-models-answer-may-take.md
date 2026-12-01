@@ -18,8 +18,9 @@ then every message was refused with `call_in_progress`, as if Bite answered on a
   that its request is aborted and it fails as stalled: retryable, and counted at its most, as what
   it used is not known. The call is recorded as any failed one, so the user's place is free again
   at once.
-- **A round that fails before it gave anything is asked once more,** once a turn, as Bite's answer
-  then usually comes; a second failure ends the answer as before.
+- **A round that fails before it gave anything is asked once more,** once a turn and within the
+  turn's first minute, so that the second try still ends inside the function's life; a second
+  failure ends the answer as before. The question stays when the failed request was billed.
 - **A call is taken as left behind after three minutes,** not seven: an Edge Function lives 150
   seconds at most, so an older call was ended with its function. This amends ADR 0051.
 - **`call_in_progress` reads as Bite still being on the last message,** which it is far more often
@@ -36,7 +37,7 @@ then every message was refused with `call_in_progress`, as if Bite answered on a
 
 ## Consequences
 
-- A stalled answer shows in the function's logs as "Bite's answer broke off before it began, asked
-  once more", and its cost is counted at its most.
+- A round asked again shows in the function's logs as "Bite's answer failed before it began, asked
+  once more", with the provider's status, and a stalled one's cost is counted at its most.
 - An answer whose reasoning takes longer than 45 seconds before its first word fails; none of
   Bite's tasks reasons that long at its settings.
