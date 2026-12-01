@@ -8,8 +8,9 @@ import {
   setOlderLogsReadOn,
   setWriteSince,
 } from './connection';
-import { afterWorkoutLogged, catchUpWorkoutHealth } from './health-catch-up';
+import { afterWorkoutLogged, catchUpWorkoutHealth, OLDER_LOGS_FOR_MS } from './health-catch-up';
 import { saveWorkout, workoutStats, writeAllowed } from './platform';
+import { READ_FOR_MS } from './workout-health';
 
 jest.mock('expo-sqlite/kv-store', () => {
   const items = new Map<string, string>();
@@ -94,7 +95,7 @@ it('reads the month’s older workouts that keep nothing once a day, and again o
 
   expect(await catchUpWorkoutHealth(queryClient)).toBe(true);
   const [since, until] = jest.mocked(logsWithoutHealth).mock.calls[0]!;
-  expect(until.getTime() - since.getTime()).toBeCloseTo(29 * 24 * 3600 * 1000, -4);
+  expect(until.getTime() - since.getTime()).toBeCloseTo(OLDER_LOGS_FOR_MS - READ_FOR_MS, -4);
   expect(supabase.rpc).toHaveBeenCalledTimes(1);
   expect(olderLogsReadOn()).not.toBeNull();
 

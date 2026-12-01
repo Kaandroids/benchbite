@@ -7,7 +7,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { LOGS_KEY, logsWithoutHealth, recentLogs } from '@/history/history';
+import { LOGS_KEY, type LogTimes, logsWithoutHealth, recentLogs } from '@/history/history';
 import { toIsoDate } from '@/i18n/dates';
 import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
@@ -72,7 +72,7 @@ export async function catchUpWorkoutHealth(queryClient: QueryClient): Promise<bo
   const now = Date.now();
   const dayAgo = new Date(now - READ_FOR_MS);
   const today = toIsoDate(new Date(now));
-  const logs: { id: number; startedAt: Date; finishedAt: Date }[] = await recentLogs(dayAgo);
+  const logs: LogTimes[] = await recentLogs(dayAgo);
   const older = olderLogsReadOn() !== today;
   if (older) logs.push(...(await logsWithoutHealth(new Date(now - OLDER_LOGS_FOR_MS), dayAgo)));
   let changed = false;
