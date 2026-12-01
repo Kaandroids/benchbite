@@ -8,7 +8,7 @@ import { parseDecimal } from '@/lib/math';
 import { minutesAndSeconds } from '@/lib/time';
 import { typography, useTheme } from '@/theme';
 
-import { parseTime, setValueOf, type SetField, type SetKind } from './fields';
+import { parseTime, precisionOf, setValueOf, type SetField, type SetKind } from './fields';
 import { useDescribeSet, useSetWords } from './set-words';
 import { MAX_SETS, type SetValues } from './values';
 import { useWorkoutUnit } from './workout-unit';
@@ -62,7 +62,7 @@ export function readSetValue(field: SetField, text: string, unit: WeightUnit): n
   return setValueOf(
     field,
     field === 'weightKg' && unit === 'lb' ? weightToKg('lb', value) : value,
-    unit,
+    precisionOf(unit),
   );
 }
 

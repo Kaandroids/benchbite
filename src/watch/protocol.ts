@@ -331,8 +331,9 @@ function valuesOf(value: unknown): Partial<SetValues> | null {
     if (!Object.hasOwn(EMPTY_SET, field)) return null;
     if (given !== null && typeof given !== 'number') return null;
     // A weight in kilograms to the hundredth, as the watch keeps one turned in pounds (ADR 0190);
-    // one turned in kilograms is on the Crown's half-kilogram grid already.
-    values[field as SetField] = given === null ? null : setValueOf(field as SetField, given, 'lb');
+    // the watch rounds one turned in kilograms to the quarter itself.
+    values[field as SetField] =
+      given === null ? null : setValueOf(field as SetField, given, 'hundredth');
   }
   return Object.keys(values).length > 0 ? values : null;
 }
