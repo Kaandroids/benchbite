@@ -15,7 +15,7 @@ import { rangeStart, type ProgressRange } from '@/lib/ranges';
 import { WEIGHTS_KEY } from './weights-key';
 
 /** The query key of the unit weights are shown in. */
-const WEIGHT_UNIT_KEY = ['profile', 'weight-unit'];
+export const WEIGHT_UNIT_KEY = ['profile', 'weight-unit'];
 
 export type WeightEntry = {
   weightKg: number;
@@ -38,7 +38,10 @@ const toEntry = (row: {
   source: row.source,
 });
 
-/** The unit the signed-in user chose for weights in the onboarding; kilograms without a profile. */
+/**
+ * The unit the signed-in user chose for weights, in the onboarding or the settings; kilograms
+ * without a profile.
+ */
 export function useWeightUnit() {
   return useQuery({
     queryKey: WEIGHT_UNIT_KEY,
