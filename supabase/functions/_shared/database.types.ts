@@ -3772,10 +3772,15 @@ export type Database = {
       };
       weekly_loss_kg: { Args: { kept: number; target: number }; Returns: number };
       weight_on: { Args: { day: string; user_id: string }; Returns: number };
-      weight_step: {
-        Args: { equipment: Database['public']['Enums']['equipment'] };
-        Returns: number;
-      };
+      weight_step:
+        | { Args: { equipment: Database['public']['Enums']['equipment'] }; Returns: number }
+        | {
+            Args: {
+              equipment: Database['public']['Enums']['equipment'];
+              unit: Database['public']['Enums']['weight_unit'];
+            };
+            Returns: number;
+          };
       with_grace: {
         Args: {
           span: unknown;
