@@ -9,6 +9,8 @@ struct SetView: View {
   @State private var drafts: [SetKey: [SetField: Draft]] = [:]
   @State private var editing: Editing?
 
+  private var unit: WeightUnit { workout.unit }
+
   var body: some View {
     if let next = phone.nextSet(of: workout) {
       let set = next.set
@@ -66,7 +68,9 @@ struct SetView: View {
                     phone: Dictionary(uniqueKeysWithValues: fields.map { ($0, set.value($0)) }),
                     handed: Dictionary(uniqueKeysWithValues: fields.map { ($0, handed[$0]) }))
                 } label: {
-                  ValueTile(value: formatted(shown[field] ?? set.value(field)), unit: field.unit)
+                  let value = shown[field] ?? set.value(field)
+                  ValueTile(
+                    value: formatted(value.map { unit.shown(field, $0) }), unit: field.unit(unit))
                 }
                 .buttonStyle(.plain)
               }
@@ -102,11 +106,17 @@ struct SetView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .sheet(item: $editing) { editing in
+        // The Crown turns what shows, in the workout's unit; the phone takes kilograms.
         ValueEditor(
-          fields: editing.fields, crown: next.exercise.crown, start: { editing.starts[$0] ?? nil }
+          fields: editing.fields, crown: next.exercise.crown, weightUnit: unit,
+          start: { field in (editing.starts[field] ?? nil).map { unit.shown(field, $0) } }
         ) { field, value in
+          // Turned back to where it started, the value it started from, not that converted back.
+          let start = editing.starts[field] ?? nil
+          let kept = start.flatMap { unit.shown(field, $0) == value ? $0 : nil }
           drafts[editing.key, default: [:]][field] = Draft(
-            value: value, over: editing.phone[field] ?? nil, handed: editing.handed[field] ?? nil)
+            value: kept ?? unit.stored(field, value), over: editing.phone[field] ?? nil,
+            handed: editing.handed[field] ?? nil)
         }
       }
       // Once the phone moves on, the drafts and the editor of the set before go: a set ticked
@@ -261,9 +271,9 @@ private struct ClockTile: View {
 
   /// "TIME", or "TIME · TARGET 0:40" when there is a target time.
   private var label: String {
-    guard let target, target > 0 else { return SetField.seconds.unit }
+    guard let target, target > 0 else { return SetField.seconds.unit(.kg) }
     let time = Duration.seconds(target).formatted(.time(pattern: .minuteSecond))
-    return L10n.t("target", ["unit": SetField.seconds.unit, "time": time])
+    return L10n.t("target", ["unit": SetField.seconds.unit(.kg), "time": time])
   }
 }
 

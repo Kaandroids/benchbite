@@ -72,6 +72,32 @@ struct WatchWorkout: Codable {
   /// The watch follows it, measuring it and signalling its rests while it can; else it offers to
   /// join.
   let follows: Bool
+  /// The unit its weights are shown and turned in (ADR 0188); none from a phone before pounds.
+  let weightUnit: WeightUnit?
+
+  /// Kilograms unless the phone says otherwise.
+  var unit: WeightUnit { weightUnit ?? .kg }
+}
+
+/// The unit a workout's weights are shown and turned in (#794, ADR 0188). Kilograms are what the
+/// phone sends and takes either way: only what shows, and the Crown's range, are in the unit.
+enum WeightUnit: String, Codable {
+  case kg, lb
+
+  static let kilogramsPerPound = 0.45359237
+
+  /// A value as it shows: a weight in pounds to a tenth, as the phone shows it; others as they are.
+  func shown(_ field: SetField, _ value: Double) -> Double {
+    guard field == .weightKg, self == .lb else { return value }
+    return (value / Self.kilogramsPerPound * 10).rounded() / 10
+  }
+
+  /// A value as it shows, in what the phone takes: a weight in pounds as kilograms to the
+  /// hundredth, which keeps a tenth of a pound; others as they are.
+  func stored(_ field: SetField, _ value: Double) -> Double {
+    guard field == .weightKg, self == .lb else { return value }
+    return (value * Self.kilogramsPerPound * 100).rounded() / 100
+  }
 }
 
 struct WatchNext: Codable {
@@ -122,7 +148,7 @@ struct WatchTarget: Codable {
 }
 
 /// How the Crown turns a value: from `min` to `max`, by `step`; with `fine`, by it while turned
-/// slowly and by `step` while turned fast (ADR 0125).
+/// slowly and by `step` while turned fast (ADR 0125). A weight's in the workout's unit.
 struct CrownRange: Codable {
   let min: Double
   let max: Double
@@ -134,10 +160,10 @@ struct CrownRange: Codable {
 enum SetField: String, Codable, CodingKeyRepresentable {
   case weightKg, reps, seconds, meters
 
-  /// Under a value, as "80 KG".
-  var unit: String {
+  /// Under a value, as "80 KG", or "175 LB" in a workout in pounds.
+  func unit(_ weight: WeightUnit) -> String {
     switch self {
-    case .weightKg: L10n.t("units.weightKg")
+    case .weightKg: weight == .lb ? L10n.t("units.weightLb") : L10n.t("units.weightKg")
     case .reps: L10n.t("units.reps")
     case .seconds: L10n.t("units.seconds")
     case .meters: L10n.t("units.meters")

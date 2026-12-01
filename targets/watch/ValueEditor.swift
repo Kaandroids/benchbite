@@ -6,6 +6,8 @@ struct ValueEditor: View {
   /// The value tapped and those after it.
   let fields: [SetField]
   let crown: [SetField: CrownRange]
+  /// The unit a weight shows and turns in, its range being in it too.
+  let weightUnit: WeightUnit
   /// The value a field starts from: as changed so far, else the phone's; none when it has none.
   let start: (SetField) -> Double?
   /// A value the Crown turned.
@@ -18,7 +20,9 @@ struct ValueEditor: View {
     let field = fields[index]
     if let range = crown[field] {
       // A view of its own for each value, so that moving on starts the Crown afresh.
-      FieldEditor(field: field, range: range, start: start(field), next: advance) {
+      FieldEditor(
+        field: field, range: range, weightUnit: weightUnit, start: start(field), next: advance
+      ) {
         change(field, $0)
       }
       .id(field)
@@ -40,6 +44,7 @@ private struct FieldEditor: View {
   @EnvironmentObject private var phone: PhoneLink
   let field: SetField
   let range: CrownRange
+  let weightUnit: WeightUnit
   let next: () -> Void
   let change: (Double) -> Void
 
@@ -64,11 +69,12 @@ private struct FieldEditor: View {
   private static let fastWithin: TimeInterval = 0.09
 
   init(
-    field: SetField, range: CrownRange, start: Double?, next: @escaping () -> Void,
-    change: @escaping (Double) -> Void
+    field: SetField, range: CrownRange, weightUnit: WeightUnit, start: Double?,
+    next: @escaping () -> Void, change: @escaping (Double) -> Void
   ) {
     self.field = field
     self.range = range
+    self.weightUnit = weightUnit
     self.next = next
     self.change = change
     _value = State(initialValue: min(max(start ?? range.min, range.min), range.max))
@@ -148,7 +154,7 @@ private struct FieldEditor: View {
 
   /// "Turn the Crown", with the steps it turns by.
   private var hint: String {
-    let unit = field.unit.lowercased()
+    let unit = field.unit(weightUnit).lowercased()
     if let fine = range.fine {
       return L10n.t(
         "turnCrownSpeed",
