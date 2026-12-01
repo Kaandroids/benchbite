@@ -641,10 +641,32 @@ Deno.test(
   },
 );
 
+Deno.test("does not ask again a round that stalled past the turn's first minute", async () => {
+  const now = Date.now;
+  class LateStall extends FakeModel {
+    override stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+      this.requests.push(request);
+      // The round stalls once the turn has run past its first minute.
+      const late = now() + 61_000;
+      Date.now = () => late;
+      return failing(STALLED());
+    }
+  }
+  const model = new LateStall();
+  const { ctx } = context(model);
+  try {
+    const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+    assertEquals(model.requests.length, 1);
+    assertEquals(answer.at(-1), { event: 'error', reason: 'unavailable' });
+  } finally {
+    Date.now = now;
+  }
+});
+
 Deno.test('does not ask again a round that stalled after it began', async () => {
   class StallAfterWord extends FakeModel {
-    override async *stream(_request: ModelRequest): AsyncIterable<StreamEvent> {
-      this.requests.push(_request);
+    override async *stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+      this.requests.push(request);
       yield { type: 'text', text: 'Protein is ' };
       throw STALLED();
     }
