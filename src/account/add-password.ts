@@ -4,8 +4,12 @@
 import { isAuthApiError } from '@supabase/supabase-js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useState } from 'react';
+
 import { supabase } from '@/lib/supabase';
 import { useIsAccount, useSessionUser } from '@/providers/session-provider';
+
+import { savePassword } from './account';
 
 const hasPasswordKey = (userId: string | undefined) => ['account', 'has-password', userId];
 
@@ -49,22 +53,53 @@ export function useAddPassword() {
       password: string;
       nonce?: string;
     }): Promise<AddPasswordOutcome> => {
-      const { error } = await supabase.auth.updateUser(nonce ? { password, nonce } : { password });
-      if (isAuthApiError(error) && error.code === 'reauthentication_needed' && !nonce) {
-        await sendCode();
-        return 'codeSent';
-      }
-      if (error) {
+      try {
+        await savePassword(password, nonce);
+        return 'saved';
+      } catch (error) {
+        if (isAuthApiError(error) && error.code === 'reauthentication_needed' && !nonce) {
+          await sendCodeOnce();
+          return 'codeSent';
+        }
         throw error;
       }
-      return 'saved';
     },
-    onSuccess: (outcome) => {
+    onSuccess: async (outcome) => {
       if (outcome === 'saved') {
+        // A read already running, as on coming back from the mail with the code, would answer no.
+        await queryClient.cancelQueries({ queryKey: hasPasswordKey(userId) });
         queryClient.setQueryData(hasPasswordKey(userId), true);
       }
     },
   });
+}
+
+/**
+ * Sends the code, unless one went out within the wait Auth keeps between them: that one still works,
+ * as after going back from the code to change the password.
+ */
+async function sendCodeOnce() {
+  try {
+    await sendCode();
+  } catch (error) {
+    if (!(isAuthApiError(error) && error.code === 'over_email_send_rate_limit')) {
+      throw error;
+    }
+  }
+}
+
+/**
+ * Whether the password was just added while this stayed open, as the settings do under the screen
+ * that adds it: true once `hasPassword` turns from false to true.
+ */
+export function usePasswordJustAdded(hasPassword: boolean | undefined): boolean {
+  const [seen, setSeen] = useState(hasPassword);
+  const [added, setAdded] = useState(false);
+  if (hasPassword !== seen) {
+    setAdded(seen === false && hasPassword === true);
+    setSeen(hasPassword);
+  }
+  return added;
 }
 
 /** Sends the code to save a password with again. */

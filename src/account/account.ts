@@ -214,11 +214,12 @@ export function useAccountError(error: unknown) {
 }
 
 /**
- * Saves the signed-in user's password. Being the password already counts as saved: the person knows
- * it, as after an answer that got lost or a new password that is the current one.
+ * Saves the signed-in user's password, with the code Auth sent for it in a session older than a day
+ * (ADR 0186). Being the password already counts as saved: the person knows it, as after an answer
+ * that got lost or a new password that is the current one.
  */
-async function savePassword(password: string) {
-  const { error } = await supabase.auth.updateUser({ password });
+export async function savePassword(password: string, nonce?: string) {
+  const { error } = await supabase.auth.updateUser(nonce ? { password, nonce } : { password });
   if (error && !(isAuthApiError(error) && error.code === 'same_password')) {
     throw error;
   }
