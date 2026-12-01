@@ -49,7 +49,7 @@ export function weightToKg(unit: WeightUnit, value: number): number {
 
 /** A weekly pace in kilograms, in the given unit with two decimals, as paces are small. */
 export function paceIn(unit: WeightUnit, kg: number): number {
-  return toHundredth(unit === 'kg' ? kg : kg / KG_PER_LB);
+  return toHundredth(weightInUnit(unit, kg));
 }
 
 /** A weekly pace given in the unit, in kilograms with two decimals. */
