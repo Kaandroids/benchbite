@@ -49,6 +49,8 @@ export type AccountError =
   | 'invalidCredentials'
   | 'emailNotConfirmed'
   | 'invalidCode'
+  | 'appleRefused'
+  | 'appleMismatch'
   | 'wrongCurrentPassword'
   | 'wrongPassword'
   | 'passwordRecentlyChanged'
@@ -98,6 +100,8 @@ const FUNCTION_ERRORS: Record<AccountRefusal, AccountError> = {
   too_many_tries: 'tooManyTries',
   too_many_codes: 'tooManyTries',
   too_soon: 'codeWait',
+  apple_refused: 'appleRefused',
+  apple_mismatch: 'appleMismatch',
 };
 
 /** The current password given to change it was not the account's. */
