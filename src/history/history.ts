@@ -168,10 +168,6 @@ export type LogCursor = { finishedAt: string; id: number };
 /** A page of finished workouts, and where the next one starts unless this one was the last. */
 export type LogPage = { logs: LogSummary[]; next?: LogCursor };
 
-/**
- * The workouts finished since a time, with their times and calories, as the health catch-up reads
- * and saves them.
- */
 /** A finished workout by its id and its times, as the health store is read for it. */
 export type LogTimes = { id: number; startedAt: Date; finishedAt: Date };
 
@@ -181,6 +177,10 @@ const toLogTimes = (row: { id: number; started_at: string; finished_at: string }
   finishedAt: new Date(row.finished_at),
 });
 
+/**
+ * The workouts finished since a time, with their times and calories, as the health catch-up reads
+ * and saves them.
+ */
 export async function recentLogs(since: Date): Promise<(LogTimes & { kcal: number | null })[]> {
   const { data, error } = await supabase
     .from('workout_log_summaries')
@@ -192,14 +192,14 @@ export async function recentLogs(since: Date): Promise<(LogTimes & { kcal: numbe
 }
 
 /**
- * The workouts finished from `since` until `until` that keep nothing a watch measured, the latest
- * first, at most 20.
+ * The workouts finished from `since` until `until` that keep no heart rate a watch measured, the
+ * latest first, at most 20.
  */
 export async function logsWithoutHealth(since: Date, until: Date): Promise<LogTimes[]> {
   const { data, error } = await supabase
     .from('workout_log_summaries')
     .select('id, started_at, finished_at')
-    // What set_workout_health() always keeps of a heart rate, unlike its source.
+    // Not health_source, which a heart rate can be kept without.
     .is('heart_rate_max', null)
     .gte('finished_at', since.toISOString())
     .lt('finished_at', until.toISOString())

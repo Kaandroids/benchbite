@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
 import {
+  logsWithoutHealth,
   byExercise,
   byWeek,
   rangesOfPages,
@@ -121,6 +122,37 @@ describe('fetchLogSummaries', () => {
       alternative: { name: null, position: 2 },
     });
     expect(durationMinutes(summary!)).toBe(52);
+  });
+});
+
+describe('logsWithoutHealth', () => {
+  it('finds the logs between two times that keep no heart rate, the latest 20', async () => {
+    const limit = jest.fn().mockResolvedValue({
+      data: [{ id: 5, started_at: '2026-11-26T07:19:26Z', finished_at: '2026-11-26T07:57:58Z' }],
+      error: null,
+    });
+    const is = jest.fn();
+    const gte = jest.fn();
+    const lt = jest.fn();
+    const order = jest.fn();
+    const query = { is, gte, lt, order, limit };
+    for (const step of [is, gte, lt, order]) step.mockReturnValue(query);
+    jest.mocked(supabase.from).mockReturnValue({ select: () => query } as never);
+    const since = new Date('2026-11-01T00:00:00Z');
+    const until = new Date('2026-11-30T00:00:00Z');
+
+    await expect(logsWithoutHealth(since, until)).resolves.toEqual([
+      {
+        id: 5,
+        startedAt: new Date('2026-11-26T07:19:26Z'),
+        finishedAt: new Date('2026-11-26T07:57:58Z'),
+      },
+    ]);
+    expect(is).toHaveBeenCalledWith('heart_rate_max', null);
+    expect(gte).toHaveBeenCalledWith('finished_at', since.toISOString());
+    expect(lt).toHaveBeenCalledWith('finished_at', until.toISOString());
+    expect(order).toHaveBeenCalledWith('finished_at', { ascending: false });
+    expect(limit).toHaveBeenCalledWith(20);
   });
 });
 
