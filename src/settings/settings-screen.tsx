@@ -20,6 +20,7 @@ import { LanguageSection } from './language-section';
 import { LicencesRow } from './licences-row';
 import { PlanSection } from './plan-section';
 import { ProfileSection } from './profile-section';
+import { UnitsSection } from './units-section';
 import { WaterGoalSection } from './water-goal-section';
 
 /** The app's settings: the user's plan, then one section per topic. */
@@ -47,6 +48,9 @@ export function SettingsScreen() {
       ) : null}
       <Section title={t('settings.waterGoal')}>
         <WaterGoalSection />
+      </Section>
+      <Section title={t('settings.units')}>
+        <UnitsSection />
       </Section>
       <Section title={t('settings.appearance')}>
         <AppearanceSection />

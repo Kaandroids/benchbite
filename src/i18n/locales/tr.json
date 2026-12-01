@@ -249,6 +249,14 @@
     "waterGoal": "Günlük su hedefi",
     "waterGoalNote": "Beslenme sekmesinde dolduracağın bardaklar, her biri {{ml}} ml.",
     "liters": "{{amount}} L",
+    "units": "Birimler",
+    "unitsNote": "Ağırlık antrenmanların ve vücudun için, boy vücudun için.",
+    "unitChoices": {
+      "kg-cm": "kg · cm",
+      "kg-ft": "kg · ft, in",
+      "lb-cm": "lb · cm",
+      "lb-ft": "lb · ft, in"
+    },
     "plan": {
       "free": "Ücretsiz plan",
       "trial": "Ücretsiz deneme",

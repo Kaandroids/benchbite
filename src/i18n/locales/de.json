@@ -249,6 +249,14 @@
     "waterGoal": "Tägliches Wasserziel",
     "waterGoalNote": "Die Gläser, die du im Ernährungs-Tab füllst, je {{ml}} ml.",
     "liters": "{{amount}} L",
+    "units": "Einheiten",
+    "unitsNote": "Gewicht für deine Workouts und deinen Körper, Größe für deinen Körper.",
+    "unitChoices": {
+      "kg-cm": "kg · cm",
+      "kg-ft": "kg · ft, in",
+      "lb-cm": "lb · cm",
+      "lb-ft": "lb · ft, in"
+    },
     "plan": {
       "free": "Kostenloser Plan",
       "trial": "Kostenlose Testphase",
