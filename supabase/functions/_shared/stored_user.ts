@@ -13,6 +13,8 @@ export type StoredUser =
       email: string | undefined;
       /** The language the account was made in. */
       locale: unknown;
+      /** The Apple Account it signs in with, Apple's `sub` for it, if it has one (ADR 0184). */
+      appleId: string | undefined;
     };
 
 /** The user as stored, or null when Auth cannot say. */
@@ -29,5 +31,11 @@ export async function storedUser(admin: Client, userId: string): Promise<StoredU
     guest: user.is_anonymous === true,
     email: user.email || undefined,
     locale: user.user_metadata?.locale,
+    appleId: appleIdOf(user.identities),
   };
+}
+
+/** Apple's `sub` of the user's Apple identity, which Auth keeps as its id. */
+function appleIdOf(identities: { provider: string; id: string }[] | undefined): string | undefined {
+  return identities?.find((identity) => identity.provider === 'apple')?.id;
 }

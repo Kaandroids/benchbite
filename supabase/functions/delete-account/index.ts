@@ -1,9 +1,10 @@
 // Deletes the signed-in user, guest or account, and all that is theirs (#134, ADR 0087). An account
-// proves its owner asks with a code from its email or by signing in with its password (#438, ADR
-// 0095, ADR 0127).
+// proves its owner asks with a code from its email, by signing in with its password (#438, ADR
+// 0095, ADR 0127), or by confirming with Apple, which also revokes Apple's token (ADR 0187).
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
+import { appleKey } from '../_shared/apple.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { handleDeleteRequest, passwordSignInFromClaims } from './handler.ts';
 
@@ -17,6 +18,7 @@ export default {
       admin: ctx.supabaseAdmin,
       userId: ctx.userClaims!.id,
       passwordSignInAt: passwordSignInFromClaims(ctx.jwtClaims),
+      appleKey: appleKey(),
     }),
   ),
 };

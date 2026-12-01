@@ -119,6 +119,8 @@
       "unknown": "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.",
       "emailNotConfirmed": "Bestätige zuerst deine E-Mail. Such nach dem Code, den wir dir geschickt haben.",
       "invalidCode": "Dieser Code stimmt nicht oder ist abgelaufen. Versuch es noch einmal oder fordere einen neuen an.",
+      "appleRefused": "Apple konnte nicht bestätigen, dass du es bist. Nichts wurde gelöscht. Versuch es noch einmal.",
+      "appleMismatch": "Das ist nicht der Apple Account, mit dem sich dieses Konto anmeldet. Nichts wurde gelöscht.",
       "wrongCurrentPassword": "Das ist nicht dein aktuelles Passwort.",
       "wrongPassword": "Das ist nicht dein Passwort.",
       "passwordRecentlyChanged": "Dein Passwort wurde am letzten Tag geändert, daher kann es das noch nicht bestätigen. Nutze einen Code aus deiner E-Mail.",

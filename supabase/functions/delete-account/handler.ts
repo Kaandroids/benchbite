@@ -1,13 +1,15 @@
 // The work of delete-account (#134, ADR 0087), apart from reading the token, so that it can be
 // tested with a stand-in for storage and auth. An account must prove its owner asks, with a code
-// from send-deletion-code or by signing in with its password just before (#438, ADR 0095, ADR
-// 0127); a guest has neither, and needs no proof.
+// from send-deletion-code, by signing in with its password just before (#438, ADR 0095, ADR 0127),
+// or, one that signs in with Apple, by confirming with Apple, whose token is then revoked (ADR
+// 0187); a guest has none of these, and needs no proof.
 import { type AccountRefusal, refused } from '../_shared/account_refusals.ts';
+import { type AppleKey, isAppleClientId, revokeToken, tradeCode } from '../_shared/apple.ts';
 import { codeHash, isCode } from '../_shared/deletion_code.ts';
 import { deleteUser } from '../_shared/delete_user.ts';
 import { isObject } from '../_shared/json.ts';
 import { readJson } from '../_shared/request.ts';
-import { storedUser } from '../_shared/stored_user.ts';
+import { type StoredUser, storedUser } from '../_shared/stored_user.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
 /**
@@ -30,6 +32,10 @@ export type DeleteContext = {
    * keeps the time of the sign-in as the token is refreshed, so a later token does not make it new.
    */
   passwordSignInAt: number | undefined;
+  /** The Sign in with Apple key, none while the functions' secrets lack it. */
+  appleKey?: AppleKey;
+  /** Reaches Apple; a stand-in in the tests. */
+  fetcher?: typeof fetch;
 };
 
 /** When the token's claims say its session signed in with a password, from their `amr`. */
@@ -51,12 +57,47 @@ const CODE_REFUSED: Record<string, [AccountRefusal, number]> = {
 
 const unavailable = () => refused('unavailable', 503);
 
+/**
+ * Why confirming with Apple does not prove the owner asks, or nothing when it does: Apple trades
+ * the app's fresh authorization code for tokens of the Apple Account the account signs in with,
+ * and the refresh token is revoked, as deleting the account must (App Store guideline 5.1.1(v)).
+ */
+async function appleRefused(
+  apple: Record<string, unknown>,
+  appleId: string | undefined,
+  { appleKey, fetcher }: DeleteContext,
+): Promise<Response | undefined> {
+  const { code, clientId } = apple;
+  if (!appleId || typeof code !== 'string' || !isAppleClientId(clientId)) {
+    return refused('proof_required', 400);
+  }
+  if (!appleKey) {
+    console.error('APPLE_KEY_ID, APPLE_TEAM_ID or APPLE_PRIVATE_KEY is not set');
+    return unavailable();
+  }
+  const tokens = await tradeCode(appleKey, clientId, code, fetcher);
+  if (!tokens.ok) {
+    return tokens.reason === 'refused' ? refused('apple_refused', 403) : unavailable();
+  }
+  // Another Apple Account, which may sign in to an account of its own: its grant stays.
+  if (tokens.subject !== appleId) return refused('apple_mismatch', 403);
+  return (await revokeToken(appleKey, clientId, tokens.refreshToken, fetcher))
+    ? undefined
+    : unavailable();
+}
+
 /** Why the request does not prove the owner of the account asks, or nothing when it does. */
 async function proofRefused(
   body: unknown,
-  { admin, userId, passwordSignInAt }: DeleteContext,
+  user: Extract<StoredUser, { gone: false }>,
+  context: DeleteContext,
 ): Promise<Response | undefined> {
-  const { code, signedIn } = isObject(body) ? body : {};
+  const { admin, userId, passwordSignInAt } = context;
+  const { code, signedIn, apple } = isObject(body) ? body : {};
+
+  if (isObject(apple)) {
+    return appleRefused(apple, user.appleId, context);
+  }
 
   if (isCode(code)) {
     const { data: answer, error } = await admin.rpc('check_account_deletion_code', {
@@ -103,7 +144,7 @@ export async function handleDeleteRequest(req: Request, context: DeleteContext):
     return Response.json({ deleted: true });
   }
   if (!user.guest) {
-    const refusal = await proofRefused(await readJson(req, 4096), context);
+    const refusal = await proofRefused(await readJson(req, 4096), user, context);
     if (refusal) return refusal;
   }
   if (!(await deleteUser(context.admin, context.userId))) {

@@ -3,7 +3,7 @@
 // signed by a service account rather than an API key: the account's key signs a claim, which Google
 // exchanges for an access token of an hour. Plain REST and Web Crypto, so that no SDK has to follow
 // Deno.
-import { fromBase64, toBase64Url } from '../base64_bytes.ts';
+import { fromBase64, pemBytes, toBase64Url } from '../base64_bytes.ts';
 import { isObject } from '../json.ts';
 import { type GeminiEndpoint, isRetryable, messageOf } from './gemini.ts';
 import { ModelError } from './types.ts';
@@ -197,8 +197,7 @@ async function signedClaim(account: ServiceAccount, seconds: number): Promise<st
   );
   const key = await crypto.subtle.importKey(
     'pkcs8',
-    // Copied, as the key is taken from a buffer of its own.
-    new Uint8Array(fromBase64(account.privateKey.replace(/-----[A-Z ]+-----|\s/g, ''))),
+    pemBytes(account.privateKey),
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
     ['sign'],

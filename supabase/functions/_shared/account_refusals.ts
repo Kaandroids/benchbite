@@ -11,7 +11,11 @@ export type AccountRefusal =
   | 'wrong_code'
   | 'code_expired'
   | 'password_recently_changed'
-  | 'too_many_tries';
+  | 'too_many_tries'
+  // Apple did not confirm, as for a code used or too old (ADR 0187).
+  | 'apple_refused'
+  // Another Apple Account confirmed than the one the account signs in with.
+  | 'apple_mismatch';
 
 /**
  * Why the Send Email Hook refuses a code past five a day (ADR 0179), which Auth hands the app as

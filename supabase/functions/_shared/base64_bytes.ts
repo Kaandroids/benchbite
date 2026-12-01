@@ -25,6 +25,19 @@ export function toBase64Url(bytes: Uint8Array): string {
   return toBase64(bytes).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
+/** The bytes of base64 a URL takes, as a JWT's parts are written. */
+export function fromBase64Url(data: string): Uint8Array {
+  return fromBase64(data.replaceAll('-', '+').replaceAll('_', '/'));
+}
+
+/**
+ * The PKCS #8 bytes of a private key in PEM, its header and footer on lines of their own or not,
+ * in a buffer of their own, as WebCrypto imports them.
+ */
+export function pemBytes(pem: string): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(fromBase64(pem.replace(/-----[A-Z ]+-----|\s/g, '')));
+}
+
 /** How long bytes are as base64, padded. */
 export function encodedBytes(bytes: number): number {
   return Math.ceil(bytes / 3) * 4;

@@ -119,6 +119,8 @@
       "unknown": "Bir şeyler ters gitti. Lütfen tekrar dene.",
       "emailNotConfirmed": "Önce e-postanı onayla. Sana gönderdiğimiz kodu bul.",
       "invalidCode": "Bu kod yanlış veya süresi dolmuş. Tekrar dene ya da yeni kod iste.",
+      "appleRefused": "Apple senin olduğunu doğrulayamadı. Hiçbir şey silinmedi. Tekrar dene.",
+      "appleMismatch": "Bu, hesabın giriş yaptığı Apple Hesabı değil. Hiçbir şey silinmedi.",
       "wrongCurrentPassword": "Bu şu anki şifren değil.",
       "wrongPassword": "Bu senin şifren değil.",
       "passwordRecentlyChanged": "Şifren son bir gün içinde değişti, bu yüzden bunu henüz onaylayamaz. E-postana gelen bir kodu kullan.",

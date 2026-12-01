@@ -27,6 +27,8 @@ type Options = {
   exports?: Set<string>;
   /** Auth cannot say who the user is. */
   readError?: boolean;
+  /** The Apple Account the account signs in with, Apple's `sub` for it (ADR 0187). */
+  appleId?: string;
 };
 
 /**
@@ -45,6 +47,7 @@ function fakeAdmin(
     stored = 'account',
     email = 'kaan@example.com',
     readError,
+    appleId,
     exports = new Set<string>(),
   }: Options = {},
 ) {
@@ -70,7 +73,10 @@ function fakeAdmin(
             const names = [...files]
               .filter((path) => path.startsWith(`${folder}/`))
               .slice(0, limit)
-              .map((path) => ({ id: path, name: path.slice(folder.length + 1) }));
+              .map((path) => ({
+                id: path,
+                name: path.slice(folder.length + 1),
+              }));
             return Promise.resolve({ data: names, error: null });
           },
           remove: (paths: string[]) => {
@@ -94,6 +100,7 @@ function fakeAdmin(
                       user: {
                         is_anonymous: stored === 'guest',
                         email: stored === 'account' ? email : undefined,
+                        identities: appleId ? [{ provider: 'apple', id: appleId }] : [],
                       },
                     },
                     error: null,
@@ -132,7 +139,11 @@ const noPassword = (admin: never, userId = A) => ({
 });
 
 /** An account's request, whose session signed in with its password a second ago, or `at`. */
-const account = (admin: never, at = now() - 1) => ({ admin, userId: A, passwordSignInAt: at });
+const account = (admin: never, at = now() - 1) => ({
+  admin,
+  userId: A,
+  passwordSignInAt: at,
+});
 
 Deno.test('removes only the user’s photos, a page at a time, and then the user', async () => {
   const objects = new Set([
@@ -171,7 +182,10 @@ Deno.test('deletes a user without photos', async () => {
 
 Deno.test('removes a photo uploaded while the user was being deleted', async () => {
   const objects = new Set<string>();
-  const { admin } = fakeAdmin(objects, { stored: 'guest', uploadedLate: `${A}/late.jpg` });
+  const { admin } = fakeAdmin(objects, {
+    stored: 'guest',
+    uploadedLate: `${A}/late.jpg`,
+  });
 
   await handleDeleteRequest(post(), noPassword(admin));
 
@@ -181,7 +195,10 @@ Deno.test('removes a photo uploaded while the user was being deleted', async () 
 Deno.test(
   'answers that the user is deleted when only the last look at the photos fails',
   async () => {
-    const { admin } = fakeAdmin(new Set(), { stored: 'guest', storageErrorAfter: true });
+    const { admin } = fakeAdmin(new Set(), {
+      stored: 'guest',
+      storageErrorAfter: true,
+    });
 
     const response = await handleDeleteRequest(post(), noPassword(admin));
 
@@ -203,7 +220,10 @@ Deno.test('keeps the user when the photos cannot be removed', async () => {
 });
 
 Deno.test('says so when the user cannot be deleted', async () => {
-  const { admin } = fakeAdmin(new Set(), { stored: 'guest', deleteError: { status: 500 } });
+  const { admin } = fakeAdmin(new Set(), {
+    stored: 'guest',
+    deleteError: { status: 500 },
+  });
 
   const response = await handleDeleteRequest(post(), noPassword(admin));
 
@@ -211,7 +231,10 @@ Deno.test('says so when the user cannot be deleted', async () => {
 });
 
 Deno.test('counts a user already gone as deleted', async () => {
-  const { admin } = fakeAdmin(new Set(), { stored: 'guest', deleteError: { status: 404 } });
+  const { admin } = fakeAdmin(new Set(), {
+    stored: 'guest',
+    deleteError: { status: 404 },
+  });
 
   const response = await handleDeleteRequest(post(), noPassword(admin));
 
@@ -219,7 +242,9 @@ Deno.test('counts a user already gone as deleted', async () => {
 });
 
 Deno.test('takes only POST requests', async () => {
-  const { admin, calls } = fakeAdmin(new Set([`${A}/0.jpg`]), { stored: 'guest' });
+  const { admin, calls } = fakeAdmin(new Set([`${A}/0.jpg`]), {
+    stored: 'guest',
+  });
 
   const response = await handleDeleteRequest(
     new Request('http://localhost/delete-account'),
@@ -414,4 +439,130 @@ Deno.test('reads when the session signed in with a password from the token’s c
   ]) {
     assertEquals(passwordSignInFromClaims(claims), undefined);
   }
+});
+
+/** A key made for these tests, in the PEM of Apple's .p8 file. */
+async function appleKey() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+  ]);
+  const pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
+  return {
+    keyId: 'K7C28V42XZ',
+    teamId: 'TEAM123456',
+    privateKey: `-----BEGIN PRIVATE KEY-----\n${btoa(
+      String.fromCharCode(...pkcs8),
+    )}\n-----END PRIVATE KEY-----`,
+  };
+}
+
+/** A stand-in for Apple: the token for `sub`, or Apple's refusal, then the revoke's answer. */
+function fakeApple(token: { sub: string } | 'invalid_grant', revoked = true) {
+  const urls: string[] = [];
+  const fetcher = ((url: string) => {
+    urls.push(url);
+    if (url.endsWith('/auth/revoke')) {
+      return Promise.resolve(new Response(null, { status: revoked ? 200 : 503 }));
+    }
+    if (token === 'invalid_grant') {
+      return Promise.resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }));
+    }
+    const idToken = `${btoa('{}')}.${btoa(JSON.stringify(token))}.signature`;
+    return Promise.resolve(Response.json({ refresh_token: 'refresh', id_token: idToken }));
+  }) as typeof fetch;
+  return { fetcher, urls };
+}
+
+const confirmedWithApple = {
+  apple: { code: 'apple-code', clientId: 'com.benchbite.app' },
+};
+
+Deno.test(
+  'deletes an account confirmed with its Apple Account, after revoking Apple’s token',
+  async () => {
+    const { admin, calls } = fakeAdmin(new Set(), { appleId: 'apple-a' });
+    const apple = fakeApple({ sub: 'apple-a' });
+
+    const response = await handleDeleteRequest(post(confirmedWithApple), {
+      ...noPassword(admin),
+      appleKey: await appleKey(),
+      fetcher: apple.fetcher,
+    });
+
+    assertEquals(response.status, 200);
+    assertEquals(apple.urls, [
+      'https://appleid.apple.com/auth/token',
+      'https://appleid.apple.com/auth/revoke',
+    ]);
+    assertEquals(calls.includes(`delete ${A}`), true);
+  },
+);
+
+Deno.test('deletes nothing when another Apple Account confirms, and leaves its grant', async () => {
+  const { admin, calls } = fakeAdmin(new Set(), { appleId: 'apple-a' });
+  const apple = fakeApple({ sub: 'apple-b' });
+
+  const response = await handleDeleteRequest(post(confirmedWithApple), {
+    ...noPassword(admin),
+    appleKey: await appleKey(),
+    fetcher: apple.fetcher,
+  });
+
+  assertEquals(response.status, 403);
+  assertEquals(await response.json(), { error: 'apple_mismatch' });
+  assertEquals(apple.urls, ['https://appleid.apple.com/auth/token']);
+  assertEquals(calls, []);
+});
+
+Deno.test('deletes nothing when Apple refuses the code, or its token stays', async () => {
+  for (const [apple, status, body] of [
+    [fakeApple('invalid_grant'), 403, { error: 'apple_refused' }],
+    [fakeApple({ sub: 'apple-a' }, false), 503, { error: 'unavailable' }],
+  ] as const) {
+    const { admin, calls } = fakeAdmin(new Set(), { appleId: 'apple-a' });
+    const response = await handleDeleteRequest(post(confirmedWithApple), {
+      ...noPassword(admin),
+      appleKey: await appleKey(),
+      fetcher: apple.fetcher,
+    });
+    assertEquals(response.status, status);
+    assertEquals(await response.json(), body);
+    assertEquals(calls, []);
+  }
+});
+
+Deno.test('takes Apple as proof only for an account that signs in with Apple', async () => {
+  const cases = [
+    // No Apple identity: confirming with Apple proves nothing of this account.
+    [{ appleId: undefined }, confirmedWithApple, 400, 'proof_required'],
+    // A client id that is not the app's.
+    [
+      { appleId: 'apple-a' },
+      { apple: { code: 'c', clientId: 'com.example' } },
+      400,
+      'proof_required',
+    ],
+  ] as const;
+  for (const [options, body, status, error] of cases) {
+    const { admin, calls } = fakeAdmin(new Set(), options);
+    const apple = fakeApple({ sub: 'apple-a' });
+    const response = await handleDeleteRequest(post(body), {
+      ...noPassword(admin),
+      appleKey: await appleKey(),
+      fetcher: apple.fetcher,
+    });
+    assertEquals(response.status, status);
+    assertEquals(await response.json(), { error });
+    assertEquals(apple.urls, []);
+    assertEquals(calls, []);
+  }
+});
+
+Deno.test('says the service is unavailable while the Apple key is not set', async () => {
+  const { admin, calls } = fakeAdmin(new Set(), { appleId: 'apple-a' });
+
+  const response = await handleDeleteRequest(post(confirmedWithApple), noPassword(admin));
+
+  assertEquals(response.status, 503);
+  assertEquals(calls, []);
 });
