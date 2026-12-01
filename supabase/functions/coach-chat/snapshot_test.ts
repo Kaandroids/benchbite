@@ -9,6 +9,7 @@ const PROFILE = {
   birth_year: 1996,
   sex: 'female',
   height_cm: 165,
+  height_unit: 'cm',
   weight_unit: 'kg',
   experience: 'beginner',
   training_setup: 'gym',
@@ -74,7 +75,27 @@ Deno.test("tells Bite the user's calorie floor, as the profile gives it", async 
   const text = snapshotText(snapshot, 'en', 'kg');
   assertEquals(text.includes('Calorie floor: 1200 kcal a day'), true);
   assertEquals(text.includes('Training: beginner · gym · Mon, Thu · 45 min sessions'), true);
+  assertEquals(text.includes('User: Sam · 30 years · female · 165 cm'), true);
 });
+
+Deno.test(
+  "gives the body's figures in the profile's units, and workouts' in the app's",
+  async () => {
+    const snapshot = await loadSnapshot(
+      database({ ...PROFILE, height_unit: 'ft', weight_unit: 'lb' }),
+      '2026-10-30',
+    );
+
+    const text = snapshotText(snapshot, 'en', 'kg');
+    assertEquals(text.includes('User: Sam · 30 years · female · 5 ft 5 in'), true);
+    assertEquals(
+      text.includes(
+        'Units: body weight in pounds, height in feet and inches, workout weights in kilograms',
+      ),
+      true,
+    );
+  },
+);
 
 Deno.test(
   'keeps the rest of the profile when the floor cannot be read, at the highest floor',
