@@ -212,7 +212,7 @@ describe('a message sent right after a stop', () => {
     expect(streamChat).toHaveBeenCalledTimes(3);
     expect(stream.request()).toMatchObject({ message: 'And today?' });
     expect(screen.getByText('Today you rest.')).toBeOnTheScreen();
-    expect(screen.queryByText(/another device/)).toBeNull();
+    expect(screen.queryByText(/still on your last message/)).toBeNull();
   });
 
   it('is not sent again when it is stopped meanwhile', async () => {
@@ -690,7 +690,7 @@ it('says why an answer was refused after it began', async () => {
 
   expect(screen.getByText('Cut off')).toBeOnTheScreen();
   expect(
-    screen.getByText('Bite is answering on another device. Try again in a moment.'),
+    screen.getByText('Bite is still on your last message. Try again in a moment.'),
   ).toBeOnTheScreen();
 });
 
@@ -1000,7 +1000,7 @@ it('opens a saved chat on its proposals as they stand now', async () => {
   mockParams = NEW_CHAT;
 });
 
-it('says when Bite answers on another device', async () => {
+it('says when Bite is still on the last message', async () => {
   const stream = liveStream();
   await renderBite();
   await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
@@ -1008,7 +1008,7 @@ it('says when Bite answers on another device', async () => {
   await stream.end();
 
   expect(
-    screen.getByText('Bite is answering on another device. Try again in a moment.'),
+    screen.getByText('Bite is still on your last message. Try again in a moment.'),
   ).toBeOnTheScreen();
 });
 
