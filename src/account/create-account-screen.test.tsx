@@ -1,6 +1,7 @@
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 import { isAvailableAsync, signInAsync } from 'expo-apple-authentication';
 
+import { NativeGoogleSignIn } from '@/modules/google-sign-in';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
 import { sessionValue } from '@/test/context-mocks';
@@ -22,6 +23,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('expo-apple-authentication', () =>
   jest.requireActual('@/test/expo-apple-authentication'),
 );
+jest.mock('@/modules/google-sign-in', () => jest.requireActual('@/test/google-sign-in'));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'raw-nonce',
   digestStringAsync: () => Promise.resolve('hashed-nonce'),
@@ -60,6 +62,8 @@ beforeEach(() => {
   auth.verifyOtp.mockResolvedValue({ data: {}, error: null } as never);
   auth.linkIdentity.mockResolvedValue({ data: {}, error: null } as never);
   jest.mocked(signInAsync).mockResolvedValue({ identityToken: 'apple-id-token' } as never);
+  jest.mocked(NativeGoogleSignIn!.isConfigured).mockReturnValue(true);
+  jest.mocked(NativeGoogleSignIn!.signIn).mockResolvedValue('google-id-token');
 });
 
 describe('CreateAccountScreen', () => {
@@ -256,6 +260,60 @@ describe('CreateAccountScreen', () => {
     await renderScreen();
     await waitFor(() => expect(isAvailableAsync).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
-    expect(screen.queryByText('or')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeOnTheScreen();
+  });
+
+  it('makes a guest an account with Google, under Apple, keeping their data', async () => {
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(await screen.findByText('Your account is ready')).toBeOnTheScreen();
+    expect(NativeGoogleSignIn!.signIn).toHaveBeenCalledWith('hashed-nonce');
+    expect(auth.linkIdentity).toHaveBeenCalledWith({
+      provider: 'google',
+      token: 'google-id-token',
+      nonce: 'raw-nonce',
+    });
+  });
+
+  it('offers the account a Google Account already has, and logs in to it with Google', async () => {
+    auth.linkIdentity.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Identity is already linked', 422, 'identity_already_exists'),
+    } as never);
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: null } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(
+      await screen.findByText('Your Google Account already has a Benchbite account'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await waitFor(() =>
+      expect(auth.signInWithIdToken).toHaveBeenCalledWith({
+        provider: 'google',
+        token: 'google-id-token',
+        nonce: 'raw-nonce',
+      }),
+    );
+  });
+
+  it('says why continuing with Google failed, and forgets it on trying Apple', async () => {
+    auth.linkIdentity.mockResolvedValueOnce({
+      data: {},
+      error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+    } as never);
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Google' }));
+    expect(
+      await screen.findByText('Too many tries. Wait a moment and try again.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Apple' }));
+    expect(await screen.findByText('Your account is ready')).toBeOnTheScreen();
+  });
+
+  it('offers no Google in a build without its client ids', async () => {
+    jest.mocked(NativeGoogleSignIn!.isConfigured).mockReturnValue(false);
+    await renderScreen();
+    expect(await screen.findByRole('button', { name: 'Continue with Apple' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
   });
 });

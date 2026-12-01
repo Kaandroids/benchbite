@@ -12,11 +12,12 @@ import { FormScreen } from '@/components/ui/form-screen';
 import { errorField, useAccountError, useCreateAccount, type NewAccountKind } from './account';
 import { AccountReadyScreen } from './account-ready-screen';
 import { useContinueWithApple } from './apple';
-import { AppleSection } from './apple-section';
-import { AppleTakenSheet } from './apple-taken-sheet';
 import { ConfirmEmailScreen } from './confirm-email-screen';
 import { EmailField, PasswordField } from './account-fields';
+import { useContinueWithGoogle } from './google';
+import { IdentityTakenSheet } from './identity-taken-sheet';
 import { isPasswordValid } from './passwords';
+import { ProviderSection } from './provider-section';
 import { useCredentialsForm } from './use-credentials-form';
 
 type CreateAccountScreenProps = {
@@ -29,7 +30,7 @@ type CreateAccountScreenProps = {
 
 /**
  * Creates an account with an email address and a password, confirmed by a code (ADR 0091), or
- * with Apple (ADR 0184), which a guest links to keep their data.
+ * with Apple or Google (ADR 0184), which a guest links to keep their data.
  */
 export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccountScreenProps) {
   const { t } = useTranslation();
@@ -42,10 +43,24 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
     { name: 'code'; kind: NewAccountKind } | { name: 'ready' } | null
   >(null);
   const apple = useContinueWithApple();
+  const google = useContinueWithGoogle();
   const appleError = useAccountError(apple.error);
-  const busy = create.isPending || apple.isPending;
-  const continueWithApple = () =>
-    apple.mutate(undefined, {
+  const googleError = useAccountError(google.error);
+  const providerBusy = apple.isPending || google.isPending;
+  const busy = create.isPending || providerBusy;
+  // An identity another account has: the sheet offers that account, so no note for it.
+  const taken =
+    appleError.reason === 'identityTaken'
+      ? 'apple'
+      : googleError.reason === 'identityTaken'
+        ? 'google'
+        : null;
+  const providerError = [appleError, googleError].find(
+    (error) => error.reason && error.reason !== 'identityTaken',
+  );
+  const continueWith = (provider: typeof apple, other: typeof google) => {
+    other.reset();
+    provider.mutate(undefined, {
       // Signing in starts the app again as that user, so only a linked guest goes on here.
       onSuccess: (outcome) => {
         if (outcome === 'linked') {
@@ -53,6 +68,7 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
         }
       },
     });
+  };
 
   if (step?.name === 'ready') {
     return <AccountReadyScreen onContinue={() => onCreated?.()} />;
@@ -78,12 +94,10 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
       footer={
         <View style={{ gap: spacing.lg }}>
           {reason && !field ? <Note tone="danger">{message ?? ''}</Note> : null}
-          {appleError.reason && appleError.reason !== 'identityTaken' ? (
-            <Note tone="danger">{appleError.message}</Note>
-          ) : null}
+          {providerError ? <Note tone="danger">{providerError.message ?? ''}</Note> : null}
           <Button
             label={t('account.create')}
-            disabled={!ready || apple.isPending}
+            disabled={!ready || providerBusy}
             loading={create.isPending}
             onPress={() =>
               create.mutate(
@@ -118,10 +132,16 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
         error={field === 'password' ? message : null}
         isNew
       />
-      <AppleSection onPress={continueWithApple} busy={busy} />
-      {/* An Apple ID another account has: the sheet offers that account, so no note for it. */}
-      {appleError.reason === 'identityTaken' ? (
-        <AppleTakenSheet onClose={() => apple.reset()} />
+      <ProviderSection
+        onApple={() => continueWith(apple, google)}
+        onGoogle={() => continueWith(google, apple)}
+        busy={busy}
+      />
+      {taken ? (
+        <IdentityTakenSheet
+          provider={taken}
+          onClose={() => (taken === 'apple' ? apple : google).reset()}
+        />
       ) : null}
     </FormScreen>
   );
