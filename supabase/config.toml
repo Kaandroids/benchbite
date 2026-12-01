@@ -345,6 +345,16 @@ max_frequency = "5s"
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
+[auth.external.google]
+# The app signs in natively with Google's ID token (ADR 0185): Auth only checks that the token is for
+# one of the app's OAuth clients, the web client (Android) and the iOS client of each bundle id, and
+# that it carries the nonce's hash. The secret is for Google's web sign-in, which the app does not use.
+# Off until the clients exist.
+enabled = false
+client_id = ""
+secret = ""
+skip_nonce_check = false
+
 [auth.external.apple]
 # The app signs in natively with Apple's ID token (ADR 0184): Auth only checks that the token is
 # for one of the app's bundle ids, the release's and the development build's. The secret is for

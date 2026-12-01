@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["GoogleSignInModule"],
+    "appDelegateSubscribers": ["GoogleSignInAppDelegate"]
+  },
+  "android": {
+    "modules": ["com.benchbite.googlesignin.GoogleSignInModule"]
+  }
+}
