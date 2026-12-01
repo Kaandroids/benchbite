@@ -174,6 +174,7 @@
       "sheetAppleBody": "Bestätige mit Apple, dass du es bist. Benchbite nutzt deinen Apple Account danach nicht mehr.",
       "sendCode": "Code senden",
       "confirmWithApple": "Mit Apple bestätigen",
+      "sendCodeInstead": "Stattdessen einen Code per E-Mail senden",
       "confirm": "Endgültig löschen",
       "notNow": "Nicht jetzt",
       "codeSubtitle": "Wir haben einen {{length}}-stelligen Code an {{email}} geschickt. Gib ihn ein, um dein Konto zu löschen.",

@@ -100,6 +100,15 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
   const [asking, setAsking] = useState(false);
   const [exporting, setExporting] = useState(false);
   const pending = deleteAccount.isPending || sendCode.isPending;
+  // Apple could not confirm, as on an iPhone with another Apple Account: the email code still
+  // deletes, without revoking Apple's token (ADR 0187).
+  const appleFailed = confirmBy === 'apple' && deleteAccount.isError;
+  const sendTheCode = () =>
+    sendCode.mutate(undefined, {
+      onSuccess: onCodeSent,
+      // A code sent a moment ago still works, as when coming back to send one.
+      onError: (error) => (accountError(error) === 'codeWait' ? onCodeSent() : setAsking(false)),
+    });
 
   return (
     <Screen
@@ -110,6 +119,14 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
             <Text variant="caption" color="danger" align="center" accessibilityLiveRegion="polite">
               {message}
             </Text>
+          ) : null}
+          {appleFailed ? (
+            <TextLink
+              label={t('account.delete.sendCodeInstead')}
+              size="regular"
+              disabled={pending}
+              onPress={sendTheCode}
+            />
           ) : null}
           <Button
             label={t(isAccount ? 'account.delete.keep' : 'account.delete.keepGuest')}
@@ -185,14 +202,7 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
               label={t('account.delete.sendCode')}
               variant="danger"
               loading={pending}
-              onPress={() =>
-                sendCode.mutate(undefined, {
-                  onSuccess: onCodeSent,
-                  // A code sent a moment ago still works, as when coming back to send one.
-                  onError: (error) =>
-                    accountError(error) === 'codeWait' ? onCodeSent() : setAsking(false),
-                })
-              }
+              onPress={sendTheCode}
             />
           ) : (
             <Button

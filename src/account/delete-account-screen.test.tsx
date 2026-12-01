@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import {
   useIsAccount,
+  useProviders,
   useSession,
   useSessionUser,
   useUserEmail,
@@ -33,6 +34,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
   useIsAccount: jest.fn(),
+  useProviders: jest.fn(),
   useSessionUser: jest.fn(),
   useUserEmail: jest.fn(),
 }));
@@ -41,6 +43,7 @@ const leaveDeletedUser = jest.fn();
 
 function given(isAccount: boolean, providers = ['email']) {
   jest.mocked(useIsAccount).mockReturnValue(isAccount);
+  jest.mocked(useProviders).mockReturnValue(isAccount ? providers : []);
   jest.mocked(useUserEmail).mockReturnValue(isAccount ? 'kaan@example.com' : undefined);
   const value = sessionValue('user-1', { isAnonymous: !isAccount });
   if (value.status === 'ready') {
@@ -390,6 +393,23 @@ describe('an account that signs in with Apple', () => {
       ),
     ).toBeOnTheScreen();
     expect(leaveDeletedUser).not.toHaveBeenCalled();
+  });
+
+  it('can be sent an email code instead once Apple could not confirm', async () => {
+    answering({ 'delete-account': refused('apple_mismatch', 403) });
+    await openSheet();
+    expect(screen.queryByRole('button', { name: 'Send a code to your email instead' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm with Apple' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Send a code to your email instead' }),
+    );
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith(
+        'send-deletion-code',
+        expect.anything(),
+      ),
+    );
+    expect(await screen.findByText('Check your email')).toBeOnTheScreen();
   });
 
   it('is sent an email code where Apple cannot confirm, as on Android', async () => {
