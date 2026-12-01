@@ -138,10 +138,15 @@
     "logIn": "Log in",
     "logInInstead": "Log in instead",
     "or": "or",
-    "appleTaken": {
-      "title": "Your Apple Account already has a Benchbite account",
+    "identityTaken": {
+      "appleTitle": "Your Apple Account already has a Benchbite account",
+      "googleTitle": "Your Google Account already has a Benchbite account",
       "body": "You can log in to it instead. What you saved as a guest on this phone won’t move to that account.",
       "stayGuest": "Stay a guest"
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "signIn": "Sign in with Google"
     },
     "logInTitle": "Log in",
     "logInSubtitle": "Welcome back. Your plan and workouts are waiting.",
