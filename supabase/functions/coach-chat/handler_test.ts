@@ -572,6 +572,58 @@ class FailingModel extends FakeModel {
   }
 }
 
+/** A model whose first request stalls before a word, as Vertex at times does (#796). */
+class StallingOnceModel extends FakeModel {
+  #stalled = 0;
+  constructor(
+    turns: ConstructorParameters<typeof FakeModel>,
+    private readonly stalls = 1,
+  ) {
+    super(...turns);
+  }
+  override stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+    if (this.#stalled < this.stalls) {
+      this.#stalled++;
+      return {
+        [Symbol.asyncIterator]: () => ({
+          next: () =>
+            Promise.reject(
+              new ModelError('Gemini: the answer stalled', {
+                status: 504,
+                retryable: true,
+                billed: true,
+              }),
+            ),
+        }),
+      };
+    }
+    return super.stream(request);
+  }
+}
+
+Deno.test('asks the model once more when its answer stalls before a word', async () => {
+  const model = new StallingOnceModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
+  const { ctx } = context(model);
+
+  const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  assertEquals(answer.at(-1)?.event, 'done');
+  assertEquals(
+    answer.filter((event) => event.event === 'text'),
+    [{ event: 'text', text: 'Plenty.' }],
+  );
+});
+
+Deno.test('asks once more only once a turn, then says it could not answer', async () => {
+  const model = new StallingOnceModel([[{ type: 'text', text: 'Never said.' }]], 2);
+  const { ctx } = context(model);
+
+  const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  assertEquals(answer.at(-1), { event: 'error', reason: 'unavailable' });
+  assertEquals(model.requests.length, 0);
+});
+
 Deno.test('keeps the question when the model fails before a word', async () => {
   const { ctx, inserted, deleted } = context(new FailingModel());
 

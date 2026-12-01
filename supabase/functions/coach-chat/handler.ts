@@ -465,37 +465,52 @@ async function answer(
     let toldNoCard = false;
     let toldNoLookups = false;
     let toldTextCall = false;
+    // A round that broke off before it gave anything is asked once more a turn (#796).
+    let askedAgain = false;
     while (!(await stop.look({ now: true }))) {
       // Once the lookups are used up, Bite answers with what it has, and may not call a tool.
       const answerOnly = lookups >= MAX_TOOL_ROUNDS;
       const spoken: Part[] = [];
       const calls: Extract<Part, { type: 'toolCall' }>[] = [];
       turn.round();
-      for await (const event of bite.stream({
-        system: SYSTEM,
-        messages,
-        tools: TOOL_DEFINITIONS,
-        toolChoice: answerOnly ? 'none' : 'auto',
-      })) {
-        writeDown();
-        outcome.asked = true;
-        // The end of a round is kept whatever comes, so that what the answer used is too.
-        if (event.type !== 'done' && (await stop.look())) break;
-        if (event.type === 'text') {
-          turn.said(event.text);
-          spoken.push(event);
-        } else if (event.type === 'toolCall') {
-          calls.push(event);
-        } else {
-          const { usage } = event;
-          turn.usage.model = usage.model;
-          turn.usage.input += usage.inputTokens;
-          turn.usage.cached += usage.cachedInputTokens;
-          turn.usage.output += usage.outputTokens;
-          turn.usage.thinking += usage.thinkingTokens;
-          turn.finish = event.finish;
-          turn.reason = event.reason;
+      let gave = false;
+      try {
+        for await (const event of bite.stream({
+          system: SYSTEM,
+          messages,
+          tools: TOOL_DEFINITIONS,
+          toolChoice: answerOnly ? 'none' : 'auto',
+        })) {
+          gave = true;
+          writeDown();
+          outcome.asked = true;
+          // The end of a round is kept whatever comes, so that what the answer used is too.
+          if (event.type !== 'done' && (await stop.look())) break;
+          if (event.type === 'text') {
+            turn.said(event.text);
+            spoken.push(event);
+          } else if (event.type === 'toolCall') {
+            calls.push(event);
+          } else {
+            const { usage } = event;
+            turn.usage.model = usage.model;
+            turn.usage.input += usage.inputTokens;
+            turn.usage.cached += usage.cachedInputTokens;
+            turn.usage.output += usage.outputTokens;
+            turn.usage.thinking += usage.thinkingTokens;
+            turn.finish = event.finish;
+            turn.reason = event.reason;
+          }
         }
+      } catch (error) {
+        if (!askedAgain && !gave && error instanceof ModelError && error.retryable) {
+          askedAgain = true;
+          console.warn("Bite's answer broke off before it began, asked once more", {
+            message: error.message,
+          });
+          continue;
+        }
+        throw error;
       }
       turn.ended();
       if (stop.stopped) break;
