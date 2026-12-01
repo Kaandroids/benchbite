@@ -1,8 +1,20 @@
 import { getLocales } from 'expo-localization';
 import { useTranslation } from 'react-i18next';
 
-export type WeightUnit = 'kg' | 'lb';
-export type HeightUnit = 'cm' | 'ft';
+import {
+  CM_PER_INCH,
+  heightToFeetAndInches,
+  type HeightUnit,
+  KG_PER_LB,
+  toHundredth,
+  toTenth,
+  weightInUnit,
+  type WeightUnit,
+} from '@shared/units';
+
+export { heightToFeetAndInches, toHundredth, toTenth, weightInUnit };
+export type { HeightUnit, WeightUnit };
+
 export type Units = { weight: WeightUnit; height: HeightUnit };
 
 /**
@@ -18,19 +30,6 @@ export function defaultUnits(): Units {
     default:
       return { weight: 'kg', height: 'cm' };
   }
-}
-
-const KG_PER_LB = 0.45359237;
-const CM_PER_INCH = 2.54;
-
-/** Rounds to one decimal, the precision weights and heights are stored with. */
-export const toTenth = (value: number) => Math.round(value * 10) / 10;
-
-export const toHundredth = (value: number) => Math.round(value * 100) / 100;
-
-/** A weight in kilograms in the given unit, unrounded: the caller rounds it as it shows it. */
-export function weightInUnit(unit: WeightUnit, kg: number): number {
-  return unit === 'kg' ? kg : kg / KG_PER_LB;
 }
 
 /** A weight in kilograms, shown in the given unit with one decimal. */
@@ -56,12 +55,6 @@ export function paceIn(unit: WeightUnit, kg: number): number {
 /** A weekly pace given in the unit, in kilograms with two decimals. */
 export function paceToKg(unit: WeightUnit, value: number): number {
   return toHundredth(unit === 'kg' ? value : value * KG_PER_LB);
-}
-
-/** A height in centimetres as whole feet and inches. */
-export function heightToFeetAndInches(cm: number): { feet: number; inches: number } {
-  const totalInches = Math.round(cm / CM_PER_INCH);
-  return { feet: Math.floor(totalInches / 12), inches: totalInches % 12 };
 }
 
 /** A height in feet and inches, in centimetres with one decimal. */
