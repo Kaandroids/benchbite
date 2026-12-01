@@ -16,9 +16,13 @@ import { ConfirmEmailScreen } from './confirm-email-screen';
 import { EmailField, PasswordField } from './account-fields';
 import { useContinueWithGoogle } from './google';
 import { IdentityTakenSheet } from './identity-taken-sheet';
+import { type useContinueWithIdToken } from './id-token';
 import { isPasswordValid } from './passwords';
 import { ProviderSection } from './provider-section';
 import { useCredentialsForm } from './use-credentials-form';
+
+/** One provider's mutation, Apple's or Google's. */
+type Provider = ReturnType<typeof useContinueWithIdToken>;
 
 type CreateAccountScreenProps = {
   onClose: () => void;
@@ -58,7 +62,7 @@ export function CreateAccountScreen({ onClose, onLogIn, onCreated }: CreateAccou
   const providerError = [appleError, googleError].find(
     (error) => error.reason && error.reason !== 'identityTaken',
   );
-  const continueWith = (provider: typeof apple, other: typeof google) => {
+  const continueWith = (provider: Provider, other: Provider) => {
     other.reset();
     provider.mutate(undefined, {
       // Signing in starts the app again as that user, so only a linked guest goes on here.

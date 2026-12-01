@@ -14,9 +14,14 @@ import { useAppleSignIn } from './apple';
 import { EmailField, PasswordField } from './account-fields';
 import { ConfirmEmailScreen } from './confirm-email-screen';
 import { ForgotPasswordScreen } from './forgot-password-screen';
+import { type useIdTokenSignIn } from './id-token';
 import { useGoogleSignIn } from './google';
 import { ProviderSection } from './provider-section';
+
 import { useCredentialsForm } from './use-credentials-form';
+
+/** One provider's mutation, Apple's or Google's. */
+type Provider = ReturnType<typeof useIdTokenSignIn>;
 
 type LogInScreenProps = {
   onClose: () => void;
@@ -46,7 +51,7 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
   const appleError = useAccountError(apple.error);
   const googleError = useAccountError(google.error);
   const providerBusy = apple.isPending || google.isPending;
-  const signInWith = (provider: typeof apple, other: typeof google) => {
+  const signInWith = (provider: Provider, other: Provider) => {
     other.reset();
     provider.mutate();
   };
