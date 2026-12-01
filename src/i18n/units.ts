@@ -26,6 +26,11 @@ const CM_PER_INCH = 2.54;
 /** Rounds to one decimal, the precision weights and heights are stored with. */
 export const toTenth = (value: number) => Math.round(value * 10) / 10;
 
+/** A weight in kilograms in the given unit, unrounded: the caller rounds it as it shows it. */
+export function weightInUnit(unit: WeightUnit, kg: number): number {
+  return unit === 'kg' ? kg : kg / KG_PER_LB;
+}
+
 /** A weight in kilograms, shown in the given unit with one decimal. */
 export function weightIn(unit: WeightUnit, kg: number): number {
   return unit === 'kg' ? toTenth(kg) : toTenth(kg / KG_PER_LB);
