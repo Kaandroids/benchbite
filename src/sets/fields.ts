@@ -74,6 +74,8 @@ export function weightStepOf(
 export type SetWords = {
   number: (value: number) => string;
   reps: (count: number) => string;
+  /** A weight in kilograms in the unit workouts show, with it, as "80 kg" or "176.4 lb". */
+  weight: (kg: number) => string;
 };
 
 /**
@@ -82,7 +84,7 @@ export type SetWords = {
  */
 export function describeSet(values: SetValues, kind: SetKind, words: SetWords): string {
   if (kind.fields.includes('reps')) {
-    const weight = values.weightKg === null ? null : `${words.number(values.weightKg)} kg`;
+    const weight = values.weightKg === null ? null : words.weight(values.weightKg);
     if (values.reps === null) {
       return weight ?? '';
     }
@@ -106,13 +108,19 @@ export const SET_LIMITS: Record<SetField, number> = {
 
 /**
  * A value as a set keeps it, from what was typed or sent by the watch: the weight to a quarter
- * kilogram and the rest whole, at most what a set can hold; none when it rounds to nothing.
+ * kilogram, or for a user of pounds to the hundredth that keeps a half pound (ADR 0188), and the
+ * rest whole, at most what a set can hold; none when it rounds to nothing.
  */
-export function setValueOf(field: SetField, value: number): number | null {
+export function setValueOf(field: SetField, value: number, unit: WeightUnit): number | null {
   if (!Number.isFinite(value) || value <= 0) {
     return null;
   }
-  const rounded = field === 'weightKg' ? Math.round(value * 4) / 4 : Math.round(value);
+  const rounded =
+    field !== 'weightKg'
+      ? Math.round(value)
+      : unit === 'lb'
+        ? Math.round(value * 100) / 100
+        : Math.round(value * 4) / 4;
   return rounded > 0 ? Math.min(rounded, SET_LIMITS[field]) : null;
 }
 

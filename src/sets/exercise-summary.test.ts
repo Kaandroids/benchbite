@@ -58,6 +58,7 @@ describe('shortSet', () => {
   const words = {
     number: (value: number) => String(value).replace('.', ','),
     reps: (count: number) => `${count} Wdh.`,
+    weight: (kg: number) => `${String(kg).replace('.', ',')} kg`,
   };
   it('leaves out the unit of the weight, in the language’s numbers', () => {
     expect(shortSet(set({ weightKg: 77.5, reps: 8 }), weighted, words)).toBe('77,5 × 8');

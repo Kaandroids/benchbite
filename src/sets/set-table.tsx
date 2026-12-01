@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { weightInUnit, weightToKg, type WeightUnit } from '@/i18n/units';
 import { parseDecimal } from '@/lib/math';
 import { minutesAndSeconds } from '@/lib/time';
 import { typography, useTheme } from '@/theme';
@@ -10,6 +11,7 @@ import { typography, useTheme } from '@/theme';
 import { parseTime, setValueOf, type SetField, type SetKind } from './fields';
 import { useDescribeSet, useSetWords } from './set-words';
 import { MAX_SETS, type SetValues } from './values';
+import { useWorkoutUnit } from './workout-unit';
 
 // The table of an exercise's sets, while logging a workout and when editing a finished one: a
 // header, a line for each set and a button that adds one.
@@ -25,30 +27,41 @@ function fieldStyle(kind: SetKind, showLast: boolean) {
 
 /**
  * A value as its field shows it: a time as "1:30", a number as the app's language writes it, as
- * "77,5" in German and Turkish, as last time's values beside it are (useSetWords()).
+ * "77,5" in German and Turkish, as last time's values beside it are (useSetWords()), and a weight
+ * in the unit workouts show, a pound to one decimal (ADR 0188).
  */
 export function showSetValue(
   field: SetField,
   value: number | null,
   number: (value: number) => string,
+  unit: WeightUnit,
 ): string {
   if (value === null) {
     return '';
   }
+  if (field === 'weightKg' && unit === 'lb') {
+    return number(Math.round(weightInUnit('lb', value) * 10) / 10);
+  }
   return field === 'seconds' ? minutesAndSeconds(value) : number(value);
 }
 
-/** Reads a typed value; null when it is none, also when it rounds to nothing, such as "0.4" reps. */
-export function readSetValue(field: SetField, text: string): number | null {
+/**
+ * Reads a typed value, a weight in the unit workouts show; null when it is none, also when it
+ * rounds to nothing, such as "0.4" reps.
+ */
+export function readSetValue(field: SetField, text: string, unit: WeightUnit): number | null {
   if (field === 'seconds') {
     return parseTime(text);
   }
   const value = parseDecimal(text);
+  if (value === null) {
+    return null;
+  }
   // Beyond what a set can hold, the value is the most it can be, so that the workout still saves.
-  return value === null ? null : setValueOf(field, value);
+  return setValueOf(field, field === 'weightKg' ? weightToKg(unit, value) : value, unit);
 }
 
-// The characters a value needs at most, such as "999.75", "999", "1440:00" or "1000000".
+// The characters a value needs at most, such as "999.75", "2204.1", "999", "1440:00" or "1000000".
 const MAX_LENGTH: Record<SetField, number> = { weightKg: 6, reps: 3, seconds: 7, meters: 7 };
 
 type SetHeaderProps = {
@@ -61,11 +74,12 @@ type SetHeaderProps = {
 export function SetHeader({ kind, showLast }: SetHeaderProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const unit = useWorkoutUnit();
   const columns = kind.fields.map((field) =>
     field === 'weightKg'
       ? kind.addedWeight
-        ? t('session.columns.addedKg')
-        : t('session.columns.kg')
+        ? t(unit === 'lb' ? 'session.columns.addedLb' : 'session.columns.addedKg')
+        : t(unit === 'lb' ? 'session.columns.lb' : 'session.columns.kg')
       : t(`session.columns.${field}`),
   );
   return (
@@ -134,16 +148,17 @@ function SetInput({
 }: SetInputProps) {
   const { colors, radii } = useTheme();
   const { number } = useSetWords();
+  const unit = useWorkoutUnit();
   // Typed text is shown until editing ends, so that "1:" or "2." can be typed on the way, unless
   // the value changed meanwhile from elsewhere, as from the watch (ADR 0109).
   const [text, setText] = useState<string | null>(null);
   // The value last saved from here, so that ending the edit sends only what was not saved yet.
   const saved = useRef<number | null | undefined>(undefined);
-  const textValue = text === null ? null : readSetValue(field, text);
+  const textValue = text === null ? null : readSetValue(field, text, unit);
   const shown =
     text !== null && (textValue === null || textValue === value)
       ? text
-      : showSetValue(field, value, number);
+      : showSetValue(field, value, number, unit);
   const running = clock !== null;
   return (
     <TextInput
@@ -168,15 +183,15 @@ function SetInput({
         setText(typed);
         // Saved as soon as it reads as a value or is cleared, so that the set can be ticked or
         // saved while the keyboard is still up; "1:" or "2." wait until editing ends.
-        const value = readSetValue(field, typed);
+        const value = readSetValue(field, typed, unit);
         if (value !== null || typed.trim() === '') {
           saved.current = value;
           onChange(value);
         }
       }}
       onEndEditing={() => {
-        if (text !== null && readSetValue(field, text) !== saved.current) {
-          onChange(readSetValue(field, text));
+        if (text !== null && readSetValue(field, text, unit) !== saved.current) {
+          onChange(readSetValue(field, text, unit));
         }
         saved.current = undefined;
         setText(null);

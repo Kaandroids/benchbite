@@ -35,7 +35,11 @@ const noLibrary: MetricsOf = () => undefined;
 /** The library's exercises: none known, as before it loads. */
 const noExercises: ExerciseOf = () => undefined;
 /** The workout named as the phone names it, and its exercises by the library. */
-const WORDS = { number: String, reps: (count: number) => `${count} reps` };
+const WORDS = {
+  number: String,
+  reps: (count: number) => `${count} reps`,
+  weight: (kg: number) => `${kg} kg`,
+};
 const names = (exerciseOf: ExerciseOf) => ({
   exerciseOf,
   name: 'Full body',

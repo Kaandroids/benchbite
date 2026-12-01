@@ -46,6 +46,7 @@ describe('describeSet', () => {
   const words = {
     number: (value: number) => String(value).replace('.', ','),
     reps: (count: number) => `${count} Wdh.`,
+    weight: (kg: number) => `${String(kg).replace('.', ',')} kg`,
   };
   const lifted = setKindOf(['weight', 'reps'], reps);
   it('describes each kind of set', () => {
