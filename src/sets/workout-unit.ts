@@ -3,7 +3,10 @@
 import { useNumberFormat, weightInUnit, type WeightUnit } from '@/i18n/units';
 import { useWeightUnit } from '@/profile/units';
 
-/** The unit of weight workouts show and take; kilograms until the profile's is read. */
+/**
+ * The unit of weight workouts show and take: the one kept on the device until the profile's is
+ * read, and kilograms without either.
+ */
 export function useWorkoutUnit(): WeightUnit {
   return useWeightUnit().data ?? 'kg';
 }

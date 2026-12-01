@@ -1,23 +1,22 @@
+import { Storage } from 'expo-sqlite/kv-store';
+
 import { supabase } from '@/lib/supabase';
-import { lastUser, useSession } from '@/providers/session-provider';
+import { useSession } from '@/providers/session-provider';
 import { sessionValue } from '@/test/context-mocks';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
-import { useSetUnits, useUnits, useWeightUnit } from './units';
+import { forgetUnitsOnDevice, useSetUnits, useUnits, useWeightUnit } from './units';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
-jest.mock('@/providers/session-provider', () => ({
-  useSession: jest.fn(),
-  lastUser: jest.fn(),
-}));
+jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
 
 const maybeSingle = jest.fn();
 const select = jest.fn(() => ({ maybeSingle }));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  Storage.clearSync();
   jest.mocked(useSession).mockReturnValue(sessionValue('user-1'));
-  jest.mocked(lastUser).mockReturnValue('user-1');
   jest.mocked(supabase.from).mockReturnValue({ select } as never);
 });
 
@@ -52,12 +51,31 @@ describe('useWeightUnit', () => {
     expect(offline.result.current.data).toBe('lb');
   });
 
-  it('keeps no unit of another user', async () => {
+  it('keeps the units chosen, not those of a read the change cancelled', async () => {
+    let answer: (value: unknown) => void = () => {};
+    maybeSingle.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const queryClient = createTestQueryClient();
+    await renderHook(() => useWeightUnit(), { queryClient });
+    const eq = jest.fn().mockResolvedValue({ error: null });
+    jest.mocked(supabase.from).mockReturnValue({ select, update: () => ({ eq }) } as never);
+    maybeSingle.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useSetUnits(), { queryClient });
+    // Not awaited to its end: its read again never answers, offline.
+    await act(async () => result.current.mutate({ weight: 'lb', height: 'ft' }));
+    await waitFor(() => expect(eq).toHaveBeenCalled());
+    // The read from before the change answers late, with the units from before.
+    await act(async () => answer({ data: { weight_unit: 'kg', height_unit: 'cm' }, error: null }));
+
+    const offline = await renderHook(() => useUnits());
+    expect(offline.result.current.data).toEqual({ weight: 'lb', height: 'ft' });
+  });
+
+  it('keeps no unit once another user signs in', async () => {
     maybeSingle.mockResolvedValue({ data: { weight_unit: 'lb', height_unit: 'cm' }, error: null });
     const read = await renderHook(() => useWeightUnit());
     await waitFor(() => expect(read.result.current.data).toBe('lb'));
 
-    jest.mocked(lastUser).mockReturnValue('user-2');
+    forgetUnitsOnDevice();
     maybeSingle.mockReturnValue(new Promise(() => {}));
     const other = await renderHook(() => useWeightUnit());
     expect(other.result.current.data).toBeUndefined();

@@ -18,6 +18,8 @@ jest.mock('expo-sqlite/kv-store', () => {
   };
 });
 jest.mock('@/providers/session-provider', () => ({ useUserId: jest.fn() }));
+// The units read through it are forgotten here too.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/reminders/reminders', () => ({ cancelReminders: jest.fn() }));
 jest.mock('@/sessions/session', () => ({ endSession: jest.fn(), forgetEndedSessions: jest.fn() }));
 jest.mock('@/health/health', () => ({ releaseHealthAccess: jest.fn() }));

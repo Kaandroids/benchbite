@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Units, WeightUnit } from '@/i18n/units';
 import { readVersioned, writeVersioned } from '@/lib/device-storage';
 import { supabase } from '@/lib/supabase';
-import { lastUser, useSession } from '@/providers/session-provider';
+import { useSession } from '@/providers/session-provider';
 
 /**
  * The choices of units the settings offer (#793, ADR 0188): the unit of every weight, in workouts
@@ -22,25 +22,28 @@ export const unitsKey = ({ weight, height }: Units) => `${weight}-${height}` as 
 const QUERY_KEY = ['profile', 'units'];
 const MUTATION_KEY = ['set-units'];
 
-/** Where the units last read or chosen are kept on the device, with the user they are of. */
+/** Where the units last read or chosen are kept on the device, until another user signs in. */
 const STORAGE_KEY = 'profile.units';
 const STORAGE_VERSION = 1;
 
 /** Keeps the signed-in user's units on the device, as they were read or chosen. */
 function keepUnits(units: Units) {
-  const user = lastUser();
-  writeVersioned(STORAGE_KEY, STORAGE_VERSION, 'kept', user ? { user, units } : null);
+  writeVersioned(STORAGE_KEY, STORAGE_VERSION, 'units', units);
 }
 
-/** The units kept on the device for the user signed in last; none for another user. */
+/** The units kept on the device, which forgetUnitsOnDevice() clears for another user. */
 function keptUnits(): Units | undefined {
-  const kept = readVersioned<{ user: string; units: Units }>(STORAGE_KEY, STORAGE_VERSION, 'kept');
-  return kept && kept.user === lastUser() ? kept.units : undefined;
+  return readVersioned<Units>(STORAGE_KEY, STORAGE_VERSION, 'units') ?? undefined;
+}
+
+/** Forgets the units kept on the device, as another user signs in (forgetUserOnDevice()). */
+export function forgetUnitsOnDevice() {
+  writeVersioned(STORAGE_KEY, STORAGE_VERSION, 'units', null);
 }
 
 const unitsQuery = {
   queryKey: QUERY_KEY,
-  queryFn: async (): Promise<Units> => {
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Units> => {
     const { data, error } = await supabase
       .from('profiles')
       .select('weight_unit, height_unit')
@@ -49,7 +52,8 @@ const unitsQuery = {
       throw error;
     }
     const units: Units = { weight: data?.weight_unit ?? 'kg', height: data?.height_unit ?? 'cm' };
-    keepUnits(units);
+    // Not a read a change of units cancelled, which would keep the units from before it.
+    if (!signal.aborted) keepUnits(units);
     return units;
   },
   // The units last read on this device, until the profile is: offline, a user of pounds would
@@ -68,8 +72,8 @@ export function useWeightUnit() {
 }
 
 /**
- * Changes the signed-in user's units. They show at once, also in every weight, and are loaded again once the last change is saved, so that quick changes end on the one
- * saved last.
+ * Changes the signed-in user's units. They show at once, also in every weight, and are loaded
+ * again once the last change is saved, so that quick changes end on the one saved last.
  */
 export function useSetUnits() {
   const queryClient = useQueryClient();

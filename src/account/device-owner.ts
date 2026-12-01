@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { forgetHealthOnDevice } from '@/health/connection';
 import { readItem, writeItem } from '@/lib/device-storage';
 import { reportError } from '@/lib/reporting';
+import { forgetUnitsOnDevice } from '@/profile/units';
 import { useUserId } from '@/providers/session-provider';
 import { cancelReminders } from '@/reminders/reminders';
 import { saveReminderMinutes } from '@/reminders/settings';
@@ -36,7 +37,7 @@ export function claimDevice(userId: string) {
 
 /**
  * Forgets what the device keeps for its user: the workout in progress, how workouts ended, the
- * reminders, the connection to the health store and the terms they accepted. For another user
+ * reminders, the connection to the health store, the terms they accepted and their units. For another user
  * who signs in, and for a user who starts again after withdrawing the health data consent
  * (ADR 0145).
  */
@@ -54,6 +55,8 @@ export function forgetUserOnDevice() {
   // What the device kept of the terms and the consent the user agreed to, which a new
   // onboarding records anew.
   forgetAgreementsOnDevice();
+  // The units shown until the profile is read, offline.
+  forgetUnitsOnDevice();
 }
 
 /** Claims the device for each user that signs in. */
