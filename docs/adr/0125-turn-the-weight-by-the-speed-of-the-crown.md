@@ -1,6 +1,6 @@
 # 0125. Turn the weight by the speed of the Crown
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0190
 - **Date:** 2026-11-12
 
 ## Context
