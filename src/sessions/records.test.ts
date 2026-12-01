@@ -2,6 +2,9 @@ import { setKindOf } from '@/sets/fields';
 
 import { newRecords, oneRepMax, recordValues } from './records';
 
+// The unit workouts show reads the profile through it.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const weighted = setKindOf(['weight', 'reps'], { reps: { min: 8, max: 12 } });
 const bodyweight = setKindOf(['reps'], { reps: { min: 8, max: 12 } });
 const held = setKindOf(['duration'], { seconds: 45, meters: null });

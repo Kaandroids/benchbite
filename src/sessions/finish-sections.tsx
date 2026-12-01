@@ -6,13 +6,14 @@ import { CardHeading } from '@/components/ui/card-heading';
 import { Text } from '@/components/ui/text';
 import type { LibraryExercise } from '@/exercises/library';
 import { useClockFormat } from '@/i18n/dates';
-import { useNumberFormat } from '@/i18n/units';
+import { useNumberFormat, weightInUnit } from '@/i18n/units';
 import { summarizeSets } from '@/sets/exercise-summary';
 import { setKindOf } from '@/sets/fields';
 import { useDescribeSet } from '@/sets/set-words';
 import { useRecordFormat } from '@/sets/records';
 import { fonts, useTheme } from '@/theme';
 import { workoutLength } from '@/workouts/format';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import { sessionRecords } from './records';
 import type { sessionTotals, Session } from './session';
@@ -33,6 +34,7 @@ export function FinishStats({
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const { format } = useNumberFormat();
+  const unit = useWorkoutUnit();
   const seconds = Math.max(0, Math.floor((finishedAt - session.startedAt) / 1000));
   const stats = [
     { value: workoutLength(seconds), label: t('session.summary.time') },
@@ -41,7 +43,10 @@ export function FinishStats({
         totals.done === totals.planned ? String(totals.done) : `${totals.done} / ${totals.planned}`,
       label: t('session.summary.sets'),
     },
-    { value: format(Math.round(totals.kilograms)), label: t('session.summary.kilograms') },
+    {
+      value: format(Math.round(weightInUnit(unit, totals.kilograms))),
+      label: t(unit === 'lb' ? 'session.summary.pounds' : 'session.summary.kilograms'),
+    },
   ];
   return (
     <View style={[styles.row, { gap: spacing.sm }]}>

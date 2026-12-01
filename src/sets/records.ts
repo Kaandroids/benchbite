@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
-import { useNumberFormat } from '@/i18n/units';
+import { useNumberFormat, weightInUnit } from '@/i18n/units';
 import { minutesAndSeconds } from '@/lib/time';
 
 import type { SetKind } from './fields';
 import { useDescribeSet } from './set-words';
+import { useWorkoutUnit } from './workout-unit';
 import type { SetValues } from './values';
 
 // Kept apart from the queries, so that code without the database, such as a workout in progress,
@@ -35,14 +36,15 @@ export function useRecordFormat() {
   const { t } = useTranslation();
   const { format } = useNumberFormat();
   const describeSet = useDescribeSet();
-  const kilograms = (value: number) => `${format(value, { maximumFractionDigits: 1 })} kg`;
+  const unit = useWorkoutUnit();
   return ({ kind, value, set }: { kind: RecordKind; value: number; set: SetValues }) => {
     switch (kind) {
       case 'heaviest':
-        // To the quarter kilogram, as the set it was lifted in reads.
-        return `${format(value, { maximumFractionDigits: 2 })} kg`;
+        // As the set it was lifted in reads: to the quarter kilogram, or the tenth of a pound.
+        return describeSet({ ...set, weightKg: value, reps: null }, LIFTED);
       case 'one_rep_max':
-        return kilograms(Math.round(value));
+        // An estimate, whole.
+        return `${format(Math.round(weightInUnit(unit, value)))} ${unit}`;
       case 'best_set':
         // A set as every screen describes it (#615).
         return describeSet(set, LIFTED);
@@ -75,16 +77,19 @@ export function useRecordKindLabel() {
 export function useRecordGainFormat() {
   const { t } = useTranslation();
   const { format } = useNumberFormat();
+  const unit = useWorkoutUnit();
+  const gain = (value: number, previous: number) =>
+    format(weightInUnit(unit, value - previous), { maximumFractionDigits: 1 });
   return ({ kind, value, previous }: { kind: RecordKind; value: number; previous: number }) => {
     switch (kind) {
       case 'heaviest':
       case 'one_rep_max':
-        return `+${format(value - previous, { maximumFractionDigits: 1 })} kg`;
+        return `+${gain(value, previous)} ${unit}`;
       case 'best_set':
         // Weight × reps, which a lighter set of more reps can beat.
-        return t('exerciseHistory.volumeGain', {
-          kilograms: format(value - previous, { maximumFractionDigits: 1 }),
-        });
+        return unit === 'lb'
+          ? t('exerciseHistory.volumeGainLb', { pounds: gain(value, previous) })
+          : t('exerciseHistory.volumeGain', { kilograms: gain(value, previous) });
       case 'most_reps':
         return `+${format(value - previous)}`;
       case 'longest_time':

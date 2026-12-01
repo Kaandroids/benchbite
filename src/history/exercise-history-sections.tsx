@@ -11,6 +11,7 @@ import { useShortDateFormat } from '@/i18n/dates';
 import { shortSet, summarizeSets } from '@/sets/exercise-summary';
 import type { SetKind } from '@/sets/fields';
 import { useSetWords } from '@/sets/set-words';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 import { useRecordFormat, useRecordKindLabel } from '@/sets/records';
 import { SetChips } from '@/sets/set-chips';
 import { fonts, useTheme } from '@/theme';
@@ -34,6 +35,7 @@ import {
   scaleOf,
   TIME_RANGES,
   useMetricFormat,
+  weightMetricIn,
   type ProgressMetric,
   type TimeRange,
 } from './record-format';
@@ -91,6 +93,7 @@ export function ProgressCard({ progress, kind }: { progress: ProgressPoint[]; ki
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const formatMetric = useMetricFormat();
+  const unit = useWorkoutUnit();
   const [chosen, setChosen] = useState<ProgressMetric | null>(null);
   const [chosenRange, setChosenRange] = useState<TimeRange | null>(null);
   const today = new Date();
@@ -98,7 +101,11 @@ export function ProgressCard({ progress, kind }: { progress: ProgressPoint[]; ki
 
   const metrics = metricsOf(kind);
   const metric = chosen && metrics.includes(chosen) ? chosen : metrics[0];
-  const allPoints = pointsOf(progress, metric);
+  // A weight in the unit workouts show, so that the chart's axis counts in it.
+  const allPoints = pointsOf(progress, metric).map((point) => ({
+    ...point,
+    value: weightMetricIn(unit, metric, point.value),
+  }));
   if (allPoints.length === 0) {
     return null;
   }

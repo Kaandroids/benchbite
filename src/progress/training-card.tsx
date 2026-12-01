@@ -8,9 +8,10 @@ import { Card, type CardProps } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { trainingSummary, useDayTraining } from '@/history/day-training';
 import { addDays } from '@/i18n/dates';
-import { useNumberFormat } from '@/i18n/units';
+import { useNumberFormat, weightInUnit } from '@/i18n/units';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
 import { useTheme } from '@/theme';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import { HeatMap, HeatMapLegend } from './heat-map';
 
@@ -31,6 +32,7 @@ export function TrainingCard({ entering, today }: TrainingCardProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const { format } = useNumberFormat();
+  const unit = useWorkoutUnit();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
   const start = rangeStart(range, today);
   const days = useDayTraining(today, start, today);
@@ -48,12 +50,15 @@ export function TrainingCard({ entering, today }: TrainingCardProps) {
       : t('progress.training.hours', {
           hours: format(minutes / 60, { maximumFractionDigits: minutes < 600 ? 1 : 0 }),
         });
+  // Pounds in thousands as they are, as no unit of them is as known as the tonne.
   const weight = (kg: number) =>
-    kg < 1000
-      ? t('progress.training.kilograms', { kilograms: format(Math.round(kg)) })
-      : t('progress.training.tonnes', {
-          tonnes: format(kg / 1000, { maximumFractionDigits: kg < 100_000 ? 1 : 0 }),
-        });
+    unit === 'lb'
+      ? t('progress.training.pounds', { pounds: format(Math.round(weightInUnit('lb', kg))) })
+      : kg < 1000
+        ? t('progress.training.kilograms', { kilograms: format(Math.round(kg)) })
+        : t('progress.training.tonnes', {
+            tonnes: format(kg / 1000, { maximumFractionDigits: kg < 100_000 ? 1 : 0 }),
+          });
 
   let content;
   if (days.data === undefined || summary === null) {
