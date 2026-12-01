@@ -44,6 +44,7 @@ const names = (exerciseOf: ExerciseOf) => ({
   exerciseOf,
   name: 'Full body',
   language: 'en',
+  unit: 'kg' as const,
   describe: (values: SetValues, kind: SetKind) => describeSet(values, kind, WORDS),
 });
 /** The bench press as the library has it: lifted, with a barbell. */
@@ -213,22 +214,39 @@ describe('stateOf', () => {
 
   it('turns only the distance of a timed set, as the clock measures its time', () => {
     const rowing = setKindOf(['distance', 'duration'], { seconds: null, meters: 2000 });
-    expect(crownOf(rowing, undefined)).toEqual({ meters: { min: 50, max: 1_000_000, step: 50 } });
-    expect(crownOf(setKindOf(['duration'], { seconds: 45, meters: null }), undefined)).toEqual({});
+    expect(crownOf(rowing, undefined, 'kg')).toEqual({
+      meters: { min: 50, max: 1_000_000, step: 50 },
+    });
+    expect(
+      crownOf(setKindOf(['duration'], { seconds: 45, meters: null }), undefined, 'kg'),
+    ).toEqual({});
     // A carry turns its distance too, though it is ticked rather than timed.
     expect(
-      crownOf(setKindOf(['weight', 'distance'], { seconds: null, meters: 50 }), undefined),
+      crownOf(setKindOf(['weight', 'distance'], { seconds: null, meters: 50 }), undefined, 'kg'),
     ).toEqual({ meters: { min: 50, max: 1_000_000, step: 50 } });
   });
 
   it('turns a weight added to the body down to none, and by the equipment’s step', () => {
     const pullUp = setKindOf(['reps'], { reps: { min: 8, max: 12 } });
-    expect(crownOf(pullUp, 'dumbbell').weightKg).toEqual({
+    expect(crownOf(pullUp, 'dumbbell', 'kg').weightKg).toEqual({
       min: 0,
       max: 999.75,
       step: 2,
       fine: 0.5,
     });
+  });
+
+  it('turns a weight in pounds by half a pound and by 5 lb, its values staying kilograms', () => {
+    const bench = setKindOf(['weight', 'reps'], { reps: { min: 8, max: 12 } });
+    expect(crownOf(bench, 'barbell', 'lb').weightKg).toEqual({
+      min: 5,
+      max: 2204,
+      step: 5,
+      fine: 0.5,
+    });
+    const session = toggleDoneUnchecked(start(), 0, 0, NOW + MINUTE);
+    const state = stateOf(session, { ...names(withBench), unit: 'lb' }, 1, []);
+    expect(state.workout?.weightUnit).toBe('lb');
   });
 
   it('says what each set still needs, as the phone does', () => {

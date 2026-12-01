@@ -45,6 +45,7 @@ const names = {
   exerciseOf: (id: string) => LIBRARY[id],
   name: 'Full body',
   language: 'en',
+  unit: 'kg' as const,
   describe: (values: SetValues, kind: SetKind) => describeSet(values, kind, WORDS),
 };
 

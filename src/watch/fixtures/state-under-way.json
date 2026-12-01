@@ -211,6 +211,7 @@
       }
     ],
     "applied": ["command-open"],
-    "follows": true
+    "follows": true,
+    "weightUnit": "kg"
   }
 }

@@ -9,6 +9,7 @@ import { updateSession, useActiveSession, useEndedSessions } from '@/sessions/se
 import type { MetricsOf } from '@/sessions/records';
 import { useDescribeSet } from '@/sets/set-words';
 import { useWorkoutName } from '@/workouts/format';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import { link } from './link';
 import { keepFinish, useFinishFromWatch } from './finish-from-watch';
@@ -46,6 +47,7 @@ export function WatchSync() {
   // The language the watch shows its texts in, as the exercises' names are in it (ADR 0123).
   const language = useTranslation().i18n.language;
   const describe = useDescribeSet();
+  const unit = useWorkoutUnit();
   const exerciseOf = exerciseIn(library.data);
   const metricsOf: MetricsOf = (id) => exerciseOf(id)?.metrics;
   useFinishFromWatch(session, metricsOf);
@@ -60,7 +62,7 @@ export function WatchSync() {
     if (signedIn && (session === null || ready)) {
       const state = stateOf(
         session,
-        { exerciseOf: exerciseIn(library.data), name, language, describe },
+        { exerciseOf: exerciseIn(library.data), name, language, unit, describe },
         nextSeq(),
         ended,
       );
@@ -68,7 +70,7 @@ export function WatchSync() {
       // A workout started on the watch too opens Benchbite there only now that it is sent.
       sentToWatch(state);
     }
-  }, [signedIn, session, ready, library.data, name, language, describe, ended]);
+  }, [signedIn, session, ready, library.data, name, language, unit, describe, ended]);
 
   const receive = useEffectEvent((message: unknown) => {
     const command = parseCommand(message);
