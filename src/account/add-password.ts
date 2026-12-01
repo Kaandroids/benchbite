@@ -3,13 +3,12 @@
 // in an older one it first sends a code to the account's address, which saves it with the password.
 import { isAuthApiError } from '@supabase/supabase-js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
 import { useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import { useIsAccount, useSessionUser } from '@/providers/session-provider';
 
-import { savePassword } from './account';
+import { RESEND_SECONDS, savePassword } from './account';
 
 const hasPasswordKey = (userId: string | undefined) => ['account', 'has-password', userId];
 
@@ -74,15 +73,20 @@ export function useAddPassword() {
   });
 }
 
+/** When this phone last had a code sent, in milliseconds. */
+let codeSentAt = 0;
+
 /**
- * Sends the code, unless one went out within the wait Auth keeps between them: that one still works,
- * as after going back from the code to change the password.
+ * Sends the code, unless Auth refuses another within its wait after one this phone had sent: that
+ * one still works, as after going back from the code to change the password. The same refusal for
+ * the project's emails of the hour, with no code sent, is an error.
  */
 async function sendCodeOnce() {
   try {
     await sendCode();
   } catch (error) {
-    if (!(isAuthApiError(error) && error.code === 'over_email_send_rate_limit')) {
+    const waiting = Date.now() - codeSentAt < RESEND_SECONDS * 1000;
+    if (!(isAuthApiError(error) && error.code === 'over_email_send_rate_limit' && waiting)) {
       throw error;
     }
   }
@@ -115,4 +119,5 @@ async function sendCode() {
   if (error) {
     throw error;
   }
+  codeSentAt = Date.now();
 }

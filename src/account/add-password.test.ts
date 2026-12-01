@@ -2,7 +2,7 @@ import { AuthApiError } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
 import { useIsAccount, useSessionUser } from '@/providers/session-provider';
-import { act, renderHook, waitFor } from '@/test/render';
+import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
 import { useAddPassword, useHasPassword } from './add-password';
 
@@ -40,6 +40,10 @@ beforeEach(() => {
   auth.reauthenticate.mockResolvedValue({ data: {}, error: null } as never);
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('useHasPassword', () => {
   it('asks the database whether the account has a password', async () => {
     const { result } = await renderHook(useHasPassword);
@@ -60,23 +64,35 @@ describe('useAddPassword', () => {
     const { result } = await renderHook(useBoth);
     await waitFor(() => expect(result.current.has).toBe(false));
     expect(await add(result)).toBe('saved');
-    expect(result.current.has).toBe(true);
+    await waitFor(() => expect(result.current.has).toBe(true));
   });
 
   it('sends the code in an older session, and leaves the account without a password', async () => {
     auth.updateUser.mockResolvedValueOnce(refused('reauthentication_needed'));
-    const { result } = await renderHook(useBoth);
+    const queryClient = createTestQueryClient();
+    const { result } = await renderHook(useBoth, { queryClient });
     await waitFor(() => expect(result.current.has).toBe(false));
     expect(await add(result)).toBe('codeSent');
     expect(auth.reauthenticate).toHaveBeenCalledTimes(1);
-    expect(result.current.has).toBe(false);
+    expect(queryClient.getQueryData(['account', 'has-password', 'user-1'])).toBe(false);
   });
 
   it('goes on to the code sent a moment ago, which still works, when Auth will not send another', async () => {
+    auth.updateUser
+      .mockResolvedValueOnce(refused('reauthentication_needed'))
+      .mockResolvedValueOnce(refused('reauthentication_needed'));
+    const { result } = await renderHook(useBoth);
+    expect(await add(result)).toBe('codeSent');
+    auth.reauthenticate.mockResolvedValueOnce(refused('over_email_send_rate_limit'));
+    expect(await add(result)).toBe('codeSent');
+  });
+
+  it('says so when Auth sends no code for the emails of the hour', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60 * 1000);
     auth.updateUser.mockResolvedValueOnce(refused('reauthentication_needed'));
     auth.reauthenticate.mockResolvedValueOnce(refused('over_email_send_rate_limit'));
     const { result } = await renderHook(useBoth);
-    expect(await add(result)).toBe('codeSent');
+    expect(await add(result)).toBeInstanceOf(AuthApiError);
   });
 
   it('takes the password it already has as saved, as after an answer that got lost', async () => {
