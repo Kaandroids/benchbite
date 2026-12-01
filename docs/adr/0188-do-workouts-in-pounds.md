@@ -24,8 +24,11 @@ share (`weightStepOf()`, `weight_step()`, #546).
   the rules and the data stay as they are; changing the unit changes no weight.
 - **A user of pounds steps by 5 lb with every kind of equipment:** dumbbells, kettlebells, plates
   (2.5 lb a side) and machines. `weight_step(equipment, unit)` gives it in kilograms
-  (2.26796185), and `set_targets()` uses the caller's unit; a user of kilograms keeps 2 kg for
-  dumbbells, 4 kg for kettlebells and 2.5 kg otherwise.
+  (2.26796185); a user of kilograms keeps 2 kg for dumbbells, 4 kg for kettlebells and 2.5 kg
+  otherwise.
+- **The app passes its unit to `set_targets(workout_id, unit)`;** `set_targets(workout_id)` stays
+  in kilograms, as builds that show kilograms call it (ADR 0157). The profile's unit is not read
+  there: a build that shows kilograms would step a user of pounds by 5 lb in kilograms.
 - **A target adds the step to last time's weight,** as before: a user of pounds whose last weight
   was typed in kilograms goes up from its value in pounds, not to a round number of pounds.
 - **Weights in pounds are shown with at most one decimal,** and typed by half pounds.
@@ -48,4 +51,5 @@ share (`weightStepOf()`, `weight_step()`, #546).
 
 - Every place that shows or takes a weight reads the profile's unit: entering sets, the session,
   history, records, the finished workout, the plan, the watch and Bite.
-- `weight_step(equipment)` stays for kilograms; the rule cases check both units.
+- `weight_step(equipment)` and `set_targets(workout_id)` stay for kilograms; the rule cases check
+  both units.

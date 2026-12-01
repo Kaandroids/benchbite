@@ -3,7 +3,8 @@
 -- step in pounds is its weight in kilograms.
 
 -- The weight a target goes up or down by, in kilograms, for the equipment and the user's unit
--- (weightStepOf() in src/sets/fields.ts). weight_step(equipment) stays, for kilograms.
+-- (weightStepOf() in src/sets/fields.ts). weight_step(equipment) stays, for kilograms, as
+-- set_targets(workout_id) steps by it.
 create function public.weight_step(equipment public.equipment, unit public.weight_unit)
 returns numeric
 language sql
@@ -19,8 +20,12 @@ $$;
 revoke execute on function public.weight_step(public.equipment, public.weight_unit) from public, anon;
 grant execute on function public.weight_step(public.equipment, public.weight_unit) to authenticated;
 
--- As in 20261117090000_set_targets_exercise.sql, with the steps of the caller's unit.
-create or replace function public.set_targets(workout_id bigint)
+-- As set_targets(workout_id) of 20261117090000_set_targets_exercise.sql, which stays in kilograms
+-- for the builds that call it (ADR 0157), with the steps of `unit`, the unit the app shows. The
+-- app passes its user's; a profile's unit is not read here, as a build that shows kilograms would
+-- then step a user of pounds by 5 lb in kilograms. No default for `unit`: it would make a call with
+-- the workout alone fit both.
+create function public.set_targets(workout_id bigint, unit public.weight_unit)
 returns table (
   exercise_position smallint,
   exercise_id text,
@@ -35,10 +40,6 @@ stable
 set search_path = ''
 as $$
 declare
-  -- The caller's unit, whose steps a weight goes up or down by (ADR 0188).
-  unit public.weight_unit := coalesce(
-    (select p.weight_unit from public.profiles p where p.user_id = (select auth.uid())), 'kg'
-  );
   exercise record;
   logs bigint[];
   i integer;
@@ -124,3 +125,7 @@ begin
 end;
 $$;
 
+
+-- Read by the app as the caller, whose own workouts and logs alone it sees (row level security).
+revoke execute on function public.set_targets(bigint, public.weight_unit) from public, anon;
+grant execute on function public.set_targets(bigint, public.weight_unit) to authenticated;

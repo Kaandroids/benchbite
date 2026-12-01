@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -139,7 +139,8 @@ select results_eq(
   'Three times short of the range, a dumbbell''s step less for its middle'
 );
 
--- A user of pounds goes up and down by 5 lb, in kilograms (ADR 0188).
+-- A user of pounds goes up and down by 5 lb, in kilograms, when the app passes the unit; a build
+-- that passes none keeps kilograms, whatever the profile says (ADR 0188, ADR 0157).
 reset role;
 set local session_replication_role = replica;
 insert into public.profiles (user_id, sex, birth_year, height_cm, activity_level, experience,
@@ -149,10 +150,18 @@ values ('00000000-0000-0000-0000-00000000000a', 'female', 1990, 165, 'sedentary'
 set local session_replication_role = origin;
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 select results_eq(
-  $$ select exercise_position, weight_kg from public.set_targets(current_setting('test.workout')::bigint)
+  $$ select exercise_position, weight_kg
+     from public.set_targets(current_setting('test.workout')::bigint, 'lb')
      where exercise_position in (1, 2) and set_position = 0 order by exercise_position $$,
   $$ values (1::smallint, 62.26796185::numeric), (2::smallint, 17.73203815) $$,
-  'A user of pounds goes up a barbell''s step, and down a dumbbell''s, by 5 lb'
+  'In pounds, a barbell goes up by 5 lb and a dumbbell down by 5 lb'
+);
+select results_eq(
+  $$ select exercise_position, weight_kg
+     from public.set_targets(current_setting('test.workout')::bigint)
+     where exercise_position in (1, 2) and set_position = 0 order by exercise_position $$,
+  $$ values (1::smallint, 62.5::numeric), (2::smallint, 18) $$,
+  'A build that passes no unit keeps the steps of kilograms for a profile of pounds'
 );
 -- Back to kilograms, as the tests below count.
 reset role;
@@ -233,7 +242,8 @@ select is_empty(
   'The targets of another user''s workout are not given'
 );
 select ok(
-  not has_function_privilege('anon', 'public.set_targets(bigint)', 'execute'),
+  not has_function_privilege('anon', 'public.set_targets(bigint)', 'execute')
+    and not has_function_privilege('anon', 'public.set_targets(bigint, public.weight_unit)', 'execute'),
   'set_targets() is closed to anyone signed out'
 );
 select ok(

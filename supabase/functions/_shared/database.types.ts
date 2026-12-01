@@ -3580,18 +3580,31 @@ export type Database = {
         };
         Returns: boolean;
       };
-      set_targets: {
-        Args: { workout_id: number };
-        Returns: {
-          exercise_id: string;
-          exercise_position: number;
-          own: boolean;
-          reps: number;
-          seconds: number;
-          set_position: number;
-          weight_kg: number;
-        }[];
-      };
+      set_targets:
+        | {
+            Args: { workout_id: number };
+            Returns: {
+              exercise_id: string;
+              exercise_position: number;
+              own: boolean;
+              reps: number;
+              seconds: number;
+              set_position: number;
+              weight_kg: number;
+            }[];
+          }
+        | {
+            Args: { unit: Database['public']['Enums']['weight_unit']; workout_id: number };
+            Returns: {
+              exercise_id: string;
+              exercise_position: number;
+              own: boolean;
+              reps: number;
+              seconds: number;
+              set_position: number;
+              weight_kg: number;
+            }[];
+          };
       set_workout_active: {
         Args: { active: boolean; today: string; workout_id: number };
         Returns: undefined;
