@@ -11,10 +11,11 @@ import { TextLink } from '@/components/ui/text-link';
 
 import { accountError, useAccountError, useResendCode, useSignIn } from './account';
 import { useAppleSignIn } from './apple';
-import { AppleSection } from './apple-section';
 import { EmailField, PasswordField } from './account-fields';
 import { ConfirmEmailScreen } from './confirm-email-screen';
 import { ForgotPasswordScreen } from './forgot-password-screen';
+import { useGoogleSignIn } from './google';
+import { ProviderSection } from './provider-section';
 import { useCredentialsForm } from './use-credentials-form';
 
 type LogInScreenProps = {
@@ -38,10 +39,17 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
   const { email, password, setEmail, setPassword, message } = useCredentialsForm(signIn);
   const [step, setStep] = useState<'confirm' | 'forgot' | null>(null);
   const passwordField = useRef<TextInputInstance>(null);
-  // Logs in to the Apple ID's account, a guest too, who leaves their data behind as the note above
-  // says; keeping it is creating an account (ADR 0184).
+  // Logs in to the Apple or Google Account's account, a guest too, who leaves their data behind as
+  // the note above says; keeping it is creating an account (ADR 0185).
   const apple = useAppleSignIn();
+  const google = useGoogleSignIn();
   const appleError = useAccountError(apple.error);
+  const googleError = useAccountError(google.error);
+  const providerBusy = apple.isPending || google.isPending;
+  const signInWith = (provider: typeof apple, other: typeof google) => {
+    other.reset();
+    provider.mutate();
+  };
 
   if (step === 'forgot') {
     return (
@@ -65,7 +73,7 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
 
   const filled = email.trim() !== '' && password !== '';
   // The return key logs in when the button would: both fields filled, not already logging in.
-  const canLogIn = filled && !signIn.isPending && !apple.isPending;
+  const canLogIn = filled && !signIn.isPending && !providerBusy;
   const logIn = () =>
     signIn.mutate(
       { email, password },
@@ -90,9 +98,10 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
         <View style={{ gap: spacing.lg }}>
           {message ? <Note tone="danger">{message}</Note> : null}
           {appleError.message ? <Note tone="danger">{appleError.message}</Note> : null}
+          {googleError.message ? <Note tone="danger">{googleError.message}</Note> : null}
           <Button
             label={t('account.logIn')}
-            disabled={!filled || apple.isPending}
+            disabled={!filled || providerBusy}
             loading={signIn.isPending}
             onPress={logIn}
           />
@@ -128,10 +137,11 @@ export function LogInScreen({ onClose, onCreateAccount, leavesGuestData }: LogIn
         size="regular"
         onPress={() => setStep('forgot')}
       />
-      <AppleSection
+      <ProviderSection
         type="signIn"
-        onPress={() => apple.mutate()}
-        busy={signIn.isPending || apple.isPending}
+        onApple={() => signInWith(apple, google)}
+        onGoogle={() => signInWith(google, apple)}
+        busy={signIn.isPending || providerBusy}
       />
     </FormScreen>
   );
