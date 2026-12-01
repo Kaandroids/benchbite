@@ -50,10 +50,13 @@ import {
   recipeCard,
 } from './own_foods.ts';
 import { alternativeName, workoutName } from './workout.ts';
+import { type WeightUnit, weightIn } from './units.ts';
 
 export type ToolContext = {
   supabase: Client;
   language: Language;
+  /** The unit the app shows workouts' weights in, which they are given to Bite in (ADR 0191). */
+  workoutUnit: WeightUnit;
   today: string;
   /** The thread the answer goes on in, which a proposal or a meal card belongs to. */
   threadId: number;
@@ -359,11 +362,17 @@ const tool = <A extends z.ZodType>(definition: CoachTool<A>) => ({
   },
 });
 
+/** The records whose value is a weight, or a weight times reps. */
+const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
+
+/** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
+const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
+
 const TOOLS = [
   tool({
     name: 'get_workout_history',
     description:
-      "The user's training day by day, from one day to another: the workouts planned, how many were done and missed, and how long and how much they lifted.",
+      "The user's training day by day, from one day to another: the workouts planned, how many were done and missed, and how long and how much they lifted, in the user's unit of workout weights as the field's name says.",
     args: z
       .object({
         from: DAY.describe('The first day, YYYY-MM-DD.'),
@@ -372,7 +381,7 @@ const TOOLS = [
       .refine(({ from, to }) => from <= to && daysBetween(from, to) < MAX_DAYS, {
         message: `from must come before to, at most ${MAX_DAYS} days apart`,
       }),
-    run: async ({ from, to }, { supabase, today }) => {
+    run: async ({ from, to }, { supabase, today, workoutUnit }) => {
       const range = { from_day: from, to_day: to, today };
       const [planned, training] = await Promise.all([
         supabase.rpc('planned_workouts', range),
@@ -385,7 +394,7 @@ const TOOLS = [
         done: day.done,
         missed: day.missed,
         minutes: day.minutes,
-        liftedKg: day.lifted_kg,
+        [unitKey('lifted', workoutUnit)]: weightIn(workoutUnit, day.lifted_kg, 0),
       }));
     },
   }),
@@ -441,10 +450,13 @@ const TOOLS = [
   tool({
     name: 'get_records',
     description:
-      "The user's latest personal records, the newest first: each with the set it came from, its value in the units of its kind (kg for weights and one-rep maxes, seconds, meters, seconds per km for pace), and the value it beat.",
+      "The user's latest personal records, the newest first: each with the set it came from, its value in the units of its kind (the user's unit of workout weights, as the set's weight field names it, for weights, one-rep maxes and best sets, weight times reps; seconds, meters, seconds per km for pace), and the value it beat.",
     args: z.object({}),
-    run: async (_args, { supabase, language }) => {
+    run: async (_args, { supabase, language, workoutUnit }) => {
       const records = read(await supabase.rpc('record_history')).slice(0, 15);
+      // A weight's value, or one of weight times reps, in the unit; others as they are.
+      const valueOf = (kind: string, value: number | null) =>
+        value != null && WEIGHT_RECORDS.has(kind) ? weightIn(workoutUnit, value) : value;
       const names = await exerciseNames(
         supabase,
         language,
@@ -454,9 +466,10 @@ const TOOLS = [
         exercise: names.get(record.exercise_id) ?? record.exercise_id,
         kind: record.kind,
         on: record.achieved_on,
-        value: record.value,
-        previous: record.previous,
-        weightKg: record.weight_kg,
+        value: valueOf(record.kind, record.value),
+        previous: valueOf(record.kind, record.previous),
+        [unitKey('weight', workoutUnit)]:
+          record.weight_kg == null ? null : weightIn(workoutUnit, record.weight_kg),
         reps: record.reps,
         seconds: record.seconds,
         meters: record.meters,

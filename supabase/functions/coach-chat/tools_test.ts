@@ -1769,3 +1769,51 @@ Deno.test('says when the notebook is full', async () => {
     true,
   );
 });
+
+Deno.test('gives weights in the unit the app shows workouts in, named in the field', async () => {
+  const rows: Record<string, Row[]> = {
+    day_training: [{ day: '2026-10-29', done: 1, missed: 0, minutes: 50, lifted_kg: 2000 }],
+    planned_workouts: [],
+    record_history: [
+      {
+        exercise_id: 'Barbell_Squat',
+        kind: 'heaviest',
+        achieved_on: '2026-10-29',
+        value: 61.23,
+        previous: 59,
+        weight_kg: 61.23,
+        reps: 5,
+      },
+      { exercise_id: 'Barbell_Squat', kind: 'most_reps', value: 12, previous: 10, weight_kg: null },
+    ],
+  };
+  // Exercises by the ids asked for, without a translation, so by their own names.
+  const builder = {
+    select: () => builder,
+    in: () => builder,
+    eq: () => Promise.resolve({ data: [], error: null }),
+  };
+  const pounds = {
+    ...context,
+    workoutUnit: 'lb',
+    supabase: {
+      rpc: (name: string) => Promise.resolve({ data: rows[name] ?? [], error: null }),
+      from: () => builder,
+    },
+  } as unknown as ToolContext;
+
+  const history = await runTool(
+    'get_workout_history',
+    { from: '2026-10-29', to: '2026-10-29' },
+    pounds,
+  );
+  assertEquals((history as Row[])[0].liftedLb, 4409);
+  const records = (await runTool('get_records', {}, pounds)) as Row[];
+  assertEquals(
+    records.map(({ value, previous, weightLb }) => ({ value, previous, weightLb })),
+    [
+      { value: 135, previous: 130.1, weightLb: 135 },
+      { value: 12, previous: 10, weightLb: null },
+    ],
+  );
+});
