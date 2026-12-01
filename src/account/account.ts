@@ -71,6 +71,8 @@ const AUTH_ERRORS: Record<string, AccountError> = {
   invalid_credentials: 'invalidCredentials',
   email_not_confirmed: 'emailNotConfirmed',
   otp_expired: 'invalidCode',
+  // A wrong or expired code to save a password with (ADR 0186).
+  reauthentication_not_valid: 'invalidCode',
   email_exists: 'emailTaken',
   user_already_exists: 'emailTaken',
   // An Apple or Google ID a guest tried to link already belongs to another account (ADR 0184).
