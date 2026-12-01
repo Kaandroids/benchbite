@@ -9,7 +9,9 @@ import { Card, listDivider } from '@/components/ui/card';
 import { FormScreen } from '@/components/ui/form-screen';
 import type { IconName } from '@/components/ui/icon';
 import { IconTile } from '@/components/ui/icon-tile';
+import { Icon } from '@/components/ui/icon';
 import { Note } from '@/components/ui/note';
+import { RaisedPressable } from '@/components/ui/raised-pressable';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
@@ -27,6 +29,8 @@ import {
   useSendDeletionCode,
 } from './account';
 import { PasswordField } from './account-fields';
+import { useConfirmsWithApple } from './apple';
+import { PROVIDER_BUTTON_HEIGHT } from './provider-button';
 import { CodeEntry, useCodeEntry } from './code-entry';
 
 /** What goes, as the user knows it; the database deletes the rest with them. */
@@ -45,8 +49,9 @@ const WHAT_GOES: {
 
 /**
  * Says what deleting takes, with keeping it as the main button; deleting asks once more in a sheet.
- * A guest deletes from the sheet. An account is sent a code there, and deletes with it, or with its
- * password, on a screen of its own (ADR 0095). Once deleted the app starts over as a new guest,
+ * A guest deletes from the sheet. An account that signs in with Apple confirms with Apple there, on
+ * iOS, which revokes Apple's token (ADR 0187). Any other account is sent a code there, and deletes
+ * with it, or with its password, on a screen of its own (ADR 0095). Once deleted the app starts over as a new guest,
  * which leaves this screen by itself.
  */
 export function DeleteAccountScreen() {
@@ -90,6 +95,7 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
   const { colors, spacing } = useTheme();
   const deleteAccount = useDeleteAccount();
   const sendCode = useSendDeletionCode();
+  const withApple = useConfirmsWithApple();
   const { message } = useAccountError(sendCode.error ?? deleteAccount.error);
   const [asking, setAsking] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -157,7 +163,11 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
         <BiteSheet
           title={t('account.delete.sheetTitle')}
           body={
-            isAccount ? t('account.delete.sheetCodeBody', { email }) : t('account.delete.sheetBody')
+            !isAccount
+              ? t('account.delete.sheetBody')
+              : withApple
+                ? t('account.delete.sheetAppleBody')
+                : t('account.delete.sheetCodeBody', { email })
           }
           expression="sad"
           // It cannot be called back while it runs, so the sheet stays until it is decided.
@@ -165,7 +175,12 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
             if (!pending) setAsking(false);
           }}
         >
-          {isAccount ? (
+          {isAccount && withApple ? (
+            <ConfirmWithAppleButton
+              busy={pending}
+              onPress={() => deleteAccount.mutate('apple', { onError: () => setAsking(false) })}
+            />
+          ) : isAccount ? (
             <Button
               label={t('account.delete.sendCode')}
               variant="danger"
@@ -196,6 +211,34 @@ function WhatGoesScreen({ isAccount, email, onCodeSent }: WhatGoesScreenProps) {
         </BiteSheet>
       ) : null}
     </Screen>
+  );
+}
+
+/**
+ * Confirms deleting with Apple: Apple's logo on the colour of text, black in the light theme and
+ * white in the dark, as Apple's own buttons are, the height of the sign-in buttons.
+ */
+function ConfirmWithAppleButton({ busy, onPress }: { busy: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { colors, radii, spacing } = useTheme();
+  const label = t('account.delete.confirmWithApple');
+  return (
+    <RaisedPressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
+      onPress={onPress}
+      haptic="impact"
+      borderRadius={radii.lg}
+      style={{ opacity: busy ? 0.5 : 1 }}
+      faceStyle={[styles.apple, { gap: spacing.sm, backgroundColor: colors.text }]}
+    >
+      <Icon name="apple" size={20} color="background" />
+      <Text variant="button" color="background" numberOfLines={1}>
+        {label}
+      </Text>
+    </RaisedPressable>
   );
 }
 
@@ -323,6 +366,12 @@ function DeleteFooter({ message, disabled, deleting, onDelete }: DeleteFooterPro
 }
 
 const styles = StyleSheet.create({
+  apple: {
+    height: PROVIDER_BUTTON_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   exportLink: {
     alignItems: 'flex-start',
   },
