@@ -98,18 +98,23 @@ jobs:
 
       # The function checks Auth's signature with the same secret the settings give Auth (ADR 0179),
       # and the contact form checks Turnstile's tokens with the secret Auth checks the app's with
-      # (ADR 0180): each kept once, in the repository's production environment. Written to a file
-      # rather than given as an argument, so that they show in no command line.
+      # (ADR 0180): each kept once, in the repository's production environment. delete-account signs
+      # its requests to Apple with the Sign in with Apple key (ADR 0187), its .p8 file kept as a
+      # secret and put on one line here; the key's and the team's ids are no secrets. Written to a
+      # file rather than given as an argument, so that they show in no command line.
       - name: Give the functions their secrets
         run: |
           umask 077
           test -n "$TURNSTILE_SECRET_KEY"
-          printf 'SEND_EMAIL_HOOK_SECRET=%s\nTURNSTILE_SECRET_KEY=%s\n' "$SEND_EMAIL_HOOK_SECRET" "$TURNSTILE_SECRET_KEY" > "$RUNNER_TEMP/secrets.env"
+          test -n "$APPLE_PRIVATE_KEY"
+          printf 'SEND_EMAIL_HOOK_SECRET=%s\nTURNSTILE_SECRET_KEY=%s\nAPPLE_KEY_ID=K7C28V42XZ\nAPPLE_TEAM_ID=66LF92GSEG\nAPPLE_PRIVATE_KEY=%s\n' \
+            "$SEND_EMAIL_HOOK_SECRET" "$TURNSTILE_SECRET_KEY" "$(printf %s "$APPLE_PRIVATE_KEY" | tr -d '\r\n')" > "$RUNNER_TEMP/secrets.env"
           pnpm supabase secrets set --env-file "$RUNNER_TEMP/secrets.env" --yes
           rm "$RUNNER_TEMP/secrets.env"
         env:
           SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
 
