@@ -20,11 +20,19 @@ $$;
 revoke execute on function public.weight_step(public.equipment, public.weight_unit) from public, anon;
 grant execute on function public.weight_step(public.equipment, public.weight_unit) to authenticated;
 
--- As set_targets(workout_id) of 20261117090000_set_targets_exercise.sql, which stays in kilograms
--- for the builds that call it (ADR 0157), with the steps of `unit`, the unit the app shows. The
--- app passes its user's; a profile's unit is not read here, as a build that shows kilograms would
--- then step a user of pounds by 5 lb in kilograms. No default for `unit`: it would make a call with
--- the workout alone fit both.
+-- The targets in the steps of `unit`, the unit the app shows (ADR 0188). The app passes its user's;
+-- a profile's unit is not read here, as a build that shows kilograms would then step a user of
+-- pounds by 5 lb in kilograms. No default for `unit`: it would make a call with the workout alone
+-- fit both this and set_targets(workout_id).
+-- Each set's target of the caller's workout, by its exercise's place and the exercise, and its own
+-- (ADR 0138): the user's own where the exercise has them, the set after the last of them taking the
+-- last one's; otherwise worked out from the same set when the exercise was last done, the last set
+-- where it had fewer:
+-- - reps: the top of the rep range reached, a weight step more for the bottom of the range; three
+--   times running short of the bottom, a step less for its middle; otherwise the same weight for
+--   one rep more, up to the top. Done with the body's weight, one rep more.
+-- - a time: its target time reached, 5 seconds more; otherwise the target time. The weight stays.
+-- - a distance, or an exercise never done: none, and the set starts from last time as before.
 create function public.set_targets(workout_id bigint, unit public.weight_unit)
 returns table (
   exercise_position smallint,
@@ -129,3 +137,21 @@ $$;
 -- Read by the app as the caller, whose own workouts and logs alone it sees (row level security).
 revoke execute on function public.set_targets(bigint, public.weight_unit) from public, anon;
 grant execute on function public.set_targets(bigint, public.weight_unit) to authenticated;
+
+-- The targets in kilograms, for the builds that call it so (ADR 0157): the rules above, kept once.
+create or replace function public.set_targets(workout_id bigint)
+returns table (
+  exercise_position smallint,
+  exercise_id text,
+  set_position smallint,
+  weight_kg numeric,
+  reps integer,
+  seconds integer,
+  own boolean
+)
+language sql
+stable
+set search_path = ''
+as $$
+  select * from public.set_targets(set_targets.workout_id, 'kg');
+$$;
