@@ -14,13 +14,16 @@ then every message was refused with `call_in_progress`, as if Bite answered on a
 ## Decision
 
 - **An answer has a time limit:** a stream must send its first part within 45 seconds, the model's
-  reasoning included, and each part after it within 30; a whole answer must come within 90. Past
+  reasoning included, and each part after it within 30; an answer that is not streamed must come
+  whole within 90. A stream that keeps sending has no limit in all, as its parts are bounded by the
+  answer's tokens. Past
   that its request is aborted and it fails as stalled: retryable, and counted at its most, as what
   it used is not known. The call is recorded as any failed one, so the user's place is free again
   at once.
 - **A round that fails before it gave anything is asked once more,** once a turn and within the
-  turn's first minute, so that the second try still ends inside the function's life; a second
-  failure ends the answer as before. The question stays when the failed request was billed.
+  first minute of its rounds, so that the second try's wait for its first part still fits the
+  function's life; a second failure ends the answer as before. The question stays when the failed
+  request was billed.
 - **A call is taken as left behind after three minutes,** not seven: an Edge Function lives 150
   seconds at most, so an older call was ended with its function. This amends ADR 0051.
 - **`call_in_progress` reads as Bite still being on the last message,** which it is far more often
