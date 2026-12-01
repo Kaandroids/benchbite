@@ -2,7 +2,7 @@
 // app's fresh authorization code is traded for Apple's tokens, which proves the owner of the Apple
 // Account asks, and the refresh token is then revoked, as App Store guideline 5.1.1(v) asks. The
 // requests are signed with a client secret made from the Sign in with Apple key.
-import { fromBase64, toBase64Url } from './base64_bytes.ts';
+import { fromBase64Url, pemBytes, toBase64Url } from './base64_bytes.ts';
 import { isObject } from './json.ts';
 
 const APPLE = 'https://appleid.apple.com';
@@ -48,8 +48,7 @@ export async function clientSecret(
   })}`;
   const cryptoKey = await crypto.subtle.importKey(
     'pkcs8',
-    // The .p8 file's base64 without its header and footer, as vertex.ts reads its key.
-    new Uint8Array(fromBase64(key.privateKey.replace(/-----[A-Z ]+-----|\s/g, ''))),
+    pemBytes(key.privateKey),
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
     ['sign'],
@@ -72,11 +71,7 @@ export type AppleTokens =
 function subjectOf(idToken: unknown): string | undefined {
   if (typeof idToken !== 'string') return undefined;
   try {
-    const claims = JSON.parse(
-      new TextDecoder().decode(
-        fromBase64((idToken.split('.')[1] ?? '').replaceAll('-', '+').replaceAll('_', '/')),
-      ),
-    );
+    const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(idToken.split('.')[1] ?? '')));
     return isObject(claims) && typeof claims.sub === 'string' ? claims.sub : undefined;
   } catch {
     return undefined;
