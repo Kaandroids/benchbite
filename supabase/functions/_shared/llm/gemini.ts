@@ -153,19 +153,15 @@ export class GeminiModel implements LanguageModel {
     // The first part may take the model's reasoning; each one after it comes soon, or not at all.
     const stall = new Stall(this.#waits.firstMs);
     let model: string;
-    let response: Response;
+    let last: GeminiResponse = {};
+    let usage: GeminiResponse['usageMetadata'];
+    let chunks: AsyncIterator<GeminiResponse> | undefined;
     try {
+      let response: Response;
       ({ model, response } = await stall.race(
         this.#call(request, 'streamGenerateContent?alt=sse', stall.signal),
       ));
-    } catch (error) {
-      stall.end();
-      throw error;
-    }
-    let last: GeminiResponse = {};
-    let usage: GeminiResponse['usageMetadata'];
-    const chunks = serverSentEvents(response.body!)[Symbol.asyncIterator]();
-    try {
+      chunks = serverSentEvents(response.body!)[Symbol.asyncIterator]();
       while (true) {
         let next: IteratorResult<GeminiResponse>;
         try {
@@ -203,8 +199,8 @@ export class GeminiModel implements LanguageModel {
       stall.end();
       // Left before its end, the stream closes its connection, so that the request stops. A stalled
       // one is aborted already, and its read may never end, which closing would wait for.
-      if (stall.signal.aborted) void chunks.return?.().catch(() => {});
-      else await chunks.return?.();
+      if (stall.signal.aborted) void chunks?.return?.().catch(() => {});
+      else await chunks?.return?.();
     }
     const finish = finishOf(last);
     const reason = last.candidates?.[0]?.finishReason ?? last.promptFeedback?.blockReason;

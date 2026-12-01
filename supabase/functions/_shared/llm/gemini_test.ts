@@ -498,3 +498,39 @@ Deno.test('throws a stalled model error when a whole answer does not come', asyn
   assertEquals(error.message, 'Gemini: the answer stalled');
   assertEquals(signals[0]!.aborted, true);
 });
+
+Deno.test(
+  'lets a stream through whose parts come in time, however long it takes in all',
+  async () => {
+    const encoder = new TextEncoder();
+    const parts = [
+      'data: {"candidates":[{"content":{"parts":[{"text":"A"}]}}]}\n\n',
+      'data: {"candidates":[{"content":{"parts":[{"text":"B"}]}}]}\n\n',
+      'data: {"candidates":[{"content":{"parts":[{"text":"C"}]},"finishReason":"STOP"}],' +
+        '"usageMetadata":{"promptTokenCount":5}}\n\n',
+    ];
+    const model = new GeminiModel({
+      endpoint: developerApi('test-key'),
+      models: () => CHAT,
+      waits: { firstMs: 50, nextMs: 30, wholeMs: 50 },
+      fetch: () => {
+        const body = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            for (const part of parts) {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              controller.enqueue(encoder.encode(part));
+            }
+            controller.close();
+          },
+        });
+        return Promise.resolve(new Response(body));
+      },
+    });
+
+    const texts: string[] = [];
+    for await (const event of model.stream(request)) {
+      if (event.type === 'text') texts.push(event.text);
+    }
+    assertEquals(texts, ['A', 'B', 'C']);
+  },
+);
