@@ -558,22 +558,23 @@ Deno.test('says an answer the model broke off failed, and keeps what was said', 
   assertEquals(inserted.length, 2);
 });
 
+/** A stream that fails at once with `error`, before any event. */
+function failing(error: ModelError): AsyncIterable<StreamEvent> {
+  return { [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(error) }) };
+}
+
+const STALLED = () =>
+  new ModelError('Gemini: the answer stalled', { status: 504, retryable: true, billed: true });
+
 /** A model whose every request fails at the provider, after it was made. */
 class FailingModel extends FakeModel {
   override stream(_request: ModelRequest): AsyncIterable<StreamEvent> {
-    return {
-      [Symbol.asyncIterator]: () => ({
-        next: () =>
-          Promise.reject(
-            new ModelError('overloaded', { status: 503, retryable: true, billed: true }),
-          ),
-      }),
-    };
+    return failing(new ModelError('overloaded', { status: 503, retryable: true, billed: true }));
   }
 }
 
-/** A model whose first request stalls before a word, as Vertex at times does (#796). */
-class StallingOnceModel extends FakeModel {
+/** A model whose first `stalls` requests stall before a word, as Vertex at times does (#796). */
+class StallingModel extends FakeModel {
   #stalled = 0;
   constructor(
     turns: ConstructorParameters<typeof FakeModel>,
@@ -584,25 +585,14 @@ class StallingOnceModel extends FakeModel {
   override stream(request: ModelRequest): AsyncIterable<StreamEvent> {
     if (this.#stalled < this.stalls) {
       this.#stalled++;
-      return {
-        [Symbol.asyncIterator]: () => ({
-          next: () =>
-            Promise.reject(
-              new ModelError('Gemini: the answer stalled', {
-                status: 504,
-                retryable: true,
-                billed: true,
-              }),
-            ),
-        }),
-      };
+      return failing(STALLED());
     }
     return super.stream(request);
   }
 }
 
 Deno.test('asks the model once more when its answer stalls before a word', async () => {
-  const model = new StallingOnceModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
+  const model = new StallingModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
   const { ctx } = context(model);
 
   const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
@@ -615,13 +605,63 @@ Deno.test('asks the model once more when its answer stalls before a word', async
 });
 
 Deno.test('asks once more only once a turn, then says it could not answer', async () => {
-  const model = new StallingOnceModel([[{ type: 'text', text: 'Never said.' }]], 2);
+  const model = new StallingModel([[{ type: 'text', text: 'Never said.' }]], 2);
   const { ctx } = context(model);
 
   const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
 
   assertEquals(answer.at(-1), { event: 'error', reason: 'unavailable' });
   assertEquals(model.requests.length, 0);
+});
+
+Deno.test(
+  'keeps the question when a stalled round is asked again and the provider refuses it',
+  async () => {
+    class StallThenRefuse extends StallingModel {
+      #counted = 0;
+      override countTokens(request: ModelRequest): Promise<number> {
+        // The first request's count goes through; the second try's is refused, unbilled.
+        if (this.#counted++ === 0) return super.countTokens(request);
+        return Promise.reject(
+          new ModelError('rate limited', { status: 429, retryable: true, billed: false }),
+        );
+      }
+    }
+    const { ctx, inserted, deleted } = context(new StallThenRefuse([]));
+
+    assertEquals(await events(await handleChatRequest(ask(MESSAGE), ctx)), [
+      { event: 'thread', threadId: 100 },
+      { event: 'error', reason: 'unavailable' },
+    ]);
+    assertEquals(
+      inserted.map(({ table }) => table),
+      ['coach_threads', 'coach_messages'],
+    );
+    assertEquals(deleted, []);
+  },
+);
+
+Deno.test('does not ask again a round that stalled after it began', async () => {
+  class StallAfterWord extends FakeModel {
+    override async *stream(_request: ModelRequest): AsyncIterable<StreamEvent> {
+      this.requests.push(_request);
+      yield { type: 'text', text: 'Protein is ' };
+      throw STALLED();
+    }
+  }
+  const model = new StallAfterWord();
+  const { ctx } = context(model);
+
+  const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  assertEquals(model.requests.length, 1);
+  assertEquals(answer.at(-1), {
+    event: 'done',
+    threadId: 100,
+    messageId: 102,
+    interrupted: 'failed',
+    reason: 'unavailable',
+  });
 });
 
 Deno.test('keeps the question when the model fails before a word', async () => {
