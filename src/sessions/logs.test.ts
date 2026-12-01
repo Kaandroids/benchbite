@@ -104,7 +104,7 @@ describe('fetchSetTargets', () => {
       ],
       error: null,
     } as never);
-    await expect(fetchSetTargets(7)).resolves.toEqual({
+    await expect(fetchSetTargets(7, 'lb')).resolves.toEqual({
       0: {
         exerciseId: 'bench',
         sets: [
@@ -114,13 +114,13 @@ describe('fetchSetTargets', () => {
       },
       2: { exerciseId: 'plank', sets: [{ weightKg: null, reps: null, seconds: 50 }] },
     });
-    expect(supabase.rpc).toHaveBeenCalledWith('set_targets', { workout_id: 7 });
+    expect(supabase.rpc).toHaveBeenCalledWith('set_targets', { workout_id: 7, unit: 'lb' });
   });
 
   it('fails with the error the database returns', async () => {
     const error = { code: '500', message: 'boom' };
     jest.mocked(supabase.rpc).mockResolvedValue({ data: null, error } as never);
-    await expect(fetchSetTargets(7)).rejects.toBe(error);
+    await expect(fetchSetTargets(7, 'kg')).rejects.toBe(error);
   });
 });
 

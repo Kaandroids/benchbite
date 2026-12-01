@@ -5,6 +5,7 @@ import { reportError } from '@/lib/reporting';
 import { supabase } from '@/lib/supabase';
 import { RECORD_KINDS, type RecordKind } from '@/sets/records';
 import { reloadMoves } from '@/workouts/moves';
+import type { WeightUnit } from '@/i18n/units';
 
 import type { ExerciseBests, LastSets, SetTargets, toLog } from './session';
 
@@ -47,10 +48,11 @@ export async function fetchLastSets(exerciseIds: string[]): Promise<LastSets> {
 
 /**
  * The target of each set of the workout (set_targets(), ADR 0138): the user's own, or worked out
- * from last time; none for an exercise without, whose sets start from last time.
+ * from last time, by the steps of the unit workouts show (ADR 0188); none for an exercise without,
+ * whose sets start from last time.
  */
-export async function fetchSetTargets(workoutId: number): Promise<SetTargets> {
-  const { data, error } = await supabase.rpc('set_targets', { workout_id: workoutId });
+export async function fetchSetTargets(workoutId: number, unit: WeightUnit): Promise<SetTargets> {
+  const { data, error } = await supabase.rpc('set_targets', { workout_id: workoutId, unit });
   if (error) {
     throw error;
   }

@@ -99,7 +99,7 @@ describe('useStartWorkout', () => {
     };
     jest.mocked(fetchSetTargets).mockResolvedValueOnce(targets);
     await start();
-    expect(fetchSetTargets).toHaveBeenCalledWith(PUSH.id);
+    expect(fetchSetTargets).toHaveBeenCalledWith(PUSH.id, 'kg');
     expect(startSession).toHaveBeenLastCalledWith(
       'user-a',
       PUSH,

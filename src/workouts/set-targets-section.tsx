@@ -11,6 +11,7 @@ import type { LibraryExercise } from '@/exercises/library';
 import { fetchLastSetsOrNone } from '@/sessions/logs';
 import { setKindOf, weightStepOf } from '@/sets/fields';
 import { useDescribeSet } from '@/sets/set-words';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 import { useTheme } from '@/theme';
 
 import type { DraftExercise } from './draft';
@@ -33,6 +34,7 @@ export function SetTargetsSection({ exercise, details, onChange }: SetTargetsSec
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const describeSet = useDescribeSet();
+  const unit = useWorkoutUnit();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<number | null>(null);
   const kind = setKindOf(details?.metrics, exercise.target);
@@ -122,8 +124,7 @@ export function SetTargetsSection({ exercise, details, onChange }: SetTargetsSec
         <SetTargetSheet
           index={editing}
           target={editingTarget}
-          // In kilograms until the editor shows the user's unit (#794).
-          weight={weighted ? { step: weightStepOf(details?.equipment, 'kg') } : null}
+          weight={weighted ? { step: weightStepOf(details?.equipment, unit) } : null}
           onDone={(changed) =>
             onChange((current) => withTarget(current.setTargets, current.sets, editing, changed))
           }
