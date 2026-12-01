@@ -17,7 +17,6 @@ import { ForgotPasswordScreen } from './forgot-password-screen';
 import { type useIdTokenSignIn } from './id-token';
 import { useGoogleSignIn } from './google';
 import { ProviderSection } from './provider-section';
-
 import { useCredentialsForm } from './use-credentials-form';
 
 /** One provider's mutation, Apple's or Google's. */
