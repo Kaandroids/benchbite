@@ -1,6 +1,6 @@
 # 0184. Sign in with Apple and Google
 
-- **Status:** Accepted, amended by ADR-0185
+- **Status:** Accepted, amended by ADR-0185 and ADR-0187
 - **Date:** 2026-11-30
 
 ## Context
