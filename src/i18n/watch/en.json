@@ -25,6 +25,7 @@
   "turnCrownSpeed": "Slow {{fine}} · fast {{step}} {{unit}}",
   "units": {
     "weightKg": "KG",
+    "weightLb": "LB",
     "reps": "REPS",
     "seconds": "TIME",
     "meters": "M"

@@ -25,6 +25,7 @@
   "turnCrownSpeed": "Yavaş {{fine}} · hızlı {{step}} {{unit}}",
   "units": {
     "weightKg": "KG",
+    "weightLb": "LB",
     "reps": "TEKRAR",
     "seconds": "SÜRE",
     "meters": "M"
