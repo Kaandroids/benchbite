@@ -3,16 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-/** Apple's button is drawn by the system; it needs a height of its own. */
-export const PROVIDER_BUTTON_HEIGHT = 52;
-
-export type ProviderButtonProps = {
-  onPress: () => void;
-  /** While a request is running: the button is dimmed and does nothing. */
-  busy: boolean;
-  /** "Continue with …" to create an account, "Sign in with …" to log in. */
-  type?: 'continue' | 'signIn';
-};
+import { PROVIDER_BUTTON_HEIGHT, type ProviderButtonProps } from './provider-button';
 
 /**
  * Apple's own button, drawn by the system as its rules ask; dimmed and doing nothing while

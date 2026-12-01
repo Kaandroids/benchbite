@@ -6,7 +6,7 @@ import { RaisedPressable } from '@/components/ui/raised-pressable';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
 
-import { PROVIDER_BUTTON_HEIGHT, type ProviderButtonProps } from './apple-button';
+import { PROVIDER_BUTTON_HEIGHT, type ProviderButtonProps } from './provider-button';
 
 /** Google's "G" in its four colours, which its branding rules ask to be shown unchanged. */
 function GoogleLogo() {
