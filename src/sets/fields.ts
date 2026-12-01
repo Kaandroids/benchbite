@@ -1,4 +1,5 @@
 import type { LibraryExercise } from '@/exercises/library';
+import type { WeightUnit } from '@/i18n/units';
 import { minutesAndSeconds } from '@/lib/time';
 import type { WorkoutTarget } from '@/workouts/workouts';
 
@@ -42,13 +43,23 @@ export function setKindOf(
   return { fields: timed ? ['meters', 'seconds'] : ['meters'], timed, addedWeight: false };
 }
 
+/** 5 lb in kilograms, the step of every weight for a user of pounds (ADR 0188). */
+const POUND_STEP_KG = 2.26796185;
+
 /**
- * What a weight usually goes up by with the equipment: dumbbells in pairs of a kilogram each,
- * kettlebells by 4 kg, and plates by 1.25 kg a side. The database's weight_step() works set targets
- * out by the same steps (20261116100000_set_targets.sql): change them together, with their cases in
- * supabase/tests/rules/cases.json, which check both (#546).
+ * What a weight usually goes up by with the equipment, in kilograms: for a user of kilograms,
+ * dumbbells in pairs of a kilogram each, kettlebells by 4 kg, and plates by 1.25 kg a side; for a
+ * user of pounds, 5 lb with any of them (ADR 0188). The database's weight_step() works set targets
+ * out by the same steps (20261201150000_pound_weight_steps.sql): change them together, with their
+ * cases in supabase/tests/rules/cases.json, which check both (#546).
  */
-export function weightStepOf(equipment: LibraryExercise['equipment'] | undefined): number {
+export function weightStepOf(
+  equipment: LibraryExercise['equipment'] | undefined,
+  unit: WeightUnit = 'kg',
+): number {
+  if (unit === 'lb') {
+    return POUND_STEP_KG;
+  }
   switch (equipment) {
     case 'dumbbell':
       return 2;
