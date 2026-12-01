@@ -297,6 +297,11 @@ describe('CreateAccountScreen', () => {
   });
 
   it('says why continuing with Google failed, and forgets it on trying Apple', async () => {
+    jest
+      .mocked(signInAsync)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }),
+      );
     auth.linkIdentity.mockResolvedValueOnce({
       data: {},
       error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
@@ -306,8 +311,12 @@ describe('CreateAccountScreen', () => {
     expect(
       await screen.findByText('Too many tries. Wait a moment and try again.'),
     ).toBeOnTheScreen();
+    // Apple's sheet is closed, so the form stays: only starting Apple clears Google's error.
     await fireEvent.press(screen.getByRole('button', { name: 'Continue with Apple' }));
-    expect(await screen.findByText('Your account is ready')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByText('Too many tries. Wait a moment and try again.')).toBeNull(),
+    );
+    expect(screen.getByText('Create your account')).toBeOnTheScreen();
   });
 
   it('offers no Google in a build without its client ids', async () => {

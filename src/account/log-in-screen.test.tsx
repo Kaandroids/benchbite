@@ -251,4 +251,26 @@ describe('LogInScreen', () => {
     );
     expect(auth.linkIdentity).not.toHaveBeenCalled();
   });
+
+  it('forgets why logging in with Google failed on trying Apple', async () => {
+    jest.mocked(NativeGoogleSignIn!.signIn).mockResolvedValue('google-id-token');
+    auth.signInWithIdToken.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+    } as never);
+    jest
+      .mocked(signInAsync)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }),
+      );
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Google' }));
+    expect(
+      await screen.findByText('Too many tries. Wait a moment and try again.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in with Apple' }));
+    await waitFor(() =>
+      expect(screen.queryByText('Too many tries. Wait a moment and try again.')).toBeNull(),
+    );
+  });
 });
