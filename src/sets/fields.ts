@@ -55,7 +55,7 @@ const POUND_STEP_KG = 2.26796185;
  */
 export function weightStepOf(
   equipment: LibraryExercise['equipment'] | undefined,
-  unit: WeightUnit = 'kg',
+  unit: WeightUnit,
 ): number {
   if (unit === 'lb') {
     return POUND_STEP_KG;

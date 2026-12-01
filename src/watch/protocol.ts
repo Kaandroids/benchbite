@@ -186,7 +186,8 @@ export function crownOf(
   if (kind.timed) {
     return {};
   }
-  const step = weightStepOf(equipment);
+  // In kilograms until the watch takes the user's unit (#794).
+  const step = weightStepOf(equipment, 'kg');
   return {
     weightKg: {
       min: kind.addedWeight ? 0 : step,

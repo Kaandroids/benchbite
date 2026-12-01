@@ -122,7 +122,8 @@ export function SetTargetsSection({ exercise, details, onChange }: SetTargetsSec
         <SetTargetSheet
           index={editing}
           target={editingTarget}
-          weight={weighted ? { step: weightStepOf(details?.equipment) } : null}
+          // In kilograms until the editor shows the user's unit (#794).
+          weight={weighted ? { step: weightStepOf(details?.equipment, 'kg') } : null}
           onDone={(changed) =>
             onChange((current) => withTarget(current.setTargets, current.sets, editing, changed))
           }

@@ -71,10 +71,10 @@ describe('describeSet', () => {
 });
 
 it('steps a weight as its equipment goes up', () => {
-  expect(weightStepOf('dumbbell')).toBe(2);
-  expect(weightStepOf('kettlebells')).toBe(4);
-  expect(weightStepOf('barbell')).toBe(2.5);
-  expect(weightStepOf(undefined)).toBe(2.5);
+  expect(weightStepOf('dumbbell', 'kg')).toBe(2);
+  expect(weightStepOf('kettlebells', 'kg')).toBe(4);
+  expect(weightStepOf('barbell', 'kg')).toBe(2.5);
+  expect(weightStepOf(undefined, 'kg')).toBe(2.5);
 });
 
 describe('parseTime', () => {
