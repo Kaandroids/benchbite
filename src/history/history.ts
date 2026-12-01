@@ -189,6 +189,30 @@ export async function recentLogs(
   }));
 }
 
+/**
+ * The workouts finished from `since` until `until` that keep nothing a watch measured, the latest
+ * first, at most 20.
+ */
+export async function logsWithoutHealth(
+  since: Date,
+  until: Date,
+): Promise<{ id: number; startedAt: Date; finishedAt: Date }[]> {
+  const { data, error } = await supabase
+    .from('workout_log_summaries')
+    .select('id, started_at, finished_at')
+    .is('health_source', null)
+    .gte('finished_at', since.toISOString())
+    .lt('finished_at', until.toISOString())
+    .order('finished_at', { ascending: false })
+    .limit(20);
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    startedAt: new Date(row.started_at),
+    finishedAt: new Date(row.finished_at),
+  }));
+}
+
 /** The latest `count` finished workouts, or the `count` before `after`, latest first. */
 export async function fetchLogSummaries(count: number, after?: LogCursor): Promise<LogPage> {
   let query = supabase.from('workout_log_summaries').select('*');
