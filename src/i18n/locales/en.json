@@ -204,6 +204,12 @@
     "newPasswordSave": "Save password",
     "changePassword": "Change password",
     "changePasswordHint": "Opens where you change your password",
+    "addPassword": {
+      "title": "Add a password",
+      "subtitle": "Then you can also log in with your email address and this password, on any phone. The way you sign in now keeps working.",
+      "relay": "Apple made this address for you and forwards its emails to yours. Log in with it, as written here.",
+      "codeSent": "To keep your account safe, we sent a {{length}}-digit code to {{email}}. Enter it to save your password."
+    },
     "currentPassword": "Current password"
   },
   "settings": {
@@ -216,7 +222,10 @@
     "createAccount": "Create an account",
     "signedInAs": "Signed in as",
     "signedInWithApple": "Signed in with Apple",
-    "noPasswordApple": "No password to change: you log in with Apple.",
+    "addPassword": "Add a password",
+    "addPasswordNote": "To log in with your email address too, as on Android.",
+    "addPasswordHint": "Opens where you add a password",
+    "passwordAdded": "Password saved. You can now also log in with your email address.",
     "logOut": "Log out",
     "logOutTitle": "Log out?",
     "logOutMessage": "Your plan and workouts stay in your account. This phone starts over as a new guest.",

@@ -204,6 +204,12 @@
     "newPasswordSave": "Şifreyi kaydet",
     "changePassword": "Şifreyi değiştir",
     "changePasswordHint": "Şifreni değiştirdiğin yeri açar",
+    "addPassword": {
+      "title": "Şifre ekle",
+      "subtitle": "Böylece e-posta adresin ve bu şifreyle de her telefonda giriş yapabilirsin. Şimdi giriş yaptığın yol da çalışmaya devam eder.",
+      "relay": "Bu adresi Apple senin için oluşturdu ve e-postalarını sana iletir. Giriş yaparken burada yazdığı gibi kullan.",
+      "codeSent": "Hesabını korumak için {{email}} adresine {{length}} haneli bir kod gönderdik. Şifreni kaydetmek için kodu gir."
+    },
     "currentPassword": "Mevcut şifre"
   },
   "settings": {
@@ -216,7 +222,10 @@
     "createAccount": "Hesap oluştur",
     "signedInAs": "Giriş yapılan hesap",
     "signedInWithApple": "Apple ile giriş yapıldı",
-    "noPasswordApple": "Değiştirilecek bir şifre yok: Apple ile giriş yapıyorsun.",
+    "addPassword": "Şifre ekle",
+    "addPasswordNote": "E-posta adresinle de giriş yapmak için, örneğin Android’de.",
+    "addPasswordHint": "Şifre eklediğin yeri açar",
+    "passwordAdded": "Şifre kaydedildi. Artık e-posta adresinle de giriş yapabilirsin.",
     "logOut": "Çıkış yap",
     "logOutTitle": "Çıkış yapılsın mı?",
     "logOutMessage": "Planın ve antrenmanların hesabında kalır. Bu telefon yeni bir misafirle baştan başlar.",
