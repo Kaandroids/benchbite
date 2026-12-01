@@ -1,6 +1,6 @@
 # 0051. What AI costs, and a limit per user and month
 
-- **Status:** Accepted, amended by ADR-0078 and ADR-0153
+- **Status:** Accepted, amended by ADR-0078, ADR-0153 and ADR-0189
 - **Date:** 2026-10-30
 
 ## Context

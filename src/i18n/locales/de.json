@@ -2267,7 +2267,7 @@
       "blocked": "Darauf kann Bite nicht antworten. Frag es anders.",
       "not_saved": "Diese Antwort konnte nicht gespeichert werden.",
       "request_too_large": "Dieses Gespräch ist zu lang für Bite. Fang ein neues an.",
-      "call_in_progress": "Bite antwortet gerade auf einem anderen Gerät. Versuch es gleich noch mal."
+      "call_in_progress": "Bite ist noch bei deiner letzten Nachricht. Versuch es gleich noch mal."
     },
     "refusals": {
       "limit_reached": {

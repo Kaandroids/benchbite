@@ -144,6 +144,14 @@ const HISTORY = 20;
  */
 const MAX_TOOL_ROUNDS = 5;
 
+/**
+ * How long into a turn's rounds one that failed before a word may still be asked once more: the
+ * function lives 150 s, and the second try may wait 45 s for its first part (ADR 0189). The rounds
+ * start after the access check and the snapshot, and a streamed answer has no limit in all, so
+ * this keeps the wait for the first part inside the function's life, not the whole answer.
+ */
+const ASK_AGAIN_WITHIN_MS = 60_000;
+
 /** How many lookups one round may make; more are answered with an error. */
 const MAX_CALLS_PER_ROUND = 5;
 
@@ -465,37 +473,59 @@ async function answer(
     let toldNoCard = false;
     let toldNoLookups = false;
     let toldTextCall = false;
+    // A round that failed before it gave anything is asked once more a turn (#796), while the
+    // function has time left for it: it lives 150 s, and asking again may wait 45 s more.
+    let askedAgain = false;
+    const turnStarted = Date.now();
     while (!(await stop.look({ now: true }))) {
       // Once the lookups are used up, Bite answers with what it has, and may not call a tool.
       const answerOnly = lookups >= MAX_TOOL_ROUNDS;
       const spoken: Part[] = [];
       const calls: Extract<Part, { type: 'toolCall' }>[] = [];
       turn.round();
-      for await (const event of bite.stream({
-        system: SYSTEM,
-        messages,
-        tools: TOOL_DEFINITIONS,
-        toolChoice: answerOnly ? 'none' : 'auto',
-      })) {
-        writeDown();
-        outcome.asked = true;
-        // The end of a round is kept whatever comes, so that what the answer used is too.
-        if (event.type !== 'done' && (await stop.look())) break;
-        if (event.type === 'text') {
-          turn.said(event.text);
-          spoken.push(event);
-        } else if (event.type === 'toolCall') {
-          calls.push(event);
-        } else {
-          const { usage } = event;
-          turn.usage.model = usage.model;
-          turn.usage.input += usage.inputTokens;
-          turn.usage.cached += usage.cachedInputTokens;
-          turn.usage.output += usage.outputTokens;
-          turn.usage.thinking += usage.thinkingTokens;
-          turn.finish = event.finish;
-          turn.reason = event.reason;
+      let gave = false;
+      try {
+        for await (const event of bite.stream({
+          system: SYSTEM,
+          messages,
+          tools: TOOL_DEFINITIONS,
+          toolChoice: answerOnly ? 'none' : 'auto',
+        })) {
+          gave = true;
+          writeDown();
+          outcome.asked = true;
+          // The end of a round is kept whatever comes, so that what the answer used is too.
+          if (event.type !== 'done' && (await stop.look())) break;
+          if (event.type === 'text') {
+            turn.said(event.text);
+            spoken.push(event);
+          } else if (event.type === 'toolCall') {
+            calls.push(event);
+          } else {
+            const { usage } = event;
+            turn.usage.model = usage.model;
+            turn.usage.input += usage.inputTokens;
+            turn.usage.cached += usage.cachedInputTokens;
+            turn.usage.output += usage.outputTokens;
+            turn.usage.thinking += usage.thinkingTokens;
+            turn.finish = event.finish;
+            turn.reason = event.reason;
+          }
         }
+      } catch (error) {
+        const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
+        if (!askedAgain && !gave && timeLeft && error instanceof ModelError && error.retryable) {
+          askedAgain = true;
+          // The failed request reached the model and is counted: the question stays, whatever
+          // the second try does.
+          if (error.billed) outcome.asked = true;
+          console.warn("Bite's answer failed before it began, asked once more", {
+            status: error.status,
+            message: error.message,
+          });
+          continue;
+        }
+        throw error;
       }
       turn.ended();
       if (stop.stopped) break;
