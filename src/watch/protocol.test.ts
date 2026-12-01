@@ -134,12 +134,15 @@ describe('parseCommand', () => {
   });
 });
 
-it('keeps values as the phone keeps what is typed', () => {
+it('keeps values as the phone keeps what is typed, a weight to the hundredth', () => {
   const values = (sent: Record<string, unknown>) => {
     const parsed = command(NOW, { type: 'setValues', exercise: 0, set: 0, values: sent });
     return parsed.type === 'setValues' ? parsed.values : null;
   };
-  expect(values({ weightKg: 62.3, reps: 8.5 })).toEqual({ weightKg: 62.25, reps: 9 });
+  expect(values({ weightKg: 62.304, reps: 8.5 })).toEqual({ weightKg: 62.3, reps: 9 });
+  // Turned in pounds, as the watch sends them: 135.5 lb and 155 lb read back the same.
+  expect(values({ weightKg: 61.46 })).toEqual({ weightKg: 61.46 });
+  expect(values({ weightKg: 70.31 })).toEqual({ weightKg: 70.31 });
   // Nothing, or more than a set can hold, as when typed.
   expect(values({ reps: 0, seconds: -5 })).toEqual({ reps: null, seconds: null });
   expect(values({ weightKg: 5000 })).toEqual({ weightKg: 999.75 });

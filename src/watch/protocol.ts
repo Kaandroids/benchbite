@@ -3,7 +3,7 @@
 // a set or the rest should be, never what to toggle, so that one that arrives twice or late does
 // no harm.
 import type { LibraryExercise } from '@/exercises/library';
-import { weightInUnit, type WeightUnit } from '@/i18n/units';
+import { toHundredth, weightInUnit, type WeightUnit } from '@/i18n/units';
 import type { MetricsOf } from '@/sessions/records';
 import {
   addSet,
@@ -311,8 +311,6 @@ export function stateOf(
   };
 }
 
-const toHundredth = (value: number) => Math.round(value * 100) / 100;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -332,8 +330,9 @@ function valuesOf(value: unknown): Partial<SetValues> | null {
   for (const [field, given] of Object.entries(value)) {
     if (!Object.hasOwn(EMPTY_SET, field)) return null;
     if (given !== null && typeof given !== 'number') return null;
-    // The watch takes kilograms until it shows the user's unit (#794).
-    values[field as SetField] = given === null ? null : setValueOf(field as SetField, given, 'kg');
+    // A weight in kilograms to the hundredth, as the watch keeps one turned in pounds (ADR 0190);
+    // one turned in kilograms is on the Crown's half-kilogram grid already.
+    values[field as SetField] = given === null ? null : setValueOf(field as SetField, given, 'lb');
   }
   return Object.keys(values).length > 0 ? values : null;
 }
