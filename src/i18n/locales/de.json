@@ -1760,7 +1760,9 @@
       "set": "SATZ",
       "last": "LETZTES MAL",
       "kg": "KG",
+      "lb": "LB",
       "addedKg": "+KG",
+      "addedLb": "+LB",
       "reps": "WDH.",
       "meters": "M",
       "seconds": "ZEIT"
@@ -1806,6 +1808,7 @@
       "time": "Zeit",
       "sets": "Sätze",
       "kilograms": "kg bewegt",
+      "pounds": "lb bewegt",
       "skipped": "Ausgelassen",
       "save": "Training speichern",
       "keepGoing": "Weitermachen",
@@ -1931,6 +1934,7 @@
     "sessions": "Trainings · {{count}}",
     "pace": "{{time}} /km",
     "volumeGain": "+{{kilograms}} kg Volumen",
+    "volumeGainLb": "+{{pounds}} lb Volumen",
     "empty": {
       "title": "Noch kein Verlauf",
       "message": "Trainiere diese Übung in einem Workout, dann erscheinen hier deine Sätze und Rekorde."
@@ -2096,6 +2100,7 @@
       "minutes": "{{minutes}} Min.",
       "hours": "{{hours}} Std.",
       "kilograms": "{{kilograms}} kg",
+      "pounds": "{{pounds}} lb",
       "tonnes": "{{tonnes}} t",
       "none": "In diesem Zeitraum keine Workouts.",
       "error": "Deine Workouts konnten nicht geladen werden."

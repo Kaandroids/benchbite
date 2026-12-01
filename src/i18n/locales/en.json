@@ -1760,7 +1760,9 @@
       "set": "SET",
       "last": "LAST TIME",
       "kg": "KG",
+      "lb": "LB",
       "addedKg": "+KG",
+      "addedLb": "+LB",
       "reps": "REPS",
       "meters": "M",
       "seconds": "TIME"
@@ -1806,6 +1808,7 @@
       "time": "time",
       "sets": "sets",
       "kilograms": "kg lifted",
+      "pounds": "lb lifted",
       "skipped": "Skipped",
       "save": "Save workout",
       "keepGoing": "Keep going",
@@ -1931,6 +1934,7 @@
     "sessions": "Sessions · {{count}}",
     "pace": "{{time}} /km",
     "volumeGain": "+{{kilograms}} kg volume",
+    "volumeGainLb": "+{{pounds}} lb volume",
     "empty": {
       "title": "No history yet",
       "message": "Log this exercise in a workout and your sets and records show up here."
@@ -2096,6 +2100,7 @@
       "minutes": "{{minutes}} min",
       "hours": "{{hours}} h",
       "kilograms": "{{kilograms}} kg",
+      "pounds": "{{pounds}} lb",
       "tonnes": "{{tonnes}} t",
       "none": "No workouts in this range.",
       "error": "We couldn't load your workouts."
