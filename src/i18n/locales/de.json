@@ -204,6 +204,12 @@
     "newPasswordSave": "Passwort speichern",
     "changePassword": "Passwort ändern",
     "changePasswordHint": "Öffnet, wo du dein Passwort änderst",
+    "addPassword": {
+      "title": "Passwort hinzufügen",
+      "subtitle": "Dann kannst du dich auch mit deiner E-Mail-Adresse und diesem Passwort anmelden, auf jedem Handy. Wie du dich jetzt anmeldest, funktioniert weiter.",
+      "relay": "Apple hat diese Adresse für dich erstellt und leitet ihre E-Mails an deine weiter. Melde dich mit ihr an, genau wie hier geschrieben.",
+      "codeSent": "Zum Schutz deines Kontos haben wir einen {{length}}-stelligen Code an {{email}} geschickt. Gib ihn ein, um dein Passwort zu speichern."
+    },
     "currentPassword": "Aktuelles Passwort"
   },
   "settings": {
@@ -216,7 +222,9 @@
     "createAccount": "Konto erstellen",
     "signedInAs": "Angemeldet als",
     "signedInWithApple": "Mit Apple angemeldet",
-    "noPasswordApple": "Kein Passwort zu ändern: Du meldest dich mit Apple an.",
+    "addPasswordNote": "Um dich auch mit deiner E-Mail-Adresse anzumelden, etwa auf Android.",
+    "addPasswordHint": "Öffnet, wo du ein Passwort hinzufügst",
+    "passwordAdded": "Passwort gespeichert. Du kannst dich jetzt auch mit deiner E-Mail-Adresse anmelden.",
     "logOut": "Abmelden",
     "logOutTitle": "Abmelden?",
     "logOutMessage": "Dein Plan und deine Workouts bleiben in deinem Konto. Dieses Handy startet neu als neuer Gast.",

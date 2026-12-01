@@ -178,6 +178,7 @@ function RootNavigator() {
             <Stack.Screen name="contact" />
             <Stack.Screen name="bug-report" />
             <Stack.Screen name="account/password" />
+            <Stack.Screen name="account/add-password" />
             {/* What premium adds, opened wherever the plan stops the user. */}
             <Stack.Screen name="premium" />
             {/* The consent to the AI features, opened by a meal photo before it is taken. */}
