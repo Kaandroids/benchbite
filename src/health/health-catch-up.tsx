@@ -1,17 +1,22 @@
 // Keeping what a watch measured on the logs it belongs to (ADR 0099). Watch apps write to the
 // phone's health store late or in parts, so for a day after a workout its log is read again each
 // time the app comes to the front, and each read is sent; set_workout_health() keeps what changed.
+// Older logs that keep nothing yet, as while the store was not connected, are read once a day for
+// a month (ADR 0192).
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { LOGS_KEY, recentLogs } from '@/history/history';
+import { LOGS_KEY, type LogTimes, logsWithoutHealth, recentLogs } from '@/history/history';
+import { toIsoDate } from '@/i18n/dates';
 import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
 
 import {
   HEALTH_READS,
   isHealthConnected,
+  olderLogsReadOn,
+  setOlderLogsReadOn,
   setHealthConnected,
   useHealthConnected,
 } from './connection';
@@ -55,11 +60,23 @@ export async function afterWorkoutLogged(
   }
 }
 
-/** Reads the logs of the last day again and sends each read; whether any log changed. */
+/** How far back logs that keep nothing a watch measured are read again (ADR 0192). */
+export const OLDER_LOGS_FOR_MS = 30 * 24 * 3600 * 1000;
+
+/**
+ * Reads the logs of the last day again, and once a day the older ones of the last month that keep
+ * nothing a watch measured, and sends each read; whether any log changed.
+ */
 export async function catchUpWorkoutHealth(queryClient: QueryClient): Promise<boolean> {
   if (!isHealthConnected()) return false;
+  const now = Date.now();
+  const dayAgo = new Date(now - READ_FOR_MS);
+  const today = toIsoDate(new Date(now));
+  const logs: LogTimes[] = await recentLogs(dayAgo);
+  const older = olderLogsReadOn() !== today;
+  if (older) logs.push(...(await logsWithoutHealth(new Date(now - OLDER_LOGS_FOR_MS), dayAgo)));
   let changed = false;
-  for (const log of await recentLogs(new Date(Date.now() - READ_FOR_MS))) {
+  for (const log of logs) {
     try {
       const stats = await readWorkoutHealth(log.startedAt, log.finishedAt);
       if (stats) changed = (await keepWorkoutHealth(log.id, stats)) || changed;
@@ -68,6 +85,7 @@ export async function catchUpWorkoutHealth(queryClient: QueryClient): Promise<bo
       reportError('Could not keep the watch’s data of a workout', error);
     }
   }
+  if (older) setOlderLogsReadOn(today);
   if (changed) await queryClient.invalidateQueries({ queryKey: LOGS_KEY });
   return changed;
 }

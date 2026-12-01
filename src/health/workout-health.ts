@@ -14,7 +14,10 @@ import type { WorkoutStats } from './types';
 /** The query key of what the health store says of the workouts in a range. */
 const WORKOUT_HEALTH_KEY = ['workout-health'];
 
-/** How long after a workout its data is looked for. */
+/**
+ * How long after a workout its data is read each time the app comes to the front; older logs that
+ * keep nothing are read once a day (ADR 0192).
+ */
 export const READ_FOR_MS = 24 * 3600 * 1000;
 
 /** The heart rates set_workout_health() keeps, to show only what it would keep. */

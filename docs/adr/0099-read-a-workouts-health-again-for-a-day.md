@@ -1,6 +1,6 @@
 # 0099. Read a workout's health again for a day
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0192
 - **Date:** 2026-11-08
 
 ## Context

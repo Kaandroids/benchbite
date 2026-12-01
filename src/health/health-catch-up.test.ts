@@ -1,10 +1,16 @@
-import { recentLogs } from '@/history/history';
+import { logsWithoutHealth, recentLogs } from '@/history/history';
 import { supabase } from '@/lib/supabase';
 import { createTestQueryClient } from '@/test/render';
 
-import { setHealthConnected, setWriteSince } from './connection';
-import { afterWorkoutLogged, catchUpWorkoutHealth } from './health-catch-up';
+import {
+  olderLogsReadOn,
+  setHealthConnected,
+  setOlderLogsReadOn,
+  setWriteSince,
+} from './connection';
+import { afterWorkoutLogged, catchUpWorkoutHealth, OLDER_LOGS_FOR_MS } from './health-catch-up';
 import { saveWorkout, workoutStats, writeAllowed } from './platform';
+import { READ_FOR_MS } from './workout-health';
 
 jest.mock('expo-sqlite/kv-store', () => {
   const items = new Map<string, string>();
@@ -17,7 +23,11 @@ jest.mock('expo-sqlite/kv-store', () => {
   };
 });
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
-jest.mock('@/history/history', () => ({ LOGS_KEY: ['workout-logs'], recentLogs: jest.fn() }));
+jest.mock('@/history/history', () => ({
+  LOGS_KEY: ['workout-logs'],
+  recentLogs: jest.fn(),
+  logsWithoutHealth: jest.fn(),
+}));
 
 const STATS = {
   heartRate: { average: 131.6, max: 168 },
@@ -37,6 +47,7 @@ beforeEach(() => {
   setHealthConnected(true);
   jest.mocked(workoutStats).mockResolvedValue(STATS);
   jest.mocked(recentLogs).mockResolvedValue([log(7), log(8)]);
+  jest.mocked(logsWithoutHealth).mockResolvedValue([]);
   jest.mocked(supabase.rpc).mockResolvedValue({ data: true, error: null } as never);
 });
 
@@ -74,6 +85,29 @@ it('goes on after a log that fails, as one deleted meanwhile', async () => {
 
   expect(supabase.rpc).toHaveBeenCalledTimes(2);
   expect(invalidate).toHaveBeenCalled();
+});
+
+it('reads the month’s older workouts that keep nothing once a day, and again once connected anew', async () => {
+  setOlderLogsReadOn(null);
+  jest.mocked(recentLogs).mockResolvedValue([]);
+  jest.mocked(logsWithoutHealth).mockResolvedValue([log(5)]);
+  const queryClient = createTestQueryClient();
+
+  expect(await catchUpWorkoutHealth(queryClient)).toBe(true);
+  const [since, until] = jest.mocked(logsWithoutHealth).mock.calls[0]!;
+  expect(until.getTime() - since.getTime()).toBeCloseTo(OLDER_LOGS_FOR_MS - READ_FOR_MS, -4);
+  expect(supabase.rpc).toHaveBeenCalledTimes(1);
+  expect(olderLogsReadOn()).not.toBeNull();
+
+  // Not again the same day.
+  await catchUpWorkoutHealth(queryClient);
+  expect(logsWithoutHealth).toHaveBeenCalledTimes(1);
+
+  // Connected again, as after the app was installed anew, at once.
+  setHealthConnected(false);
+  setHealthConnected(true);
+  await catchUpWorkoutHealth(queryClient);
+  expect(logsWithoutHealth).toHaveBeenCalledTimes(2);
 });
 
 it('does nothing while the store is not connected', async () => {

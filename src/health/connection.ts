@@ -18,7 +18,11 @@ export function isHealthConnected(): boolean {
 /** Connects or disconnects the store; disconnecting stops saving workouts to it too (ADR 0105). */
 export function setHealthConnected(connected: boolean) {
   writeItem(KEY, connected ? 'true' : null);
-  if (!connected) writeItem(WRITE_SINCE_KEY, null);
+  if (!connected) {
+    writeItem(WRITE_SINCE_KEY, null);
+    // Connected again, the older logs are looked at again at once.
+    writeItem(OLDER_LOGS_READ_ON_KEY, null);
+  }
   listeners.notify();
 }
 
@@ -68,6 +72,20 @@ export function setStepsReadOn(day: string | null) {
   writeItem(STEPS_READ_ON_KEY, day);
 }
 
+const OLDER_LOGS_READ_ON_KEY = 'health.olderLogsReadOn';
+
+/**
+ * The day, YYYY-MM-DD, the older logs without what a watch measured were last looked at, which is
+ * done once a day (ADR 0192).
+ */
+export function olderLogsReadOn(): string | null {
+  return readItem(OLDER_LOGS_READ_ON_KEY);
+}
+
+export function setOlderLogsReadOn(day: string | null) {
+  writeItem(OLDER_LOGS_READ_ON_KEY, day);
+}
+
 const WORKOUTS_READ_ON_KEY = 'health.workoutsReadOn';
 
 /** The day, YYYY-MM-DD, other apps' workouts were last read on, from which the next read goes on. */
@@ -110,5 +128,6 @@ export function forgetHealthOnDevice() {
   }
   writeItem(STEPS_READ_ON_KEY, null);
   writeItem(WORKOUTS_READ_ON_KEY, null);
+  writeItem(OLDER_LOGS_READ_ON_KEY, null);
   listeners.notify();
 }
