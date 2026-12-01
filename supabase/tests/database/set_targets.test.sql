@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -138,6 +138,26 @@ select results_eq(
   $$ values (0::smallint, 18::numeric, 10), (1::smallint, 20, 10), (2::smallint, 20, 10) $$,
   'Three times short of the range, a dumbbell''s step less for its middle'
 );
+
+-- A user of pounds goes up and down by 5 lb, in kilograms (ADR 0188).
+reset role;
+set local session_replication_role = replica;
+insert into public.profiles (user_id, sex, birth_year, height_cm, activity_level, experience,
+  training_days, training_setup, session_minutes, height_unit, weight_unit)
+values ('00000000-0000-0000-0000-00000000000a', 'female', 1990, 165, 'sedentary', 'beginner',
+  '{1}', 'gym', 45, 'cm', 'lb');
+set local session_replication_role = origin;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select results_eq(
+  $$ select exercise_position, weight_kg from public.set_targets(current_setting('test.workout')::bigint)
+     where exercise_position in (1, 2) and set_position = 0 order by exercise_position $$,
+  $$ values (1::smallint, 62.26796185::numeric), (2::smallint, 17.73203815) $$,
+  'A user of pounds goes up a barbell''s step, and down a dumbbell''s, by 5 lb'
+);
+-- Back to kilograms, as the tests below count.
+reset role;
+update public.profiles set weight_unit = 'kg' where user_id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 select results_eq(
   $$ select set_position, weight_kg, reps from targets where exercise_position = 3 order by set_position $$,
   $$ values (0::smallint, null::numeric, 11), (1::smallint, null, 11), (2::smallint, null, 11) $$,
