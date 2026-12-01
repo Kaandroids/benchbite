@@ -79,8 +79,9 @@ struct WatchWorkout: Codable {
   var unit: WeightUnit { weightUnit ?? .kg }
 }
 
-/// The unit a workout's weights are shown and turned in (#794, ADR 0188). Kilograms are what the
-/// phone sends and takes either way: only what shows, and the Crown's range, are in the unit.
+/// The unit a workout's weights are shown and turned in (#794, ADR 0190). Kilograms are what the
+/// phone sends and takes either way: only what shows, and the Crown's range, are in the unit. As
+/// weightIn() and weightToKg() in src/i18n/units.ts.
 enum WeightUnit: String, Codable {
   case kg, lb
 
@@ -97,6 +98,13 @@ enum WeightUnit: String, Codable {
   func stored(_ field: SetField, _ value: Double) -> Double {
     guard field == .weightKg, self == .lb else { return value }
     return (value * Self.kilogramsPerPound * 100).rounded() / 100
+  }
+
+  /// A value turned from `start`, in what the phone takes: turned back to where it started, the
+  /// value it started from, not that converted back, which the phone never had.
+  func stored(_ field: SetField, _ value: Double, from start: Double?) -> Double {
+    if let start, shown(field, start) == value { return start }
+    return stored(field, value)
   }
 }
 
@@ -161,7 +169,7 @@ enum SetField: String, Codable, CodingKeyRepresentable {
   case weightKg, reps, seconds, meters
 
   /// Under a value, as "80 KG", or "175 LB" in a workout in pounds.
-  func unit(_ weight: WeightUnit) -> String {
+  func unit(_ weight: WeightUnit = .kg) -> String {
     switch self {
     case .weightKg: weight == .lb ? L10n.t("units.weightLb") : L10n.t("units.weightKg")
     case .reps: L10n.t("units.reps")

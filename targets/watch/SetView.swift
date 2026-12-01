@@ -111,12 +111,9 @@ struct SetView: View {
           fields: editing.fields, crown: next.exercise.crown, weightUnit: unit,
           start: { field in (editing.starts[field] ?? nil).map { unit.shown(field, $0) } }
         ) { field, value in
-          // Turned back to where it started, the value it started from, not that converted back.
-          let start = editing.starts[field] ?? nil
-          let kept = start.flatMap { unit.shown(field, $0) == value ? $0 : nil }
           drafts[editing.key, default: [:]][field] = Draft(
-            value: kept ?? unit.stored(field, value), over: editing.phone[field] ?? nil,
-            handed: editing.handed[field] ?? nil)
+            value: unit.stored(field, value, from: editing.starts[field] ?? nil),
+            over: editing.phone[field] ?? nil, handed: editing.handed[field] ?? nil)
         }
       }
       // Once the phone moves on, the drafts and the editor of the set before go: a set ticked
@@ -271,9 +268,9 @@ private struct ClockTile: View {
 
   /// "TIME", or "TIME · TARGET 0:40" when there is a target time.
   private var label: String {
-    guard let target, target > 0 else { return SetField.seconds.unit(.kg) }
+    guard let target, target > 0 else { return SetField.seconds.unit() }
     let time = Duration.seconds(target).formatted(.time(pattern: .minuteSecond))
-    return L10n.t("target", ["unit": SetField.seconds.unit(.kg), "time": time])
+    return L10n.t("target", ["unit": SetField.seconds.unit(), "time": time])
   }
 }
 

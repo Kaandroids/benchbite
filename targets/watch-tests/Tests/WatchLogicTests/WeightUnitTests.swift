@@ -23,6 +23,14 @@ final class WeightUnitTests: XCTestCase {
     XCTAssertEqual(WeightUnit.kg.stored(.weightKg, 61.5), 61.5)
   }
 
+  func testKeepsAWeightTurnedBackToWhereItStarted() {
+    // 61.25 kg shows as 135 lb, which is 61.23 kg converted back.
+    XCTAssertEqual(WeightUnit.lb.stored(.weightKg, 135, from: 61.25), 61.25)
+    XCTAssertEqual(WeightUnit.lb.stored(.weightKg, 140, from: 61.25), 63.5)
+    XCTAssertEqual(WeightUnit.lb.stored(.weightKg, 135, from: nil), 61.23)
+    XCTAssertEqual(WeightUnit.kg.stored(.weightKg, 62.5, from: 60), 62.5)
+  }
+
   func testTurnsPoundsOntoTheirFiveGrid() {
     let pounds = CrownRange(min: 5, max: 2204, step: 5, fine: 0.5)
     XCTAssertEqual(pounds.turned(132.3, by: 1, fast: true), 135)
