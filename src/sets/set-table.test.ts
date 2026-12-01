@@ -10,6 +10,11 @@ describe('readSetValue', () => {
     expect(readSetValue('meters', '2000', 'kg')).toBe(2000);
   });
 
+  it('rounds a weight in kilograms once, to the quarter kilogram', () => {
+    expect(readSetValue('weightKg', '77.13', 'kg')).toBe(77.25);
+    expect(readSetValue('weightKg', '0.13', 'kg')).toBe(0.25);
+  });
+
   it('reads nothing for a value that rounds to nothing', () => {
     expect(readSetValue('reps', '0.4', 'kg')).toBeNull();
     expect(readSetValue('weightKg', '0.1', 'kg')).toBeNull();

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { weightInUnit, weightToKg, type WeightUnit } from '@/i18n/units';
+import { weightIn, weightToKg, type WeightUnit } from '@/i18n/units';
 import { parseDecimal } from '@/lib/math';
 import { minutesAndSeconds } from '@/lib/time';
 import { typography, useTheme } from '@/theme';
@@ -40,7 +40,7 @@ export function showSetValue(
     return '';
   }
   if (field === 'weightKg' && unit === 'lb') {
-    return number(Math.round(weightInUnit('lb', value) * 10) / 10);
+    return number(weightIn('lb', value));
   }
   return field === 'seconds' ? minutesAndSeconds(value) : number(value);
 }
@@ -58,7 +58,12 @@ export function readSetValue(field: SetField, text: string, unit: WeightUnit): n
     return null;
   }
   // Beyond what a set can hold, the value is the most it can be, so that the workout still saves.
-  return setValueOf(field, field === 'weightKg' ? weightToKg(unit, value) : value, unit);
+  // Only pounds are converted first: setValueOf() alone rounds a weight in kilograms.
+  return setValueOf(
+    field,
+    field === 'weightKg' && unit === 'lb' ? weightToKg('lb', value) : value,
+    unit,
+  );
 }
 
 // The characters a value needs at most, such as "999.75", "2204.1", "999", "1440:00" or "1000000".
@@ -79,7 +84,7 @@ export function SetHeader({ kind, showLast }: SetHeaderProps) {
     field === 'weightKg'
       ? kind.addedWeight
         ? t(unit === 'lb' ? 'session.columns.addedLb' : 'session.columns.addedKg')
-        : t(unit === 'lb' ? 'session.columns.lb' : 'session.columns.kg')
+        : t(`session.columns.${unit}`)
       : t(`session.columns.${field}`),
   );
   return (
