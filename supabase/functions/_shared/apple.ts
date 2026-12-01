@@ -2,6 +2,7 @@
 // app's fresh authorization code is traded for Apple's tokens, which proves the owner of the Apple
 // Account asks, and the refresh token is then revoked, as App Store guideline 5.1.1(v) asks. The
 // requests are signed with a client secret made from the Sign in with Apple key.
+import { fromBase64, toBase64Url } from './base64_bytes.ts';
 import { isObject } from './json.ts';
 
 const APPLE = 'https://appleid.apple.com';
@@ -26,23 +27,7 @@ export function appleKey(
   return keyId && teamId && privateKey ? { keyId, teamId, privateKey } : undefined;
 }
 
-/** The PKCS #8 bytes of a key in PEM, as Apple's .p8 file holds it. */
-function pemBytes(pem: string): Uint8Array<ArrayBuffer> {
-  const body = pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\s+/g, '');
-  return Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
-}
-
-/** Base64url without padding, as a JWT writes its parts. */
-const base64Url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string) =>
-  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
-
-const json64 = (value: unknown) => base64Url(new TextEncoder().encode(JSON.stringify(value)));
+const json64 = (value: unknown) => toBase64Url(new TextEncoder().encode(JSON.stringify(value)));
 
 /**
  * The client secret Apple asks of each request: a JWT signed with ES256 by the key, for the client
@@ -63,7 +48,8 @@ export async function clientSecret(
   })}`;
   const cryptoKey = await crypto.subtle.importKey(
     'pkcs8',
-    pemBytes(key.privateKey),
+    // The .p8 file's base64 without its header and footer, as vertex.ts reads its key.
+    new Uint8Array(fromBase64(key.privateKey.replace(/-----[A-Z ]+-----|\s/g, ''))),
     { name: 'ECDSA', namedCurve: 'P-256' },
     false,
     ['sign'],
@@ -74,7 +60,7 @@ export async function clientSecret(
     cryptoKey,
     new TextEncoder().encode(signing),
   );
-  return `${signing}.${base64Url(new Uint8Array(signature))}`;
+  return `${signing}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
 /** What Apple answered: its tokens, Apple's refusal of the code, or that it could not be reached. */
@@ -86,7 +72,11 @@ export type AppleTokens =
 function subjectOf(idToken: unknown): string | undefined {
   if (typeof idToken !== 'string') return undefined;
   try {
-    const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(idToken.split('.')[1] ?? '')));
+    const claims = JSON.parse(
+      new TextDecoder().decode(
+        fromBase64((idToken.split('.')[1] ?? '').replaceAll('-', '+').replaceAll('_', '/')),
+      ),
+    );
     return isObject(claims) && typeof claims.sub === 'string' ? claims.sub : undefined;
   } catch {
     return undefined;
