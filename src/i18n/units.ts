@@ -33,7 +33,7 @@ export function weightInUnit(unit: WeightUnit, kg: number): number {
 
 /** A weight in kilograms, shown in the given unit with one decimal. */
 export function weightIn(unit: WeightUnit, kg: number): number {
-  return unit === 'kg' ? toTenth(kg) : toTenth(kg / KG_PER_LB);
+  return toTenth(weightInUnit(unit, kg));
 }
 
 /**
