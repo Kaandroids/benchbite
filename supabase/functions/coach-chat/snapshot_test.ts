@@ -9,6 +9,7 @@ const PROFILE = {
   birth_year: 1996,
   sex: 'female',
   height_cm: 165,
+  height_unit: 'cm',
   weight_unit: 'kg',
   experience: 'beginner',
   training_setup: 'gym',
@@ -71,10 +72,30 @@ Deno.test("tells Bite the user's calorie floor, as the profile gives it", async 
 
   assertEquals(snapshot.weekday, 'Friday');
   assertEquals(snapshot.profile?.age, 30);
-  const text = snapshotText(snapshot, 'en');
+  const text = snapshotText(snapshot, 'en', 'kg');
   assertEquals(text.includes('Calorie floor: 1200 kcal a day'), true);
   assertEquals(text.includes('Training: beginner · gym · Mon, Thu · 45 min sessions'), true);
+  assertEquals(text.includes('User: Sam · 30 years · female · 165 cm'), true);
 });
+
+Deno.test(
+  "gives the body's figures in the profile's units, and workouts' in the app's",
+  async () => {
+    const snapshot = await loadSnapshot(
+      database({ ...PROFILE, height_unit: 'ft', weight_unit: 'lb' }),
+      '2026-10-30',
+    );
+
+    const text = snapshotText(snapshot, 'en', 'kg');
+    assertEquals(text.includes('User: Sam · 30 years · female · 5 ft 5 in'), true);
+    assertEquals(
+      text.includes(
+        'Units: body weight in pounds, height in feet and inches, workout weights in kilograms',
+      ),
+      true,
+    );
+  },
+);
 
 Deno.test(
   'keeps the rest of the profile when the floor cannot be read, at the highest floor',
@@ -84,7 +105,7 @@ Deno.test(
       '2026-10-30',
     );
 
-    const text = snapshotText(snapshot, 'en');
+    const text = snapshotText(snapshot, 'en', 'kg');
     assertEquals(text.includes('User: Sam'), true);
     assertEquals(text.includes('Calorie floor: 1500 kcal a day'), true);
   },
@@ -98,14 +119,14 @@ Deno.test('tells Bite the pace the targets really give, as the app dates the goa
   );
   assertEquals(held.goal?.achievablePaceKg, 0.32);
   assertEquals(
-    snapshotText(held, 'en').includes('(held up: the targets give only 0.32 kg a week)'),
+    snapshotText(held, 'en', 'kg').includes('(held up: the targets give only 0.32 kg a week)'),
     true,
   );
 
   // Not known, as while the user's own targets are in use.
   const unknown = await loadSnapshot(database(PROFILE, goal), '2026-10-30');
   assertEquals(unknown.goal?.achievablePaceKg, undefined);
-  assertEquals(snapshotText(unknown, 'en').includes('held up'), false);
+  assertEquals(snapshotText(unknown, 'en', 'kg').includes('held up'), false);
 });
 
 Deno.test('tells Bite the whole plan, and which alternative of a workout is in use', async () => {
@@ -136,7 +157,7 @@ Deno.test('tells Bite the whole plan, and which alternative of a workout is in u
     snapshot.plan,
     'Legs (Mon, Thu; alternatives: Gym, Alternative 2 (in use)) · full body (no days)',
   );
-  assertEquals(snapshotText(snapshot, 'en').includes(`Plan: ${snapshot.plan}`), true);
+  assertEquals(snapshotText(snapshot, 'en', 'kg').includes(`Plan: ${snapshot.plan}`), true);
 });
 
 Deno.test('tells Bite that a workout planned today has no exercises yet', async () => {
@@ -168,7 +189,7 @@ Deno.test(
     );
 
     assertEquals(snapshot.savesNotes, true);
-    assertEquals(snapshotText(snapshot, 'en').split('\n').slice(-6, -1), [
+    assertEquals(snapshotText(snapshot, 'en', 'kg').split('\n').slice(-6, -1), [
       'Notebook (saves from chats):',
       '- #4 allergy: Allergic to walnuts',
       '- #7 injury: Left knee hurts (ask now whether it still holds)',
@@ -180,7 +201,10 @@ Deno.test(
       database({ ...PROFILE, coach_saves_notes: false }),
       '2026-10-30',
     );
-    assertEquals(snapshotText(empty, 'en').includes('Notebook (asks before saving): empty'), true);
+    assertEquals(
+      snapshotText(empty, 'en', 'kg').includes('Notebook (asks before saving): empty'),
+      true,
+    );
   },
 );
 
@@ -190,7 +214,7 @@ Deno.test("keeps a note's text from passing for the snapshot's end", async () =>
   ];
   const snapshot = await loadSnapshot(database(PROFILE, null, {}, notes), '2026-10-30');
 
-  assertEquals(snapshotText(snapshot, 'en').match(/<\/snapshot>/g)?.length, 1);
+  assertEquals(snapshotText(snapshot, 'en', 'kg').match(/<\/snapshot>/g)?.length, 1);
 });
 
 Deno.test("tells Bite today's steps and the week before's average, without today", async () => {
@@ -205,7 +229,7 @@ Deno.test("tells Bite today's steps and the week before's average, without today
 
   assertEquals(snapshot.steps, { today: 1200, average: 7000, days: 2 });
   assertEquals(
-    snapshotText(snapshot, 'en').includes(
+    snapshotText(snapshot, 'en', 'kg').includes(
       'Steps: 1200 today so far; 7000 a day on average over the 7 days before (2 counted)',
     ),
     true,
@@ -219,7 +243,7 @@ Deno.test('says no steps were counted today, rather than none walked', async () 
   );
 
   assertEquals(
-    snapshotText(snapshot, 'en').includes(
+    snapshotText(snapshot, 'en', 'kg').includes(
       'Steps: none counted yet today; 6000 a day on average over the 7 days before (1 counted)',
     ),
     true,
@@ -230,7 +254,7 @@ Deno.test('leaves steps out for a user whose steps are not read', async () => {
   const snapshot = await loadSnapshot(database(PROFILE, null, {}, [], null, []), '2026-10-30');
 
   assertEquals(snapshot.steps, undefined);
-  assertEquals(snapshotText(snapshot, 'en').includes('Steps:'), false);
+  assertEquals(snapshotText(snapshot, 'en', 'kg').includes('Steps:'), false);
 });
 
 Deno.test('reads the steps of today and the 7 days before, across the turn of a year', async () => {

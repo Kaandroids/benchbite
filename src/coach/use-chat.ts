@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ACCESS_KEY, type Refusal } from '@/ai/access';
 import { deviceToday } from '@/i18n/dates';
 import { oneOf } from '@/lib/one-of';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import type { AnswerExpression } from './bite-expressions';
 import { afterEvent, afterStream, beginning, type Ending, type Failure } from './chat-ending';
@@ -134,6 +135,8 @@ export function useChat(
   onRefused?: (draft: Draft, problem: DraftProblem) => void,
 ) {
   const { i18n } = useTranslation();
+  // Bite speaks of workouts' weights in the unit they show in (ADR 0191).
+  const workoutUnit = useWorkoutUnit();
   const queryClient = useQueryClient();
   const [messages, setMessages] = useState<ChatMessage[]>(start?.messages ?? []);
   // Where the messages not read yet begin, and whether a page of them is being read or failed.
@@ -278,6 +281,7 @@ export function useChat(
         ...(voice && { voice: { mimeType: 'audio/mp4' as const, data: voice.data } }),
         threadId: threadId.current,
         language: i18n.language,
+        workoutUnit,
         today: deviceToday(),
         localTime: localTime(),
       };

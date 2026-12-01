@@ -206,3 +206,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0188](0188-do-workouts-in-pounds.md)                                     | Do workouts in pounds                                                                   | Accepted                                             |
 | [0189](0189-limit-how-long-a-models-answer-may-take.md)                   | Limit how long a model's answer may take                                                | Accepted                                             |
 | [0190](0190-show-the-watchs-weights-in-the-workouts-unit.md)              | Show the watch's weights in the workout's unit                                          | Accepted                                             |
+| [0191](0191-give-bite-every-weight-in-the-users-unit.md)                  | Give Bite every weight in the user's unit                                               | Accepted                                             |

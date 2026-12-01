@@ -47,6 +47,7 @@ Deno.test("writes the snapshot as data, in the user's units and language", () =>
         sex: 'male',
         heightCm: 182,
         weightUnit: 'lb',
+        heightUnit: 'ft',
         calorieFloor: 1500,
       },
       weightKg: 82.4,
@@ -54,16 +55,17 @@ Deno.test("writes the snapshot as data, in the user's units and language", () =>
       workouts: 'Pull planned, 0 done',
     },
     'de',
+    'kg',
   );
 
   assertEquals(text.split('\n'), [
     '<snapshot>',
     'Date: 2026-10-30, Friday',
     'Reply in: German',
-    'User: Sam · 28 years · male · 182 cm · 82.4 kg',
-    'Units: pounds',
+    'User: Sam · 28 years · male · 6 ft 0 in · 181.7 lb',
+    'Units: body weight in pounds, height in feet and inches, workout weights in kilograms',
     'Calorie floor: 1500 kcal a day',
-    'Goal: lose fat to 78 kg at 0.5 kg a week',
+    'Goal: lose fat to 172 lb at 1.1 lb a week',
     "Today's workouts: Pull planned, 0 done",
     '</snapshot>',
   ]);
@@ -78,7 +80,7 @@ Deno.test('names every face in the rules', async () => {
 });
 
 Deno.test('errs on the safe side when the profile cannot be read', () => {
-  const text = snapshotText({ date: '2026-10-30', weekday: 'Friday' }, 'en');
+  const text = snapshotText({ date: '2026-10-30', weekday: 'Friday' }, 'en', 'kg');
 
   assertEquals(text.includes('Profile: could not be read'), true);
   assertEquals(text.includes('Calorie floor: 1500 kcal a day'), true);
@@ -94,6 +96,7 @@ Deno.test('marks targets below the floor, and a goal too low or too fast', () =>
         sex: 'female',
         heightCm: 175,
         weightUnit: 'kg',
+        heightUnit: 'cm',
         calorieFloor: 1200,
       },
       weightKg: 55,
@@ -101,6 +104,7 @@ Deno.test('marks targets below the floor, and a goal too low or too fast', () =>
       targets: { kcal: 800, proteinG: 90, carbsG: 50, fatG: 25 },
     },
     'en',
+    'kg',
   ).split('\n');
 
   assertEquals(
@@ -140,6 +144,7 @@ Deno.test('marks only a goal to lose fat, and one it cannot check', () => {
             sex: 'female',
             heightCm,
             weightUnit: 'kg',
+            heightUnit: 'cm',
             calorieFloor: 1200,
           },
         }),
@@ -147,6 +152,7 @@ Deno.test('marks only a goal to lose fat, and one it cannot check', () => {
         goal,
       },
       'en',
+      'kg',
     )
       .split('\n')
       .find((line) => line.startsWith('Goal'));
@@ -171,6 +177,7 @@ Deno.test('marks targets below every floor when the floor is unknown, and only t
         targets: { kcal, proteinG: 90, carbsG: 150, fatG: 40 },
       },
       'en',
+      'kg',
     ).includes('(below the calorie floor)');
 
   assertEquals(day(800), true);
@@ -190,12 +197,14 @@ Deno.test(
             sex: 'male',
             heightCm: 180,
             weightUnit: 'kg',
+            heightUnit: 'cm',
             calorieFloor: 1500,
           },
           weightKg,
           goal,
         },
         'en',
+        'kg',
       )
         .split('\n')
         .find((line) => line.startsWith('Goal'));
@@ -241,7 +250,7 @@ Deno.test(
 
 Deno.test("gives the device's local time after the date, when the app sent it", () => {
   const snapshot = { date: '2026-10-30', weekday: 'Friday' };
-  const lines = (s: Snapshot) => snapshotText(s, 'en').split('\n').slice(1, 3);
+  const lines = (s: Snapshot) => snapshotText(s, 'en', 'kg').split('\n').slice(1, 3);
   assertEquals(lines({ ...snapshot, time: '19:30' }), [
     'Date: 2026-10-30, Friday',
     'Local time: 19:30',

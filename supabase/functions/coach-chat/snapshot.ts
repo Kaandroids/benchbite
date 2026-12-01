@@ -6,6 +6,7 @@ import type { NoteCategory } from '../_shared/coach/chat.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { addDays } from './day.ts';
+import type { HeightUnit, WeightUnit } from './units.ts';
 import { alternativeName, workoutName } from './workout.ts';
 
 type GoalKind = Database['public']['Enums']['goal_kind'];
@@ -23,7 +24,8 @@ export type Snapshot = {
     age: number;
     sex: string;
     heightCm: number;
-    weightUnit: string;
+    weightUnit: WeightUnit;
+    heightUnit: HeightUnit;
     /** The least the targets ever ask for, which Bite never goes below. */
     calorieFloor?: number;
   };
@@ -98,7 +100,7 @@ export async function loadSnapshot(
       supabase
         .from('profiles')
         .select(
-          'display_name, birth_year, sex, height_cm, weight_unit, experience, training_setup, training_days, session_minutes, calorie_floor, coach_saves_notes',
+          'display_name, birth_year, sex, height_cm, height_unit, weight_unit, experience, training_setup, training_days, session_minutes, calorie_floor, coach_saves_notes',
         )
         .maybeSingle(),
       supabase.from('goals').select('kind, target_weight_kg, weekly_pace_kg').maybeSingle(),
@@ -161,6 +163,7 @@ export async function loadSnapshot(
       sex: p.sex,
       heightCm: p.height_cm,
       weightUnit: p.weight_unit,
+      heightUnit: p.height_unit,
       // The floor the targets keep to (calorie_floor()), which Bite never goes below.
       calorieFloor: p.calorie_floor ?? undefined,
     };

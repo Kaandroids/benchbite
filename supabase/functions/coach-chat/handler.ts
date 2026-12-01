@@ -21,7 +21,7 @@ import {
   type NoteCard,
   type ProposalCard,
 } from '../_shared/coach/chat.ts';
-import type { Database, Json } from '../_shared/database.types.ts';
+import { Constants, type Database, type Json } from '../_shared/database.types.ts';
 import { isObject } from '../_shared/json.ts';
 import {
   type Finish,
@@ -99,6 +99,8 @@ const ChatRequest = z
     localTime: TIME.optional(),
     /** The app's language, which Bite answers in. */
     language: z.enum(LANGUAGES),
+    /** The unit the app shows workouts' weights in; kilograms from builds before pounds. */
+    workoutUnit: z.enum(Constants.public.Enums.weight_unit).default('kg'),
     /** The user's day, as their device has it. */
     today: DAY,
     /** The name the app stops this request by. */
@@ -448,7 +450,7 @@ async function answer(
       {
         role: 'user',
         parts: [
-          { type: 'text', text: snapshotText(snapshot, request.language) },
+          { type: 'text', text: snapshotText(snapshot, request.language, request.workoutUnit) },
           ...photos.map(({ data }): Part => ({ type: 'image', mimeType: 'image/jpeg', data })),
           ...(voice ? [audioPart(voice)] : []),
           { type: 'text', text: messageText(voice ? VOICE_MESSAGE : request.message) },
@@ -458,6 +460,7 @@ async function answer(
     const toolContext = {
       supabase: context.supabase,
       language: request.language,
+      workoutUnit: request.workoutUnit,
       today: request.today,
       threadId,
       localTime: request.localTime,
