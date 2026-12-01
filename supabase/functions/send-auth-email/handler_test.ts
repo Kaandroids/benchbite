@@ -86,6 +86,16 @@ Deno.test('sends a reset code as the password email', async () => {
   assertStringIncludes(sent[0]!.html, 'Setze dein Passwort zurück');
 });
 
+Deno.test('sends the code a password is saved with, to the account', async () => {
+  const { sent, ctx } = context();
+  await handleAuthEmail(
+    request({ email_action_type: 'reauthentication', token: '555555', token_new: '' }),
+    ctx,
+  );
+  assertEquals(sent[0]!.to, 'kaan@example.com');
+  assertStringIncludes(sent[0]!.html, 'um dein Passwort zu speichern');
+});
+
 Deno.test(
   'sends a guest’s new address its code, and both addresses theirs on a secure change',
   async () => {

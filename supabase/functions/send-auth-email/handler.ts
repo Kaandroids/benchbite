@@ -58,7 +58,8 @@ function payloadOf(body: unknown): Payload | undefined {
 }
 
 /**
- * The emails a request of Auth sends: a sign-up's code, or a reset's, to the account's address; a
+ * The emails a request of Auth sends: a sign-up's code, a reset's, or the code a password is saved
+ * with, to the account's address; a
  * new address's code to it, and with secure email changes (`double_confirm_changes`) the current
  * address's own code to that. Undefined for what the app never asks for, which is refused.
  */
@@ -71,6 +72,11 @@ export function emailsOf(
       return user.email && token ? [{ to: user.email, kind: 'account', token }] : undefined;
     case 'recovery':
       return user.email && token ? [{ to: user.email, kind: 'password', token }] : undefined;
+    // The code a password is saved with when the session is older than a day (ADR 0186).
+    case 'reauthentication':
+      return user.email && token
+        ? [{ to: user.email, kind: 'reauthentication', token }]
+        : undefined;
     case 'email_change': {
       // Both codes: `token` for the current address, `token_new` for the new one. A guest, who has
       // no address yet, gets one code, for the new address.
