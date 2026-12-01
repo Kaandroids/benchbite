@@ -45,6 +45,25 @@ const TEMPLATES = {
       note: '15 dakika geçerlidir. Bunu sen istemediysen şifren olduğu gibi kalır.',
     },
   },
+  // Saving a password with a session older than a day (`reauthentication`), as an account made
+  // with Apple or Google does when it adds one (ADR 0186).
+  'reauthentication-code.html': {
+    en: {
+      title: 'Confirm it’s you',
+      ask: 'Enter this code in the app to save your password:',
+      note: "It works for 15 minutes. If you didn't ask for this, your account stays as it is.",
+    },
+    de: {
+      title: 'Bestätige, dass du es bist',
+      ask: 'Gib diesen Code in der App ein, um dein Passwort zu speichern:',
+      note: 'Er gilt 15 Minuten. Falls du das nicht warst, bleibt dein Konto, wie es ist.',
+    },
+    tr: {
+      title: 'Sen olduğunu onayla',
+      ask: 'Şifreni kaydetmek için bu kodu uygulamaya gir:',
+      note: '15 dakika geçerlidir. Bunu sen istemediysen hesabın olduğu gibi kalır.',
+    },
+  },
 } satisfies Record<string, Record<SiteLocale, CodeCopy>>;
 
 /** Where Auth puts the code; Go reads it, so it is left as it is. */
@@ -53,12 +72,16 @@ const TOKEN = '{{ .Token }}';
 const email = (locale: SiteLocale, copy: CodeCopy, token = TOKEN) =>
   accountEmailHtml(locale, copy.title, [paragraph(copy.ask), code(token), note(copy.note)]);
 
-/** What an Auth email's code is for: to confirm an address, or to choose a new password. */
-export type AuthCodeKind = 'account' | 'password';
+/**
+ * What an Auth email's code is for: to confirm an address, to choose a new password after
+ * forgetting one, or to save a password as its owner.
+ */
+export type AuthCodeKind = 'account' | 'password' | 'reauthentication';
 
 const FILES: Record<AuthCodeKind, keyof typeof TEMPLATES> = {
   account: 'account-code.html',
   password: 'password-code.html',
+  reauthentication: 'reauthentication-code.html',
 };
 
 /** Each language's subject, with the code first, as the subjects of supabase/config.toml. */

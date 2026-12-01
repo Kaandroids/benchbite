@@ -57,20 +57,29 @@ function payloadOf(body: unknown): Payload | undefined {
   };
 }
 
+/** The emails with one code, to the account's own address, and what each code is for. */
+const TO_ACCOUNT = new Map<string, AuthCodeKind>([
+  ['signup', 'account'],
+  ['recovery', 'password'],
+  // The code a password is saved with when the session is older than a day (ADR 0186).
+  ['reauthentication', 'reauthentication'],
+]);
+
 /**
- * The emails a request of Auth sends: a sign-up's code, or a reset's, to the account's address; a
- * new address's code to it, and with secure email changes (`double_confirm_changes`) the current
- * address's own code to that. Undefined for what the app never asks for, which is refused.
+ * The emails a request of Auth sends: a sign-up's code, a reset's, or the code a password is saved
+ * with, to the account's address; a new address's code to it, and with secure email changes
+ * (`double_confirm_changes`) the current address's own code to that. Undefined for what the app
+ * never asks for, which is refused.
  */
 export function emailsOf(
   payload: Payload,
 ): { to: string; kind: AuthCodeKind; token: string }[] | undefined {
   const { user, action, token, tokenNew } = payload;
+  const kind = TO_ACCOUNT.get(action);
+  if (kind) {
+    return user.email && token ? [{ to: user.email, kind, token }] : undefined;
+  }
   switch (action) {
-    case 'signup':
-      return user.email && token ? [{ to: user.email, kind: 'account', token }] : undefined;
-    case 'recovery':
-      return user.email && token ? [{ to: user.email, kind: 'password', token }] : undefined;
     case 'email_change': {
       // Both codes: `token` for the current address, `token_new` for the new one. A guest, who has
       // no address yet, gets one code, for the new address.

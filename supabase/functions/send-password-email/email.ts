@@ -5,8 +5,11 @@ import { accountEmailHtml, divider, note, paragraph, points } from '../_shared/a
 import type { Email } from '../_shared/email.ts';
 import type { SiteLocale } from '../_shared/site.ts';
 
-/** Which email: an account's first password, or a later one. */
-export type PasswordEmailKind = 'welcome' | 'changed';
+/**
+ * Which email: the first password of an account made with an email, the first of one made with
+ * Apple or Google (ADR 0186), or a later one.
+ */
+export type PasswordEmailKind = 'welcome' | 'added' | 'changed';
 
 type Copy = {
   subject: string;
@@ -58,6 +61,32 @@ const COPY = {
       ],
       after: 'Bu adres ve az önce seçtiğin şifreyle giriş yap.',
       note: 'Hesap oluşturmadın mı? Uygulamada “Şifreni mi unuttun?” ile şifreyi sıfırla, diğer tüm cihazlarda oturum kapanır, ya da support@benchbite.com adresine yaz.',
+    },
+  },
+  added: {
+    en: {
+      subject: 'A password was added to your Benchbite account',
+      title: 'Your password is saved',
+      body: [
+        'Your Benchbite account now has a password. Log in with this address and the password, on any phone, or with Apple or Google as before.',
+      ],
+      note: 'Wasn’t you? Reset it in the app with “Forgot your password?”. That signs out every other device.',
+    },
+    de: {
+      subject: 'Dein Benchbite-Konto hat jetzt ein Passwort',
+      title: 'Dein Passwort ist gespeichert',
+      body: [
+        'Dein Benchbite-Konto hat jetzt ein Passwort. Melde dich mit dieser Adresse und dem Passwort an, auf jedem Handy, oder wie bisher mit Apple oder Google.',
+      ],
+      note: 'Warst du das nicht? Setze es in der App mit „Passwort vergessen?“ zurück. Dann werden alle anderen Geräte abgemeldet.',
+    },
+    tr: {
+      subject: 'Benchbite hesabına bir şifre eklendi',
+      title: 'Şifren kaydedildi',
+      body: [
+        'Benchbite hesabının artık bir şifresi var. Bu adres ve şifreyle her telefonda giriş yapabilirsin, ya da eskisi gibi Apple veya Google ile.',
+      ],
+      note: 'Bunu sen yapmadıysan uygulamada “Şifreni mi unuttun?” ile sıfırla. Diğer tüm cihazlarda oturum kapanır.',
     },
   },
   changed: {

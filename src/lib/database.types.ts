@@ -2468,6 +2468,7 @@ export type Database = {
         Returns: number;
       };
       account_deletion_user: { Args: { p_token_hash: string }; Returns: string };
+      account_has_password: { Args: Record<PropertyKey, never>; Returns: boolean };
       achievable_weekly_pace_kg: {
         Args: {
           activity_level: Database['public']['Enums']['activity_level'];
