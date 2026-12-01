@@ -8,9 +8,11 @@ import {
 
 import { toIsoDate } from '@/i18n/dates';
 import type { WeightUnit } from '@/i18n/units';
+import { readVersioned, writeVersioned } from '@/lib/device-storage';
 import { supabase } from '@/lib/supabase';
 import { reloadTargets } from '@/nutrition/targets';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
+import { lastUser } from '@/providers/session-provider';
 
 import { WEIGHTS_KEY } from './weights-key';
 
@@ -50,9 +52,34 @@ export function useWeightUnit() {
       if (error) {
         throw error;
       }
-      return data?.weight_unit ?? 'kg';
+      const unit = data?.weight_unit ?? 'kg';
+      keepWeightUnit(unit);
+      return unit;
     },
+    // The unit last read on this device, until the profile is: offline, a user of pounds would
+    // otherwise see and type kilograms in a workout carried on from before.
+    placeholderData: keptWeightUnit,
   });
+}
+
+/** Where the unit last read or chosen is kept on the device, with the user it is of. */
+const UNIT_STORAGE_KEY = 'profile.weight-unit';
+const UNIT_STORAGE_VERSION = 1;
+
+/** Keeps the signed-in user's unit of weight on the device, as it was read or chosen. */
+export function keepWeightUnit(unit: WeightUnit) {
+  const user = lastUser();
+  writeVersioned(UNIT_STORAGE_KEY, UNIT_STORAGE_VERSION, 'kept', user ? { user, unit } : null);
+}
+
+/** The unit kept on the device for the user signed in last; none for another user. */
+function keptWeightUnit(): WeightUnit | undefined {
+  const kept = readVersioned<{ user: string; unit: WeightUnit }>(
+    UNIT_STORAGE_KEY,
+    UNIT_STORAGE_VERSION,
+    'kept',
+  );
+  return kept && kept.user === lastUser() ? kept.unit : undefined;
 }
 
 /** The signed-in user's latest weight, or null before the first one. */

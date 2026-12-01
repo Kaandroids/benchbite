@@ -7,7 +7,10 @@ import { WEIGHT_UNIT_KEY } from '@/weight/weights';
 import { useSetUnits, useUnits } from './units';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
-jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
+jest.mock('@/providers/session-provider', () => ({
+  useSession: jest.fn(),
+  lastUser: () => 'user-1',
+}));
 
 beforeEach(() => {
   jest.clearAllMocks();

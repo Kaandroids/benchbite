@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Units } from '@/i18n/units';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
-import { WEIGHT_UNIT_KEY } from '@/weight/weights';
+import { keepWeightUnit, WEIGHT_UNIT_KEY } from '@/weight/weights';
 
 /**
  * The choices of units the settings offer (#793, ADR 0188): the unit of every weight, in workouts
@@ -66,6 +66,7 @@ export function useSetUnits() {
       ]);
       queryClient.setQueryData(QUERY_KEY, units);
       queryClient.setQueryData(WEIGHT_UNIT_KEY, units.weight);
+      keepWeightUnit(units.weight);
     },
     onSettled: () =>
       queryClient.isMutating({ mutationKey: MUTATION_KEY }) === 1

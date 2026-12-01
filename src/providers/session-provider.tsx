@@ -49,7 +49,8 @@ const LAST_USER_KEY = 'session.last-user';
 /** Whether that user had an account, so that a session that ends is told apart from a guest's. */
 const LAST_USER_ACCOUNT_KEY = 'session.last-user-account';
 
-const lastUser = () => readItem(LAST_USER_KEY);
+/** The id of the user signed in on this device last, read without waiting for the session. */
+export const lastUser = () => readItem(LAST_USER_KEY);
 const lastUserHadAccount = () => readItem(LAST_USER_ACCOUNT_KEY) === 'true';
 /** Why the last user's session ended: `deleted` when it was found so, else whose it was. */
 const endedReason = (deleted: boolean): EndedReason =>
