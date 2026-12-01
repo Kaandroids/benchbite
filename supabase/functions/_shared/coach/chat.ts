@@ -96,6 +96,11 @@ export type ChatRequest = {
   threadId?: number;
   /** The app's language, which Bite answers in. */
   language: string;
+  /**
+   * The unit the app shows workouts' weights in, which Bite speaks of them in (ADR 0191);
+   * kilograms without, as builds before pounds show them.
+   */
+  workoutUnit?: 'kg' | 'lb';
   /** The user's day, YYYY-MM-DD. */
   today: string;
   /** A name for this request, by which the app stops it (stop_coach_request(), ADR 0057). */
