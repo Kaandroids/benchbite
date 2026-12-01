@@ -4,8 +4,8 @@ import { useNumberFormat, weightInUnit } from '@/i18n/units';
 import { minutesAndSeconds } from '@/lib/time';
 
 import type { SetKind } from './fields';
-import { useDescribeSet } from './set-words';
-import { useWorkoutUnit } from './workout-unit';
+import { useDescribeSet, useSetWords } from './set-words';
+import { useWholeWeight, useWorkoutUnit } from './workout-unit';
 import type { SetValues } from './values';
 
 // Kept apart from the queries, so that code without the database, such as a workout in progress,
@@ -36,15 +36,16 @@ export function useRecordFormat() {
   const { t } = useTranslation();
   const { format } = useNumberFormat();
   const describeSet = useDescribeSet();
-  const unit = useWorkoutUnit();
+  const words = useSetWords();
+  const { unit, whole } = useWholeWeight();
   return ({ kind, value, set }: { kind: RecordKind; value: number; set: SetValues }) => {
     switch (kind) {
       case 'heaviest':
         // As the set it was lifted in reads: to the quarter kilogram, or the tenth of a pound.
-        return describeSet({ ...set, weightKg: value, reps: null }, LIFTED);
+        return words.weight(value);
       case 'one_rep_max':
         // An estimate, whole.
-        return `${format(Math.round(weightInUnit(unit, value)))} ${unit}`;
+        return `${whole(value)} ${unit}`;
       case 'best_set':
         // A set as every screen describes it (#615).
         return describeSet(set, LIFTED);

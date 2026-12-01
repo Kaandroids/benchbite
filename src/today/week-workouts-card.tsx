@@ -8,12 +8,11 @@ import { isoWeekday, useDurationFormat, useWeekdayFormat } from '@/i18n/dates';
 import { MuscleTile } from '@/exercises/muscle-tile';
 import { useTrainedMuscles } from '@/exercises/trained-muscles';
 import { durationMinutes, type LogSummary } from '@/history/history';
-import { useNumberFormat, weightInUnit } from '@/i18n/units';
 import { useTheme } from '@/theme';
 import { useWorkoutName } from '@/workouts/format';
 import type { WeekSchedule } from '@/workouts/week-schedule';
 import { openLog } from '@/workouts/open';
-import { useWorkoutUnit } from '@/sets/workout-unit';
+import { useWholeWeight } from '@/sets/workout-unit';
 
 type WeekWorkoutsCardProps = {
   entering?: CardProps['entering'];
@@ -33,8 +32,7 @@ const TILE = 46;
 export function WeekWorkoutsCard({ entering, logs, schedule }: WeekWorkoutsCardProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
-  const { format } = useNumberFormat();
-  const unit = useWorkoutUnit();
+  const { unit, whole } = useWholeWeight();
   const workoutName = useWorkoutName();
   const duration = useDurationFormat();
   const weekdayName = useWeekdayFormat('short');
@@ -92,9 +90,7 @@ export function WeekWorkoutsCard({ entering, logs, schedule }: WeekWorkoutsCardP
               <Text variant="caption" color="textMuted" numberOfLines={1}>
                 {[
                   duration(durationMinutes(log)),
-                  ...(log.kilograms > 0
-                    ? [`${format(Math.round(weightInUnit(unit, log.kilograms)))} ${unit}`]
-                    : []),
+                  ...(log.kilograms > 0 ? [`${whole(log.kilograms)} ${unit}`] : []),
                 ].join(' · ')}
               </Text>
             </View>

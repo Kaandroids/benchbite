@@ -18,7 +18,7 @@ import { WaitingCard, WatchCard } from '@/health/watch-card';
 import { useAwaitingWatch } from '@/health/workout-health';
 import { removeSavedWorkout, useSavedToHealth } from '@/health/workout-write';
 import { useClockFormat } from '@/i18n/dates';
-import { useNumberFormat, weightInUnit } from '@/i18n/units';
+import { useNumberFormat } from '@/i18n/units';
 import { shortSet, summarizeSets } from '@/sets/exercise-summary';
 import { describeSet, setKindOf } from '@/sets/fields';
 import { useSetWords } from '@/sets/set-words';
@@ -27,7 +27,7 @@ import type { SetValues } from '@/sets/values';
 import { fonts, useTheme } from '@/theme';
 import { useAlternativeName } from '@/workouts/alternatives';
 import { useWorkoutName, workoutLength } from '@/workouts/format';
-import { useWorkoutUnit } from '@/sets/workout-unit';
+import { useWholeWeight } from '@/sets/workout-unit';
 
 import { useTotalFormat } from './format';
 import {
@@ -58,7 +58,7 @@ export function LogScreen({ id }: { id: number }) {
   const workoutName = useWorkoutName();
   const alternativeName = useAlternativeName();
   const { format } = useNumberFormat();
-  const unit = useWorkoutUnit();
+  const { unit, whole } = useWholeWeight();
   const formatTotal = useTotalFormat();
   const log = summary.data;
   const waitingForWatch = useAwaitingWatch(log);
@@ -101,7 +101,7 @@ export function LogScreen({ id }: { id: number }) {
   const stats = [
     { value: totalTime, label: t('history.stats.time') },
     { value: doneOf(log.sets, log.plannedSets), label: t('history.stats.sets') },
-    { value: format(Math.round(weightInUnit(unit, log.kilograms))), label: unit },
+    { value: whole(log.kilograms), label: unit },
     // The summary's calories: only the watch's are measured, the others are marked as estimates.
     ...(burned
       ? [{ value: `${burned.measured ? '' : '~'}${format(burned.kcal)}`, label: 'kcal' }]

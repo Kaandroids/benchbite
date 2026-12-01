@@ -10,7 +10,8 @@ import { useDescribeSet } from './set-words';
 import { setKindOf } from './fields';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('./workout-unit', () => ({ useWorkoutUnit: () => 'lb', POUNDS_IN_WORKOUTS: true }));
+jest.mock('./pounds-flag', () => ({ POUNDS_IN_WORKOUTS: true }));
+jest.mock('@/weight/weights', () => ({ useWeightUnit: () => ({ data: 'lb' }) }));
 
 const LIFTED = setKindOf(['weight', 'reps'], { reps: { min: 8, max: 12 } });
 const SET = { weightKg: 61.23, reps: 8, seconds: null, meters: null };
