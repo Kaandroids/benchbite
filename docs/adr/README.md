@@ -201,3 +201,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0183](0183-one-trial-per-account-in-every-channel.md)                    | One trial per account, in every channel                                                 | Accepted                                             |
 | [0184](0184-sign-in-with-apple-and-google.md)                             | Sign in with Apple and Google                                                           | Accepted, amended by ADR-0185                        |
 | [0185](0185-sign-in-with-google-in-a-module-of-our-own.md)                | Sign in with Google in a module of our own                                              | Accepted                                             |
+| [0186](0186-add-a-password-to-an-account-made-with-apple-or-google.md)    | Add a password to an account made with Apple or Google                                  | Accepted                                             |
