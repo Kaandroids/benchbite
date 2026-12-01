@@ -138,10 +138,15 @@
     "logIn": "Giriş yap",
     "logInInstead": "Bunun yerine giriş yap",
     "or": "veya",
-    "appleTaken": {
-      "title": "Apple Hesabının zaten bir Benchbite hesabı var",
+    "identityTaken": {
+      "appleTitle": "Apple Hesabının zaten bir Benchbite hesabı var",
+      "googleTitle": "Google Hesabının zaten bir Benchbite hesabı var",
       "body": "Bunun yerine o hesaba giriş yapabilirsin. Bu telefonda misafir olarak kaydettiklerin o hesaba taşınmaz.",
       "stayGuest": "Misafir kal"
+    },
+    "google": {
+      "continue": "Google ile devam et",
+      "signIn": "Google ile oturum aç"
     },
     "logInTitle": "Giriş yap",
     "logInSubtitle": "Tekrar hoş geldin. Planın ve antrenmanların seni bekliyor.",

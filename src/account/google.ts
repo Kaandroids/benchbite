@@ -1,5 +1,7 @@
 // Sign in with Google (ADR 0185), with Google's own sheet from the app's native module; what is
 // done with its token is in id-token.
+import { useState } from 'react';
+
 import { NativeGoogleSignIn } from '@/modules/google-sign-in';
 
 import { useContinueWithIdToken, useIdTokenSignIn } from './id-token';
@@ -9,7 +11,9 @@ import { useContinueWithIdToken, useIdTokenSignIn } from './id-token';
  * module and Google's client ids.
  */
 export function useGoogleAvailable(): boolean {
-  return NativeGoogleSignIn?.isConfigured() ?? false;
+  // Read once: a native call, on every keystroke of the form otherwise, for what never changes.
+  const [configured] = useState(() => NativeGoogleSignIn?.isConfigured() ?? false);
+  return configured;
 }
 
 /** Asks Google who the person is: the ID token, or null when they closed the sheet. */

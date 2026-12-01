@@ -2,6 +2,7 @@ import { AuthApiError } from '@supabase/supabase-js';
 import { signInAsync } from 'expo-apple-authentication';
 import { TextInput } from 'react-native';
 
+import { NativeGoogleSignIn } from '@/modules/google-sign-in';
 import { supabase } from '@/lib/supabase';
 import { act, fireEvent, render, screen, waitFor } from '@/test/render';
 
@@ -23,6 +24,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('expo-apple-authentication', () =>
   jest.requireActual('@/test/expo-apple-authentication'),
 );
+jest.mock('@/modules/google-sign-in', () => jest.requireActual('@/test/google-sign-in'));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => 'raw-nonce',
   digestStringAsync: () => Promise.resolve('hashed-nonce'),
@@ -233,5 +235,42 @@ describe('LogInScreen', () => {
     expect(
       await screen.findByText('Too many tries. Wait a moment and try again.'),
     ).toBeOnTheScreen();
+  });
+
+  it('logs in with Google, a guest too, without linking', async () => {
+    jest.mocked(NativeGoogleSignIn!.signIn).mockResolvedValue('google-id-token');
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: null } as never);
+    await render(<LogInScreen onClose={jest.fn()} onCreateAccount={jest.fn()} leavesGuestData />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Google' }));
+    await waitFor(() =>
+      expect(auth.signInWithIdToken).toHaveBeenCalledWith({
+        provider: 'google',
+        token: 'google-id-token',
+        nonce: 'raw-nonce',
+      }),
+    );
+    expect(auth.linkIdentity).not.toHaveBeenCalled();
+  });
+
+  it('forgets why logging in with Google failed on trying Apple', async () => {
+    jest.mocked(NativeGoogleSignIn!.signIn).mockResolvedValue('google-id-token');
+    auth.signInWithIdToken.mockResolvedValue({
+      data: {},
+      error: new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+    } as never);
+    jest
+      .mocked(signInAsync)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }),
+      );
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sign in with Google' }));
+    expect(
+      await screen.findByText('Too many tries. Wait a moment and try again.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in with Apple' }));
+    await waitFor(() =>
+      expect(screen.queryByText('Too many tries. Wait a moment and try again.')).toBeNull(),
+    );
   });
 });

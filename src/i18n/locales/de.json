@@ -138,10 +138,15 @@
     "logIn": "Anmelden",
     "logInInstead": "Stattdessen anmelden",
     "or": "oder",
-    "appleTaken": {
-      "title": "Dein Apple Account hat schon ein Benchbite-Konto",
+    "identityTaken": {
+      "appleTitle": "Dein Apple Account hat schon ein Benchbite-Konto",
+      "googleTitle": "Dein Google-Konto hat schon ein Benchbite-Konto",
       "body": "Du kannst dich stattdessen dort anmelden. Was du als Gast auf diesem Handy gespeichert hast, kommt nicht in dieses Konto mit.",
       "stayGuest": "Gast bleiben"
+    },
+    "google": {
+      "continue": "Weiter mit Google",
+      "signIn": "Über Google anmelden"
     },
     "logInTitle": "Anmelden",
     "logInSubtitle": "Willkommen zurück. Dein Plan und deine Workouts warten.",
