@@ -12,7 +12,7 @@ Workouts follow the profile's unit of weight (ADR 0188). The watch shows a set's
 - **Values stay in kilograms on both ways:** the state's weights and the values a command sends, as the phone stores them. A tick waiting while the phone is away keeps its meaning if the unit changes meanwhile.
 - **The phone sends the workout's unit** (`weightUnit`, `kg` or `lb`); the watch reads a state without it, from a phone before pounds, as kilograms.
 - **The weight's Crown range is in that unit:** a user of pounds turns by 0.5 lb slowly and by 5 lb fast onto the 5 lb grid, up to 2,204 lb. The hint then reads "Slow 0.5 · fast 5 lb".
-- **The watch converts only where a weight shows or is turned:** a tile and the editor show pounds to a tenth, and a value turned in pounds is sent as kilograms to the hundredth, which reads back the same. A weight turned back to where it started is sent as it was, not converted back. The phone keeps a weight from the watch to the hundredth, no longer to the quarter kilogram, so that it reads back the same; one turned in kilograms is on the Crown's half-kilogram grid already.
+- **The watch converts only where a weight shows or is turned:** a tile and the editor show pounds to a tenth, and a value turned in pounds is sent as kilograms to the hundredth, which reads back the same. A weight turned back to where it started is sent as it was, not converted back. The phone keeps a weight from the watch to the hundredth, no longer to the quarter kilogram, so that it reads back the same; the watch rounds one turned in kilograms to the quarter itself, as the phone keeps one typed, also when it was kept in pounds before.
 - **The set's texts stay the phone's,** as "135 lb × 8", written in the unit already.
 
 ## Alternatives considered

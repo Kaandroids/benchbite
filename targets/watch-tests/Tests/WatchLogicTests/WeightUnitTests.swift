@@ -21,6 +21,9 @@ final class WeightUnitTests: XCTestCase {
       XCTAssertEqual(WeightUnit.lb.shown(.weightKg, kept), pounds)
     }
     XCTAssertEqual(WeightUnit.kg.stored(.weightKg, 61.5), 61.5)
+    // Turned on from a weight kept in pounds, onto the quarter kilogram, as the phone keeps one.
+    XCTAssertEqual(WeightUnit.kg.stored(.weightKg, 61.73, from: 61.23), 61.75)
+    XCTAssertEqual(WeightUnit.kg.stored(.weightKg, 61.23, from: 61.23), 61.23)
   }
 
   func testKeepsAWeightTurnedBackToWhereItStarted() {

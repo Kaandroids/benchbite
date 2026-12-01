@@ -94,10 +94,12 @@ enum WeightUnit: String, Codable {
   }
 
   /// A value as it shows, in what the phone takes: a weight in pounds as kilograms to the
-  /// hundredth, which keeps a tenth of a pound; others as they are.
+  /// hundredth, which keeps a tenth of a pound, and one in kilograms to the quarter, as the phone
+  /// keeps one typed, also from a weight kept in pounds before; others as they are.
   func stored(_ field: SetField, _ value: Double) -> Double {
-    guard field == .weightKg, self == .lb else { return value }
-    return (value * Self.kilogramsPerPound * 100).rounded() / 100
+    guard field == .weightKg else { return value }
+    return self == .lb
+      ? (value * Self.kilogramsPerPound * 100).rounded() / 100 : (value * 4).rounded() / 4
   }
 
   /// A value turned from `start`, in what the phone takes: turned back to where it started, the
