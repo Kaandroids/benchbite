@@ -1,6 +1,6 @@
 import { Pressable, Text } from 'react-native';
 
-import { recentLogs } from '@/history/history';
+import { logsWithoutHealth, recentLogs } from '@/history/history';
 import { supabase } from '@/lib/supabase';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
@@ -22,7 +22,11 @@ jest.mock('expo-sqlite/kv-store', () => {
 jest.mock('@/lib/supabase', () => ({
   supabase: { rpc: jest.fn(), auth: { getSession: jest.fn() } },
 }));
-jest.mock('@/history/history', () => ({ LOGS_KEY: ['workout-logs'], recentLogs: jest.fn() }));
+jest.mock('@/history/history', () => ({
+  LOGS_KEY: ['workout-logs'],
+  recentLogs: jest.fn(),
+  logsWithoutHealth: jest.fn(),
+}));
 jest.mock('@/providers/session-provider', () => ({ useUserId: () => 'user-1' }));
 
 let consentHolds = true;
@@ -44,6 +48,7 @@ beforeEach(() => {
   jest.mocked(stillAllowed).mockResolvedValue(true);
   jest.mocked(weightAllowed).mockResolvedValue(true);
   jest.mocked(recentLogs).mockResolvedValue([]);
+  jest.mocked(logsWithoutHealth).mockResolvedValue([]);
   jest
     .mocked(weightsSince)
     .mockResolvedValue([{ at: new Date(), weightKg: 84.4, source: 'Withings' }] as never);
