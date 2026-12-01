@@ -8,7 +8,7 @@ import { Note } from '@/components/ui/note';
 import { useUserEmail } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
-import { CODE_LENGTH, errorField, useAccountError } from './account';
+import { CODE_LENGTH, errorField, startingAgain, useAccountError } from './account';
 import { EmailField, PasswordField } from './account-fields';
 import { useAddPassword, useResendPasswordCode } from './add-password';
 import { CodeEntry, useCodeEntry } from './code-entry';
@@ -80,10 +80,7 @@ export function AddPasswordScreen({ onBack, onAdded }: AddPasswordScreenProps) {
       <PasswordField
         label={t('account.newPassword')}
         value={password}
-        onChange={(value) => {
-          setPassword(value);
-          add.reset();
-        }}
+        onChange={startingAgain(add)(setPassword)}
         editable={!add.isPending}
         error={field === 'password' ? message : null}
         isNew
