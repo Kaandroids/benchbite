@@ -516,6 +516,9 @@ async function answer(
       const spoken: Part[] = [];
       const calls: Extract<Part, { type: 'toolCall' }>[] = [];
       turn.round();
+      // Whether this round may still fall back, decided as it starts, so that a round waited for
+      // less is one that falls back.
+      const mayFallBack = !fallback && Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
       let gave = false;
       const watching = stop.watch();
       try {
@@ -526,6 +529,8 @@ async function answer(
             tools: TOOL_DEFINITIONS,
             toolChoice: answerOnly ? 'none' : 'auto',
             ...(fallback && { fallback }),
+            // The model's own waits less for its first part only while the fallback can follow.
+            ...(mayFallBack && { fallbackNext: true }),
           },
           stop.signal,
         )) {
@@ -558,8 +563,7 @@ async function answer(
           turn.ended();
           break;
         }
-        const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
-        if (!fallback && !gave && timeLeft && error instanceof ModelError && error.retryable) {
+        if (mayFallBack && !gave && error instanceof ModelError && error.retryable) {
           fallback = true;
           // The failed request reached the model and is counted: the question stays, whatever
           // the second try does.
