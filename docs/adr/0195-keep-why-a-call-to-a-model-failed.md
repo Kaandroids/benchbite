@@ -9,7 +9,7 @@ Each call to a model is recorded in `ai_usage` with what it used and cost (ADR 0
 
 ## Decision
 
-- **`ai_usage.failure`** keeps why a call failed, by the provider's status: `rate_limited` (429), `stalled` (504), `unavailable` (another 5xx, or the connection broke off), `stopped` (499, the user stopped it), `refused` (another 4xx) and `error` (anything else, as an error of ours). A call that succeeded keeps none; one left behind keeps none either, and is told apart by being estimated.
+- **`ai_usage.failure`** keeps why a call failed, by the provider's status: `rate_limited` (429), `stalled` (504), `unavailable` (another 5xx, or the connection broke off), `stopped` (499, or a stream its caller left before its end, as the chat does when the user stops it), `refused` (another 4xx) and `error` (anything else, as an error of ours). A call that succeeded keeps none; one left behind keeps none either, and is told apart by being estimated.
 - **`record_ai_usage()` takes `failure`,** last and optional, so that functions deployed before it keep calling it as they did (ADR 0157).
 - **`ai_call_outcomes`** counts each day's calls and their cost by feature, model and outcome (`ok`, a failure, or `left_behind`), for the operator only: no user may read it.
 
@@ -22,4 +22,5 @@ Each call to a model is recorded in `ai_usage` with what it used and cost (ADR 0
 ## Consequences
 
 - How often each feature and model fails, and why, can be read for as long as the usage is kept.
-- A failure that is not the model's, as a database error before the call, is not counted, as no call was recorded.
+- A call whose count fails, at the provider or in the database, is kept as that failure, or `error`, at no cost.
+- A stream left early for another reason than a stop, as an error of ours in the chat while the answer comes, is counted as stopped too.
