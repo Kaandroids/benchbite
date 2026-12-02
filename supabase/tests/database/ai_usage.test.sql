@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(55);
+select plan(59);
 
 -- A meal photo's estimate of up to twelve items fits in its answer (ADR 0059).
 select is(
@@ -210,6 +210,28 @@ select results_eq(
   'as an estimate'
 );
 
+-- Why a call failed is kept with it (#807, ADR 0195), and the day's outcomes count it.
+insert into public.ai_calls_in_flight (call_id, user_id, feature, model, started_at, reserved_usd)
+values ('00000000-0000-0000-0000-0000000000fe', '00000000-0000-0000-0000-00000000000d',
+  'coach_chat', 'gemini-3.8-flash', '2026-11-30 10:00:00+00', 0.02);
+select is(
+  public.record_ai_usage('00000000-0000-0000-0000-0000000000fe', 0, 0, 0, 0,
+    known => false, failure => 'stalled'),
+  0.020000::numeric,
+  'A call that stalled is counted at its most'
+);
+select is(
+  (select failure from public.ai_usage where call_id = '00000000-0000-0000-0000-0000000000fe'),
+  'stalled'::public.ai_failure,
+  'and keeps why it failed'
+);
+select results_eq(
+  $$ select outcome, calls from public.ai_call_outcomes
+     where day = '2026-11-30' and feature = 'coach_chat' and model = 'gemini-3.8-flash' $$,
+  $$ values ('stalled', 1::bigint) $$,
+  'which the day''s outcomes count'
+);
+
 -- A call that never recorded keeps its place for three minutes, then is counted at its most (#796).
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 insert into calls select 'chat 2', call_id
@@ -382,6 +404,9 @@ select throws_ok(
 );
 select throws_ok(
   $$ select 1 from public.ai_usage $$, '42501', null, 'and there is no usage to read'
+);
+select throws_ok(
+  $$ select 1 from public.ai_call_outcomes $$, '42501', null, 'nor any outcomes of calls'
 );
 select throws_ok(
   $$ select public.ai_access() $$, '42501', null, 'nor any access'
