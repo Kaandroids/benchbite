@@ -8,6 +8,8 @@ import {
   type JsonSchema,
   type LanguageModel,
   ModelError,
+  BROKE_OFF,
+  STALLED,
   STOPPED,
   STOPPED_UNSENT,
   type ModelRequest,
@@ -43,16 +45,6 @@ export function developerApi(apiKey: string): GeminiEndpoint {
     }),
   };
 }
-
-/** An answer whose connection ended before it did: worth another try, and billed for what came. */
-const BROKE_OFF = { status: 503, retryable: true, billed: true };
-
-/**
- * An answer that stopped coming: worth another try, and counted as billed, as what it used is not
- * known. Without a limit a stalled stream held the Edge Function until the platform ended it, and
- * the user's place for a call with it (#796).
- */
-const STALLED = { status: 504, retryable: true, billed: true };
 
 /**
  * How long an answer may take: a stream to send its first part, the model's reasoning included,
