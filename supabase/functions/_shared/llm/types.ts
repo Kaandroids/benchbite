@@ -121,6 +121,12 @@ export interface LanguageModel {
  * false when the provider refused the request outright, which uses nothing; otherwise the call
  * failed part-way, having used what is not known.
  */
+/**
+ * A stream its caller stopped (`LanguageModel.stream`'s signal): not tried again, and billed for
+ * what came, as the request reached the provider; a stop known before then bills nothing.
+ */
+export const STOPPED = { status: 499, retryable: false, billed: true };
+
 export class ModelError extends Error {
   readonly status: number;
   readonly retryable: boolean;

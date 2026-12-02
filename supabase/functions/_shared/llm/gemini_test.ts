@@ -521,6 +521,24 @@ Deno.test(
   },
 );
 
+Deno.test('sends nothing, and bills nothing, when stopped before it began', async () => {
+  let fetched = 0;
+  const model = new GeminiModel({
+    endpoint: developerApi('test-key'),
+    models: () => CHAT,
+    fetch: () => {
+      fetched++;
+      return new Promise(() => {});
+    },
+  });
+  const stop = new AbortController();
+  stop.abort();
+  const error = await assertRejects(async () => {
+    for await (const _ of model.stream(request, stop.signal));
+  }, ModelError);
+  assertEquals([error.status, error.retryable, error.billed, fetched], [499, false, false, 0]);
+});
+
 Deno.test('throws a stalled model error when a whole answer does not come', async () => {
   const { model, signals } = stalling('nothing');
   const error = await assertRejects(() => model.generate(request), ModelError);

@@ -3,6 +3,7 @@
 import {
   type LanguageModel,
   ModelError,
+  STOPPED,
   type ModelRequest,
   type ModelResponse,
   type StreamEvent,
@@ -13,7 +14,7 @@ import {
 
 /**
  * A turn of the script: the response itself, the parts of an answer that stopped, or `STALLS`, an
- * answer that never comes until its stream's signal stops it.
+ * answer that never comes until its stream's signal stops it, for `stream()` only.
  */
 export type FakeTurn = ModelResponse | ModelResponse['parts'] | typeof STALLS;
 
@@ -46,22 +47,21 @@ export class FakeModel implements LanguageModel {
 
   generate(request: ModelRequest): Promise<ModelResponse> {
     const turn = this.#next(request);
-    if (turn === STALLS) return new Promise(() => {});
+    if (turn === STALLS) throw new Error('FakeModel: STALLS is for stream() only');
     return Promise.resolve(turn);
   }
 
   async *stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent> {
+    // As a real model: stopped before it was sent, nothing reached it.
+    if (signal?.aborted) {
+      throw new ModelError('Fake: the answer was stopped', { ...STOPPED, billed: false });
+    }
     const turn = this.#next(request);
     if (turn === STALLS) {
-      await new Promise<void>((resolve) => {
-        if (signal?.aborted) resolve();
-        else signal?.addEventListener('abort', () => resolve(), { once: true });
-      });
-      throw new ModelError('Fake: the answer was stopped', {
-        status: 499,
-        retryable: false,
-        billed: true,
-      });
+      await new Promise<void>((resolve) =>
+        signal?.addEventListener('abort', () => resolve(), { once: true }),
+      );
+      throw new ModelError('Fake: the answer was stopped', STOPPED);
     }
     const { parts, usage, finish } = turn;
     for (const part of parts) {

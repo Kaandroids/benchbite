@@ -8,6 +8,7 @@ import {
   type JsonSchema,
   type LanguageModel,
   ModelError,
+  STOPPED,
   type ModelRequest,
   type ModelResponse,
   type Part,
@@ -51,9 +52,6 @@ const BROKE_OFF = { status: 503, retryable: true, billed: true };
  * the user's place for a call with it (#796).
  */
 const STALLED = { status: 504, retryable: true, billed: true };
-
-/** An answer the caller stopped, as the user did: not tried again, and billed for what came. */
-const STOPPED = { status: 499, retryable: false, billed: true };
 
 /**
  * How long an answer may take: a stream to send its first part, the model's reasoning included,
@@ -153,6 +151,10 @@ export class GeminiModel implements LanguageModel {
   }
 
   async *stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent> {
+    // Stopped before it was sent, as while its call was counted: nothing reached the model.
+    if (signal?.aborted) {
+      throw new ModelError('Gemini: the answer was stopped', { ...STOPPED, billed: false });
+    }
     // The first part may take the model's reasoning; each one after it comes soon, or not at all.
     const stall = new Stall(this.#waits.firstMs, signal);
     let model: string;
@@ -251,7 +253,7 @@ export class GeminiModel implements LanguageModel {
 /**
  * A limit on how long an answer may take, which aborts its request once passed: what it races then
  * throws a stalled model error, also where the connection would not notice the abort. The caller's
- * `stop` aborts it at once, with a stopped one (#796).
+ * `stop` aborts it at once, with a stopped one (#806).
  */
 class Stall {
   readonly #abort = new AbortController();
