@@ -591,16 +591,22 @@ class StallingModel extends FakeModel {
   }
 }
 
-Deno.test('asks the fallback model when the answer stalls before a word', async () => {
-  const model = new StallingModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
-  const { ctx } = context(model);
-  const started: unknown[] = [];
+/** The model each call of the user's was started on, as `start_ai_call` prices it. */
+function startedModels(ctx: ChatContext): string[] {
+  const started: string[] = [];
   const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
   const rpc = admin.rpc.bind(admin);
   admin.rpc = (name, args) => {
     if (name === 'start_ai_call') started.push((args as { model: string }).model);
     return rpc(name, args);
   };
+  return started;
+}
+
+Deno.test('asks the fallback model when the answer stalls before a word', async () => {
+  const model = new StallingModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
+  const { ctx } = context(model);
+  const started = startedModels(ctx);
 
   const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
 
@@ -621,13 +627,7 @@ Deno.test('stays on the fallback model for the rest of the turn', async () => {
     [{ type: 'text', text: '[[happy]] A new record!' }],
   ]);
   const { ctx } = context(model, { record_history: [] });
-  const started: unknown[] = [];
-  const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
-  const rpc = admin.rpc.bind(admin);
-  admin.rpc = (name, args) => {
-    if (name === 'start_ai_call') started.push((args as { model: string }).model);
-    return rpc(name, args);
-  };
+  const started = startedModels(ctx);
 
   await events(await handleChatRequest(ask(MESSAGE), ctx));
 
