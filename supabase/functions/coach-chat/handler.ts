@@ -293,7 +293,7 @@ class Stop {
     this.#halt.abort();
   }
 
-  /** Aborted once the answer is known to be stopped, for the model's request (#796). */
+  /** Aborted once the answer is known to be stopped, for the model's request (#806). */
   get signal(): AbortSignal {
     return this.#halt.signal;
   }
@@ -301,7 +301,7 @@ class Stop {
   /**
    * Looks for a stop every STOP_CHECK_MS until `end()`, also while the model sends nothing, as
    * when it stalls: a stop found aborts `signal`, so that the user's place is given up within a
-   * second rather than once the model's wait runs out (#796).
+   * second rather than once the model's wait runs out (#806).
    */
   watch(): { end(): void } {
     const timer = setInterval(
@@ -330,7 +330,8 @@ class Stop {
         .eq('user_id', this.context.userId)
         .maybeSingle();
       if (error) logError('Could not look for a stop', error);
-      this.#asked = !!data;
+      // Once known, a stop stays known: an older read that ends later finds no less.
+      if (data) this.#asked = true;
     }
     if (!this.#asked && this.#thread !== undefined) {
       const { data, error } = await this.context.admin
@@ -340,7 +341,7 @@ class Stop {
         .maybeSingle();
       // A failed read stops nothing, as a failed read of the stops does not.
       if (error) logError('Could not look for the thread', error);
-      else this.#gone = !data;
+      else if (!data) this.#gone = true;
     }
     return this.stopped;
   }

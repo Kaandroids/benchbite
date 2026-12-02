@@ -790,6 +790,47 @@ Deno.test(
   },
 );
 
+Deno.test(
+  'bills nothing and keeps no question when stopped while the call is counted',
+  async () => {
+    const stops: Row[] = [];
+    const model = new FakeModel(STALLS);
+    const { ctx, inserted } = context(model, {}, { coach_stops: stops });
+    const recorded: unknown[] = [];
+    const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+    const rpc = admin.rpc.bind(admin);
+    admin.rpc = (name, args) => {
+      if (name === 'record_ai_usage') recorded.push(args);
+      // The app stops as the call is counted, which takes a moment.
+      if (name !== 'count_ai_call') return rpc(name, args);
+      stops.push({ request_id: REQUEST });
+      return new Promise((resolve) => setTimeout(() => resolve(rpc(name, args)), 30));
+    };
+
+    await events(
+      await handleChatRequest(ask({ ...MESSAGE, requestId: REQUEST }), { ...ctx, stopCheckMs: 5 }),
+    );
+
+    // Nothing reached the model: the call costs nothing, and the question is not kept.
+    assertEquals(model.requests.length, 0);
+    assertEquals(recorded, [
+      {
+        call_id: 'call-1',
+        input_tokens: 0,
+        cached_input_tokens: 0,
+        output_tokens: 0,
+        thinking_tokens: 0,
+        known: true,
+        given: undefined,
+      },
+    ]);
+    assertEquals(
+      inserted.filter((insert) => insert.table === 'coach_messages'),
+      [],
+    );
+  },
+);
+
 /** A model whose answer the app stops once `when` holds for one of its events. */
 function stoppedWhen(model: FakeModel, stops: Row[], when: (event: StreamEvent) => boolean) {
   const stream = model.stream.bind(model);
