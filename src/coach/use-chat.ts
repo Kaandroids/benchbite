@@ -26,9 +26,25 @@ import { NOTES_KEY } from './notebook';
 import { mediaPaths } from './chat-media';
 import { messagePage, type OlderMessages, THREADS_KEY } from './threads';
 
-/** How soon after a stop a message refused as one at a time is sent again, and when. */
-const RETRY_WITHIN_MS = 5_000;
+/**
+ * How soon after a stop a message refused as one at a time is sent again, how often, and after
+ * how long each time: the function gives the user's place up within a second or two of a stop,
+ * also while the model sends nothing (#796).
+ */
+const RETRY_WITHIN_MS = 8_000;
+const RETRIES = 3;
 const RETRY_AFTER_MS = 1_500;
+
+/**
+ * When an answer was last stopped, in any chat: by the user, or as its chat closed, which leaving
+ * for another chat does. A message sent soon after waits for that answer's place (ADR 0057).
+ */
+let lastStoppedAt = 0;
+
+/** For tests: no answer was stopped before. */
+export function forgetStops() {
+  lastStoppedAt = 0;
+}
 
 /** Waits `ms`, or rejects when `signal` stops the wait. */
 function pause(ms: number, signal: AbortSignal) {
@@ -156,7 +172,6 @@ export function useChat(
   const thread = useCallback(() => threadId.current, []);
   const abort = useRef<AbortController | undefined>(undefined);
   /** When the user last stopped an answer. */
-  const stoppedAt = useRef(0);
   const count = useRef(0);
 
   /** The voice messages recorded in this chat, whose files go when it closes. */
@@ -168,7 +183,10 @@ export function useChat(
     sweepVoices();
     const recordings = recorded.current;
     return () => {
-      abort.current?.abort();
+      if (abort.current) {
+        lastStoppedAt = Date.now();
+        abort.current.abort();
+      }
       discardVoices(recordings);
     };
   }, []);
@@ -286,12 +304,15 @@ export function useChat(
         localTime: localTime(),
       };
       await streamChat(request, onEvent, controller.signal);
-      // The answer just stopped may hold the user's place a moment longer, until the server sees
-      // its stop (ADR 0057): the message is sent once more, after it.
-      if (
+      // The answer just stopped, here or in the chat left for this one, may hold the user's place
+      // a moment longer, until the server sees its stop (ADR 0057): the message is sent again.
+      for (
+        let tries = 0;
+        tries < RETRIES &&
         ending.failure === 'call_in_progress' &&
         !ending.said &&
-        Date.now() - stoppedAt.current < RETRY_WITHIN_MS
+        Date.now() - lastStoppedAt < RETRY_WITHIN_MS;
+        tries++
       ) {
         ending = beginning(threadId.current);
         await pause(RETRY_AFTER_MS, controller.signal);
@@ -343,7 +364,7 @@ export function useChat(
   /** Stops Bite's answer; what came of it stays. */
   const stop = () => {
     if (!abort.current) return;
-    stoppedAt.current = Date.now();
+    lastStoppedAt = Date.now();
     abort.current.abort();
   };
 

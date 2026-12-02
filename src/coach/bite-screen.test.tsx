@@ -7,6 +7,7 @@ import { renderBite } from '@/test/render-bite';
 
 import { BiteScreen } from './bite-screen';
 import { useLastThread, useThreadMessages } from './threads';
+import { forgetStops } from './use-chat';
 import { type ChatEvent, type ChatRequest, ChatRequestError, streamChat } from './chat-stream';
 
 // A new chat by default; the tab bar's opening, without params, is tested on its own.
@@ -112,6 +113,7 @@ function liveStream() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  forgetStops();
   mockParams = NEW_CHAT;
   jest.mocked(useLastThread).mockReturnValue({ isPending: false, data: null } as never);
   // No saved chat unless a test opens one.
@@ -211,6 +213,43 @@ describe('a message sent right after a stop', () => {
 
     expect(streamChat).toHaveBeenCalledTimes(3);
     expect(stream.request()).toMatchObject({ message: 'And today?' });
+    expect(screen.getByText('Today you rest.')).toBeOnTheScreen();
+    expect(screen.queryByText(/still on your last message/)).toBeNull();
+  });
+
+  it('is sent again a few times while the place is still taken', async () => {
+    const stream = await refusedAfterStop();
+
+    await act(() => jest.advanceTimersByTime(1500));
+    await stream.send({ event: 'error', reason: 'call_in_progress' });
+    await stream.end();
+    await act(() => jest.advanceTimersByTime(1500));
+    await stream.send({ event: 'text', text: 'Today you rest.' });
+    await stream.end();
+
+    expect(streamChat).toHaveBeenCalledTimes(4);
+    expect(screen.getByText('Today you rest.')).toBeOnTheScreen();
+  });
+
+  it('waits for the place of an answer whose chat was left for another', async () => {
+    const stream = liveStream();
+    const left = await renderBite();
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+    await waitFor(() => expect(streamChat).toHaveBeenCalled());
+    // Left while Bite is still thinking, which stops its answer.
+    await act(async () => left.unmount());
+    expect(stream.aborted()).toBe(true);
+
+    await renderBite();
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'And today?');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    await stream.send({ event: 'error', reason: 'call_in_progress' });
+    await stream.end();
+    await act(() => jest.advanceTimersByTime(1500));
+    await stream.send({ event: 'text', text: 'Today you rest.' });
+    await stream.end();
+
+    expect(streamChat).toHaveBeenCalledTimes(3);
     expect(screen.getByText('Today you rest.')).toBeOnTheScreen();
     expect(screen.queryByText(/still on your last message/)).toBeNull();
   });
