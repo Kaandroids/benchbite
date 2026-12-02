@@ -109,10 +109,21 @@ export interface LanguageModel {
   generate(request: ModelRequest): Promise<ModelResponse>;
   /**
    * The answer as it comes, ending with one `done` event, which says what the call used. A
-   * stream left before then stops the request.
+   * stream left before then stops the request, and so does `signal`: what the stream waits for
+   * then ends at once, with a `ModelError` that is not retryable, also while the model sends
+   * nothing.
    */
-  stream(request: ModelRequest): AsyncIterable<StreamEvent>;
+  stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent>;
 }
+
+/**
+ * A stream its caller stopped (`LanguageModel.stream`'s signal): not tried again, and billed for
+ * what came, as the request reached the provider.
+ */
+export const STOPPED = { status: 499, retryable: false, billed: true };
+
+/** A stream stopped before its request was sent: nothing reached the provider, so nothing is billed. */
+export const STOPPED_UNSENT = { ...STOPPED, billed: false };
 
 /**
  * A call the provider refused or failed; `retryable` for limits and passing outages. `billed` is

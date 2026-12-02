@@ -8,6 +8,8 @@ import {
   type JsonSchema,
   type LanguageModel,
   ModelError,
+  STOPPED,
+  STOPPED_UNSENT,
   type ModelRequest,
   type ModelResponse,
   type Part,
@@ -149,9 +151,13 @@ export class GeminiModel implements LanguageModel {
     }
   }
 
-  async *stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+  async *stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent> {
+    // Stopped before it was sent, as while its call was counted: nothing reached the model.
+    if (signal?.aborted) {
+      throw new ModelError('Gemini: the answer was stopped', STOPPED_UNSENT);
+    }
     // The first part may take the model's reasoning; each one after it comes soon, or not at all.
-    const stall = new Stall(this.#waits.firstMs);
+    const stall = new Stall(this.#waits.firstMs, signal);
     let model: string;
     let last: GeminiResponse = {};
     let usage: GeminiResponse['usageMetadata'];
@@ -247,22 +253,36 @@ export class GeminiModel implements LanguageModel {
 
 /**
  * A limit on how long an answer may take, which aborts its request once passed: what it races then
- * throws a stalled model error, also where the connection would not notice the abort.
+ * throws a stalled model error, also where the connection would not notice the abort. The caller's
+ * `stop` aborts it at once, with a stopped one (#806).
  */
 class Stall {
   readonly #abort = new AbortController();
   readonly #stalled: Promise<never>;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  #stopped = false;
+  readonly #stop?: AbortSignal;
+  readonly #onStop = () => {
+    this.#stopped = true;
+    this.#abort.abort();
+  };
 
-  constructor(ms: number) {
+  constructor(ms: number, stop?: AbortSignal) {
     this.#stalled = new Promise((_, reject) => {
       this.#abort.signal.addEventListener('abort', () =>
-        reject(new ModelError('Gemini: the answer stalled', STALLED)),
+        reject(
+          this.#stopped
+            ? new ModelError('Gemini: the answer was stopped', STOPPED)
+            : new ModelError('Gemini: the answer stalled', STALLED),
+        ),
       );
     });
     // Each race handles it; one that is never raced must not be an unhandled rejection.
     this.#stalled.catch(() => {});
     this.restart(ms);
+    this.#stop = stop;
+    if (stop?.aborted) this.#onStop();
+    else stop?.addEventListener('abort', this.#onStop, { once: true });
   }
 
   get signal(): AbortSignal {
@@ -281,6 +301,7 @@ class Stall {
 
   end() {
     clearTimeout(this.#timer);
+    this.#stop?.removeEventListener('abort', this.#onStop);
   }
 }
 

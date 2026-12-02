@@ -492,6 +492,53 @@ Deno.test(
   },
 );
 
+Deno.test(
+  'stops at once when its signal says so, while nothing comes, and is not tried again',
+  async () => {
+    const signals: AbortSignal[] = [];
+    // Long waits: only the stop can end it.
+    const slow = new GeminiModel({
+      endpoint: developerApi('test-key'),
+      models: () => CHAT,
+      waits: { firstMs: 60_000, nextMs: 60_000, wholeMs: 60_000 },
+      fetch: (_input, init) => {
+        signals.push(init!.signal!);
+        return new Promise(() => {});
+      },
+    });
+    const stop = new AbortController();
+    const started = Date.now();
+    setTimeout(() => stop.abort(), 10);
+    const error = await assertRejects(async () => {
+      for await (const _ of slow.stream(request, stop.signal));
+    }, ModelError);
+    assertEquals(
+      [error.message, error.status, error.retryable, error.billed],
+      ['Gemini: the answer was stopped', 499, false, true],
+    );
+    assertEquals(signals[0]!.aborted, true);
+    assertEquals(Date.now() - started < 1000, true);
+  },
+);
+
+Deno.test('sends nothing, and bills nothing, when stopped before it began', async () => {
+  let fetched = 0;
+  const model = new GeminiModel({
+    endpoint: developerApi('test-key'),
+    models: () => CHAT,
+    fetch: () => {
+      fetched++;
+      return new Promise(() => {});
+    },
+  });
+  const stop = new AbortController();
+  stop.abort();
+  const error = await assertRejects(async () => {
+    for await (const _ of model.stream(request, stop.signal));
+  }, ModelError);
+  assertEquals([error.status, error.retryable, error.billed, fetched], [499, false, false, 0]);
+});
+
 Deno.test('throws a stalled model error when a whole answer does not come', async () => {
   const { model, signals } = stalling('nothing');
   const error = await assertRejects(() => model.generate(request), ModelError);

@@ -257,6 +257,8 @@ class Stop {
   #gone = false;
   #thread?: number;
   #lookedAt = 0;
+  /** Aborted once a stop is known, which ends what the model's request waits for at once. */
+  readonly #halt = new AbortController();
 
   constructor(
     private readonly context: ChatContext,
@@ -288,9 +290,34 @@ class Stop {
 
   cancel() {
     this.#cancelled = true;
+    this.#halt.abort();
+  }
+
+  /** Aborted once the answer is known to be stopped, for the model's request (#806). */
+  get signal(): AbortSignal {
+    return this.#halt.signal;
+  }
+
+  /**
+   * Looks for a stop every STOP_CHECK_MS until `end()`, also while the model sends nothing, as
+   * when it stalls: a stop found aborts `signal`, so that the user's place is given up within a
+   * second rather than once the model's wait runs out (#806).
+   */
+  watch(): { end(): void } {
+    const timer = setInterval(
+      () => void this.look().catch(() => {}),
+      this.context.stopCheckMs ?? STOP_CHECK_MS,
+    );
+    return { end: () => clearInterval(timer) };
   }
 
   async look({ now = false } = {}): Promise<boolean> {
+    const stopped = await this.#look(now);
+    if (stopped) this.#halt.abort();
+    return stopped;
+  }
+
+  async #look(now: boolean): Promise<boolean> {
     if (this.stopped || (!this.requestId && this.#thread === undefined)) return this.stopped;
     const every = this.context.stopCheckMs ?? STOP_CHECK_MS;
     if (!now && Date.now() - this.#lookedAt < every) return false;
@@ -303,7 +330,8 @@ class Stop {
         .eq('user_id', this.context.userId)
         .maybeSingle();
       if (error) logError('Could not look for a stop', error);
-      this.#asked = !!data;
+      // Once known, a stop stays known: an older read that ends later finds no less.
+      if (data) this.#asked = true;
     }
     if (!this.#asked && this.#thread !== undefined) {
       const { data, error } = await this.context.admin
@@ -313,7 +341,7 @@ class Stop {
         .maybeSingle();
       // A failed read stops nothing, as a failed read of the stops does not.
       if (error) logError('Could not look for the thread', error);
-      else this.#gone = !data;
+      else if (!data) this.#gone = true;
     }
     return this.stopped;
   }
@@ -487,13 +515,17 @@ async function answer(
       const calls: Extract<Part, { type: 'toolCall' }>[] = [];
       turn.round();
       let gave = false;
+      const watching = stop.watch();
       try {
-        for await (const event of bite.stream({
-          system: SYSTEM,
-          messages,
-          tools: TOOL_DEFINITIONS,
-          toolChoice: answerOnly ? 'none' : 'auto',
-        })) {
+        for await (const event of bite.stream(
+          {
+            system: SYSTEM,
+            messages,
+            tools: TOOL_DEFINITIONS,
+            toolChoice: answerOnly ? 'none' : 'auto',
+          },
+          stop.signal,
+        )) {
           gave = true;
           writeDown();
           outcome.asked = true;
@@ -516,6 +548,13 @@ async function answer(
           }
         }
       } catch (error) {
+        if (stop.stopped) {
+          // Stopped while the model sent nothing, or before its answer ended: what came stays,
+          // and the question with it, as the request reached the model.
+          if (error instanceof ModelError && error.billed) outcome.asked = true;
+          turn.ended();
+          break;
+        }
         const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
         if (!askedAgain && !gave && timeLeft && error instanceof ModelError && error.retryable) {
           askedAgain = true;
@@ -529,6 +568,8 @@ async function answer(
           continue;
         }
         throw error;
+      } finally {
+        watching.end();
       }
       turn.ended();
       if (stop.stopped) break;

@@ -39,7 +39,8 @@ export type AiModel = {
    * on the free plan, only such a call counts toward the week's number (ADR 0078).
    */
   generate(request: AiRequest, gave?: (response: ModelResponse) => boolean): Promise<ModelResponse>;
-  stream(request: AiRequest): AsyncIterable<StreamEvent>;
+  /** `signal` stops the answer, also while the model sends nothing (`LanguageModel.stream`). */
+  stream(request: AiRequest, signal?: AbortSignal): AsyncIterable<StreamEvent>;
 };
 
 /**
@@ -157,11 +158,11 @@ export function aiModel(context: AiContext, task: Task): AiModel {
       }
     },
 
-    async *stream(request) {
+    async *stream(request, signal) {
       const { full, callId } = await start(request);
       let used: Used = 'unknown';
       try {
-        for await (const event of inner.stream(full)) {
+        for await (const event of inner.stream(full, signal)) {
           if (event.type === 'done') used = told(event.usage);
           yield event;
         }

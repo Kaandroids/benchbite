@@ -2,7 +2,7 @@ import { assertEquals } from '@std/assert';
 
 import { toBase64 } from '../_shared/base64_bytes.ts';
 import { MEDIA_BUCKET } from '../_shared/coach/media.ts';
-import { FAKE_USAGE, FakeModel } from '../_shared/llm/fake.ts';
+import { FAKE_USAGE, FakeModel, STALLS } from '../_shared/llm/fake.ts';
 import { ModelError, type ModelRequest, type StreamEvent } from '../_shared/llm/mod.ts';
 import type { ChatContext, ChatEvent } from './handler.ts';
 import { content, ending, handleChatRequest } from './handler.ts';
@@ -752,6 +752,84 @@ Deno.test('stops when the app says so, though its request was not closed', async
   // Its stop goes once the answer ended, and only the user's own.
   assertEquals(deleted, [`coach_stops ${REQUEST} user-1`]);
 });
+
+Deno.test(
+  'gives the place up within a look when the app stops an answer the model stalls on',
+  async () => {
+    const stops: Row[] = [];
+    const model = new FakeModel(STALLS);
+    const { ctx, inserted } = context(model, {}, { coach_stops: stops });
+    const rpcs: string[] = [];
+    const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+    const rpc = admin.rpc.bind(admin);
+    admin.rpc = (name, args) => {
+      rpcs.push(name);
+      return rpc(name, args);
+    };
+    // The app stops while the model sends nothing, as when it left the chat.
+    setTimeout(() => stops.push({ request_id: REQUEST }), 20);
+    const started = Date.now();
+
+    const answer = await events(
+      await handleChatRequest(ask({ ...MESSAGE, requestId: REQUEST }), { ...ctx, stopCheckMs: 5 }),
+    );
+
+    // At once, not when the model's wait would run out.
+    assertEquals(Date.now() - started < 1000, true);
+    // The call is recorded, which gives the user's place up for the next message.
+    assertEquals(rpcs.includes('record_ai_usage'), true);
+    // Nothing was said; the question reached the model, so it stays, as after any stop.
+    assertEquals(answer, [
+      { event: 'thread', threadId: 100 },
+      { event: 'error', reason: 'unavailable' },
+    ]);
+    assertEquals(
+      inserted[1].rows.map((row) => row.role),
+      ['user'],
+    );
+  },
+);
+
+Deno.test(
+  'bills nothing and keeps no question when stopped while the call is counted',
+  async () => {
+    const stops: Row[] = [];
+    const model = new FakeModel(STALLS);
+    const { ctx, inserted } = context(model, {}, { coach_stops: stops });
+    const recorded: unknown[] = [];
+    const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+    const rpc = admin.rpc.bind(admin);
+    admin.rpc = (name, args) => {
+      if (name === 'record_ai_usage') recorded.push(args);
+      // The app stops as the call is counted, which takes a moment.
+      if (name !== 'count_ai_call') return rpc(name, args);
+      stops.push({ request_id: REQUEST });
+      return new Promise((resolve) => setTimeout(() => resolve(rpc(name, args)), 30));
+    };
+
+    await events(
+      await handleChatRequest(ask({ ...MESSAGE, requestId: REQUEST }), { ...ctx, stopCheckMs: 5 }),
+    );
+
+    // Nothing reached the model: the call costs nothing, and the question is not kept.
+    assertEquals(model.requests.length, 0);
+    assertEquals(recorded, [
+      {
+        call_id: 'call-1',
+        input_tokens: 0,
+        cached_input_tokens: 0,
+        output_tokens: 0,
+        thinking_tokens: 0,
+        known: true,
+        given: undefined,
+      },
+    ]);
+    assertEquals(
+      inserted.filter((insert) => insert.table === 'coach_messages'),
+      [],
+    );
+  },
+);
 
 /** A model whose answer the app stops once `when` holds for one of its events. */
 function stoppedWhen(model: FakeModel, stops: Row[], when: (event: StreamEvent) => boolean) {
