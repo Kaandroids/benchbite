@@ -591,11 +591,22 @@ class StallingModel extends FakeModel {
   }
 }
 
-Deno.test('asks the model once more when its answer stalls before a word', async () => {
+Deno.test('asks the fallback model when the answer stalls before a word', async () => {
   const model = new StallingModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
   const { ctx } = context(model);
+  const started: unknown[] = [];
+  const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+  const rpc = admin.rpc.bind(admin);
+  admin.rpc = (name, args) => {
+    if (name === 'start_ai_call') started.push((args as { model: string }).model);
+    return rpc(name, args);
+  };
 
   const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  // The second request goes to the fallback, and its call is priced by it.
+  assertEquals(started, ['fake', 'fake-fallback']);
+  assertEquals(model.requests.at(-1)?.fallback, true);
 
   assertEquals(answer.at(-1)?.event, 'done');
   assertEquals(

@@ -505,8 +505,11 @@ async function answer(
     let toldNoLookups = false;
     let toldTextCall = false;
     // A round that failed before it gave anything is asked once more a turn (#796), while the
-    // function has time left for it: it lives 150 s, and asking again may wait 45 s more.
+    // function has time left for it: it lives 150 s, and asking again may wait 45 s more. It is
+    // asked of the fallback model, as the model's own failure is mostly that it has no capacity,
+    // and the rest of the turn stays on it (ADR 0194).
     let askedAgain = false;
+    let fallback = false;
     const turnStarted = Date.now();
     while (!(await stop.look({ now: true }))) {
       // Once the lookups are used up, Bite answers with what it has, and may not call a tool.
@@ -523,6 +526,7 @@ async function answer(
             messages,
             tools: TOOL_DEFINITIONS,
             toolChoice: answerOnly ? 'none' : 'auto',
+            ...(fallback && { fallback }),
           },
           stop.signal,
         )) {
@@ -558,10 +562,11 @@ async function answer(
         const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
         if (!askedAgain && !gave && timeLeft && error instanceof ModelError && error.retryable) {
           askedAgain = true;
+          fallback = true;
           // The failed request reached the model and is counted: the question stays, whatever
           // the second try does.
           if (error.billed) outcome.asked = true;
-          console.warn("Bite's answer failed before it began, asked once more", {
+          console.warn("Bite's answer failed before it began, asked the fallback model", {
             status: error.status,
             message: error.message,
           });
