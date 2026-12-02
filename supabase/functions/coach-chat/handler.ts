@@ -508,7 +508,6 @@ async function answer(
     // function has time left for it: it lives 150 s, and asking again may wait 45 s more. It is
     // asked of the fallback model, as the model's own failure is mostly that it has no capacity,
     // and the rest of the turn stays on it (ADR 0194).
-    let askedAgain = false;
     let fallback = false;
     const turnStarted = Date.now();
     while (!(await stop.look({ now: true }))) {
@@ -560,8 +559,7 @@ async function answer(
           break;
         }
         const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
-        if (!askedAgain && !gave && timeLeft && error instanceof ModelError && error.retryable) {
-          askedAgain = true;
+        if (!fallback && !gave && timeLeft && error instanceof ModelError && error.retryable) {
           fallback = true;
           // The failed request reached the model and is counted: the question stays, whatever
           // the second try does.

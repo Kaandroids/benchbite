@@ -615,6 +615,30 @@ Deno.test('asks the fallback model when the answer stalls before a word', async 
   );
 });
 
+Deno.test('stays on the fallback model for the rest of the turn', async () => {
+  const model = new StallingModel([
+    [{ type: 'toolCall', id: 'c1', name: 'get_records', args: {} }],
+    [{ type: 'text', text: '[[happy]] A new record!' }],
+  ]);
+  const { ctx } = context(model, { record_history: [] });
+  const started: unknown[] = [];
+  const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+  const rpc = admin.rpc.bind(admin);
+  admin.rpc = (name, args) => {
+    if (name === 'start_ai_call') started.push((args as { model: string }).model);
+    return rpc(name, args);
+  };
+
+  await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  // The lookup's round after the stall, and the answer's after it, both on the fallback.
+  assertEquals(started, ['fake', 'fake-fallback', 'fake-fallback']);
+  assertEquals(
+    model.requests.map((request) => request.fallback),
+    [true, true],
+  );
+});
+
 Deno.test('asks once more only once a turn, then says it could not answer', async () => {
   const model = new StallingModel([[{ type: 'text', text: 'Never said.' }]], 2);
   const { ctx } = context(model);
