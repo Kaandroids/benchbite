@@ -631,12 +631,26 @@ Deno.test('stays on the fallback model for the rest of the turn', async () => {
 
   await events(await handleChatRequest(ask(MESSAGE), ctx));
 
-  // The lookup's round after the stall, and the answer's after it, both on the fallback.
+  // The lookup's round after the stall, and the answer's after it, both on the fallback, which
+  // waits the usual time, as nothing follows it.
   assertEquals(started, ['fake', 'fake-fallback', 'fake-fallback']);
   assertEquals(
-    model.requests.map((request) => request.fallback),
-    [true, true],
+    model.requests.map(({ fallback, fallbackNext }) => ({ fallback, fallbackNext })),
+    [
+      { fallback: true, fallbackNext: undefined },
+      { fallback: true, fallbackNext: undefined },
+    ],
   );
+});
+
+Deno.test("waits less for the model's first part while the fallback can follow", async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Yes.' }]);
+  const { ctx } = context(model);
+
+  await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  assertEquals(model.requests[0]?.fallbackNext, true);
+  assertEquals(model.requests[0]?.fallback, undefined);
 });
 
 Deno.test('asks once more only once a turn, then says it could not answer', async () => {
@@ -676,23 +690,60 @@ Deno.test(
   },
 );
 
-Deno.test("does not ask again a round that stalled past the turn's first minute", async () => {
+Deno.test(
+  'asks the fallback of a round that started in the first minute and stalled after it',
+  async () => {
+    const now = Date.now;
+    class StallPastMinute extends FakeModel {
+      override stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+        if (this.requests.length > 0) return super.stream(request);
+        this.requests.push(request);
+        // The round started in the turn's first minute, and stalls after it.
+        const late = now() + 61_000;
+        Date.now = () => late;
+        return failing(STALLED());
+      }
+    }
+    const model = new StallPastMinute([{ type: 'text', text: '[[happy]] Plenty.' }]);
+    const { ctx } = context(model);
+    try {
+      const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+      assertEquals(
+        model.requests.map(({ fallback, fallbackNext }) => ({ fallback, fallbackNext })),
+        [
+          { fallback: undefined, fallbackNext: true },
+          { fallback: true, fallbackNext: undefined },
+        ],
+      );
+      assertEquals(answer.at(-1)?.event, 'done');
+    } finally {
+      Date.now = now;
+    }
+  },
+);
+
+Deno.test("does not ask again a round that started past the turn's first minute", async () => {
   const now = Date.now;
   class LateStall extends FakeModel {
     override stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+      if (this.requests.length === 0) {
+        // A lookup first, after which the turn has run past its first minute.
+        const late = now() + 61_000;
+        Date.now = () => late;
+        return super.stream(request);
+      }
       this.requests.push(request);
-      // The round stalls once the turn has run past its first minute.
-      const late = now() + 61_000;
-      Date.now = () => late;
       return failing(STALLED());
     }
   }
-  const model = new LateStall();
-  const { ctx } = context(model);
+  const model = new LateStall([{ type: 'toolCall', id: 'c1', name: 'get_records', args: {} }]);
+  const { ctx } = context(model, { record_history: [] });
   try {
     const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
-    assertEquals(model.requests.length, 1);
-    assertEquals(answer.at(-1), { event: 'error', reason: 'unavailable' });
+    // The late round waited the usual time, as no fallback could follow, and is not asked again.
+    assertEquals(model.requests.length, 2);
+    assertEquals(model.requests[1]?.fallbackNext, undefined);
+    assertEquals(answer.at(-1)?.event, 'error');
   } finally {
     Date.now = now;
   }

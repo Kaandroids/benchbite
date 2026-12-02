@@ -539,20 +539,38 @@ Deno.test('sends nothing, and bills nothing, when stopped before it began', asyn
   assertEquals([error.status, error.retryable, error.billed, fetched], [499, false, false, 0]);
 });
 
-Deno.test("waits for a first part as long as the model's own setting says", async () => {
+Deno.test(
+  "waits for a first part as the model's setting says while its fallback is next",
+  async () => {
+    const model = new GeminiModel({
+      endpoint: developerApi('test-key'),
+      // A model with a fallback waits less than the usual wait.
+      models: () => ({ ...CHAT, firstPartMs: 20 }),
+      waits: { firstMs: 60_000, nextMs: 60_000, wholeMs: 60_000 },
+      fetch: () => new Promise(() => {}),
+    });
+    const started = Date.now();
+    const error = await assertRejects(async () => {
+      for await (const _ of model.stream({ ...request, fallbackNext: true }));
+    }, ModelError);
+    assertEquals(error.message, 'Gemini: the answer stalled');
+    assertEquals(Date.now() - started < 1000, true);
+  },
+);
+
+Deno.test('waits the usual time for a first part when no fallback is next', async () => {
   const model = new GeminiModel({
     endpoint: developerApi('test-key'),
-    // A model with a fallback waits less than the usual wait.
     models: () => ({ ...CHAT, firstPartMs: 20 }),
-    waits: { firstMs: 60_000, nextMs: 60_000, wholeMs: 60_000 },
+    waits: { firstMs: 200, nextMs: 60_000, wholeMs: 60_000 },
     fetch: () => new Promise(() => {}),
   });
   const started = Date.now();
-  const error = await assertRejects(async () => {
+  await assertRejects(async () => {
     for await (const _ of model.stream(request));
   }, ModelError);
-  assertEquals(error.message, 'Gemini: the answer stalled');
-  assertEquals(Date.now() - started < 1000, true);
+  // The usual 200 ms, not the setting's 20.
+  assertEquals(Date.now() - started >= 150, true);
 });
 
 Deno.test('throws a stalled model error when a whole answer does not come', async () => {

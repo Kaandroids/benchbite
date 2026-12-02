@@ -157,8 +157,9 @@ export class GeminiModel implements LanguageModel {
       throw new ModelError('Gemini: the answer was stopped', STOPPED_UNSENT);
     }
     // The first part may take the model's reasoning; each one after it comes soon, or not at all.
-    // A model with a fallback waits less for it, as the fallback is asked then (ADR 0194).
-    const stall = new Stall(this.#configOf(request).firstPartMs ?? this.#waits.firstMs, signal);
+    // A model whose fallback is asked next waits less for it (ADR 0194).
+    const first = request.fallbackNext ? this.#configOf(request).firstPartMs : undefined;
+    const stall = new Stall(first ?? this.#waits.firstMs, signal);
     let model: string;
     let last: GeminiResponse = {};
     let usage: GeminiResponse['usageMetadata'];

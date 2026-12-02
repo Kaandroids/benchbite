@@ -147,10 +147,11 @@ const HISTORY = 20;
 const MAX_TOOL_ROUNDS = 5;
 
 /**
- * How long into a turn's rounds one that failed before a word may still be asked once more: the
- * function lives 150 s, and the second try may wait 45 s for its first part (ADR 0189). The rounds
- * start after the access check and the snapshot, and a streamed answer has no limit in all, so
- * this keeps the wait for the first part inside the function's life, not the whole answer.
+ * How long into a turn's rounds one may start and still be asked of the fallback should it fail
+ * before a word (ADR 0194): a round that starts by then fails within 20 s, and the fallback may
+ * wait 45 s for its first part, all inside the function's 150 s. The rounds start after the access
+ * check and the snapshot, and a streamed answer has no limit in all, so this keeps the waits for
+ * the first part inside the function's life, not the whole answer.
  */
 const ASK_AGAIN_WITHIN_MS = 60_000;
 
@@ -516,6 +517,9 @@ async function answer(
       const spoken: Part[] = [];
       const calls: Extract<Part, { type: 'toolCall' }>[] = [];
       turn.round();
+      // Whether this round may still fall back, decided as it starts, so that a round waited for
+      // less is one that falls back.
+      const mayFallBack = !fallback && Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
       let gave = false;
       const watching = stop.watch();
       try {
@@ -526,6 +530,8 @@ async function answer(
             tools: TOOL_DEFINITIONS,
             toolChoice: answerOnly ? 'none' : 'auto',
             ...(fallback && { fallback }),
+            // The model's own waits less for its first part only while the fallback can follow.
+            ...(mayFallBack && { fallbackNext: true }),
           },
           stop.signal,
         )) {
@@ -558,8 +564,7 @@ async function answer(
           turn.ended();
           break;
         }
-        const timeLeft = Date.now() - turnStarted < ASK_AGAIN_WITHIN_MS;
-        if (!fallback && !gave && timeLeft && error instanceof ModelError && error.retryable) {
+        if (mayFallBack && !gave && error instanceof ModelError && error.retryable) {
           fallback = true;
           // The failed request reached the model and is counted: the question stays, whatever
           // the second try does.

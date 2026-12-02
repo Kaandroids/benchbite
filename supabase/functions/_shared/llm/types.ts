@@ -61,6 +61,11 @@ export type ModelRequest = {
    * own model for a task without one.
    */
   fallback?: boolean;
+  /**
+   * Whether the caller asks the fallback should this request fail before its first part, which
+   * may then be waited for less (`firstPartMs`); without, the usual wait applies.
+   */
+  fallbackNext?: boolean;
 };
 
 /** What a call used, which the costs are worked out from (#288). */

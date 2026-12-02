@@ -9,8 +9,9 @@ export type ModelConfig = {
   /** How much the model reasons before it answers. */
   thinking: Thinking;
   /**
-   * How long the first part of a streamed answer may take, where not the usual: shorter for a
-   * model with a fallback, which is asked instead once it is passed (ADR 0194).
+   * How long the first part of a streamed answer may take while a fallback would be asked after
+   * it (`ModelRequest.fallbackNext`): shorter than the usual wait, as the fallback is asked then
+   * (ADR 0194). Without a fallback to ask next, the usual wait applies.
    */
   firstPartMs?: number;
 };
