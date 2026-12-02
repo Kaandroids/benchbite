@@ -16,7 +16,7 @@ export { modelFor } from './config.ts';
 export function languageModel(env: Env = Deno.env): LanguageModel {
   const backend = env.get('GEMINI_BACKEND');
   if (!backend) throw new Error('GEMINI_BACKEND is not set');
-  const models = (task: Task) => modelFor(task, env);
+  const models = (task: Task, fallback?: boolean) => modelFor(task, env, fallback);
   if (backend === 'vertex') {
     const account = env.get('VERTEX_SERVICE_ACCOUNT');
     if (!account) throw new Error('VERTEX_SERVICE_ACCOUNT is not set');

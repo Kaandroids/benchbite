@@ -8,6 +8,11 @@ export type ModelConfig = {
   model: string;
   /** How much the model reasons before it answers. */
   thinking: Thinking;
+  /**
+   * How long the first part of a streamed answer may take, where not the usual: shorter for a
+   * model with a fallback, which is asked instead once it is passed (ADR 0194).
+   */
+  firstPartMs?: number;
 };
 
 /**
@@ -19,17 +24,31 @@ export type ModelConfig = {
  * model needs a price (ADR 0051).
  */
 export const MODELS: Record<Task, ModelConfig> = {
-  coach_chat: { model: 'gemini-3.8-flash', thinking: 'low' },
+  coach_chat: { model: 'gemini-3.8-flash', thinking: 'low', firstPartMs: 20_000 },
   coach_voice: { model: 'gemini-3.5-flash-lite', thinking: 'low' },
   meal_photo: { model: 'gemini-3.8-flash', thinking: 'low' },
   review: { model: 'gemini-3.8-flash', thinking: 'medium' },
 };
 
+/**
+ * The model a task falls back to when its own has no capacity (ADR 0194): Gemini 3.5 Flash for the
+ * chat, a step below 3.8 Flash, which Vertex AI serves in the EU from its own capacity and keeps
+ * until May 2027 at least. `LLM_FALLBACK_<TASK>` overrides it; the model needs a price too.
+ */
+export const FALLBACKS: Partial<Record<Task, ModelConfig>> = {
+  coach_chat: { model: 'gemini-3.5-flash', thinking: 'low' },
+};
+
 /** Where the settings are read from: `Deno.env`, or a stand-in in tests. */
 export type Env = { get(name: string): string | undefined };
 
-/** A task's model and settings, with the environment's model where it names one. */
-export function modelFor(task: Task, env: Env): ModelConfig {
-  const model = env.get(`LLM_MODEL_${task.toUpperCase()}`)?.trim();
-  return model ? { ...MODELS[task], model } : MODELS[task];
+/**
+ * A task's model and settings, or its fallback's, with the environment's model where it names one.
+ * A task without a fallback gives its own model either way.
+ */
+export function modelFor(task: Task, env: Env, fallback = false): ModelConfig {
+  const backup = fallback ? FALLBACKS[task] : undefined;
+  const config = backup ?? MODELS[task];
+  const model = env.get(`LLM_${backup ? 'FALLBACK' : 'MODEL'}_${task.toUpperCase()}`)?.trim();
+  return model ? { ...config, model } : config;
 }

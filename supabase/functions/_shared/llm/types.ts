@@ -56,6 +56,11 @@ export type ModelRequest = {
   responseSchema?: JsonSchema;
   /** Where the answer is cut, reasoning included. */
   maxOutputTokens?: number;
+  /**
+   * Asks the task's fallback model, as when its own model has no capacity (ADR 0194); the task's
+   * own model for a task without one.
+   */
+  fallback?: boolean;
 };
 
 /** What a call used, which the costs are worked out from (#288). */
@@ -101,8 +106,8 @@ export function streamedPart(part: Part): StreamedPart | undefined {
 }
 
 export interface LanguageModel {
-  /** The model a task runs on, by which its calls are priced (ADR 0051). */
-  model(task: Task): string;
+  /** The model a task runs on, or its fallback, by which its calls are priced (ADR 0051). */
+  model(task: Task, fallback?: boolean): string;
   /** How many tokens the request sends, counted by the provider without answering it. */
   countTokens(request: ModelRequest): Promise<number>;
   /** The whole answer at once. */

@@ -64,8 +64,8 @@ const WAITS: GeminiWaits = { firstMs: 45_000, nextMs: 30_000, wholeMs: 90_000 };
 
 export type GeminiOptions = {
   endpoint: GeminiEndpoint;
-  /** The model and settings of each task. */
-  models: (task: Task) => ModelConfig;
+  /** The model and settings of each task, or of its fallback. */
+  models: (task: Task, fallback?: boolean) => ModelConfig;
   /** For tests. */
   fetch?: typeof fetch;
   /** For tests: how long an answer may take. */
@@ -103,12 +103,12 @@ export class GeminiModel implements LanguageModel {
     this.#options = options;
   }
 
-  model(task: Task): string {
-    return this.#options.models(task).model;
+  model(task: Task, fallback?: boolean): string {
+    return this.#options.models(task, fallback).model;
   }
 
   async countTokens(request: ModelRequest): Promise<number> {
-    const config = this.#options.models(request.task);
+    const config = this.#configOf(request);
     const { endpoint } = this.#options;
     const sent = toGeminiRequest(request, config);
     const response = await this.#post(
@@ -157,7 +157,8 @@ export class GeminiModel implements LanguageModel {
       throw new ModelError('Gemini: the answer was stopped', STOPPED_UNSENT);
     }
     // The first part may take the model's reasoning; each one after it comes soon, or not at all.
-    const stall = new Stall(this.#waits.firstMs, signal);
+    // A model with a fallback waits less for it, as the fallback is asked then (ADR 0194).
+    const stall = new Stall(this.#configOf(request).firstPartMs ?? this.#waits.firstMs, signal);
     let model: string;
     let last: GeminiResponse = {};
     let usage: GeminiResponse['usageMetadata'];
@@ -222,8 +223,12 @@ export class GeminiModel implements LanguageModel {
     return this.#options.waits ?? WAITS;
   }
 
+  #configOf(request: ModelRequest): ModelConfig {
+    return this.#options.models(request.task, request.fallback);
+  }
+
   async #call(request: ModelRequest, method: string, signal?: AbortSignal) {
-    const config = this.#options.models(request.task);
+    const config = this.#configOf(request);
     const response = await this.#post(
       config.model,
       method,

@@ -591,16 +591,51 @@ class StallingModel extends FakeModel {
   }
 }
 
-Deno.test('asks the model once more when its answer stalls before a word', async () => {
+/** The model each call of the user's was started on, as `start_ai_call` prices it. */
+function startedModels(ctx: ChatContext): string[] {
+  const started: string[] = [];
+  const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+  const rpc = admin.rpc.bind(admin);
+  admin.rpc = (name, args) => {
+    if (name === 'start_ai_call') started.push((args as { model: string }).model);
+    return rpc(name, args);
+  };
+  return started;
+}
+
+Deno.test('asks the fallback model when the answer stalls before a word', async () => {
   const model = new StallingModel([[{ type: 'text', text: '[[happy]] Plenty.' }]]);
   const { ctx } = context(model);
+  const started = startedModels(ctx);
 
   const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  // The second request goes to the fallback, and its call is priced by it.
+  assertEquals(started, ['fake', 'fake-fallback']);
+  assertEquals(model.requests.at(-1)?.fallback, true);
 
   assertEquals(answer.at(-1)?.event, 'done');
   assertEquals(
     answer.filter((event) => event.event === 'text'),
     [{ event: 'text', text: 'Plenty.' }],
+  );
+});
+
+Deno.test('stays on the fallback model for the rest of the turn', async () => {
+  const model = new StallingModel([
+    [{ type: 'toolCall', id: 'c1', name: 'get_records', args: {} }],
+    [{ type: 'text', text: '[[happy]] A new record!' }],
+  ]);
+  const { ctx } = context(model, { record_history: [] });
+  const started = startedModels(ctx);
+
+  await events(await handleChatRequest(ask(MESSAGE), ctx));
+
+  // The lookup's round after the stall, and the answer's after it, both on the fallback.
+  assertEquals(started, ['fake', 'fake-fallback', 'fake-fallback']);
+  assertEquals(
+    model.requests.map((request) => request.fallback),
+    [true, true],
   );
 });
 

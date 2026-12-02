@@ -1,6 +1,6 @@
 import { assertEquals, assertInstanceOf, assertThrows } from '@std/assert';
 import { GeminiModel } from './gemini.ts';
-import { MODELS } from './config.ts';
+import { FALLBACKS, MODELS } from './config.ts';
 import { languageModel, modelFor } from './mod.ts';
 
 const env = (values: Record<string, string>) => ({ get: (name: string) => values[name] });
@@ -62,11 +62,20 @@ Deno.test('refuses Vertex AI without a service account, or with what is not one'
   );
 });
 
+Deno.test("gives a task's fallback model, or its own for a task without one", () => {
+  assertEquals(modelFor('coach_chat', env({}), true), FALLBACKS.coach_chat);
+  assertEquals(
+    modelFor('coach_chat', env({ LLM_FALLBACK_COACH_CHAT: 'gemini-spare' }), true).model,
+    'gemini-spare',
+  );
+  assertEquals(modelFor('review', env({}), true), MODELS.review);
+});
+
 Deno.test("takes a task's model from the environment where it names one", () => {
   assertEquals(modelFor('coach_chat', env({})), MODELS.coach_chat);
   assertEquals(modelFor('coach_chat', env({ LLM_MODEL_COACH_CHAT: ' gemini-other ' })), {
+    ...MODELS.coach_chat,
     model: 'gemini-other',
-    thinking: 'low',
   });
   assertEquals(modelFor('review', env({ LLM_MODEL_COACH_CHAT: 'gemini-other' })), MODELS.review);
   assertEquals(
