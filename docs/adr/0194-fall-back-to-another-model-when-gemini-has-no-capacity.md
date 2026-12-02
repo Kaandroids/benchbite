@@ -12,6 +12,7 @@ Bite's chat runs on Gemini 3.8 Flash on Vertex AI at the `eu` location (ADR 0153
 - **Each task may have a fallback model** (`FALLBACKS` in `llm/config.ts`, `LLM_FALLBACK_<TASK>` in the environment). The chat falls back to **Gemini 3.5 Flash**, at the same `eu` location: Vertex AI keeps it until May 2027 at least.
 - **A round that fails before its first word with an error worth another try** (429, a stall, a broken connection) **is asked of the fallback**, once a turn, as it was asked of the same model before. The rest of the turn stays on the fallback.
 - **The chat's own model waits 20 s for the first part of its answer** rather than 45 s (`firstPartMs`), so that the fallback is asked while the user still waits. The fallback waits the usual 45 s.
+- This amends ADR 0189, which asked the same model again and waited 45 s for its first part.
 - **The fallback's calls are priced as its own model** (`start_ai_call`). Google no longer lists a price for 3.5 Flash, so it is priced as 3.8 Flash is at `eu` until 2027, a little high rather than low.
 
 ## Alternatives considered

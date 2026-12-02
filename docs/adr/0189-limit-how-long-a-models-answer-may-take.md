@@ -1,6 +1,6 @@
 # 0189. Limit how long a model's answer may take
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0194
 - **Date:** 2026-12-01
 
 ## Context
