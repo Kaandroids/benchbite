@@ -9,6 +9,7 @@ import {
   type LanguageModel,
   ModelError,
   STOPPED,
+  STOPPED_UNSENT,
   type ModelRequest,
   type ModelResponse,
   type Part,
@@ -153,7 +154,7 @@ export class GeminiModel implements LanguageModel {
   async *stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent> {
     // Stopped before it was sent, as while its call was counted: nothing reached the model.
     if (signal?.aborted) {
-      throw new ModelError('Gemini: the answer was stopped', { ...STOPPED, billed: false });
+      throw new ModelError('Gemini: the answer was stopped', STOPPED_UNSENT);
     }
     // The first part may take the model's reasoning; each one after it comes soon, or not at all.
     const stall = new Stall(this.#waits.firstMs, signal);

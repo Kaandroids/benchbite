@@ -4,6 +4,7 @@ import {
   type LanguageModel,
   ModelError,
   STOPPED,
+  STOPPED_UNSENT,
   type ModelRequest,
   type ModelResponse,
   type StreamEvent,
@@ -54,7 +55,7 @@ export class FakeModel implements LanguageModel {
   async *stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent> {
     // As a real model: stopped before it was sent, nothing reached it.
     if (signal?.aborted) {
-      throw new ModelError('Fake: the answer was stopped', { ...STOPPED, billed: false });
+      throw new ModelError('Fake: the answer was stopped', STOPPED_UNSENT);
     }
     const turn = this.#next(request);
     if (turn === STALLS) {

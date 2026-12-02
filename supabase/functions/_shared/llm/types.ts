@@ -117,16 +117,19 @@ export interface LanguageModel {
 }
 
 /**
+ * A stream its caller stopped (`LanguageModel.stream`'s signal): not tried again, and billed for
+ * what came, as the request reached the provider.
+ */
+export const STOPPED = { status: 499, retryable: false, billed: true };
+
+/** A stream stopped before its request was sent: nothing reached the provider, so nothing is billed. */
+export const STOPPED_UNSENT = { ...STOPPED, billed: false };
+
+/**
  * A call the provider refused or failed; `retryable` for limits and passing outages. `billed` is
  * false when the provider refused the request outright, which uses nothing; otherwise the call
  * failed part-way, having used what is not known.
  */
-/**
- * A stream its caller stopped (`LanguageModel.stream`'s signal): not tried again, and billed for
- * what came, as the request reached the provider; a stop known before then bills nothing.
- */
-export const STOPPED = { status: 499, retryable: false, billed: true };
-
 export class ModelError extends Error {
   readonly status: number;
   readonly retryable: boolean;
