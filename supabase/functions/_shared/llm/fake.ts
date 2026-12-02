@@ -38,8 +38,8 @@ export class FakeModel implements LanguageModel {
     this.#turns = turns;
   }
 
-  model(_task: Task): string {
-    return 'fake';
+  model(_task: Task, fallback?: boolean): string {
+    return fallback ? 'fake-fallback' : 'fake';
   }
 
   countTokens(_request: ModelRequest): Promise<number> {

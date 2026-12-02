@@ -107,7 +107,7 @@ export function aiModel(context: AiContext, task: Task): AiModel {
     // parallel requests stop at call_in_progress rather than each counting with it (ADR 0056).
     const started = await context.supabase.rpc('start_ai_call', {
       feature: task,
-      model: inner.model(task),
+      model: inner.model(task, request.fallback),
       input_tokens: 0,
     });
     if (started.error) throw new Error(`start_ai_call: ${started.error.message}`);
