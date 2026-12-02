@@ -1,6 +1,6 @@
 # 0057. Stop Bite's answer on the server too
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0193
 - **Date:** 2026-10-30
 
 ## Context
