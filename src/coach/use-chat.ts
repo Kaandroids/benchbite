@@ -29,7 +29,7 @@ import { messagePage, type OlderMessages, THREADS_KEY } from './threads';
 /**
  * How soon after a stop a message refused as one at a time is sent again, how often, and after
  * how long each time: the function gives the user's place up within a second or two of a stop,
- * also while the model sends nothing (#796).
+ * also while the model sends nothing (#806, ADR 0193).
  */
 const RETRY_WITHIN_MS = 8_000;
 const RETRIES = 3;
@@ -37,7 +37,7 @@ const RETRY_AFTER_MS = 1_500;
 
 /**
  * When an answer was last stopped, in any chat: by the user, or as its chat closed, which leaving
- * for another chat does. A message sent soon after waits for that answer's place (ADR 0057).
+ * for another chat does. A message sent soon after waits for that answer's place (ADR 0193).
  */
 let lastStoppedAt = 0;
 
@@ -171,7 +171,6 @@ export function useChat(
   // The same each render, for callbacks that depend on it.
   const thread = useCallback(() => threadId.current, []);
   const abort = useRef<AbortController | undefined>(undefined);
-  /** When the user last stopped an answer. */
   const count = useRef(0);
 
   /** The voice messages recorded in this chat, whose files go when it closes. */
@@ -306,14 +305,11 @@ export function useChat(
       await streamChat(request, onEvent, controller.signal);
       // The answer just stopped, here or in the chat left for this one, may hold the user's place
       // a moment longer, until the server sees its stop (ADR 0057): the message is sent again.
-      for (
-        let tries = 0;
-        tries < RETRIES &&
+      const placeStillTaken = () =>
         ending.failure === 'call_in_progress' &&
         !ending.said &&
         Date.now() - lastStoppedAt < RETRY_WITHIN_MS;
-        tries++
-      ) {
+      for (let tries = 0; tries < RETRIES && placeStillTaken(); tries++) {
         ending = beginning(threadId.current);
         await pause(RETRY_AFTER_MS, controller.signal);
         await streamChat(request, onEvent, controller.signal);

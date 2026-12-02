@@ -231,6 +231,37 @@ describe('a message sent right after a stop', () => {
     expect(screen.getByText('Today you rest.')).toBeOnTheScreen();
   });
 
+  it('says the place is taken once it was sent again three times', async () => {
+    const stream = await refusedAfterStop();
+
+    for (let retry = 0; retry < 3; retry++) {
+      await act(() => jest.advanceTimersByTime(1500));
+      await stream.send({ event: 'error', reason: 'call_in_progress' });
+      await stream.end();
+    }
+
+    // The stopped answer, the message, and three retries.
+    expect(streamChat).toHaveBeenCalledTimes(5);
+    expect(screen.getByText(/still on your last message/)).toBeOnTheScreen();
+  });
+
+  it('is not sent again when it is refused long after the stop', async () => {
+    const stream = liveStream();
+    await renderBite();
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+    await stream.send({ event: 'text', text: 'Your week was' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+    await act(() => jest.advanceTimersByTime(8_000));
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'And today?');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    await stream.send({ event: 'error', reason: 'call_in_progress' });
+    await stream.end();
+    await act(() => jest.advanceTimersByTime(1500));
+
+    expect(streamChat).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/still on your last message/)).toBeOnTheScreen();
+  });
+
   it('waits for the place of an answer whose chat was left for another', async () => {
     const stream = liveStream();
     const left = await renderBite();
