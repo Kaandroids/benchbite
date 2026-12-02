@@ -109,9 +109,11 @@ export interface LanguageModel {
   generate(request: ModelRequest): Promise<ModelResponse>;
   /**
    * The answer as it comes, ending with one `done` event, which says what the call used. A
-   * stream left before then stops the request.
+   * stream left before then stops the request, and so does `signal`: what the stream waits for
+   * then ends at once, with a `ModelError` that is not retryable, also while the model sends
+   * nothing.
    */
-  stream(request: ModelRequest): AsyncIterable<StreamEvent>;
+  stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent>;
 }
 
 /**

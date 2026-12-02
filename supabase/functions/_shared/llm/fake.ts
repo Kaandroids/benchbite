@@ -2,6 +2,7 @@
 // that no test calls a real model (ADR 0049).
 import {
   type LanguageModel,
+  ModelError,
   type ModelRequest,
   type ModelResponse,
   type StreamEvent,
@@ -10,8 +11,13 @@ import {
   type Usage,
 } from './types.ts';
 
-/** A turn of the script: the response itself, or the parts of an answer that stopped. */
-export type FakeTurn = ModelResponse | ModelResponse['parts'];
+/**
+ * A turn of the script: the response itself, the parts of an answer that stopped, or `STALLS`, an
+ * answer that never comes until its stream's signal stops it.
+ */
+export type FakeTurn = ModelResponse | ModelResponse['parts'] | typeof STALLS;
+
+export const STALLS = 'stalls';
 
 export const FAKE_USAGE: Usage = {
   model: 'fake',
@@ -39,11 +45,25 @@ export class FakeModel implements LanguageModel {
   }
 
   generate(request: ModelRequest): Promise<ModelResponse> {
-    return Promise.resolve(this.#next(request));
+    const turn = this.#next(request);
+    if (turn === STALLS) return new Promise(() => {});
+    return Promise.resolve(turn);
   }
 
-  async *stream(request: ModelRequest): AsyncIterable<StreamEvent> {
-    const { parts, usage, finish } = this.#next(request);
+  async *stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent> {
+    const turn = this.#next(request);
+    if (turn === STALLS) {
+      await new Promise<void>((resolve) => {
+        if (signal?.aborted) resolve();
+        else signal?.addEventListener('abort', () => resolve(), { once: true });
+      });
+      throw new ModelError('Fake: the answer was stopped', {
+        status: 499,
+        retryable: false,
+        billed: true,
+      });
+    }
+    const { parts, usage, finish } = turn;
     for (const part of parts) {
       const event = streamedPart(part);
       if (event) yield event;
@@ -51,10 +71,11 @@ export class FakeModel implements LanguageModel {
     yield { type: 'done', usage, finish };
   }
 
-  #next(request: ModelRequest): ModelResponse {
+  #next(request: ModelRequest): ModelResponse | typeof STALLS {
     this.requests.push(request);
     const turn = this.#turns.shift();
     if (!turn) throw new Error(`FakeModel: no turn left for request ${this.requests.length}`);
+    if (turn === STALLS) return turn;
     return Array.isArray(turn) ? { parts: turn, usage: FAKE_USAGE, finish: 'stop' } : turn;
   }
 }
