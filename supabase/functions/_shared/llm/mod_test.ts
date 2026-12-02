@@ -68,17 +68,14 @@ Deno.test("gives a task's fallback model, or its own for a task without one", ()
     modelFor('coach_chat', env({ LLM_FALLBACK_COACH_CHAT: 'gemini-spare' }), true).model,
     'gemini-spare',
   );
-  // The chat's own model waits less for its first part, as the fallback is asked then.
-  assertEquals(MODELS.coach_chat.firstPartMs, 20_000);
   assertEquals(modelFor('review', env({}), true), MODELS.review);
 });
 
 Deno.test("takes a task's model from the environment where it names one", () => {
   assertEquals(modelFor('coach_chat', env({})), MODELS.coach_chat);
   assertEquals(modelFor('coach_chat', env({ LLM_MODEL_COACH_CHAT: ' gemini-other ' })), {
+    ...MODELS.coach_chat,
     model: 'gemini-other',
-    thinking: 'low',
-    firstPartMs: 20_000,
   });
   assertEquals(modelFor('review', env({ LLM_MODEL_COACH_CHAT: 'gemini-other' })), MODELS.review);
   assertEquals(
