@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from '@std/assert';
 
-import { type AiContext, aiModel, AiRefusedError, withTimeout } from './ai_usage.ts';
+import { type AiContext, aiModel, AiRefusedError, failureOf, withTimeout } from './ai_usage.ts';
 import { FAKE_USAGE, FakeModel } from './llm/fake.ts';
 import type { Database } from './database.types.ts';
 import { type LanguageModel, ModelError } from './llm/mod.ts';
@@ -72,7 +72,11 @@ const counted = (callId = 'call-1') => ({
 });
 const COUNT = counted();
 
-function recorded(tokens: [number, number, number, number] | 'unknown', callId = 'call-1') {
+function recorded(
+  tokens: [number, number, number, number] | 'unknown',
+  callId = 'call-1',
+  failure?: string,
+) {
   const [input, cached, output, thinking] = tokens === 'unknown' ? [0, 0, 0, 0] : tokens;
   return {
     client: 'admin',
@@ -85,6 +89,7 @@ function recorded(tokens: [number, number, number, number] | 'unknown', callId =
       thinking_tokens: thinking,
       known: tokens !== 'unknown',
       given: undefined,
+      ...(failure && { failure }),
     },
   };
 }
@@ -252,8 +257,19 @@ Deno.test('counts a request that broke off at its most, and one refused at nothi
   const refused = context(failing(false));
   await assertRejects(() => aiModel(refused.ctx, 'coach_chat').generate({ messages: [HI] }));
 
-  assertEquals(broke.calls[2], recorded('unknown'));
-  assertEquals(refused.calls[2], recorded([0, 0, 0, 0]));
+  // Each with why it failed: a 503 is the provider being unavailable (ADR 0195).
+  assertEquals(broke.calls[2], recorded('unknown', 'call-1', 'unavailable'));
+  assertEquals(refused.calls[2], recorded([0, 0, 0, 0], 'call-1', 'unavailable'));
+});
+
+Deno.test("names why a call failed by the provider's status", () => {
+  const error = (status: number) =>
+    new ModelError('Gemini: failed', { status, retryable: false, billed: true });
+  assertEquals(
+    [429, 504, 499, 503, 500, 400, 404].map((status) => failureOf(error(status))),
+    ['rate_limited', 'stalled', 'stopped', 'unavailable', 'unavailable', 'refused', 'refused'],
+  );
+  assertEquals(failureOf(new Error('offline')), 'error');
 });
 
 Deno.test('counts an answer that says it used nothing at its most', async () => {

@@ -908,6 +908,7 @@ Deno.test(
         thinking_tokens: 0,
         known: true,
         given: undefined,
+        failure: 'stopped',
       },
     ]);
     assertEquals(
