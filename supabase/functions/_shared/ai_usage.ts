@@ -10,6 +10,8 @@ import {
   ModelError,
   type ModelRequest,
   type ModelResponse,
+  STALLED,
+  STOPPED,
   type StreamEvent,
   type Task,
   type Usage,
@@ -126,8 +128,8 @@ export function aiModel(context: AiContext, task: Task): AiModel {
       if (counted.error) throw new Error(`count_ai_call: ${counted.error.message}`);
       call = counted.data;
     } catch (error) {
-      // Nothing went to the model: the place is given up at no cost.
-      await keepAlive(record(context.admin, callId, 'nothing'));
+      // Nothing went to the model: the place is given up at no cost, with why the count failed.
+      await keepAlive(record(context.admin, callId, 'nothing', undefined, failureOf(error)));
       throw error;
     }
     // A count refused gives the place up itself.
@@ -164,17 +166,24 @@ export function aiModel(context: AiContext, task: Task): AiModel {
       const { full, callId } = await start(request);
       let used: Used = 'unknown';
       let failure: AiFailure | undefined;
+      let ended = false;
       try {
         for await (const event of inner.stream(full, signal)) {
-          if (event.type === 'done') used = told(event.usage);
+          if (event.type === 'done') {
+            used = told(event.usage);
+            ended = true;
+          }
           yield event;
         }
       } catch (error) {
         used = usedBy(error);
         failure = failureOf(error);
+        ended = true;
         throw error;
       } finally {
-        // Also when the stream is left before its end, which stops the request.
+        // Also when the stream is left before its end, which stops the request: its caller stopped
+        // it, as the chat does when the user stops the answer.
+        if (!ended) failure = 'stopped';
         await keepAlive(record(context.admin, callId, used, undefined, failure));
       }
     },
@@ -202,8 +211,8 @@ export function failureOf(error: unknown): AiFailure {
   if (!(error instanceof ModelError)) return 'error';
   const { status } = error;
   if (status === 429) return 'rate_limited';
-  if (status === 504) return 'stalled';
-  if (status === 499) return 'stopped';
+  if (status === STALLED.status) return 'stalled';
+  if (status === STOPPED.status) return 'stopped';
   if (status >= 500) return 'unavailable';
   if (status >= 400) return 'refused';
   return 'error';

@@ -238,7 +238,8 @@ Deno.test('counts a stream left before its end at its most', async () => {
 
   for await (const _ of aiModel(ctx, 'coach_chat').stream({ messages: [HI] })) break;
 
-  assertEquals(calls, [START, COUNT, recorded('unknown')]);
+  // Left by its caller, as when the user stops the answer.
+  assertEquals(calls, [START, COUNT, recorded('unknown', 'call-1', 'stopped')]);
 });
 
 Deno.test('counts a request that broke off at its most, and one refused at nothing', async () => {
@@ -344,14 +345,15 @@ Deno.test('gives the place up when the count is refused, and calls no model', as
   assertEquals(calls, [START, COUNT]);
 });
 
-Deno.test('gives the place up at nothing when the provider cannot count', async () => {
+Deno.test('gives the place up at nothing when the provider cannot count, saying why', async () => {
   const model = new FakeModel([]);
-  model.countTokens = () => Promise.reject(new Error('rate limited'));
+  model.countTokens = () =>
+    Promise.reject(new ModelError('rate limited', { status: 429, retryable: true, billed: false }));
   const { ctx, calls } = context(model);
 
   await assertRejects(() => aiModel(ctx, 'coach_chat').generate({ messages: [HI] }));
 
-  assertEquals(calls, [START, recorded([0, 0, 0, 0])]);
+  assertEquals(calls, [START, recorded([0, 0, 0, 0], 'call-1', 'rate_limited')]);
 });
 
 Deno.test('gives the place up at nothing when the count cannot be set', async () => {
@@ -361,7 +363,7 @@ Deno.test('gives the place up at nothing when the count cannot be set', async ()
   await assertRejects(() => aiModel(ctx, 'coach_chat').generate({ messages: [HI] }));
 
   assertEquals(model.requests.length, 0);
-  assertEquals(calls, [START, COUNT, recorded([0, 0, 0, 0])]);
+  assertEquals(calls, [START, COUNT, recorded([0, 0, 0, 0], 'call-1', 'error')]);
 });
 
 Deno.test('gives up on what takes longer than its time', async () => {
