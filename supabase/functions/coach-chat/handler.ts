@@ -147,10 +147,11 @@ const HISTORY = 20;
 const MAX_TOOL_ROUNDS = 5;
 
 /**
- * How long into a turn's rounds one that failed before a word may still be asked once more: the
- * function lives 150 s, and the second try may wait 45 s for its first part (ADR 0189). The rounds
- * start after the access check and the snapshot, and a streamed answer has no limit in all, so
- * this keeps the wait for the first part inside the function's life, not the whole answer.
+ * How long into a turn's rounds one may start and still be asked of the fallback should it fail
+ * before a word (ADR 0194): a round that starts by then fails within 20 s, and the fallback may
+ * wait 45 s for its first part, all inside the function's 150 s. The rounds start after the access
+ * check and the snapshot, and a streamed answer has no limit in all, so this keeps the waits for
+ * the first part inside the function's life, not the whole answer.
  */
 const ASK_AGAIN_WITHIN_MS = 60_000;
 

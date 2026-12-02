@@ -690,6 +690,38 @@ Deno.test(
   },
 );
 
+Deno.test(
+  'asks the fallback of a round that started in the first minute and stalled after it',
+  async () => {
+    const now = Date.now;
+    class StallPastMinute extends FakeModel {
+      override stream(request: ModelRequest): AsyncIterable<StreamEvent> {
+        if (this.requests.length > 0) return super.stream(request);
+        this.requests.push(request);
+        // The round started in the turn's first minute, and stalls after it.
+        const late = now() + 61_000;
+        Date.now = () => late;
+        return failing(STALLED());
+      }
+    }
+    const model = new StallPastMinute([{ type: 'text', text: '[[happy]] Plenty.' }]);
+    const { ctx } = context(model);
+    try {
+      const answer = await events(await handleChatRequest(ask(MESSAGE), ctx));
+      assertEquals(
+        model.requests.map(({ fallback, fallbackNext }) => ({ fallback, fallbackNext })),
+        [
+          { fallback: undefined, fallbackNext: true },
+          { fallback: true, fallbackNext: undefined },
+        ],
+      );
+      assertEquals(answer.at(-1)?.event, 'done');
+    } finally {
+      Date.now = now;
+    }
+  },
+);
+
 Deno.test("does not ask again a round that started past the turn's first minute", async () => {
   const now = Date.now;
   class LateStall extends FakeModel {
