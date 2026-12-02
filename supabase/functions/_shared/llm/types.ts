@@ -126,6 +126,16 @@ export interface LanguageModel {
   stream(request: ModelRequest, signal?: AbortSignal): AsyncIterable<StreamEvent>;
 }
 
+/** An answer whose connection ended before it did: worth another try, and billed for what came. */
+export const BROKE_OFF = { status: 503, retryable: true, billed: true };
+
+/**
+ * An answer that stopped coming: worth another try, and counted as billed, as what it used is not
+ * known. Without a limit a stalled stream held the Edge Function until the platform ended it, and
+ * the user's place for a call with it (#796).
+ */
+export const STALLED = { status: 504, retryable: true, billed: true };
+
 /**
  * A stream its caller stopped (`LanguageModel.stream`'s signal): not tried again, and billed for
  * what came, as the request reached the provider.

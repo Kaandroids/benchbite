@@ -294,6 +294,7 @@ export type Database = {
           cost_usd: number;
           created_at: string;
           estimated: boolean;
+          failure: Database['public']['Enums']['ai_failure'] | null;
           feature: Database['public']['Enums']['ai_feature'];
           free: boolean;
           given: boolean | null;
@@ -311,6 +312,7 @@ export type Database = {
           cost_usd: number;
           created_at?: string;
           estimated?: boolean;
+          failure?: Database['public']['Enums']['ai_failure'] | null;
           feature: Database['public']['Enums']['ai_feature'];
           free?: boolean;
           given?: boolean | null;
@@ -327,6 +329,7 @@ export type Database = {
           cost_usd?: number;
           created_at?: string;
           estimated?: boolean;
+          failure?: Database['public']['Enums']['ai_failure'] | null;
           feature?: Database['public']['Enums']['ai_feature'];
           free?: boolean;
           given?: boolean | null;
@@ -2375,6 +2378,18 @@ export type Database = {
       };
     };
     Views: {
+      ai_call_outcomes: {
+        Row: {
+          calls: number | null;
+          cost_usd: number | null;
+          day: string | null;
+          feature: Database['public']['Enums']['ai_feature'];
+          model: string;
+          outcome: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       outside_workout_list: {
         Row: {
           active_kcal: number | null;
@@ -3470,6 +3485,7 @@ export type Database = {
         Args: {
           cached_input_tokens: number;
           call_id: string;
+          failure?: Database['public']['Enums']['ai_failure'];
           given?: boolean;
           input_tokens: number;
           known?: boolean;
@@ -3849,6 +3865,7 @@ export type Database = {
         | 'call_in_progress'
         | 'service_paused'
         | 'consent_required';
+      ai_failure: 'rate_limited' | 'stalled' | 'unavailable' | 'stopped' | 'refused' | 'error';
       ai_feature: 'coach_chat' | 'coach_voice' | 'meal_photo' | 'review';
       app_platform: 'ios' | 'android';
       billing_period: 'monthly' | 'yearly';
@@ -4157,6 +4174,7 @@ export const Constants = {
         'service_paused',
         'consent_required',
       ],
+      ai_failure: ['rate_limited', 'stalled', 'unavailable', 'stopped', 'refused', 'error'],
       ai_feature: ['coach_chat', 'coach_voice', 'meal_photo', 'review'],
       app_platform: ['ios', 'android'],
       billing_period: ['monthly', 'yearly'],

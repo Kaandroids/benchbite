@@ -10,6 +10,8 @@ import {
   ModelError,
   type ModelRequest,
   type ModelResponse,
+  STALLED,
+  STOPPED,
   type StreamEvent,
   type Task,
   type Usage,
@@ -126,8 +128,8 @@ export function aiModel(context: AiContext, task: Task): AiModel {
       if (counted.error) throw new Error(`count_ai_call: ${counted.error.message}`);
       call = counted.data;
     } catch (error) {
-      // Nothing went to the model: the place is given up at no cost.
-      await keepAlive(record(context.admin, callId, 'nothing'));
+      // Nothing went to the model: the place is given up at no cost, with why the count failed.
+      await keepAlive(record(context.admin, callId, 'nothing', undefined, failureOf(error)));
       throw error;
     }
     // A count refused gives the place up itself.
@@ -145,6 +147,7 @@ export function aiModel(context: AiContext, task: Task): AiModel {
       const { full, callId } = await start(request);
       let used: Used = 'unknown';
       let given: boolean | undefined;
+      let failure: AiFailure | undefined;
       try {
         const response = await inner.generate(full);
         used = told(response.usage);
@@ -152,26 +155,36 @@ export function aiModel(context: AiContext, task: Task): AiModel {
         return response;
       } catch (error) {
         used = usedBy(error);
+        failure = failureOf(error);
         throw error;
       } finally {
-        await keepAlive(record(context.admin, callId, used, given));
+        await keepAlive(record(context.admin, callId, used, given, failure));
       }
     },
 
     async *stream(request, signal) {
       const { full, callId } = await start(request);
       let used: Used = 'unknown';
+      let failure: AiFailure | undefined;
+      let ended = false;
       try {
         for await (const event of inner.stream(full, signal)) {
-          if (event.type === 'done') used = told(event.usage);
+          if (event.type === 'done') {
+            used = told(event.usage);
+            ended = true;
+          }
           yield event;
         }
       } catch (error) {
         used = usedBy(error);
+        failure = failureOf(error);
+        ended = true;
         throw error;
       } finally {
-        // Also when the stream is left before its end, which stops the request.
-        await keepAlive(record(context.admin, callId, used));
+        // Also when the stream is left before its end, which stops the request: its caller stopped
+        // it, as the chat does when the user stops the answer.
+        if (!ended) failure = 'stopped';
+        await keepAlive(record(context.admin, callId, used, undefined, failure));
       }
     },
   };
@@ -190,6 +203,21 @@ function usedBy(error: unknown): Used {
   return error instanceof ModelError && !error.billed ? 'nothing' : 'unknown';
 }
 
+/** Why a call to the model failed, as `ai_usage.failure` keeps it (ADR 0195). */
+export type AiFailure = Database['public']['Enums']['ai_failure'];
+
+/** Why a call failed, by the provider's status: an error of ours, as a broken request, is `error`. */
+export function failureOf(error: unknown): AiFailure {
+  if (!(error instanceof ModelError)) return 'error';
+  const { status } = error;
+  if (status === 429) return 'rate_limited';
+  if (status === STALLED.status) return 'stalled';
+  if (status === STOPPED.status) return 'stopped';
+  if (status >= 500) return 'unavailable';
+  if (status >= 400) return 'refused';
+  return 'error';
+}
+
 /**
  * Keeps the Edge Function's worker alive until `work` is done, also after its response ended, as
  * when the app closed a stream.
@@ -205,7 +233,13 @@ export function keepAlive<T>(work: Promise<T>): Promise<T> {
  * Records a call, with whether it gave what it was for when that is known, trying again a little
  * later twice if it fails, and logs it if every try does.
  */
-async function record(admin: Client, callId: string, used: Used, given?: boolean) {
+async function record(
+  admin: Client,
+  callId: string,
+  used: Used,
+  given?: boolean,
+  failure?: AiFailure,
+) {
   const usage = typeof used === 'object' ? used : undefined;
   const args = {
     call_id: callId,
@@ -215,6 +249,7 @@ async function record(admin: Client, callId: string, used: Used, given?: boolean
     thinking_tokens: usage?.thinkingTokens ?? 0,
     known: used !== 'unknown',
     given,
+    ...(failure && { failure }),
   };
   for (const wait of RECORD_RETRIES_MS) {
     const { error } = await admin.rpc('record_ai_usage', args);

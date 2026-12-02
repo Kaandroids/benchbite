@@ -908,6 +908,7 @@ Deno.test(
         thinking_tokens: 0,
         known: true,
         given: undefined,
+        failure: 'stopped',
       },
     ]);
     assertEquals(
@@ -937,6 +938,13 @@ Deno.test('keeps what was said when the app stops the answer as it comes', async
   const { ctx, inserted } = context(model, {}, { coach_stops: stops });
   // The app stops once the first words came, and the next look sees it.
   stoppedWhen(model, stops, (event) => event.type === 'text');
+  const recorded: unknown[] = [];
+  const admin = ctx.admin as unknown as { rpc: (name: string, args: unknown) => unknown };
+  const rpc = admin.rpc.bind(admin);
+  admin.rpc = (name, args) => {
+    if (name === 'record_ai_usage') recorded.push((args as { failure?: string }).failure);
+    return rpc(name, args);
+  };
 
   const answer = await events(
     await handleChatRequest(ask({ ...MESSAGE, requestId: REQUEST }), { ...ctx, stopCheckMs: 0 }),
@@ -951,6 +959,8 @@ Deno.test('keeps what was said when the app stops the answer as it comes', async
   assertEquals((inserted[1].rows[1].content as { text?: string }[]).at(-1)?.text, 'Rest');
   // and that it was stopped, for when the chat is read back.
   assertEquals(inserted[1].rows[1].interrupted, 'stopped');
+  // The call is counted as stopped, not as left behind (ADR 0195).
+  assertEquals(recorded, ['stopped']);
 });
 
 Deno.test('keeps an answer whole when its stop comes with its end', async () => {
