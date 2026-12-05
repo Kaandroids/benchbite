@@ -4,6 +4,7 @@ import { untagged } from '../_shared/prompt.ts';
 import {
   FaceReader,
   FOOD_LOG_RULE,
+  MOVE_RULE,
   messageText,
   untaggedAll,
   snapshotText,
@@ -282,6 +283,16 @@ Deno.test('tells Bite to propose food log changes only when the user asks in wor
     true,
   );
   assertEquals(SYSTEM.includes(FOOD_LOG_RULE), true);
+});
+
+Deno.test('tells Bite how the user moves a workout, which it cannot do for them', () => {
+  assertEquals(SYSTEM.includes(MOVE_RULE), true);
+  for (const label of ['"Move to another day"', '"Auf anderen Tag"', '"Başka güne taşı"']) {
+    assertEquals(MOVE_RULE.includes(label), true);
+  }
+  assertEquals(MOVE_RULE.includes('a workout cannot move to next week'), true);
+  // Only other exercises for a day are beyond the app, not another day.
+  assertEquals(SYSTEM.includes('If the user wants a change for one day only'), false);
 });
 
 Deno.test('tells Bite a card exists only once its tool is called', async () => {
