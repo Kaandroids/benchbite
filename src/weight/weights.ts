@@ -87,7 +87,7 @@ export function weightChange(entries: readonly WeightEntry[]): number | null {
 }
 
 /** How many days after its range's start the first weight may be, and the range still name it. */
-export const RANGE_SLACK_DAYS = 7;
+const RANGE_SLACK_DAYS = 7;
 
 /**
  * The day of the first weight, when it is more than RANGE_SLACK_DAYS after `start`, the range's
