@@ -361,7 +361,8 @@
       "month": "{{weight}} {{unit}} in einem Monat",
       "threeMonths": "{{weight}} {{unit}} in 3 Monaten",
       "sixMonths": "{{weight}} {{unit}} in 6 Monaten",
-      "year": "{{weight}} {{unit}} in einem Jahr"
+      "year": "{{weight}} {{unit}} in einem Jahr",
+      "since": "{{weight}} {{unit}} seit {{date}}"
     },
     "rangeLabel": "Gewicht über",
     "chart_one": "Dein Gewicht, {{count}} Eintrag",

@@ -10,6 +10,7 @@ jest.mock('@/weight/weights', () => ({
   useLogWeight: jest.fn(),
   useWeightHistory: () => ({ data: [], isPending: false }),
   weightChange: () => null,
+  changeSince: () => null,
 }));
 jest.mock('@/nutrition/targets', () => ({ useTargetBasis: () => ({ data: null }) }));
 // What was eaten is tested with its card.

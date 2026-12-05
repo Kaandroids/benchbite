@@ -120,10 +120,20 @@ export function useComingDayFormat() {
     isoWeekday(date) === isoWeekday(new Date()) ? monthDay(date) : weekday(isoWeekday(date));
 }
 
-export function useMonthDayFormat() {
+/**
+ * Formats a day by its month and day, for example "October 4"; with `today`, with the year when it
+ * is not today's, for example "December 20, 2025".
+ */
+export function useMonthDayFormat(today?: Date) {
   const { i18n } = useTranslation();
   const formatter = new Intl.DateTimeFormat(i18n.language, { month: 'long', day: 'numeric' });
-  return (date: Date) => formatter.format(date);
+  const withYear = new Intl.DateTimeFormat(i18n.language, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  return (date: Date) =>
+    (today && date.getFullYear() !== today.getFullYear() ? withYear : formatter).format(date);
 }
 
 /** Formats a month by its short name, for example "Oct". */

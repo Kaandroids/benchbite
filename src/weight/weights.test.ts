@@ -6,7 +6,14 @@ import { STREAK_KEY } from '@/streak/streak';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 import { sessionValue } from '@/test/context-mocks';
 
-import { useLatestWeight, useLogWeight, useWeightHistory, weightChange } from './weights';
+import {
+  changeSince,
+  useLatestWeight,
+  useLogWeight,
+  useWeightHistory,
+  weightChange,
+  type WeightEntry,
+} from './weights';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
 jest.mock('@/providers/session-provider', () => ({ useSession: jest.fn() }));
@@ -150,5 +157,26 @@ describe('weightChange', () => {
       weightChange([{ weightKg: 85, measuredOn: '2026-10-29', fromHealth: false, source: null }]),
     ).toBeNull();
     expect(weightChange([])).toBeNull();
+  });
+});
+
+describe('changeSince', () => {
+  const entry = (measuredOn: string): WeightEntry => ({
+    weightKg: 85,
+    measuredOn,
+    fromHealth: false,
+    source: null,
+  });
+  const start = new Date(2026, 6, 21);
+
+  it("is the first weight's day when it is more than a week after the range starts", () => {
+    expect(changeSince([entry('2026-07-29'), entry('2026-10-21')], start)).toEqual(
+      new Date(2026, 6, 29),
+    );
+  });
+
+  it('is null when the weights start within a week of the range', () => {
+    expect(changeSince([entry('2026-07-28'), entry('2026-10-21')], start)).toBeNull();
+    expect(changeSince([], start)).toBeNull();
   });
 });
