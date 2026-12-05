@@ -114,8 +114,7 @@ function movesText(
 ) {
   const named = moves.flatMap((move) => {
     const workout = workouts.find(({ id }) => id === move.workout_id);
-    // A move from a day to itself undoes the move (ADR 0028).
-    if (!workout || move.to_on === move.from_on) return [];
+    if (!workout) return [];
     const name = workoutName(workout);
     return move.to_on === null
       ? [`${name} skipped on ${shortDay(move.from_on)}`]

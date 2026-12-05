@@ -178,8 +178,7 @@ Deno.test("tells Bite this week's moves and skips of the plan's workouts", async
       [
         { workout_id: 2, from_on: '2026-11-30', to_on: null },
         { workout_id: 1, from_on: '2026-12-05', to_on: '2026-12-06' },
-        // Undone, and of a workout no longer in the plan.
-        { workout_id: 1, from_on: '2026-12-02', to_on: '2026-12-02' },
+        // Of a workout no longer in the plan.
         { workout_id: 9, from_on: '2026-12-03', to_on: '2026-12-04' },
       ],
     ),
