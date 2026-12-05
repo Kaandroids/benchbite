@@ -88,9 +88,14 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 /** How many days before today the steps' average a day is of. */
 export const STEP_DAYS = 7;
 
+/** A weekday's short name, 0 Monday to 6 Sunday, as "Mon". */
+function shortWeekday(index: number) {
+  return WEEKDAYS[index].slice(0, 3);
+}
+
 /** Weekdays, 1 Monday to 7 Sunday, as "Mon, Thu". */
 function dayNames(days: number[]) {
-  return days.map((d) => WEEKDAYS[d - 1].slice(0, 3)).join(', ');
+  return days.map((d) => shortWeekday(d - 1)).join(', ');
 }
 
 /** A day's place in its week, 0 Monday to 6 Sunday. */
@@ -100,7 +105,7 @@ function weekdayIndex(day: string) {
 
 /** A day's weekday, as "Sun". */
 function shortDay(day: string) {
-  return WEEKDAYS[weekdayIndex(day)].slice(0, 3);
+  return shortWeekday(weekdayIndex(day));
 }
 
 /**
