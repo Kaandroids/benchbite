@@ -185,6 +185,23 @@ it('says since when the weight changed, when the weights start well into the ran
   expect(screen.queryByText(/in 3 months/)).toBeNull();
 });
 
+it('says the year of a since day in an earlier year', async () => {
+  mockHistory([
+    { weightKg: 88, measuredOn: '2025-12-20', fromHealth: false, source: null },
+    { weightKg: 85.9, measuredOn: '2026-12-05', fromHealth: false, source: null },
+  ]);
+  const today = new Date(2026, 11, 5, 9, 0);
+  await render(
+    <WeightCard
+      latest={{ weightKg: 85.9, measuredOn: '2026-12-05', fromHealth: false, source: null }}
+      unit="kg"
+      today={today}
+    />,
+  );
+  await fireEvent.press(screen.getByText('Year'));
+  expect(screen.getByText('2.1 kg since December 20, 2025')).toBeTruthy();
+});
+
 it('marks a change away from the target in red', async () => {
   mockHistory([
     { weightKg: 85, measuredOn: '2026-07-25', fromHealth: false, source: null },

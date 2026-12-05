@@ -54,6 +54,8 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
   const formatWeight = useWeightFormat();
   const formatDate = useDateFormat('medium');
   const monthDay = useMonthDayFormat();
+  // A day of an earlier year, as the first weight of the Year range may be, says its year.
+  const sinceDay = useMonthDayFormat(today);
   const storeName = useStoreName();
   const logWeight = useLogWeight();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
@@ -105,6 +107,12 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
   const trend = weightChange(history.data ?? []) || null;
   // Weights that start well into the range changed over less than it: since when, not the range.
   const since = changeSince(history.data ?? [], rangeStart(range, today));
+  const changeLabel = (kg: number) => {
+    const change = { weight: formatWeight(Math.abs(kg), unit), unit };
+    return since
+      ? t('weight.change.since', { ...change, date: sinceDay(since) })
+      : t(`weight.change.${range}`, change);
+  };
   // Toward the target is good news and away from it bad; without one, a change is only a change.
   const trendColor =
     trend === null || goal === null
@@ -153,16 +161,7 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
               <View style={[styles.row, { gap: spacing.xs }]}>
                 <Icon name={trend < 0 ? 'arrowDown' : 'arrowUp'} size={14} color={trendColor} />
                 <Text variant="captionStrong" color={trendColor}>
-                  {since
-                    ? t('weight.change.since', {
-                        weight: formatWeight(Math.abs(trend), unit),
-                        unit,
-                        date: monthDay(since),
-                      })
-                    : t(`weight.change.${range}`, {
-                        weight: formatWeight(Math.abs(trend), unit),
-                        unit,
-                      })}
+                  {changeLabel(trend)}
                 </Text>
               </View>
             ) : null}
