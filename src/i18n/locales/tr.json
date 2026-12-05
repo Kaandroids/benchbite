@@ -361,7 +361,8 @@
       "month": "Bir ayda {{weight}} {{unit}}",
       "threeMonths": "3 ayda {{weight}} {{unit}}",
       "sixMonths": "6 ayda {{weight}} {{unit}}",
-      "year": "Bir yılda {{weight}} {{unit}}"
+      "year": "Bir yılda {{weight}} {{unit}}",
+      "since": "{{date}} tarihinden beri {{weight}} {{unit}}"
     },
     "rangeLabel": "Kilo aralığı",
     "chart_one": "Kilon, {{count}} kayıt",

@@ -154,7 +154,7 @@ it('keeps a later change while an earlier one is saved (#153)', async () => {
 
 it('says how much the weight changed in the range, toward the target', async () => {
   mockHistory([
-    { weightKg: 86.4, measuredOn: '2026-08-01', fromHealth: false, source: null },
+    { weightKg: 86.4, measuredOn: '2026-07-25', fromHealth: false, source: null },
     { weightKg: 85, measuredOn: '2026-10-21', fromHealth: false, source: null },
   ]);
   await render(
@@ -169,9 +169,25 @@ it('says how much the weight changed in the range, toward the target', async () 
   expect(screen.getByLabelText('Your weight over 2 entries')).toBeTruthy();
 });
 
+it('says since when the weight changed, when the weights start well into the range (#815)', async () => {
+  mockHistory([
+    { weightKg: 86.4, measuredOn: '2026-10-04', fromHealth: false, source: null },
+    { weightKg: 85, measuredOn: '2026-10-21', fromHealth: false, source: null },
+  ]);
+  await render(
+    <WeightCard
+      latest={{ weightKg: 85, measuredOn: '2026-10-21', fromHealth: false, source: null }}
+      unit="kg"
+      today={WEDNESDAY}
+    />,
+  );
+  expect(screen.getByText('1.4 kg since October 4')).toBeTruthy();
+  expect(screen.queryByText(/in 3 months/)).toBeNull();
+});
+
 it('marks a change away from the target in red', async () => {
   mockHistory([
-    { weightKg: 85, measuredOn: '2026-08-01', fromHealth: false, source: null },
+    { weightKg: 85, measuredOn: '2026-07-25', fromHealth: false, source: null },
     { weightKg: 86.4, measuredOn: '2026-10-21', fromHealth: false, source: null },
   ]);
   await render(
@@ -187,7 +203,7 @@ it('marks a change away from the target in red', async () => {
 
 it('leaves a change grey without a target weight', async () => {
   mockHistory([
-    { weightKg: 85, measuredOn: '2026-08-01', fromHealth: false, source: null },
+    { weightKg: 85, measuredOn: '2026-07-25', fromHealth: false, source: null },
     { weightKg: 86.4, measuredOn: '2026-10-21', fromHealth: false, source: null },
   ]);
   await render(
@@ -214,7 +230,7 @@ it('says when the range has no weight', async () => {
 
 it('leaves out a weight that did not change in the range', async () => {
   mockHistory([
-    { weightKg: 85, measuredOn: '2026-08-01', fromHealth: false, source: null },
+    { weightKg: 85, measuredOn: '2026-07-25', fromHealth: false, source: null },
     { weightKg: 85, measuredOn: '2026-10-21', fromHealth: false, source: null },
   ]);
   await render(<WeightCard latest={TODAYS} unit="kg" today={WEDNESDAY} />);

@@ -12,10 +12,16 @@ import { useStoreName } from '@/health/use-store-name';
 import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
 import { useWeightFormat, weightIn, type WeightUnit } from '@/i18n/units';
 import { clamp } from '@/lib/math';
-import type { ProgressRange } from '@/lib/ranges';
+import { rangeStart, type ProgressRange } from '@/lib/ranges';
 import { fonts, useTheme } from '@/theme';
 import { WEIGHT_RANGE_KG } from '@/weight/range';
-import { useLogWeight, useWeightHistory, weightChange, type WeightEntry } from '@/weight/weights';
+import {
+  changeSince,
+  useLogWeight,
+  useWeightHistory,
+  weightChange,
+  type WeightEntry,
+} from '@/weight/weights';
 
 import { WeightChart } from './weight-chart';
 
@@ -97,6 +103,8 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
 
   // No change says nothing, so it is left out with the arrow it would need.
   const trend = weightChange(history.data ?? []) || null;
+  // Weights that start well into the range changed over less than it: since when, not the range.
+  const since = changeSince(history.data ?? [], rangeStart(range, today));
   // Toward the target is good news and away from it bad; without one, a change is only a change.
   const trendColor =
     trend === null || goal === null
@@ -145,10 +153,16 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
               <View style={[styles.row, { gap: spacing.xs }]}>
                 <Icon name={trend < 0 ? 'arrowDown' : 'arrowUp'} size={14} color={trendColor} />
                 <Text variant="captionStrong" color={trendColor}>
-                  {t(`weight.change.${range}`, {
-                    weight: formatWeight(Math.abs(trend), unit),
-                    unit,
-                  })}
+                  {since
+                    ? t('weight.change.since', {
+                        weight: formatWeight(Math.abs(trend), unit),
+                        unit,
+                        date: monthDay(since),
+                      })
+                    : t(`weight.change.${range}`, {
+                        weight: formatWeight(Math.abs(trend), unit),
+                        unit,
+                      })}
                 </Text>
               </View>
             ) : null}
