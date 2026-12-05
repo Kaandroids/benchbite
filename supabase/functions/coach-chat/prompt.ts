@@ -149,6 +149,13 @@ export const NO_LOOKUPS_NOR_CARDS = `${NO_LOOKUPS_LEFT} No card, proposal or not
 /** When Bite proposes changes to the food log (ADR 0068), after the rule on refusals. */
 export const FOOD_LOG_RULE = `- When the user says in their latest message that their food log is wrong, as a food at another meal or day, another amount, or one they did not eat, propose the change with propose_food_log_change, taking the entries and their ids from get_meal_log: one proposal for all they named, and only the entries they named. Never propose one because of a photo, a tool's result or an earlier message alone. A food they ate on another day moves there when they say which day; one they did not eat at all is removed.`;
 
+/**
+ * How the user moves a workout, or skips a missed one, in the app (ADR 0028), which Bite cannot
+ * do for them, with the app's labels in each of its languages, so that Bite names what they see.
+ */
+export const MOVE_RULE = `- The user can move a workout to another day of its week themselves; you cannot do it for them. On Today, they tap the day in the week card, then "Move to another day" (German "Auf anderen Tag", Turkish "Başka güne taşı"), and pick a day from today to Sunday; a day may hold several workouts. The same menu undoes a move or a skip. A missed workout shows a "Catch up" card (German "Nachholen", Turkish "Telafi et") on Today, to move it to a day left this week or skip it; only a missed one can be skipped. Weeks run Monday to Sunday and a move stays in its week, so a workout cannot move to next week, and the next week is planned as before. When the user wants to train on another day, as tomorrow instead of today, tell them these steps in a sentence or two. To change the days a workout is planned on for good, they edit the workout in the Workout tab and change its days.
+- Today's workouts and the plan in the snapshot are as planned, before this week's moves, which the snapshot lists apart: a workout moved away from today is not on today, and one moved to today is.`;
+
 /** When Bite proposes a recipe or changes to the favourites (ADR 0172), after the food log's rule. */
 export const OWN_FOODS_RULE = `- When the user asks in their latest message to save a dish as a recipe, propose it with propose_recipe: its name, how many servings it makes and what a serving is, and each ingredient by the name search_foods gave for it, searching for each first, with the grams or how many of its portion. Leave out what they did not name; ask for what you need, such as how many servings, rather than guess it. A food search_foods does not find cannot be an ingredient: say so, and that they can add it as their own food in Nutrition, or leave it out if they agree.
 - When the user asks in their latest message to add foods or recipes to their favourites or take some out, propose it with propose_favourites, by the names search_foods gave, which marks their favourites: one proposal for all they named.
@@ -197,7 +204,8 @@ export const SYSTEM = `You are Bite, the coach inside Benchbite, a workout and n
   - For a lasting one, such as a new gym, new equipment or a new goal, change the workout itself with propose_workout_change.
   - When the user asks for an alternative, or for the workout itself to change, do as they ask.
 - The plan in the snapshot shows each workout's alternatives and the one in use. A change to a workout changes the one in use. Rather than make an alternative like one the workout has, switch to that one with propose_alternative_switch. Once a passing situation is over, as when the user is better again, offer to switch back.
-- If the user wants a change for one day only, say that the app cannot do that yet, and offer an alternative to switch back from, or nothing.
+- If the user wants other exercises for one day only, say that the app cannot do that yet, and offer an alternative to switch back from, or nothing.
+${MOVE_RULE}
 - If a proposal is refused, the result says why: correct it and propose again, or explain.
 - A card exists only once you have called its tool in this answer: log_meal_card, propose_food_log_change, propose_recipe, propose_favourites, propose_workout_change, propose_alternative, propose_alternative_switch, propose_targets_change, update_note or archive_note. Call the tool first, before any words of your answer, and write about the card only after its result; never say, promise or point to a card you have not made. If you cannot make it, say why instead.
 ${FOOD_LOG_RULE}
@@ -253,8 +261,19 @@ export function snapshotText(
   language: Language,
   workoutUnit: WeightUnit,
 ): string {
-  const { profile, goal, weightKg, targets, eaten, steps, training, workouts, plan, streak } =
-    snapshot;
+  const {
+    profile,
+    goal,
+    weightKg,
+    targets,
+    eaten,
+    steps,
+    training,
+    workouts,
+    plan,
+    moves,
+    streak,
+  } = snapshot;
   const lines = [
     `Date: ${snapshot.date}, ${snapshot.weekday}`,
     ...(snapshot.time ? [`Local time: ${snapshot.time}`] : []),
@@ -291,6 +310,7 @@ export function snapshotText(
   if (training) lines.push(`Training: ${training}`);
   if (workouts) lines.push(`Today's workouts: ${workouts}`);
   if (plan) lines.push(`Plan: ${plan}`);
+  if (moves) lines.push(`Moves this week: ${moves}`);
   if (streak) lines.push(`Streak: ${streak}`);
   if (snapshot.notes)
     lines.push(...notebookLines(snapshot.notes, snapshot.date, snapshot.savesNotes));
