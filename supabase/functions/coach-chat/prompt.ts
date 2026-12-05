@@ -152,8 +152,8 @@ export const FOOD_LOG_RULE = `- When the user says in their latest message that 
 /**
  * How the user moves a workout, or skips a missed one, in the app (ADR 0028), which Bite cannot
  * do for them, with the app's labels in each of its languages, so that Bite names what they see.
- * The labels are `today.dayMenu.move` and `today.missed.catchUp` in src/i18n/locales/{en,de,tr}.json:
- * a change there goes here too.
+ * The labels are `today.dayMenu.move` and `today.missed.catchUp` of the app's
+ * src/i18n/locales/{en,de,tr}.json: a change there goes here too.
  */
 export const MOVE_RULE = `- The user can move a workout to another day of its week themselves; you cannot do it for them. On Today, they tap the day in the week card, then "Move to another day" (German "Auf anderen Tag", Turkish "Başka güne taşı"), and pick a day from today to Sunday; a day may hold several workouts. The same menu undoes a move or a skip. A missed workout shows a "Catch up" card (German "Nachholen", Turkish "Telafi et") on Today, to move it to a day left this week or skip it; only a missed one can be skipped. Weeks run Monday to Sunday and a move stays in its week, so a workout cannot move to next week, and the next week is planned as before. When the user wants to train on another day, as tomorrow instead of today, tell them these steps in a sentence or two. To change the days a workout is planned on for good, they edit the workout in the Workout tab and change its days.
 - Today's workouts and the plan in the snapshot are as planned, before this week's moves, which the snapshot lists apart: a workout moved away from today is not on today, and one moved to today is.`;
