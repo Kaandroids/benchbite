@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
-import { toIsoDate } from '@/i18n/dates';
+import { daysBetween, fromIsoDate, toIsoDate } from '@/i18n/dates';
 import { supabase } from '@/lib/supabase';
 import { reloadTargets } from '@/nutrition/targets';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
@@ -84,6 +84,23 @@ export function weightChange(entries: readonly WeightEntry[]): number | null {
     return null;
   }
   return Math.round((last.weightKg - first.weightKg) * 10) / 10;
+}
+
+/** How many days after its range's start the first weight may be, and the range still name it. */
+export const RANGE_SLACK_DAYS = 7;
+
+/**
+ * The day of the first weight, when it is more than RANGE_SLACK_DAYS after `start`, the range's
+ * first day: the change then covers less than the range, which says since when instead (#815).
+ * Null when the weights cover the range.
+ */
+export function changeSince(entries: readonly WeightEntry[], start: Date): Date | null {
+  const first = entries[0];
+  if (!first) {
+    return null;
+  }
+  const firstOn = fromIsoDate(first.measuredOn);
+  return daysBetween(start, firstOn) > RANGE_SLACK_DAYS ? firstOn : null;
 }
 
 /** Loads again what follows a weight: the weights, and the targets that depend on the latest. */
