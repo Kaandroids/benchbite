@@ -58,6 +58,11 @@ export type Snapshot = {
    * so that Bite knows the whole plan and which version of each is done (ADR 0075).
    */
   plan?: string;
+  /**
+   * This week's moves and skips of active workouts (ADR 0028), which today's workouts and the
+   * plan do not show, as "Legs from Sat to Sun".
+   */
+  moves?: string;
   streak?: string;
   /** Whether Bite saves notes from chats by itself, or asks first. */
   savesNotes?: boolean;
@@ -88,6 +93,37 @@ function dayNames(days: number[]) {
   return days.map((d) => WEEKDAYS[d - 1].slice(0, 3)).join(', ');
 }
 
+/** A day's place in its week, 0 Monday to 6 Sunday. */
+function weekdayIndex(day: string) {
+  return (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
+/** A day's weekday, as "Sun". */
+function shortDay(day: string) {
+  return WEEKDAYS[weekdayIndex(day)].slice(0, 3);
+}
+
+/**
+ * This week's moves of the active workouts, as "Legs from Sat to Sun; Push skipped on Mon", or
+ * "none". Moves of a workout that left the plan are left out, as the app ignores them, and the
+ * database's settled ones are not read, as the app shows them nowhere.
+ */
+function movesText(
+  moves: { workout_id: number; from_on: string; to_on: string | null }[],
+  workouts: { id: number; name: string | null; type: string | null }[],
+) {
+  const named = moves.flatMap((move) => {
+    const workout = workouts.find(({ id }) => id === move.workout_id);
+    // A move from a day to itself undoes the move (ADR 0028).
+    if (!workout || move.to_on === move.from_on) return [];
+    const name = workoutName(workout);
+    return move.to_on === null
+      ? [`${name} skipped on ${shortDay(move.from_on)}`]
+      : [`${name} from ${shortDay(move.from_on)} to ${shortDay(move.to_on)}`];
+  });
+  return named.length ? named.join('; ') : 'none';
+}
+
 /** Reads the user's snapshot on `today`, a date of their device, at `time` there. */
 export async function loadSnapshot(
   supabase: Client,
@@ -95,44 +131,65 @@ export async function loadSnapshot(
   time?: string,
 ): Promise<Snapshot> {
   const day = { from_day: today, to_day: today, today };
-  const [profile, goal, pace, weight, nutrition, planned, trained, streak, notes, plan, steps] =
-    await Promise.all([
-      supabase
-        .from('profiles')
-        .select(
-          'display_name, birth_year, sex, height_cm, height_unit, weight_unit, experience, training_setup, training_days, session_minutes, calorie_floor, coach_saves_notes',
-        )
-        .maybeSingle(),
-      supabase.from('goals').select('kind, target_weight_kg, weekly_pace_kg').maybeSingle(),
-      supabase.rpc('my_achievable_weekly_pace_kg'),
-      supabase
-        .from('weight_entries')
-        .select('weight_kg')
-        .order('measured_on', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase.rpc('day_nutrition', day),
-      supabase.rpc('planned_workouts', day),
-      supabase.rpc('day_training', day),
-      supabase.rpc('streak', { today }),
-      supabase
-        .from('coach_notes')
-        .select('id, category, text, review_on, asked')
-        .is('archived_at', null)
-        .order('category')
-        .order('id'),
-      supabase
-        .from('workouts')
-        .select('id, name, type, weekdays, workout_alternatives (name, position, in_use)')
-        .eq('active', true)
-        .order('id')
-        .order('position', { referencedTable: 'workout_alternatives' }),
-      supabase
-        .from('step_days')
-        .select('day, steps')
-        .gte('day', addDays(today, -STEP_DAYS))
-        .lte('day', today),
-    ]);
+  // Weeks run Monday to Sunday, and moves never cross them (ADR 0028).
+  const monday = addDays(today, -weekdayIndex(today));
+  const [
+    profile,
+    goal,
+    pace,
+    weight,
+    nutrition,
+    planned,
+    trained,
+    streak,
+    notes,
+    plan,
+    steps,
+    moves,
+  ] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select(
+        'display_name, birth_year, sex, height_cm, height_unit, weight_unit, experience, training_setup, training_days, session_minutes, calorie_floor, coach_saves_notes',
+      )
+      .maybeSingle(),
+    supabase.from('goals').select('kind, target_weight_kg, weekly_pace_kg').maybeSingle(),
+    supabase.rpc('my_achievable_weekly_pace_kg'),
+    supabase
+      .from('weight_entries')
+      .select('weight_kg')
+      .order('measured_on', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.rpc('day_nutrition', day),
+    supabase.rpc('planned_workouts', day),
+    supabase.rpc('day_training', day),
+    supabase.rpc('streak', { today }),
+    supabase
+      .from('coach_notes')
+      .select('id, category, text, review_on, asked')
+      .is('archived_at', null)
+      .order('category')
+      .order('id'),
+    supabase
+      .from('workouts')
+      .select('id, name, type, weekdays, workout_alternatives (name, position, in_use)')
+      .eq('active', true)
+      .order('id')
+      .order('position', { referencedTable: 'workout_alternatives' }),
+    supabase
+      .from('step_days')
+      .select('day, steps')
+      .gte('day', addDays(today, -STEP_DAYS))
+      .lte('day', today),
+    supabase
+      .from('workout_moves')
+      .select('workout_id, from_on, to_on')
+      .eq('settled', false)
+      .gte('from_on', monday)
+      .lte('from_on', addDays(monday, 6))
+      .order('from_on'),
+  ]);
   const results = {
     profile,
     goal,
@@ -145,6 +202,7 @@ export async function loadSnapshot(
     notes,
     plan,
     steps,
+    moves,
   };
   for (const [name, result] of Object.entries(results)) {
     if (result.error) logError(`Could not read the ${name} for the snapshot`, result.error);
@@ -152,7 +210,7 @@ export async function loadSnapshot(
 
   const snapshot: Snapshot = {
     date: today,
-    weekday: WEEKDAYS[(new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7],
+    weekday: WEEKDAYS[weekdayIndex(today)],
     ...(time && { time }),
   };
   const p = profile.data;
@@ -235,6 +293,7 @@ export async function loadSnapshot(
           .join(' · ')
       : 'no workouts';
   }
+  if (moves.data && plan.data) snapshot.moves = movesText(moves.data, plan.data);
   const s = streak.data?.[0];
   if (s) snapshot.streak = `${s.count} days, ${s.freezes} freezes left`;
   if (notes.data) {
