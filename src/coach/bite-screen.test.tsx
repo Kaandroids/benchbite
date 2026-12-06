@@ -42,6 +42,11 @@ jest.mock('./threads', () => ({
   useLastThread: jest.fn(() => ({ isPending: false, data: null })),
   lastMessages: jest.fn(),
 }));
+// A new name for each message sent.
+jest.mock('expo-crypto', () => {
+  let names = 0;
+  return { randomUUID: () => `message-${++names}` };
+});
 jest.mock('./chat-stream', () => ({
   ...jest.requireActual('./chat-stream'),
   streamChat: jest.fn(),
@@ -848,6 +853,9 @@ it('says a question was not answered, and asks it again', async () => {
 
   expect(streamChat).toHaveBeenCalledTimes(2);
   expect(stream.request()).toMatchObject({ message: 'How was my week?' });
+  // With the name it was sent with, which gets it the answer kept for it, if one was (#829).
+  const [first, again] = jest.mocked(streamChat).mock.calls.map(([request]) => request.messageKey);
+  expect(again).toBe(first);
   // It moves down, to be answered there, rather than staying unanswered above.
   expect(screen.getAllByText('How was my week?')).toHaveLength(1);
   expect(screen.queryByText('Not answered')).toBeNull();
@@ -867,6 +875,22 @@ it('says an answer was cut off, and tries the question again', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
   expect(streamChat).toHaveBeenCalledTimes(2);
+  const [first, again] = jest.mocked(streamChat).mock.calls.map(([request]) => request.messageKey);
+  expect(first).toMatch(/^message-/);
+  expect(again).toBe(first);
+});
+
+it('sends each new message with a name of its own', async () => {
+  const stream = liveStream();
+  await renderBite();
+  await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+  await stream.send({ event: 'done', threadId: 7, messageId: 9 });
+  await stream.end();
+  await fireEvent.changeText(screen.getByLabelText('Message'), 'How was my week?');
+  await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+
+  const [first, second] = jest.mocked(streamChat).mock.calls.map(([request]) => request.messageKey);
+  expect(second).not.toBe(first);
 });
 
 it('offers to try again an answer the model broke off, but not one cut at its limit', async () => {
