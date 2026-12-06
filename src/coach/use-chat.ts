@@ -9,6 +9,7 @@ import { deviceToday } from '@/i18n/dates';
 import { oneOf } from '@/lib/one-of';
 import { pause } from '@/lib/pause';
 import { reportProblem } from '@/lib/reporting';
+import { holdInBackground } from '@/modules/background-time';
 import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import type { AnswerExpression } from './bite-expressions';
@@ -256,6 +257,8 @@ export function useChat(
       if (state === 'background') away = true;
     });
     let lookForKept = false;
+    // The answer goes on coming for a while once the app goes to the background (ADR 0197).
+    const release = holdInBackground('Bite answers');
 
     const onEvent = (event: ChatEvent) => {
       ending = afterEvent(ending, event);
@@ -358,6 +361,7 @@ export function useChat(
         }
       }
       abort.current = undefined;
+      release();
       finish(ending, questionId, biteId);
       // What the message cost counts toward the month's budget, and the thread moves up the history.
       void queryClient.invalidateQueries({ queryKey: ACCESS_KEY });
