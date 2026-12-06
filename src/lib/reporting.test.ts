@@ -380,4 +380,19 @@ describe('reportError', () => {
     }
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
+
+  it('sends a problem without an error as a warning, with its tags', () => {
+    const { reporting, sentry } = load(true);
+    reporting.reportProblem('Bite’s answer broke off', { background: true, kept: 'answer' });
+    expect(sentry.captureMessage).toHaveBeenCalledWith('Bite’s answer broke off', {
+      level: 'warning',
+      tags: { background: true, kept: 'answer' },
+    });
+  });
+
+  it('sends no problem before reporting starts', () => {
+    const { reporting, sentry } = load(false);
+    reporting.reportProblem('Bite’s answer broke off', { background: false });
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+  });
 });
