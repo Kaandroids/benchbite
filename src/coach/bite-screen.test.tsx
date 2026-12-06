@@ -3,8 +3,8 @@ import { AppState } from 'react-native';
 
 import { ACCESS_KEY } from '@/ai/access';
 import { reportProblem } from '@/lib/reporting';
-import { holdInBackground } from '@/modules/background-time';
 import { supabase } from '@/lib/supabase';
+import { holdInBackground } from '@/modules/background-time';
 import { act, createTestQueryClient, fireEvent, screen, waitFor } from '@/test/render';
 import { renderBite } from '@/test/render-bite';
 
