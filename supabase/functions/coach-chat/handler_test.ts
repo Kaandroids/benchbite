@@ -2560,6 +2560,23 @@ Deno.test('asks again a message sent again whose answer stopped short, as a new 
   assertEquals(inserted[0].rows[0].message_key, KEY);
 });
 
+Deno.test('gives back an answer kept cut off at its length limit, as cut off', async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Again.' }]);
+  const { ctx, inserted } = context(
+    model,
+    {},
+    keptThread({ interrupted: 'cut', content: [{ type: 'text', text: 'A long plan' }] }),
+  );
+
+  const answer = await events(
+    await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), ctx),
+  );
+
+  assertEquals(answer.at(-1), { event: 'done', threadId: 7, messageId: 12, interrupted: 'cut' });
+  assertEquals(model.requests.length, 0);
+  assertEquals(inserted, []);
+});
+
 Deno.test('asks again a message sent again that the thread kept unanswered', async () => {
   const model = new FakeModel([{ type: 'text', text: '[[happy]] Done.' }]);
   const { ctx, inserted, updated } = context(model, {}, keptThread());

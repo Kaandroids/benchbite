@@ -273,8 +273,9 @@ type KeptMessage = Pick<
 
 /**
  * The question named `key` among a thread's latest `messages`, newest first, and the answer kept
- * for it, if one was kept whole: an answer that stopped short is asked for again. Undefined when
- * the thread holds no such question.
+ * for it, if one was kept whole or cut at its length limit, which the app shows as final: an
+ * answer that stopped short otherwise is asked for again. Undefined when the thread holds no such
+ * question.
  */
 function keptFor(
   messages: KeptMessage[],
@@ -287,12 +288,14 @@ function keptFor(
   // The answer is saved with its question, as the message after it.
   const next = at > 0 ? messages[at - 1] : undefined;
   const question = messages[at];
-  return next?.role === 'bite' && !next.interrupted ? { question, answer: next } : { question };
+  const whole = !next?.interrupted || next.interrupted === 'cut';
+  return next?.role === 'bite' && whole ? { question, answer: next } : { question };
 }
 
 /**
  * Gives a kept answer back as it came: what was said in a voice message, as written down, then the
- * answer's face, its cards and its text, and the end of the turn, at no cost, as no model is asked.
+ * answer's face, its cards and its text, and the end of the turn, cut off if it was, at no cost, as
+ * no model is asked.
  */
 function replay(threadId: number, question: KeptMessage, answer: KeptMessage): Response {
   const asked = partsOf(question);
@@ -306,7 +309,12 @@ function replay(threadId: number, question: KeptMessage, answer: KeptMessage): R
     { event: 'expression', expression: answer.expression ?? 'neutral' },
     ...parts.flatMap((part) => cardEvents(resultOf(part))),
     ...(text ? [{ event: 'text' as const, text }] : []),
-    { event: 'done', threadId, messageId: answer.id },
+    {
+      event: 'done',
+      threadId,
+      messageId: answer.id,
+      ...(answer.interrupted && { interrupted: answer.interrupted }),
+    },
   ];
   return new Response(events.map(eventText).join(''), { headers: EVENT_STREAM });
 }
