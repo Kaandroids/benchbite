@@ -51,6 +51,17 @@ export class ChatRequestError extends Error {
   }
 }
 
+/**
+ * Why an answer stopped coming after coach-chat began it: its connection broke off, as iOS breaks
+ * a suspended app's. The function may still have finished the answer and kept it (#824).
+ */
+export class ChatStreamBrokenError extends Error {
+  constructor() {
+    super('The answer of coach-chat broke off');
+    this.name = 'ChatStreamBrokenError';
+  }
+}
+
 /** The error of a response that is no answer, from what coach-chat said in its JSON, if it did. */
 async function requestError(response: Response): Promise<ChatRequestError> {
   const body: unknown = await response.json().catch(() => null);
@@ -90,7 +101,14 @@ export async function streamChat(
     const decoder = new TextDecoder();
     let buffer = '';
     for (;;) {
-      const { done, value } = await reader.read();
+      let read: Awaited<ReturnType<typeof reader.read>>;
+      try {
+        read = await reader.read();
+      } catch (error) {
+        // Stopped by the user, the read fails as it was meant to.
+        throw signal?.aborted ? error : new ChatStreamBrokenError();
+      }
+      const { done, value } = read;
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const { events, rest } = readEvents(buffer);

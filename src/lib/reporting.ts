@@ -262,3 +262,17 @@ export function reportError(where: string, error: unknown) {
   // Masked as well, as it can name a stored key, some of which hold the user's id.
   Sentry.captureException(toError(error), { tags: { where: maskText(where) } });
 }
+
+/**
+ * Reports something that went wrong without an error to catch, such as an answer whose connection
+ * broke off (#824): its name, masked, and tags that say how it went, never what someone wrote.
+ */
+export function reportProblem(what: string, tags: Record<string, string | boolean>) {
+  if (__DEV__) {
+    console.warn(what, tags);
+  }
+  if (!started) {
+    return;
+  }
+  Sentry.captureMessage(maskText(what), { level: 'warning', tags });
+}

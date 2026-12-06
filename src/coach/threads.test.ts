@@ -1,6 +1,13 @@
 import { supabase } from '@/lib/supabase';
 
-import { firstMedia, MESSAGE_PAGE, messagePage, messageText, storedMessages } from './threads';
+import {
+  firstMedia,
+  lastMessages,
+  MESSAGE_PAGE,
+  messagePage,
+  messageText,
+  storedMessages,
+} from './threads';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -263,6 +270,43 @@ describe('messagePage', () => {
     expect(page.older).toBeUndefined();
     // The question at its end was answered by the message after the page.
     expect(page.messages.at(-1)).not.toHaveProperty('unanswered');
+  });
+});
+
+describe('lastMessages', () => {
+  const row = (id: number, role: 'user' | 'bite') => ({
+    id,
+    role,
+    content: [{ type: 'text', text: `Message ${id}` }],
+    expression: null,
+    interrupted: null,
+    created_at: '2026-12-06T12:02:57Z',
+  });
+  const reads = (result: { data: unknown; error: unknown }) => {
+    const query: Record<string, jest.Mock> = {};
+    for (const name of ['select', 'eq', 'order']) query[name] = jest.fn(() => query);
+    query.limit = jest.fn(() => Promise.resolve(result));
+    (supabase as { from?: unknown }).from = jest.fn(() => query);
+    return query;
+  };
+
+  it('reads the thread’s last two messages, and gives them oldest first', async () => {
+    // Latest first, as the database gives them.
+    const query = reads({ data: [row(12, 'bite'), row(11, 'user')], error: null });
+
+    const messages = await lastMessages(7);
+
+    expect(query.eq).toHaveBeenCalledWith('thread_id', 7);
+    expect(query.order).toHaveBeenCalledWith('id', { ascending: false });
+    expect(query.limit).toHaveBeenCalledWith(2);
+    expect(messages.map((message) => message.id)).toEqual(['stored-11', 'stored-12']);
+  });
+
+  it('fails when the thread cannot be read', async () => {
+    const error = { message: 'down' };
+    reads({ data: null, error });
+
+    await expect(lastMessages(7)).rejects.toBe(error);
   });
 });
 

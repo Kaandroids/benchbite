@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-import { readEvents, streamChat } from './chat-stream';
+import { ChatStreamBrokenError, readEvents, streamChat } from './chat-stream';
 
 const REQUEST_ID = '7b0f4d0e-2f6c-4c1a-9d43-5d0a8f1c2e11';
 
@@ -121,5 +121,36 @@ describe('streamChat', () => {
     controller.abort();
 
     expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  /** A response whose body breaks off at its first read, failing with `error`. */
+  function breaksOff(error: Error) {
+    const read = jest.fn().mockRejectedValue(error);
+    globalThis.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true, body: { getReader: () => ({ read }) } });
+  }
+
+  it('says the answer broke off when its connection did, once it began', async () => {
+    breaksOff(new TypeError('The network connection was lost.'));
+
+    const sent = streamChat({ message: 'Hi', language: 'en', today: '2026-10-30' }, () => {});
+
+    await expect(sent).rejects.toBeInstanceOf(ChatStreamBrokenError);
+  });
+
+  it('fails as stopped, not broken off, when the user stopped it', async () => {
+    const stopped = new Error('aborted');
+    breaksOff(stopped);
+    const controller = new AbortController();
+    controller.abort();
+
+    const sent = streamChat(
+      { message: 'Hi', language: 'en', today: '2026-10-30' },
+      () => {},
+      controller.signal,
+    );
+
+    await expect(sent).rejects.toBe(stopped);
   });
 });

@@ -212,6 +212,20 @@ export async function messagePage(
   };
 }
 
+/** A thread's last two messages, oldest first: what an answer that broke off is looked for in. */
+export async function lastMessages(threadId: number): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from('coach_messages')
+    .select(MESSAGE_COLUMNS)
+    .eq('thread_id', threadId)
+    .order('id', { ascending: false })
+    .limit(2);
+  if (error) {
+    throw error;
+  }
+  return storedMessages(data.reverse());
+}
+
 /** A thread's name, latest messages and first question, as `useThreadMessages` gives them. */
 async function readThread(threadId: number) {
   const [thread, page, first] = await Promise.all([

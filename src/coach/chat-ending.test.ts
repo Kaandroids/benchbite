@@ -1,5 +1,14 @@
-import { afterEvent, afterStream, beginning, cutOf, type Ending } from './chat-ending';
-import type { ChatEvent } from './chat-stream';
+import {
+  afterEvent,
+  afterKept,
+  afterStream,
+  afterWaitStopped,
+  beginning,
+  brokeOff,
+  cutOf,
+  type Ending,
+} from './chat-ending';
+import { type ChatEvent, ChatRequestError, ChatStreamBrokenError } from './chat-stream';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -153,4 +162,44 @@ it('takes a note Bite kept for an answer', () => {
   };
   const ending = afterStream(read(undefined, { event: 'thread', threadId: 7 }, note), 'stopped');
   expect(ending).toMatchObject({ said: true, threadId: 7 });
+});
+
+describe('an answer that broke off', () => {
+  const begun = read(undefined, { event: 'thread', threadId: 41 });
+  const ended = read(41, { event: 'error', reason: 'call_in_progress' });
+
+  it('broke off when its stream closed or its connection failed before its end', () => {
+    expect(brokeOff(begun, 'closed', false, false)).toBe(true);
+    expect(brokeOff(begun, { error: new ChatStreamBrokenError() }, false, false)).toBe(true);
+  });
+
+  it('broke off when its request failed while the app was away', () => {
+    expect(brokeOff(begun, { error: new Error('lost') }, true, false)).toBe(true);
+    expect(brokeOff(begun, { error: new Error('offline') }, false, false)).toBe(false);
+  });
+
+  it('did not break off once coach-chat ended it, nor when stopped or refused', () => {
+    expect(brokeOff(ended, { error: new ChatStreamBrokenError() }, true, false)).toBe(false);
+    expect(brokeOff(ended, 'closed', false, false)).toBe(false);
+    expect(brokeOff(begun, { error: new ChatStreamBrokenError() }, false, true)).toBe(false);
+    expect(brokeOff(begun, { error: new ChatRequestError(503) }, true, false)).toBe(false);
+  });
+
+  it('ends without a failure once the kept answer shows, as it was kept', () => {
+    const failed = afterStream(begun, 'failed');
+    expect(afterKept(failed, {})).toMatchObject({ said: true, ended: true, threadId: 41 });
+    expect(afterKept(failed, {}).failure).toBeUndefined();
+    expect(afterKept(failed, { cut: 'cut_off' }).cut).toBe('cut_off');
+  });
+
+  it('ends as stopped, without a failure, in the same thread, when its wait is stopped', () => {
+    const stopped = afterWaitStopped(afterStream(begun, 'failed'));
+    expect(stopped).toMatchObject({ cut: 'stopped', threadId: 41 });
+    expect(stopped.failure).toBeUndefined();
+  });
+
+  it('keeps how the function ended an answer whose connection failed after its end', () => {
+    expect(afterStream(ended, 'failed')).toEqual(ended);
+    expect(afterStream(ended, 'failed', 404)).toEqual(ended);
+  });
 });
