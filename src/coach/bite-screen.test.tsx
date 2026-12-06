@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 
 import { ACCESS_KEY } from '@/ai/access';
 import { reportProblem } from '@/lib/reporting';
+import { holdInBackground } from '@/modules/background-time';
 import { supabase } from '@/lib/supabase';
 import { act, createTestQueryClient, fireEvent, screen, waitFor } from '@/test/render';
 import { renderBite } from '@/test/render-bite';
@@ -29,6 +30,10 @@ jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn()
 jest.mock('@/lib/reporting', () => ({
   ...jest.requireActual('@/lib/reporting'),
   reportProblem: jest.fn(),
+}));
+const mockRelease = jest.fn();
+jest.mock('@/modules/background-time', () => ({
+  holdInBackground: jest.fn(() => mockRelease),
 }));
 jest.mock('@/profile/display-name', () => ({ useDisplayName: () => ({ data: 'Sam' }) }));
 jest.mock('./threads', () => ({
@@ -171,6 +176,19 @@ it('asks a suggested question, shows Bite looking it up, then its answer as it c
   await stream.end();
   // Empty again, the composer offers the mic.
   expect(screen.getByRole('button', { name: 'Hold to talk' })).toBeOnTheScreen();
+});
+
+it('holds time in the background while the answer comes, and gives it back once it ended', async () => {
+  const stream = liveStream();
+  await renderBite();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+  expect(holdInBackground).toHaveBeenCalledWith('Bite answers');
+  expect(mockRelease).not.toHaveBeenCalled();
+
+  await stream.send({ event: 'text', text: 'Good.' }, { event: 'done', threadId: 7, messageId: 9 });
+  await stream.end();
+  expect(mockRelease).toHaveBeenCalledTimes(1);
 });
 
 it('goes on in the same thread with the next message', async () => {
