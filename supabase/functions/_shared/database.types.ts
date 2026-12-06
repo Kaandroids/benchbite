@@ -490,6 +490,7 @@ export type Database = {
           id: number;
           input_tokens: number | null;
           interrupted: Database['public']['Enums']['coach_interruption'] | null;
+          message_key: string | null;
           model: string | null;
           output_tokens: number | null;
           role: Database['public']['Enums']['coach_role'];
@@ -505,6 +506,7 @@ export type Database = {
           id?: never;
           input_tokens?: number | null;
           interrupted?: Database['public']['Enums']['coach_interruption'] | null;
+          message_key?: string | null;
           model?: string | null;
           output_tokens?: number | null;
           role: Database['public']['Enums']['coach_role'];
@@ -519,6 +521,7 @@ export type Database = {
           id?: never;
           input_tokens?: number | null;
           interrupted?: Database['public']['Enums']['coach_interruption'] | null;
+          message_key?: string | null;
           model?: string | null;
           output_tokens?: number | null;
           role?: Database['public']['Enums']['coach_role'];

@@ -213,3 +213,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0195](0195-keep-why-a-call-to-a-model-failed.md)                         | Keep why a call to a model failed                                                       | Accepted                                             |
 | [0196](0196-read-an-answer-that-broke-off-from-the-thread.md)             | Read an answer that broke off from the thread                                           | Accepted                                             |
 | [0197](0197-keep-bites-answer-coming-in-the-background.md)                | Keep Bite's answer coming in the background                                             | Accepted                                             |
+| [0198](0198-give-a-message-sent-again-the-answer-kept-for-it.md)          | Give a message sent again the answer kept for it                                        | Accepted                                             |

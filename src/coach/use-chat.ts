@@ -1,5 +1,6 @@
 import { PHOTO_REFUSALS, VOICE_REFUSALS } from '@shared/coach/chat';
 import { useQueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
@@ -67,6 +68,11 @@ export type ChatMessage = {
   id: string;
   role: 'user' | 'bite';
   text: string;
+  /**
+   * The name a question was sent with, kept when it is sent again, so that coach-chat gives it the
+   * answer it kept for it, if it did (#829, ADR 0198).
+   */
+  messageKey?: string;
   /** The user's photos, shown above the text. */
   photos?: MessagePhoto[];
   /** The user's voice message, with what was said in it as the text, once written down. */
@@ -217,7 +223,7 @@ export function useChat(
     settle(questionId, biteId, ending.cut);
   };
 
-  const run = async (outgoing: Outgoing) => {
+  const run = async (outgoing: Outgoing, messageKey = randomUUID()) => {
     const voice = 'voice' in outgoing ? outgoing.voice : undefined;
     const { text, photos } = 'voice' in outgoing ? NOTHING_WRITTEN : outgoing;
     const message = text.trim();
@@ -237,6 +243,7 @@ export function useChat(
         id: questionId,
         role: 'user',
         text: message,
+        messageKey,
         createdAt: now,
         ...(sent.length > 0 && { photos: photos.map((data) => ({ data })) }),
         ...(voice && { voice }),
@@ -309,6 +316,7 @@ export function useChat(
         workoutUnit,
         today: deviceToday(),
         localTime: localTime(),
+        messageKey,
       };
       await streamChat(request, onEvent, controller.signal);
       // The answer just stopped, here or in the chat left for this one, may hold the user's place
@@ -376,14 +384,22 @@ export function useChat(
   /** Sends a voice message to Bite, alone. */
   const sendVoice = (voice: VoiceDraft) => void run({ voice });
 
-  /** Sends a message again as it was, with its photos or its voice message. */
-  const sendAgain = ({ voice, ...message }: ChatMessage) =>
-    voice?.data !== undefined
-      ? sendVoice({ data: voice.data, uri: voice.uri, durationMs: voice.durationMs })
-      : send(
-          message.text,
-          (message.photos ?? []).flatMap((photo) => (photo.data === undefined ? [] : [photo.data])),
-        );
+  /**
+   * Sends a message again as it was, with its photos or its voice message, and its name, which
+   * gets it the answer kept for it, if one was.
+   */
+  const sendAgain = ({ voice, messageKey, ...message }: ChatMessage) =>
+    void run(
+      voice?.data !== undefined
+        ? { voice: { data: voice.data, uri: voice.uri, durationMs: voice.durationMs } }
+        : {
+            text: message.text,
+            photos: (message.photos ?? []).flatMap((photo) =>
+              photo.data === undefined ? [] : [photo.data],
+            ),
+          },
+      messageKey,
+    );
 
   /** Stops Bite's answer; what came of it stays. */
   const stop = () => {

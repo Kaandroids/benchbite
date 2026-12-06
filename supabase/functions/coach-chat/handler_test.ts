@@ -28,6 +28,8 @@ type Failures = {
   failingUploads?: number[];
   /** A new thread refused, as for a user who withdrew the AI consent since access was read. */
   threadRefused?: boolean;
+  /** The names of messages a thread holds already, which a question saved with one is refused. */
+  takenKeys?: string[];
 };
 
 /**
@@ -41,7 +43,7 @@ type Failures = {
 function database(
   rpc: Record<string, unknown> = {},
   tables: Record<string, Row[]> = {},
-  { deletedThread, failingUploads = [], threadRefused }: Failures = {},
+  { deletedThread, failingUploads = [], threadRefused, takenKeys = [] }: Failures = {},
 ) {
   const inserted: { table: string; rows: Row[] }[] = [];
   const updated: { table: string; values: Row }[] = [];
@@ -88,7 +90,9 @@ function database(
             ? refused('23503', 'violates foreign key constraint')
             : given.some((row) => !Array.isArray(row.content) || row.content.length > 50)
               ? refused('23514', 'violates check constraint')
-              : undefined;
+              : given.some((row) => takenKeys.includes(row.message_key as string))
+                ? refused('23505', 'violates unique constraint')
+                : undefined;
           if (error) {
             const failed = { then: (resolve: (value: unknown) => void) => resolve(error) };
             const builder = { ...failed, select: () => builder, order: () => builder };
@@ -1721,7 +1725,7 @@ Deno.test('tells Bite which note changes it proposed earlier', async () => {
 const MEAL_CARD = {
   id: 51,
   day: '2026-10-30',
-  meal: 'dinner',
+  meal: 'dinner' as const,
   items: [
     {
       name: 'Chicken breast',
@@ -2475,3 +2479,217 @@ Deno.test(
     assertEquals(shown.join(''), 'I found nothing. ');
   },
 );
+
+const KEY = '3d6f1a2b-8c4e-4f7a-9b1d-2e5c6a7b8c90';
+
+/** A thread whose last question was sent with KEY, answered by `answer` when one is given. */
+function keptThread(answer?: Row) {
+  return {
+    coach_threads: [{ id: 7 }],
+    coach_messages: [
+      ...(answer
+        ? [
+            {
+              id: 12,
+              role: 'bite',
+              expression: 'happy',
+              interrupted: null,
+              ...answer,
+            },
+          ]
+        : []),
+      {
+        id: 11,
+        role: 'user',
+        message_key: KEY,
+        content: [{ type: 'text', text: 'Log my dinner' }],
+      },
+    ],
+  };
+}
+
+Deno.test('gives a message sent again the answer kept for it, without the model', async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Again.' }]);
+  const { ctx, inserted } = context(
+    model,
+    {},
+    keptThread({
+      content: [
+        { type: 'toolCall', id: 'c1', name: 'log_meal_card', args: {} },
+        {
+          type: 'toolResult',
+          id: 'c1',
+          name: 'log_meal_card',
+          result: { mealCard: MEAL_CARD },
+        },
+        { type: 'text', text: 'Tap the card to add it.' },
+      ],
+    }),
+  );
+
+  const response = await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), ctx);
+
+  assertEquals(response.headers.get('content-type'), 'text/event-stream');
+  assertEquals(await events(response), [
+    { event: 'expression', expression: 'happy' },
+    { event: 'meal_card', mealCard: MEAL_CARD },
+    { event: 'text', text: 'Tap the card to add it.' },
+    { event: 'done', threadId: 7, messageId: 12 },
+  ]);
+  // Nothing is asked, counted or kept again.
+  assertEquals(model.requests.length, 0);
+  assertEquals(inserted, []);
+});
+
+Deno.test('asks again a message sent again whose answer stopped short, as a new one', async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Done.' }]);
+  const { ctx, inserted, updated } = context(
+    model,
+    {},
+    keptThread({ interrupted: 'failed', content: [{ type: 'text', text: 'Let me' }] }),
+  );
+
+  const answer = await events(
+    await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), ctx),
+  );
+
+  assertEquals(answer.at(-1), { event: 'done', threadId: 7, messageId: 101 });
+  assertEquals(model.requests.length, 1);
+  // The new question takes the name over, so that its answer is found by it next time.
+  assertEquals(updated, [{ table: 'coach_messages', values: { message_key: null } }]);
+  assertEquals(inserted[0].rows[0].message_key, KEY);
+});
+
+Deno.test('gives back an answer kept cut off at its length limit, as cut off', async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Again.' }]);
+  const { ctx, inserted } = context(
+    model,
+    {},
+    keptThread({ interrupted: 'cut', content: [{ type: 'text', text: 'A long plan' }] }),
+  );
+
+  const answer = await events(
+    await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), ctx),
+  );
+
+  assertEquals(answer.at(-1), { event: 'done', threadId: 7, messageId: 12, interrupted: 'cut' });
+  assertEquals(model.requests.length, 0);
+  assertEquals(inserted, []);
+});
+
+Deno.test('asks again a message sent again that the thread kept unanswered', async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Done.' }]);
+  const { ctx, inserted, updated } = context(model, {}, keptThread());
+
+  await (await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), ctx)).text();
+
+  assertEquals(model.requests.length, 1);
+  assertEquals(updated, [{ table: 'coach_messages', values: { message_key: null } }]);
+  assertEquals(inserted[0].rows[0].message_key, KEY);
+});
+
+Deno.test(
+  'gives back the answer of a message asked again, though the first went unanswered',
+  async () => {
+    const model = new FakeModel([{ type: 'text', text: '[[happy]] Again.' }]);
+    const said = (text: string) => [{ type: 'text', text }];
+    const { ctx, inserted } = context(
+      model,
+      {},
+      {
+        coach_threads: [{ id: 7 }],
+        coach_messages: [
+          {
+            id: 14,
+            role: 'bite',
+            expression: 'happy',
+            interrupted: null,
+            content: said('Logged.'),
+          },
+          { id: 13, role: 'user', message_key: KEY, content: said('Log my dinner') },
+          // The question first sent, which gave its name up as it was asked again.
+          { id: 11, role: 'user', message_key: null, content: said('Log my dinner') },
+        ],
+      },
+    );
+
+    const answer = await events(
+      await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), ctx),
+    );
+
+    assertEquals(answer.at(-1), { event: 'done', threadId: 7, messageId: 14 });
+    assertEquals(model.requests.length, 0);
+    assertEquals(inserted, []);
+  },
+);
+
+Deno.test('gives back what was said in a voice message with the answer kept for it', async () => {
+  const { ctx } = context(
+    new FakeModel(),
+    {},
+    {
+      coach_threads: [{ id: 7 }],
+      coach_messages: [
+        {
+          id: 12,
+          role: 'bite',
+          expression: 'happy',
+          interrupted: null,
+          content: [{ type: 'text', text: 'Sure.' }],
+        },
+        {
+          id: 11,
+          role: 'user',
+          message_key: KEY,
+          content: [
+            { type: 'audio', path: 'user-1/7/a.m4a', mimeType: 'audio/mp4', durationMs: 4200 },
+            { type: 'text', text: 'Log my dinner' },
+          ],
+        },
+      ],
+    },
+  );
+
+  const answer = await events(
+    await handleChatRequest(ask({ ...VOICE_MESSAGE, threadId: 7, messageKey: KEY }), ctx),
+  );
+
+  assertEquals(answer.slice(0, 2), [
+    { event: 'transcript', text: 'Log my dinner' },
+    { event: 'expression', expression: 'happy' },
+  ]);
+});
+
+Deno.test(
+  'keeps the name a message was sent with, unless the thread holds it already',
+  async () => {
+    const named = context(new FakeModel([{ type: 'text', text: '[[happy]] Hi.' }]));
+    await (await handleChatRequest(ask({ ...MESSAGE, messageKey: KEY }), named.ctx)).text();
+    assertEquals(named.inserted[1].rows[0].message_key, KEY);
+    assertEquals(named.inserted[1].rows[1].message_key, undefined);
+
+    // Kept meanwhile by the request it was first sent with, after the thread was read.
+    const taken = context(
+      new FakeModel([{ type: 'text', text: '[[happy]] Hi.' }]),
+      {},
+      { coach_threads: [{ id: 7 }] },
+      { takenKeys: [KEY] },
+    );
+    const answer = await events(
+      await handleChatRequest(ask({ ...MESSAGE, threadId: 7, messageKey: KEY }), taken.ctx),
+    );
+    assertEquals(answer.at(-1)?.event, 'done');
+    assertEquals(taken.inserted[0].rows[0].message_key, null);
+
+    // Builds that send no name go on as before.
+    const none = context(new FakeModel([{ type: 'text', text: '[[happy]] Hi.' }]));
+    await (await handleChatRequest(ask(MESSAGE), none.ctx)).text();
+    assertEquals(none.inserted[1].rows[0].message_key, null);
+  },
+);
+
+Deno.test('takes only a message name that is one', async () => {
+  const { ctx } = context(new FakeModel());
+  const response = await handleChatRequest(ask({ ...MESSAGE, messageKey: 'again' }), ctx);
+  assertEquals(response.status, 400);
+});

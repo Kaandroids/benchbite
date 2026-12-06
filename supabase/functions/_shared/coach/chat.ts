@@ -105,6 +105,11 @@ export type ChatRequest = {
   today: string;
   /** A name for this request, by which the app stops it (stop_coach_request(), ADR 0057). */
   requestId?: string;
+  /**
+   * The app's own name for the message, a UUID kept when it is sent again: a message whose answer
+   * the thread kept gets that answer back, without the model being asked again (#829, ADR 0198).
+   */
+  messageKey?: string;
 };
 
 /**
