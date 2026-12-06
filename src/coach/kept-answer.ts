@@ -3,7 +3,7 @@
 // goes on, finishes the answer and keeps it with the question.
 import { pause } from '@/lib/pause';
 
-import { messagePage } from './threads';
+import { lastMessages } from './threads';
 import type { ChatMessage } from './use-chat';
 
 /** How often, and how many times, the thread is read for an answer still being written. */
@@ -40,7 +40,7 @@ function isSent(question: ChatMessage, sent: Sent): boolean {
   );
 }
 
-/** What the thread's latest messages, oldest first, hold of the message sent. */
+/** What the thread's last messages, oldest first, hold of the message sent. */
 export function keptAnswer(messages: ChatMessage[], sent: Sent): Kept {
   const index = messages.findLastIndex((message) => message.role === 'user');
   const question = messages[index];
@@ -64,7 +64,7 @@ export async function findKeptAnswer(
     if (look > 0) await pause(LOOK_EVERY_MS, signal);
     let kept: Kept;
     try {
-      kept = keptAnswer((await messagePage(threadId)).messages, sent);
+      kept = keptAnswer(await lastMessages(threadId), sent);
     } catch {
       if (++failed >= FAILED_READS) return undefined;
       continue;

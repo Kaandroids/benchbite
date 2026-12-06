@@ -1,8 +1,8 @@
 import { findKeptAnswer, keptAnswer, LOOK_EVERY_MS, LOOKS, type Sent } from './kept-answer';
-import { messagePage } from './threads';
+import { lastMessages } from './threads';
 import type { ChatMessage } from './use-chat';
 
-jest.mock('./threads', () => ({ messagePage: jest.fn() }));
+jest.mock('./threads', () => ({ lastMessages: jest.fn() }));
 
 const SENT_AT = new Date('2026-12-06T12:02:42Z');
 const SENT: Sent = { text: 'Lunch', photos: 2, voice: false, at: SENT_AT };
@@ -73,25 +73,25 @@ describe('keptAnswer', () => {
 describe('findKeptAnswer', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.mocked(messagePage).mockReset();
+    jest.mocked(lastMessages).mockReset();
   });
 
   afterEach(() => {
     jest.useRealTimers();
   });
 
-  const page = (messages: ChatMessage[]) => ({ messages });
+  const page = (messages: ChatMessage[]) => messages;
 
   it('gives the answer kept before the app came back at once', async () => {
-    jest.mocked(messagePage).mockResolvedValue(page([QUESTION, ANSWER]));
+    jest.mocked(lastMessages).mockResolvedValue(page([QUESTION, ANSWER]));
 
     await expect(findKeptAnswer(41, SENT, new AbortController().signal)).resolves.toBe(ANSWER);
-    expect(messagePage).toHaveBeenCalledWith(41);
+    expect(lastMessages).toHaveBeenCalledWith(41);
   });
 
   it('reads again until an answer still being written is kept', async () => {
     jest
-      .mocked(messagePage)
+      .mocked(lastMessages)
       .mockResolvedValueOnce(page(EARLIER))
       .mockResolvedValueOnce(page(EARLIER))
       .mockResolvedValue(page([...EARLIER, QUESTION, ANSWER]));
@@ -100,38 +100,38 @@ describe('findKeptAnswer', () => {
     await jest.advanceTimersByTimeAsync(2 * LOOK_EVERY_MS);
 
     await expect(found).resolves.toBe(ANSWER);
-    expect(messagePage).toHaveBeenCalledTimes(3);
+    expect(lastMessages).toHaveBeenCalledTimes(3);
   });
 
   it('gives up once the question is kept without an answer', async () => {
-    jest.mocked(messagePage).mockResolvedValue(page([QUESTION]));
+    jest.mocked(lastMessages).mockResolvedValue(page([QUESTION]));
 
     await expect(findKeptAnswer(41, SENT, new AbortController().signal)).resolves.toBeUndefined();
-    expect(messagePage).toHaveBeenCalledTimes(1);
+    expect(lastMessages).toHaveBeenCalledTimes(1);
   });
 
   it('gives up when no answer is kept in time', async () => {
-    jest.mocked(messagePage).mockResolvedValue(page(EARLIER));
+    jest.mocked(lastMessages).mockResolvedValue(page(EARLIER));
 
     const found = findKeptAnswer(41, SENT, new AbortController().signal);
     await jest.advanceTimersByTimeAsync(LOOKS * LOOK_EVERY_MS);
 
     await expect(found).resolves.toBeUndefined();
-    expect(messagePage).toHaveBeenCalledTimes(LOOKS);
+    expect(lastMessages).toHaveBeenCalledTimes(LOOKS);
   });
 
   it('gives up when the thread cannot be read again, as with no network', async () => {
-    jest.mocked(messagePage).mockRejectedValue(new Error('offline'));
+    jest.mocked(lastMessages).mockRejectedValue(new Error('offline'));
 
     const found = findKeptAnswer(41, SENT, new AbortController().signal);
     await jest.advanceTimersByTimeAsync(LOOK_EVERY_MS);
 
     await expect(found).resolves.toBeUndefined();
-    expect(messagePage).toHaveBeenCalledTimes(2);
+    expect(lastMessages).toHaveBeenCalledTimes(2);
   });
 
   it('stops waiting when stopped', async () => {
-    jest.mocked(messagePage).mockResolvedValue(page(EARLIER));
+    jest.mocked(lastMessages).mockResolvedValue(page(EARLIER));
     const controller = new AbortController();
 
     const found = findKeptAnswer(41, SENT, controller.signal);
