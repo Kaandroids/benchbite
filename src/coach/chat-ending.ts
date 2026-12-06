@@ -99,6 +99,8 @@ export function afterStream(
   if (how === 'closed') {
     return ending.ended ? ending : { ...ending, cut: 'cut_off', failure: 'unavailable' };
   }
+  // A connection that fails after the function ended the answer leaves it as it was.
+  if (ending.ended) return ending;
   return {
     ...ending,
     cut: 'cut_off',

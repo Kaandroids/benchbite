@@ -197,4 +197,9 @@ describe('an answer that broke off', () => {
     expect(stopped).toMatchObject({ cut: 'stopped', threadId: 41 });
     expect(stopped.failure).toBeUndefined();
   });
+
+  it('keeps how the function ended an answer whose connection failed after its end', () => {
+    expect(afterStream(ended, 'failed')).toEqual(ended);
+    expect(afterStream(ended, 'failed', 404)).toEqual(ended);
+  });
 });
