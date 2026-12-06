@@ -198,8 +198,9 @@ export async function handleChatRequest(req: Request, context: ChatContext): Pro
   let history: Message[] = [];
   // Whether Bite made a card earlier in the thread, which its answer may speak of (#386).
   let earlierCard = false;
-  // A message sent again whose question the thread kept, with no whole answer to give back.
-  let keptQuestion: number | undefined;
+  // The id of the question a message sent again was kept with, without a whole answer to give
+  // back, which the new question takes the name over from.
+  let keptQuestionId: number | undefined;
   if (request.threadId) {
     const thread = await context.supabase
       .from('coach_threads')
@@ -219,10 +220,8 @@ export async function handleChatRequest(req: Request, context: ChatContext): Pro
     // without the model (#829, ADR 0198).
     const kept = request.messageKey ? keptFor(messages.data, request.messageKey) : undefined;
     if (kept?.answer) return replay(request.threadId, kept.question, kept.answer);
-    keptQuestion = kept?.question.id;
-    const results = messages.data.flatMap((row) =>
-      (Array.isArray(row.content) ? row.content : []).map(resultOf),
-    );
+    keptQuestionId = kept?.question.id;
+    const results = messages.data.flatMap((row) => partsOf(row).map(resultOf));
     earlierCard = results.some(isCardResult);
     const cards = await mealCardStates(context.supabase, results);
     history = messages.data.reverse().flatMap((row) => toMessage(row, cards));
@@ -230,7 +229,7 @@ export async function handleChatRequest(req: Request, context: ChatContext): Pro
 
   // Its question is asked again as a new one, which takes the name over from the kept one, so
   // that its answer is found by it next time.
-  const asked: Asked = { ...request, keyFrom: keptQuestion };
+  const asked: Asked = { ...request, keyFrom: keptQuestionId };
   const stop = new Stop(context, request.requestId);
   const body = new ReadableStream<Uint8Array>({
     start: (controller) => {
