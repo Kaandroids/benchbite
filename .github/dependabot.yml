@@ -27,10 +27,12 @@ updates:
       - dependency-name: react-native-worklets
       - dependency-name: '@react-native/*'
       - dependency-name: '@types/react'
+      - dependency-name: '@sentry/react-native'
+    # Minor and patch versions come in one pull request a week, here and below (ADR 0199); a
+    # major version, which may need code changes, comes on its own.
     groups:
-      # Tools for development only, in one pull request while they stay within a major version.
-      development:
-        dependency-type: development
+      app:
+        patterns: ['*']
         update-types: [minor, patch]
 
   # The website, a package of its own. Vite is there only for loadEnv and follows the Vite that
@@ -44,6 +46,9 @@ updates:
     groups:
       astro:
         patterns: [astro, '@astrojs/*', vite]
+      website:
+        patterns: ['*']
+        update-types: [minor, patch]
 
   # The Edge Functions' imports in deno.json, among them @supabase/server, which checks every
   # request's token. They are pinned to exact versions, so each release is a change to propose.
@@ -53,6 +58,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      functions:
+        patterns: ['*']
+        update-types: [minor, patch]
 
   # The workflows' actions, pinned to commits; Dependabot moves the commit and its version comment.
   - package-ecosystem: github-actions
@@ -61,3 +70,7 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]
