@@ -5,13 +5,13 @@
 
 ## Context
 
-Dependabot (ADR 0130) grouped only the app's development tools and the website's Astro with `vite`. Every other update came as a pull request of its own: in early December nine were open at once, each with its own CI run and merge, for patch and minor versions that are checked the same way. `@sentry/react-native` was among them, though Expo pins it in `bundledNativeModules.json`, so it was not in the list of packages left to Expo.
+Dependabot (ADR 0130) grouped only the app's development tools and the website's Astro with `vite`. Every other update came as a pull request of its own: in early December nine were open at once, each with its own CI run and merge, for patch and minor versions that are checked the same way. `@sentry/react-native` was among them, though Expo pins it in `bundledNativeModules.json`; it and `react-native-webview`, pinned too, were missing from the list of packages left to Expo.
 
 ## Decision
 
 - **Minor and patch versions come in one pull request a week for each place:** the app's packages, development tools and runtime together; the website's, beside the Astro group; the Edge Functions' imports; and the workflows' actions.
 - **A major version comes in a pull request of its own**, as it may need code changes and is reviewed on its own.
-- **`@sentry/react-native` is left to Expo** with the other packages it pins.
+- **`@sentry/react-native` and `react-native-webview` are left to Expo** with the other packages it pins.
 
 ## Alternatives considered
 
