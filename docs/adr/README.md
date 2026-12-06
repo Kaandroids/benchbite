@@ -211,3 +211,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0193](0193-stop-a-stalled-answer-at-once.md)                             | Stop a stalled answer at once                                                           | Accepted                                             |
 | [0194](0194-fall-back-to-another-model-when-gemini-has-no-capacity.md)    | Fall back to another model when Gemini has no capacity                                  | Accepted                                             |
 | [0195](0195-keep-why-a-call-to-a-model-failed.md)                         | Keep why a call to a model failed                                                       | Accepted                                             |
+| [0196](0196-read-an-answer-that-broke-off-from-the-thread.md)             | Read an answer that broke off from the thread                                           | Accepted                                             |
