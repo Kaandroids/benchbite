@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
+import { AppState } from 'react-native';
 
 import { ACCESS_KEY } from '@/ai/access';
+import { reportProblem } from '@/lib/reporting';
 import { supabase } from '@/lib/supabase';
 import { act, createTestQueryClient, fireEvent, screen, waitFor } from '@/test/render';
 import { renderBite } from '@/test/render-bite';
 
 import { BiteScreen } from './bite-screen';
-import { messagePage, useLastThread, useThreadMessages } from './threads';
+import { lastMessages, useLastThread, useThreadMessages } from './threads';
 import { forgetStops } from './use-chat';
 import {
   type ChatEvent,
@@ -24,14 +26,16 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
+jest.mock('@/lib/reporting', () => ({
+  ...jest.requireActual('@/lib/reporting'),
+  reportProblem: jest.fn(),
+}));
 jest.mock('@/profile/display-name', () => ({ useDisplayName: () => ({ data: 'Sam' }) }));
 jest.mock('./threads', () => ({
   ...jest.requireActual('./threads'),
   useThreadMessages: jest.fn(() => ({ data: undefined })),
   useLastThread: jest.fn(() => ({ isPending: false, data: null })),
-  messagePage: jest.fn((...args: unknown[]) =>
-    jest.requireActual('./threads').messagePage(...args),
-  ),
+  lastMessages: jest.fn(),
 }));
 jest.mock('./chat-stream', () => ({
   ...jest.requireActual('./chat-stream'),
@@ -315,6 +319,22 @@ it('says so when Bite could not answer', async () => {
 });
 
 describe('an answer that broke off', () => {
+  const QUESTION = {
+    id: 'stored-9',
+    role: 'user' as const,
+    text: 'How was my week?',
+    createdAt: new Date(Date.now() + 60_000),
+  };
+  const KEPT = [
+    QUESTION,
+    {
+      id: 'stored-10',
+      role: 'bite' as const,
+      text: 'A strong week!',
+      createdAt: QUESTION.createdAt,
+    },
+  ];
+
   /** A stream that begins thread 41, then breaks off, as iOS breaks a suspended app's. */
   function breaksOff() {
     jest.mocked(streamChat).mockImplementation(async (_, onEvent) => {
@@ -325,32 +345,98 @@ describe('an answer that broke off', () => {
 
   it('shows the answer Bite kept meanwhile, without a failure', async () => {
     breaksOff();
-    jest.mocked(messagePage).mockResolvedValueOnce({
-      messages: [
-        { id: 'stored-9', role: 'user', text: 'How was my week?', createdAt: new Date() },
-        { id: 'stored-10', role: 'bite', text: 'A strong week!', createdAt: new Date() },
-      ],
-    });
+    jest.mocked(lastMessages).mockResolvedValueOnce(KEPT);
     await renderBite();
 
     await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
 
     expect(await screen.findByText('A strong week!')).toBeOnTheScreen();
-    expect(messagePage).toHaveBeenCalledWith(41);
+    expect(lastMessages).toHaveBeenCalledWith(41);
+    expect(reportProblem).toHaveBeenCalledWith('Bite’s answer broke off', {
+      background: false,
+      kept: true,
+      stopped: false,
+    });
     expect(screen.queryByText("Bite couldn't answer just now. Try again.")).toBeNull();
     expect(screen.queryByLabelText('Bite is thinking')).toBeNull();
   });
 
   it('says so when Bite kept no answer', async () => {
     breaksOff();
-    jest.mocked(messagePage).mockResolvedValueOnce({
-      messages: [{ id: 'stored-9', role: 'user', text: 'How was my week?', createdAt: new Date() }],
+    jest.mocked(lastMessages).mockResolvedValueOnce([QUESTION]);
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+
+    expect(await screen.findByText("Bite couldn't answer just now. Try again.")).toBeOnTheScreen();
+  });
+
+  it('reads the thread for an answer whose stream closed before its end', async () => {
+    jest.mocked(streamChat).mockImplementation(async (_, onEvent) => {
+      await act(async () => onEvent({ event: 'thread', threadId: 41 }));
+    });
+    jest.mocked(lastMessages).mockResolvedValueOnce(KEPT);
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+
+    expect(await screen.findByText('A strong week!')).toBeOnTheScreen();
+  });
+
+  it('reads the thread for a request that failed while the app was away', async () => {
+    let change: (state: string) => void = () => {};
+    jest.mocked(AppState.addEventListener).mockImplementationOnce((_, listener) => {
+      change = listener as never;
+      return { remove: jest.fn() } as never;
+    });
+    jest.mocked(streamChat).mockImplementation(async (_, onEvent) => {
+      await act(async () => onEvent({ event: 'thread', threadId: 41 }));
+      change('background');
+      throw new Error('The network connection was lost.');
+    });
+    jest.mocked(lastMessages).mockResolvedValueOnce(KEPT);
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+
+    expect(await screen.findByText('A strong week!')).toBeOnTheScreen();
+    expect(reportProblem).toHaveBeenCalledWith('Bite’s answer broke off', {
+      background: true,
+      kept: true,
+      stopped: false,
+    });
+  });
+
+  it('shows the failure at once when the connection fails after coach-chat ended the answer', async () => {
+    jest.mocked(streamChat).mockImplementation(async (_, onEvent) => {
+      await act(async () => onEvent({ event: 'error', reason: 'unavailable' }));
+      throw new ChatStreamBrokenError();
     });
     await renderBite();
 
     await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
 
     expect(await screen.findByText("Bite couldn't answer just now. Try again.")).toBeOnTheScreen();
+    expect(lastMessages).not.toHaveBeenCalled();
+    expect(reportProblem).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting for the answer on Stop, as an answer stopped', async () => {
+    breaksOff();
+    jest.mocked(lastMessages).mockResolvedValue([]);
+    await renderBite();
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+    await waitFor(() => expect(lastMessages).toHaveBeenCalled());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('Bite is thinking')).toBeNull());
+    expect(screen.queryByText("Bite couldn't answer just now. Try again.")).toBeNull();
+    expect(reportProblem).toHaveBeenCalledWith('Bite’s answer broke off', {
+      background: false,
+      kept: false,
+      stopped: true,
+    });
   });
 });
 
