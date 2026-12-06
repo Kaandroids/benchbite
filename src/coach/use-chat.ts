@@ -18,7 +18,7 @@ import {
   afterStream,
   afterWaitStopped,
   beginning,
-  brokeOff as brokeOffAt,
+  brokeOff,
   type Ending,
   type Failure,
 } from './chat-ending';
@@ -36,7 +36,7 @@ import type { NoteCard } from './notes';
 import { isShownProposal, type ShownProposal } from './proposals';
 import { NOTES_KEY } from './notebook';
 import { mediaPaths } from './chat-media';
-import { findKeptAnswer, type Sent } from './kept-answer';
+import { findKeptAnswer } from './kept-answer';
 import { messagePage, type OlderMessages, THREADS_KEY } from './threads';
 
 /**
@@ -255,7 +255,7 @@ export function useChat(
     const watching = AppState.addEventListener('change', (state) => {
       if (state === 'background') away = true;
     });
-    let brokeOff = false;
+    let lookForKept = false;
 
     const onEvent = (event: ChatEvent) => {
       ending = afterEvent(ending, event);
@@ -319,7 +319,7 @@ export function useChat(
         await pause(RETRY_AFTER_MS, controller.signal);
         await streamChat(request, onEvent, controller.signal);
       }
-      brokeOff = brokeOffAt(ending, 'closed', away, controller.signal.aborted);
+      lookForKept = brokeOff(ending, 'closed', away, controller.signal.aborted);
       ending = afterStream(ending, 'closed');
     } catch (error) {
       const refused = draftRefusal(error, !!voice);
@@ -330,23 +330,20 @@ export function useChat(
         ending = { ...ending, ended: true };
         return;
       }
-      brokeOff = brokeOffAt(ending, { error }, away, controller.signal.aborted);
-      // Stopped by the user, or no answer came: what came stays. A connection that fails after
-      // coach-chat ended the answer leaves the ending as it was.
+      lookForKept = brokeOff(ending, { error }, away, controller.signal.aborted);
+      // Stopped by the user, or no answer came: what came stays.
       ending = controller.signal.aborted
         ? afterStream(ending, 'stopped')
-        : ending.ended
-          ? afterStream(ending, 'closed')
-          : afterStream(
-              ending,
-              'failed',
-              error instanceof ChatRequestError ? error.status : undefined,
-            );
+        : afterStream(
+            ending,
+            'failed',
+            error instanceof ChatRequestError ? error.status : undefined,
+          );
     } finally {
       watching.remove();
-      if (brokeOff) {
+      if (lookForKept) {
         const sentAs = { text: message, photos: sent.length, voice: !!voice, at: now };
-        const found = await keptFor(ending.threadId, sentAs, controller.signal);
+        const found = await findKeptAnswer(ending.threadId, sentAs, controller.signal);
         reportProblem('Bite’s answer broke off', {
           background: away,
           kept: !!found.answer,
@@ -366,24 +363,6 @@ export function useChat(
       void queryClient.invalidateQueries({ queryKey: ACCESS_KEY });
       void queryClient.invalidateQueries({ queryKey: THREADS_KEY });
       if (keptNote) void queryClient.invalidateQueries({ queryKey: NOTES_KEY });
-    }
-  };
-
-  /**
-   * The answer coach-chat kept for a message whose answer broke off, read from its thread (#824,
-   * ADR 0196), while Bite still seems to think; none without a thread or when none came in time,
-   * and whether the user stopped the wait.
-   */
-  const keptFor = async (
-    thread: number | undefined,
-    sent: Sent,
-    signal: AbortSignal,
-  ): Promise<{ answer?: ChatMessage; stopped: boolean }> => {
-    if (thread === undefined) return { stopped: false };
-    try {
-      return { answer: await findKeptAnswer(thread, sent, signal), stopped: false };
-    } catch {
-      return { stopped: true };
     }
   };
 

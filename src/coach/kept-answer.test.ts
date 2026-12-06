@@ -85,7 +85,10 @@ describe('findKeptAnswer', () => {
   it('gives the answer kept before the app came back at once', async () => {
     jest.mocked(lastMessages).mockResolvedValue(page([QUESTION, ANSWER]));
 
-    await expect(findKeptAnswer(41, SENT, new AbortController().signal)).resolves.toBe(ANSWER);
+    await expect(findKeptAnswer(41, SENT, new AbortController().signal)).resolves.toEqual({
+      answer: ANSWER,
+      stopped: false,
+    });
     expect(lastMessages).toHaveBeenCalledWith(41);
   });
 
@@ -99,14 +102,23 @@ describe('findKeptAnswer', () => {
     const found = findKeptAnswer(41, SENT, new AbortController().signal);
     await jest.advanceTimersByTimeAsync(2 * LOOK_EVERY_MS);
 
-    await expect(found).resolves.toBe(ANSWER);
+    await expect(found).resolves.toEqual({ answer: ANSWER, stopped: false });
     expect(lastMessages).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives nothing without a thread, reading none', async () => {
+    await expect(findKeptAnswer(undefined, SENT, new AbortController().signal)).resolves.toEqual({
+      stopped: false,
+    });
+    expect(lastMessages).not.toHaveBeenCalled();
   });
 
   it('gives up once the question is kept without an answer', async () => {
     jest.mocked(lastMessages).mockResolvedValue(page([QUESTION]));
 
-    await expect(findKeptAnswer(41, SENT, new AbortController().signal)).resolves.toBeUndefined();
+    await expect(findKeptAnswer(41, SENT, new AbortController().signal)).resolves.toEqual({
+      stopped: false,
+    });
     expect(lastMessages).toHaveBeenCalledTimes(1);
   });
 
@@ -116,7 +128,7 @@ describe('findKeptAnswer', () => {
     const found = findKeptAnswer(41, SENT, new AbortController().signal);
     await jest.advanceTimersByTimeAsync(LOOKS * LOOK_EVERY_MS);
 
-    await expect(found).resolves.toBeUndefined();
+    await expect(found).resolves.toEqual({ stopped: false });
     expect(lastMessages).toHaveBeenCalledTimes(LOOKS);
   });
 
@@ -126,7 +138,7 @@ describe('findKeptAnswer', () => {
     const found = findKeptAnswer(41, SENT, new AbortController().signal);
     await jest.advanceTimersByTimeAsync(LOOK_EVERY_MS);
 
-    await expect(found).resolves.toBeUndefined();
+    await expect(found).resolves.toEqual({ stopped: false });
     expect(lastMessages).toHaveBeenCalledTimes(2);
   });
 
@@ -138,6 +150,6 @@ describe('findKeptAnswer', () => {
     await jest.advanceTimersByTimeAsync(0);
     controller.abort();
 
-    await expect(found).rejects.toThrow('aborted');
+    await expect(found).resolves.toEqual({ stopped: true });
   });
 });

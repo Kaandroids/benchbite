@@ -50,27 +50,35 @@ export function keptAnswer(messages: ChatMessage[], sent: Sent): Kept {
 }
 
 /**
- * Reads the thread until it holds Bite's answer to the message sent, and gives it; nothing when
- * the answer did not come in time, the question was kept without one, or the thread could not be
- * read. A stop through `signal` rejects.
+ * Reads the thread until it holds Bite's answer to the message sent, and gives it; none without a
+ * thread, when the answer did not come in time, the question was kept without one, or the thread
+ * could not be read. A stop through `signal` ends the wait, which it says.
  */
 export async function findKeptAnswer(
-  threadId: number,
+  threadId: number | undefined,
   sent: Sent,
   signal: AbortSignal,
-): Promise<ChatMessage | undefined> {
+): Promise<{ answer?: ChatMessage; stopped: boolean }> {
+  const none = { stopped: false };
+  if (threadId === undefined) return none;
   let failed = 0;
   for (let look = 0; look < LOOKS; look++) {
-    if (look > 0) await pause(LOOK_EVERY_MS, signal);
+    if (look > 0) {
+      try {
+        await pause(LOOK_EVERY_MS, signal);
+      } catch {
+        return { stopped: true };
+      }
+    }
     let kept: Kept;
     try {
       kept = keptAnswer(await lastMessages(threadId), sent);
     } catch {
-      if (++failed >= FAILED_READS) return undefined;
+      if (++failed >= FAILED_READS) return none;
       continue;
     }
-    if (kept === 'unanswered') return undefined;
-    if (kept !== 'nothing') return kept.answer;
+    if (kept === 'unanswered') return none;
+    if (kept !== 'nothing') return { answer: kept.answer, stopped: false };
   }
-  return undefined;
+  return none;
 }
