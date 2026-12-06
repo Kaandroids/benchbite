@@ -6,9 +6,15 @@ import { act, createTestQueryClient, fireEvent, screen, waitFor } from '@/test/r
 import { renderBite } from '@/test/render-bite';
 
 import { BiteScreen } from './bite-screen';
-import { useLastThread, useThreadMessages } from './threads';
+import { messagePage, useLastThread, useThreadMessages } from './threads';
 import { forgetStops } from './use-chat';
-import { type ChatEvent, type ChatRequest, ChatRequestError, streamChat } from './chat-stream';
+import {
+  type ChatEvent,
+  type ChatRequest,
+  ChatRequestError,
+  ChatStreamBrokenError,
+  streamChat,
+} from './chat-stream';
 
 // A new chat by default; the tab bar's opening, without params, is tested on its own.
 const NEW_CHAT = { thread: '', fresh: '1' };
@@ -23,6 +29,9 @@ jest.mock('./threads', () => ({
   ...jest.requireActual('./threads'),
   useThreadMessages: jest.fn(() => ({ data: undefined })),
   useLastThread: jest.fn(() => ({ isPending: false, data: null })),
+  messagePage: jest.fn((...args: unknown[]) =>
+    jest.requireActual('./threads').messagePage(...args),
+  ),
 }));
 jest.mock('./chat-stream', () => ({
   ...jest.requireActual('./chat-stream'),
@@ -303,6 +312,46 @@ it('says so when Bite could not answer', async () => {
 
   expect(await screen.findByText("Bite couldn't answer just now. Try again.")).toBeOnTheScreen();
   expect(screen.queryByLabelText('Bite is thinking')).toBeNull();
+});
+
+describe('an answer that broke off', () => {
+  /** A stream that begins thread 41, then breaks off, as iOS breaks a suspended app's. */
+  function breaksOff() {
+    jest.mocked(streamChat).mockImplementation(async (_, onEvent) => {
+      await act(async () => onEvent({ event: 'thread', threadId: 41 }));
+      throw new ChatStreamBrokenError();
+    });
+  }
+
+  it('shows the answer Bite kept meanwhile, without a failure', async () => {
+    breaksOff();
+    jest.mocked(messagePage).mockResolvedValueOnce({
+      messages: [
+        { id: 'stored-9', role: 'user', text: 'How was my week?', createdAt: new Date() },
+        { id: 'stored-10', role: 'bite', text: 'A strong week!', createdAt: new Date() },
+      ],
+    });
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+
+    expect(await screen.findByText('A strong week!')).toBeOnTheScreen();
+    expect(messagePage).toHaveBeenCalledWith(41);
+    expect(screen.queryByText("Bite couldn't answer just now. Try again.")).toBeNull();
+    expect(screen.queryByLabelText('Bite is thinking')).toBeNull();
+  });
+
+  it('says so when Bite kept no answer', async () => {
+    breaksOff();
+    jest.mocked(messagePage).mockResolvedValueOnce({
+      messages: [{ id: 'stored-9', role: 'user', text: 'How was my week?', createdAt: new Date() }],
+    });
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+
+    expect(await screen.findByText("Bite couldn't answer just now. Try again.")).toBeOnTheScreen();
+  });
 });
 
 it('shows why the user cannot chat in place of the composer', async () => {

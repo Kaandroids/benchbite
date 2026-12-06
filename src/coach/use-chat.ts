@@ -2,16 +2,19 @@ import { PHOTO_REFUSALS, VOICE_REFUSALS } from '@shared/coach/chat';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AppState } from 'react-native';
 
 import { ACCESS_KEY, type Refusal } from '@/ai/access';
 import { deviceToday } from '@/i18n/dates';
 import { oneOf } from '@/lib/one-of';
+import { pause } from '@/lib/pause';
+import { reportProblem } from '@/lib/reporting';
 import { useWorkoutUnit } from '@/sets/workout-unit';
 
 import type { AnswerExpression } from './bite-expressions';
 import { afterEvent, afterStream, beginning, type Ending, type Failure } from './chat-ending';
 import { localTime, type MessagePhoto, type PhotosProblem, photosToSend } from './chat-photos';
-import { type ChatEvent, ChatRequestError, streamChat } from './chat-stream';
+import { type ChatEvent, ChatRequestError, ChatStreamBrokenError, streamChat } from './chat-stream';
 import {
   discardVoices,
   type MessageVoice,
@@ -24,6 +27,7 @@ import type { NoteCard } from './notes';
 import { isShownProposal, type ShownProposal } from './proposals';
 import { NOTES_KEY } from './notebook';
 import { mediaPaths } from './chat-media';
+import { findKeptAnswer } from './kept-answer';
 import { messagePage, type OlderMessages, THREADS_KEY } from './threads';
 
 /**
@@ -44,21 +48,6 @@ let lastStoppedAt = 0;
 /** For tests: no answer was stopped before. */
 export function forgetStops() {
   lastStoppedAt = 0;
-}
-
-/** Waits `ms`, or rejects when `signal` stops the wait. */
-function pause(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        reject(new Error('aborted'));
-      },
-      { once: true },
-    );
-  });
 }
 
 /** How many photos of a message, and whether its voice message, were removed (ADR 0170). */
@@ -251,6 +240,13 @@ export function useChat(
     setFailure(undefined);
     const controller = new AbortController();
     abort.current = controller;
+    // Whether the app went to the background while the answer came, where iOS breaks its
+    // connection; and whether the answer broke off, which the function may still have kept.
+    let away = AppState.currentState === 'background';
+    const watching = AppState.addEventListener('change', (state) => {
+      if (state === 'background') away = true;
+    });
+    let brokeOff = false;
 
     const onEvent = (event: ChatEvent) => {
       ending = afterEvent(ending, event);
@@ -314,6 +310,7 @@ export function useChat(
         await pause(RETRY_AFTER_MS, controller.signal);
         await streamChat(request, onEvent, controller.signal);
       }
+      brokeOff = !ending.ended;
       ending = afterStream(ending, 'closed');
     } catch (error) {
       const refused = draftRefusal(error, !!voice);
@@ -324,6 +321,11 @@ export function useChat(
         ending = { ...ending, ended: true };
         return;
       }
+      // The connection broke off once the answer began, or while the app was away: the answer
+      // may have been kept all the same. A response with an error is no such case.
+      brokeOff =
+        !controller.signal.aborted &&
+        (error instanceof ChatStreamBrokenError || (away && !(error instanceof ChatRequestError)));
       // Stopped by the user, or no answer came: what came stays.
       ending = controller.signal.aborted
         ? afterStream(ending, 'stopped')
@@ -333,6 +335,13 @@ export function useChat(
             error instanceof ChatRequestError ? error.status : undefined,
           );
     } finally {
+      watching.remove();
+      if (brokeOff) {
+        const sentAs = { text: message, photos: sent.length, voice: !!voice, at: now };
+        const recovery = await recovered(ending, biteId, sentAs, away);
+        ending = recovery;
+        keptNote ||= !!recovery.keptNote;
+      }
       abort.current = undefined;
       finish(ending, questionId, biteId);
       // What the message cost counts toward the month's budget, and the thread moves up the history.
@@ -340,6 +349,40 @@ export function useChat(
       void queryClient.invalidateQueries({ queryKey: THREADS_KEY });
       if (keptNote) void queryClient.invalidateQueries({ queryKey: NOTES_KEY });
     }
+  };
+
+  /**
+   * The ending of an answer that broke off, once the thread is read for it (#824, ADR 0196): the
+   * answer coach-chat kept takes the place of what came of it, without a failure; with none, the
+   * ending stays as it was. Bite still seems to think meanwhile, and a stop ends the wait.
+   */
+  const recovered = async (
+    ending: Ending,
+    biteId: string,
+    sent: Parameters<typeof findKeptAnswer>[1],
+    away: boolean,
+  ): Promise<Ending & { keptNote?: boolean }> => {
+    const controller = abort.current;
+    if (ending.threadId === undefined || !controller) return ending;
+    let kept: ChatMessage | undefined;
+    try {
+      kept = await findKeptAnswer(ending.threadId, sent, controller.signal);
+    } catch {
+      // Stopped while waiting: as an answer stopped before it said anything.
+      return { ...ending, failure: undefined, cut: 'stopped' };
+    }
+    reportProblem('Bite’s answer broke off', { background: away, kept: !!kept });
+    if (!kept) return ending;
+    const answer = kept;
+    updateMessage(biteId, (message) => ({ ...answer, id: message.id }));
+    return {
+      ...ending,
+      said: true,
+      ended: true,
+      failure: undefined,
+      cut: answer.cut,
+      keptNote: !!answer.notes?.length,
+    };
   };
 
   /** Sends a message to Bite, text, photos or both; its answer comes in as it is written. */
