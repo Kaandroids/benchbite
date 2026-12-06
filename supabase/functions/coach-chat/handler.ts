@@ -199,7 +199,7 @@ export async function handleChatRequest(req: Request, context: ChatContext): Pro
   // Whether Bite made a card earlier in the thread, which its answer may speak of (#386).
   let earlierCard = false;
   // A message sent again whose question the thread kept, with no whole answer to give back.
-  let keptQuestion = false;
+  let keptQuestion: number | undefined;
   if (request.threadId) {
     const thread = await context.supabase
       .from('coach_threads')
@@ -218,8 +218,8 @@ export async function handleChatRequest(req: Request, context: ChatContext): Pro
     // A message sent again, as after an answer that broke off, gets the answer kept for it,
     // without the model (#829, ADR 0198).
     const kept = request.messageKey ? keptFor(messages.data, request.messageKey) : undefined;
-    if (kept?.answer) return replay(request.threadId, kept.answer);
-    keptQuestion = kept !== undefined;
+    if (kept?.answer) return replay(request.threadId, kept.question, kept.answer);
+    keptQuestion = kept?.question.id;
     const results = messages.data.flatMap((row) =>
       (Array.isArray(row.content) ? row.content : []).map(resultOf),
     );
@@ -228,9 +228,9 @@ export async function handleChatRequest(req: Request, context: ChatContext): Pro
     history = messages.data.reverse().flatMap((row) => toMessage(row, cards));
   }
 
-  // Its question is asked again as a new one, as before names were kept, without the name the
-  // thread holds already.
-  const asked = keptQuestion ? { ...request, messageKey: undefined } : request;
+  // Its question is asked again as a new one, which takes the name over from the kept one, so
+  // that its answer is found by it next time.
+  const asked: Asked = { ...request, keyFrom: keptQuestion };
   const stop = new Stop(context, request.requestId);
   const body = new ReadableStream<Uint8Array>({
     start: (controller) => {
@@ -260,6 +260,12 @@ function eventText({ event, ...data }: ChatEvent): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
+/**
+ * A message to Bite, and the question kept earlier with its name, which its own question takes the
+ * name over from when it is saved.
+ */
+type Asked = ChatRequest & { keyFrom?: number };
+
 /** A message of a thread as the chat reads it, to answer a message sent again from it. */
 type KeptMessage = Pick<
   Database['public']['Tables']['coach_messages']['Row'],
@@ -271,28 +277,33 @@ type KeptMessage = Pick<
  * for it, if one was kept whole: an answer that stopped short is asked for again. Undefined when
  * the thread holds no such question.
  */
-function keptFor(messages: KeptMessage[], key: string): { answer?: KeptMessage } | undefined {
+function keptFor(
+  messages: KeptMessage[],
+  key: string,
+): { question: KeptMessage; answer?: KeptMessage } | undefined {
   const at = messages.findIndex(
     (message) => message.role === 'user' && message.message_key === key,
   );
   if (at === -1) return undefined;
   // The answer is saved with its question, as the message after it.
   const next = at > 0 ? messages[at - 1] : undefined;
-  return next?.role === 'bite' && !next.interrupted ? { answer: next } : {};
+  const question = messages[at];
+  return next?.role === 'bite' && !next.interrupted ? { question, answer: next } : { question };
 }
 
 /**
- * Gives a kept answer back as it came: its face, its cards and its text, then the end of the turn,
- * at no cost, as no model is asked.
+ * Gives a kept answer back as it came: what was said in a voice message, as written down, then the
+ * answer's face, its cards and its text, and the end of the turn, at no cost, as no model is asked.
  */
-function replay(threadId: number, answer: KeptMessage): Response {
-  const parts = Array.isArray(answer.content) ? answer.content : [];
-  const text = parts
-    .flatMap((part) =>
-      partOfType(part, 'text') && typeof part.text === 'string' ? [part.text] : [],
-    )
-    .join('');
+function replay(threadId: number, question: KeptMessage, answer: KeptMessage): Response {
+  const asked = partsOf(question);
+  const transcript = asked.some((part) => partOfType(part, 'audio'))
+    ? textsOf(asked).join('\n')
+    : '';
+  const parts = partsOf(answer);
+  const text = textsOf(parts).join('\n');
   const events: ChatEvent[] = [
+    ...(transcript ? [{ event: 'transcript' as const, text: transcript }] : []),
     { event: 'expression', expression: answer.expression ?? 'neutral' },
     ...parts.flatMap((part) => cardEvents(resultOf(part))),
     ...(text ? [{ event: 'text' as const, text }] : []),
@@ -483,7 +494,7 @@ class Turn {
 }
 
 async function answer(
-  request: ChatRequest,
+  request: Asked,
   media: Media,
   { history, earlierCard }: { history: Message[]; earlierCard: boolean },
   context: ChatContext,
@@ -974,12 +985,12 @@ async function saveWithMedia<Result extends { error: unknown }>(
 async function saveQuestion(
   context: ChatContext,
   threadId: number,
-  request: ChatRequest,
+  request: Asked,
   media: Media,
   transcript: string | undefined,
 ): Promise<boolean> {
   const saved = await saveWithMedia(context, threadId, media, (stored) =>
-    insertMessages(context, [question(threadId, request, stored, transcript)]),
+    insertMessages(context, [question(threadId, request, stored, transcript)], request.keyFrom),
   );
   if (saved && !saved.error) return true;
   logError('Could not save the question', saved?.error);
@@ -989,10 +1000,18 @@ async function saveQuestion(
 type NewMessage = Database['public']['Tables']['coach_messages']['Insert'];
 
 /**
- * Saves messages to a thread, giving their ids in order. A question whose name the thread holds
- * already, as one kept meanwhile by the request it was first sent with, is saved without it.
+ * Saves messages to a thread, giving their ids in order, the question taking its name over from
+ * the one kept earlier with it, `keyFrom`. A question whose name the thread holds all the same,
+ * as one kept meanwhile by the request it was first sent with, is saved without it.
  */
-async function insertMessages(context: ChatContext, messages: NewMessage[]) {
+async function insertMessages(context: ChatContext, messages: NewMessage[], keyFrom?: number) {
+  if (keyFrom !== undefined) {
+    const freed = await context.admin
+      .from('coach_messages')
+      .update({ message_key: null })
+      .eq('id', keyFrom);
+    if (freed.error) logError('Could not take the name of a question over', freed.error);
+  }
   const insert = (rows: NewMessage[]) =>
     context.admin.from('coach_messages').insert(rows).select('id').order('id');
   const saved = await insert(messages);
@@ -1007,28 +1026,32 @@ async function insertMessages(context: ChatContext, messages: NewMessage[]) {
 async function saveTurn(
   context: ChatContext,
   threadId: number,
-  request: ChatRequest,
+  request: Asked,
   media: Media,
   transcript: string | undefined,
   turn: Turn,
   interrupted: Interruption | undefined,
 ): Promise<number | undefined> {
   const messages = await saveWithMedia(context, threadId, media, (stored) =>
-    insertMessages(context, [
-      question(threadId, request, stored, transcript),
-      {
-        thread_id: threadId,
-        role: 'bite',
-        content: content(turn.trace, turn.text.trim()) as unknown as NonNullable<Json>,
-        expression: turn.expression ?? 'neutral',
-        model: turn.usage.model,
-        input_tokens: turn.usage.input,
-        cached_input_tokens: turn.usage.cached,
-        output_tokens: turn.usage.output,
-        thinking_tokens: turn.usage.thinking,
-        interrupted: interrupted ?? null,
-      },
-    ]),
+    insertMessages(
+      context,
+      [
+        question(threadId, request, stored, transcript),
+        {
+          thread_id: threadId,
+          role: 'bite',
+          content: content(turn.trace, turn.text.trim()) as unknown as NonNullable<Json>,
+          expression: turn.expression ?? 'neutral',
+          model: turn.usage.model,
+          input_tokens: turn.usage.input,
+          cached_input_tokens: turn.usage.cached,
+          output_tokens: turn.usage.output,
+          thinking_tokens: turn.usage.thinking,
+          interrupted: interrupted ?? null,
+        },
+      ],
+      request.keyFrom,
+    ),
   );
   if (!messages) return undefined;
   if (messages.error) return void logError('Could not save the messages', messages.error);
@@ -1146,14 +1169,10 @@ function toMessage(
   >,
   cards: Map<number, MealCardState>,
 ): Message[] {
-  const parts = Array.isArray(row.content) ? row.content : [];
+  const parts = partsOf(row);
   // A tool call an older answer of Bite's wrote as text is left out, so that Bite does not copy
   // it; what the user wrote is read whole.
-  const said = parts.flatMap((part) =>
-    partOfType(part, 'text') && typeof part.text === 'string'
-      ? [row.role === 'user' ? part.text : withoutTextCall(part.text)]
-      : [],
-  );
+  const said = textsOf(parts).map((text) => (row.role === 'user' ? text : withoutTextCall(text)));
   // What Bite proposed and the meals it estimated, with where they stand, so that it knows on
   // later messages, whether or not it said a word.
   const proposed = parts.flatMap((part) => {
@@ -1180,6 +1199,18 @@ function toMessage(
   const face = marker(row.expression ?? 'neutral');
   // Bite may have repeated what the user wrote.
   return [{ role: 'model', parts: [{ type: 'text', text: `${face} ${untagged(text)}` }] }];
+}
+
+/** The parts a saved message holds. */
+function partsOf(row: Pick<KeptMessage, 'content'>): Json[] {
+  return Array.isArray(row.content) ? row.content : [];
+}
+
+/** The text parts' texts of a saved message's `parts`. */
+function textsOf(parts: Json[]): string[] {
+  return parts.flatMap((part) =>
+    partOfType(part, 'text') && typeof part.text === 'string' ? [part.text] : [],
+  );
 }
 
 /** Whether a saved part is an object of this type. */
