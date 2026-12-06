@@ -151,12 +151,12 @@
         },
         {
           "name": "@tanstack/query-core",
-          "version": "5.107.1",
+          "version": "5.108.5",
           "copyright": ["Copyright (c) 2021-present Tanner Linsley"]
         },
         {
           "name": "@tanstack/react-query",
-          "version": "5.107.1",
+          "version": "5.108.5",
           "copyright": ["Copyright (c) 2021-present Tanner Linsley"]
         },
         {
@@ -334,7 +334,7 @@
         },
         {
           "name": "i18next",
-          "version": "27.1.1",
+          "version": "27.2.11",
           "copyright": ["Copyright (c) 2011-present i18next"]
         },
         {
@@ -397,7 +397,7 @@
         },
         {
           "name": "react-i18next",
-          "version": "17.1.13",
+          "version": "18.0.3",
           "copyright": ["Copyright (c) 2015-present i18next"]
         },
         {
@@ -479,11 +479,6 @@
           "name": "standard-navigation",
           "version": "0.0.5",
           "copyright": ["Copyright (c) 2026 React Navigation Contributors"]
-        },
-        {
-          "name": "use-sync-external-store",
-          "version": "1.7.0",
-          "copyright": ["Copyright (c) Meta Platforms, Inc. and affiliates."]
         },
         {
           "name": "warn-once",

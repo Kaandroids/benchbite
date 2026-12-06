@@ -371,6 +371,8 @@ file per language. See [ADR 0088](adr/0088-a-static-website-in-the-repository.md
 Dependabot opens a pull request each week for newer versions of the app's and the website's
 packages, the Edge Functions' imports and the workflows' actions, once a version has been out for a
 week (`.github/dependabot.yml`, [ADR 0130](adr/0130-keep-dependencies-current-with-dependabot.md)).
+Minor and patch versions come in one pull request a week for each place; a major version comes in
+one of its own ([ADR 0199](adr/0199-group-dependency-updates-by-week.md)).
 
 It leaves alone the packages Expo pins: those of `package.json` that
 `node_modules/expo/bundledNativeModules.json` names, with `expo` itself, and `@types/react` and
