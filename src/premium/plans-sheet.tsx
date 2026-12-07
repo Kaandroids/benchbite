@@ -6,6 +6,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { BiteSheet } from '@/coach/bite-sheet';
 import { openChat } from '@/coach/bite-route';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Note } from '@/components/ui/note';
 import { closeThen } from '@/components/ui/sheet';
@@ -215,29 +216,20 @@ function Plans({
 /** In place of the plans when the store's prices could not be read: nothing is sold without them. */
 function NoPrices({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
-  const { colors, radii, spacing } = useTheme();
+  const { spacing } = useTheme();
   return (
-    <View
-      accessibilityRole="alert"
-      style={[
-        styles.noPrices,
-        {
-          gap: spacing.md,
-          padding: spacing.lg,
-          borderRadius: radii.lg,
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-        },
-      ]}
-    >
-      <Icon name="offline" size={28} color="textMuted" />
-      <Text align="center">{t('premium.plans.noPrices', { store: STORE_NAME })}</Text>
-      <Button
-        variant="secondary"
-        size="small"
-        label={t('premium.plans.tryAgain')}
-        onPress={onRetry}
-      />
+    // A card cannot be an alert itself, so a view around it says the prices are missing.
+    <View accessibilityRole="alert">
+      <Card style={[styles.noPrices, { gap: spacing.md }]}>
+        <Icon name="offline" size={28} color="textMuted" />
+        <Text align="center">{t('premium.plans.noPrices', { store: STORE_NAME })}</Text>
+        <Button
+          variant="secondary"
+          size="small"
+          label={t('premium.plans.tryAgain')}
+          onPress={onRetry}
+        />
+      </Card>
     </View>
   );
 }
@@ -255,7 +247,7 @@ function Welcome({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors, radii, spacing } = useTheme();
+  const { spacing } = useTheme();
   const formatDay = useMonthDayFormat(new Date());
   const date = bought.until ? formatDay(bought.until) : null;
   const body =
@@ -271,25 +263,14 @@ function Welcome({
   ];
   return (
     <BiteSheet title={t('premium.welcome.title')} body={body} expression="happy" onClose={onClose}>
-      <View
-        style={[
-          styles.adds,
-          {
-            gap: spacing.sm,
-            padding: spacing.lg,
-            borderRadius: radii.lg,
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-          },
-        ]}
-      >
+      <Card style={{ gap: spacing.sm }}>
         {adds.map((add) => (
           <View key={add} style={[styles.add, { gap: spacing.sm }]}>
             <Icon name="check" size={20} color="primary" />
             <Text variant="bodyStrong">{add}</Text>
           </View>
         ))}
-      </View>
+      </Card>
       <View style={{ gap: spacing.xs }}>
         <Button label={t('premium.welcome.bite')} onPress={closeThen(onClose, () => openChat())} />
         <Button variant="ghost" label={t('premium.welcome.done')} onPress={onClose} />
@@ -306,10 +287,6 @@ const styles = StyleSheet.create({
   },
   noPrices: {
     alignItems: 'center',
-    borderWidth: 1,
-  },
-  adds: {
-    borderWidth: 1,
   },
   add: {
     flexDirection: 'row',
