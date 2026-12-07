@@ -23,13 +23,13 @@ const TOOLS: { icon: IconName; title: string; detail: string; href: Href }[] = [
   {
     icon: 'calendar',
     title: 'Offer: trial ends soon',
-    detail: 'The reminder before the free week ends, with sample prices',
+    detail: 'The reminder before the free week ends, with the planned prices',
     href: '/dev/trial-ending',
   },
   {
     icon: 'star',
     title: 'Offer: special offer',
-    detail: 'Premium for less, with a countdown and sample prices',
+    detail: 'Premium for less, with a countdown and the planned prices',
     href: '/dev/special-offer',
   },
 ];
