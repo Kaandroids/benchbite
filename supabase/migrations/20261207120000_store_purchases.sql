@@ -1,7 +1,8 @@
 -- Premium bought in the stores, through RevenueCat (#434, ADR 0200): the revenuecat-webhook
 -- function writes what RevenueCat says of a user's premium with apply_store_plan(), or ends it with
--- end_store_plan() when RevenueCat has none, and each trial a store starts with record_trial(). Trials are kept for good in `trials` (ADR 0183), and
--- plan_summary() reads whether the user had one from there, not from the current subscription.
+-- end_store_plan() when RevenueCat has none, and each trial a store starts with record_trial().
+-- Trials are kept for good in `trials` (ADR 0183), and plan_summary() reads whether the user had
+-- one from there, not from the current subscription.
 
 -- Where a trial was had: one of the stores, or given by hand, as a plan in development or the
 -- subscriptions there were before this record (ADR 0183). The website's comes with direct sales.

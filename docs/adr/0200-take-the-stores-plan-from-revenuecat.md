@@ -35,8 +35,8 @@ Apple's App Review buys in the sandbox, against the production backend.
   ids, such as RevenueCat's anonymous ones, are left alone, and so are guests, who cannot buy
   (ADR 0078).
 - **Postgres writes the plan**: `apply_store_plan()`, `end_store_plan()` and `record_trial()`, for
-  the service role only. A plan given by hand that lasts longer than the store's is kept, so that a purchase or its
-  end does not shorten it, as for App Review's account.
+  the service role only. A plan given by hand that lasts longer than the store's is kept, so that
+  a purchase or its end does not shorten it, as for App Review's account.
 - **Trials are kept in `trials`** (ADR 0183): one row per store trial, known by the store's original
   transaction, written from the event that reports it, which is a fact that does not change with
   order. A trial given by hand is kept too, and the migration counts every subscription there was
