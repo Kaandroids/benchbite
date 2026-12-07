@@ -6,8 +6,7 @@ import { Alert, Platform } from 'react-native';
 import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
 
-import { STORE_OFFER_KEY } from './prices';
-import { reloadAfterPlanChange } from './reload';
+import { reloadAfterStoreChange } from './reload';
 import { purchasesKey, restore } from './revenuecat';
 import { STORE_NAME } from './store';
 
@@ -36,8 +35,8 @@ export function useRestore(onRestored?: () => void) {
     setRestoring(true);
     try {
       const bought = await restore(userId);
-      void reloadAfterPlanChange(queryClient);
-      void queryClient.invalidateQueries({ queryKey: STORE_OFFER_KEY });
+      // A subscription moved from another account reaches the server through the webhook too.
+      reloadAfterStoreChange(queryClient);
       if (bought) {
         Alert.alert(
           t('premium.restored.title'),

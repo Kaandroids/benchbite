@@ -19,9 +19,9 @@ import { ThemeScheme, useTheme } from '@/theme';
 
 import { PLANNED_PRICES } from './planned-prices';
 import { PlanPicker } from './plan-picker';
-import { STORE_OFFER_KEY, useStoreOffer, type Billing } from './prices';
+import { useStoreOffer, type Billing } from './prices';
 import { useRestore } from './purchases';
-import { reloadWhileStoreWrites } from './reload';
+import { reloadAfterStoreChange } from './reload';
 import { buy, type Bought } from './revenuecat';
 import { STORE_NAME } from './store';
 import { TRIAL_DAYS } from './trial';
@@ -102,8 +102,7 @@ function Plans({
     const outcome = await buy(userId, ready.packages[billing]);
     switch (outcome.kind) {
       case 'bought':
-        reloadWhileStoreWrites(queryClient);
-        void queryClient.invalidateQueries({ queryKey: STORE_OFFER_KEY });
+        reloadAfterStoreChange(queryClient);
         if (changing) {
           onClose();
           return;

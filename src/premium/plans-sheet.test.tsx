@@ -5,6 +5,7 @@ import { openChat } from '@/coach/bite-route';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { PlansSheet } from './plans-sheet';
+import { reloadAfterStoreChange } from './reload';
 import { buy, restore } from './revenuecat';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -17,10 +18,7 @@ jest.mock('./revenuecat', () => ({
   buy: jest.fn(),
   restore: jest.fn(),
 }));
-jest.mock('./reload', () => ({
-  reloadAfterPlanChange: jest.fn(),
-  reloadWhileStoreWrites: jest.fn(),
-}));
+jest.mock('./reload', () => ({ reloadAfterStoreChange: jest.fn() }));
 
 const pack = (identifier: string, price: number, priceString: string, perMonth: string) => ({
   identifier,
@@ -61,6 +59,7 @@ describe('PlansSheet', () => {
 
     expect(buy).toHaveBeenCalledWith('user-1', MONTHLY);
     expect(await screen.findByText('Welcome to premium')).toBeOnTheScreen();
+    expect(reloadAfterStoreChange).toHaveBeenCalled();
     expect(
       screen.getByText(
         'Your free week runs until December 14. Then $9.99 a month, unless you cancel before.',
@@ -139,6 +138,8 @@ describe('PlansSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith('Premium is back', expect.any(String)));
     expect(onClose).toHaveBeenCalled();
+    // The plan moves to this account through the webhook, which takes a while.
+    expect(reloadAfterStoreChange).toHaveBeenCalled();
 
     jest.mocked(restore).mockResolvedValueOnce(null);
     await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
