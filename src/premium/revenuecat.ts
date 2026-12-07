@@ -1,6 +1,6 @@
 import { applicationId } from 'expo-application';
 import { Platform } from 'react-native';
-import Purchases from 'react-native-purchases';
+import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
 /**
  * RevenueCat's public key of the App Store app, which is not a secret: it only reads what the store
@@ -69,3 +69,72 @@ export function identifyCustomer(userId: string): Promise<void> {
 
 /** Resolves once the purchases have started; never without a key. */
 export const purchasesReady = () => configured;
+
+/** Makes `userId` RevenueCat's customer, or throws: nothing is bought or restored for another. */
+async function asCustomer(userId: string) {
+  await identifyCustomer(userId);
+  if (configuredUser !== userId) throw new Error('RevenueCat is not set to the signed-in user');
+}
+
+/** The entitlement the store products give, as RevenueCat's project names it (ADR 0200). */
+const ENTITLEMENT = 'premium';
+
+/** Premium as the store just gave it: in its trial or not, until when. */
+export type Bought = { trial: boolean; until: Date | null };
+
+/** The premium a customer has now, from RevenueCat's view of them; null without it. */
+function boughtOf(info: CustomerInfo): Bought | null {
+  const entitlement = info.entitlements.active[ENTITLEMENT];
+  if (!entitlement) return null;
+  return {
+    trial: entitlement.periodType === 'TRIAL',
+    until: entitlement.expirationDate ? new Date(entitlement.expirationDate) : null,
+  };
+}
+
+/** How a purchase ended: bought, left by the user, waiting for someone's approval, or failed. */
+export type PurchaseOutcome =
+  | { kind: 'bought'; bought: Bought }
+  | { kind: 'cancelled' }
+  | { kind: 'pending' }
+  | { kind: 'failed'; error: unknown };
+
+function errorCode(error: unknown): string | undefined {
+  return isObject(error) && typeof error.code === 'string' ? error.code : undefined;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Buys `pack` for `userId`, who is made RevenueCat's customer first, so that the webhook gives the
+ * plan to their account (ADR 0200). A purchase the store accepted without premium yet, as one
+ * still to be approved, counts as pending.
+ */
+export async function buy(userId: string, pack: PurchasesPackage): Promise<PurchaseOutcome> {
+  try {
+    await asCustomer(userId);
+    const { customerInfo } = await Purchases.purchasePackage(pack);
+    const bought = boughtOf(customerInfo);
+    return bought ? { kind: 'bought', bought } : { kind: 'pending' };
+  } catch (error) {
+    const code = errorCode(error);
+    if (
+      code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR ||
+      (isObject(error) && error.userCancelled === true)
+    ) {
+      return { kind: 'cancelled' };
+    }
+    if (code === Purchases.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) return { kind: 'pending' };
+    return { kind: 'failed', error };
+  }
+}
+
+/**
+ * Restores the store's purchases to `userId`: a subscription another account had moves to this
+ * one (ADR 0203). The premium it gives, or null for none; throws when the store cannot be asked.
+ */
+export async function restore(userId: string): Promise<Bought | null> {
+  await asCustomer(userId);
+  return boughtOf(await Purchases.restorePurchases());
+}

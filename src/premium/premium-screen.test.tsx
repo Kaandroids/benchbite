@@ -8,6 +8,13 @@ import { PremiumScreen } from './premium-screen';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/providers/session-provider', () => ({
+  ...jest.requireActual<typeof import('@/providers/session-provider')>(
+    '@/providers/session-provider',
+  ),
+  useUserId: () => 'user-1',
+  useIsAccount: () => true,
+}));
 jest.mock('./plan', () => ({
   ...jest.requireActual<typeof import('./plan')>('./plan'),
   usePlanSummary: jest.fn(),

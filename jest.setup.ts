@@ -27,5 +27,14 @@ jest.mock('react-native-purchases', () => ({
     configure: jest.fn(),
     logIn: jest.fn(() => Promise.resolve({ customerInfo: {}, created: false })),
     getOfferings: jest.fn(() => Promise.resolve({ all: {}, current: null })),
+    checkTrialOrIntroductoryPriceEligibility: jest.fn(() => Promise.resolve({})),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+    PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1', PAYMENT_PENDING_ERROR: '20' },
+    INTRO_ELIGIBILITY_STATUS: {
+      INTRO_ELIGIBILITY_STATUS_UNKNOWN: 0,
+      INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,
+      INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2,
+    },
   },
 }));

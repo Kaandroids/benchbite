@@ -1,6 +1,6 @@
 import Purchases from 'react-native-purchases';
 
-import { identifyCustomer, purchasesKey, purchasesReady } from './revenuecat';
+import { buy, identifyCustomer, purchasesKey, purchasesReady, restore } from './revenuecat';
 
 jest.mock('expo-application', () => ({ applicationId: 'com.benchbite.app' }));
 
@@ -67,5 +67,68 @@ describe('identifyCustomer', () => {
 
     await identifyCustomer('user-5');
     expect(Purchases.logIn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('buy', () => {
+  const pack = { identifier: '$rc_annual' } as never;
+  const premium = (periodType: string) => ({
+    customerInfo: {
+      entitlements: {
+        active: { premium: { periodType, expirationDate: '2026-12-14T10:00:00Z' } },
+      },
+    },
+  });
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('buys as the signed-in user and gives the premium bought', async () => {
+    jest.mocked(Purchases.purchasePackage).mockResolvedValueOnce(premium('TRIAL') as never);
+    await expect(buy('user-6', pack)).resolves.toEqual({
+      kind: 'bought',
+      bought: { trial: true, until: new Date('2026-12-14T10:00:00Z') },
+    });
+    expect(Purchases.logIn).toHaveBeenCalledWith('user-6');
+    expect(Purchases.purchasePackage).toHaveBeenCalledWith(pack);
+  });
+
+  it('tells a purchase the user left, one waiting for approval and one that failed', async () => {
+    jest
+      .mocked(Purchases.purchasePackage)
+      .mockRejectedValueOnce({ code: '1', userCancelled: true });
+    await expect(buy('user-6', pack)).resolves.toEqual({ kind: 'cancelled' });
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce({ code: '20' });
+    await expect(buy('user-6', pack)).resolves.toEqual({ kind: 'pending' });
+    // Accepted by the store without premium yet.
+    jest
+      .mocked(Purchases.purchasePackage)
+      .mockResolvedValueOnce({ customerInfo: { entitlements: { active: {} } } } as never);
+    await expect(buy('user-6', pack)).resolves.toEqual({ kind: 'pending' });
+    const error = { code: '2', message: 'The store had a problem' };
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(error);
+    await expect(buy('user-6', pack)).resolves.toEqual({ kind: 'failed', error });
+  });
+
+  it('never buys while RevenueCat cannot be set to the user', async () => {
+    jest.mocked(Purchases.logIn).mockRejectedValueOnce(new Error('offline'));
+    await expect(buy('user-7', pack)).resolves.toEqual({
+      kind: 'failed',
+      error: new Error('offline'),
+    });
+    expect(Purchases.purchasePackage).not.toHaveBeenCalled();
+  });
+});
+
+describe('restore', () => {
+  it('restores to the signed-in user and gives the premium found, if any', async () => {
+    jest.mocked(Purchases.restorePurchases).mockResolvedValueOnce({
+      entitlements: { active: { premium: { periodType: 'NORMAL', expirationDate: null } } },
+    } as never);
+    await expect(restore('user-8')).resolves.toEqual({ trial: false, until: null });
+    expect(Purchases.logIn).toHaveBeenLastCalledWith('user-8');
+    jest
+      .mocked(Purchases.restorePurchases)
+      .mockResolvedValueOnce({ entitlements: { active: {} } } as never);
+    await expect(restore('user-8')).resolves.toBeNull();
   });
 });

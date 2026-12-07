@@ -14,7 +14,7 @@ import { BILLING_LABEL, usePlanNumbers, usePlanSummary, type PaidSummary } from 
 import { PlanComparison } from './plan-comparison';
 import { FreeUsage, PaidUsage } from './plan-usage';
 import { PlansSheet } from './plans-sheet';
-import { usePurchasesSoon } from './purchases';
+import { useRestore } from './purchases';
 import { STORE_NAME, SUBSCRIPTIONS_URL } from './store';
 
 const BITE_SIZE = 80;
@@ -28,7 +28,7 @@ export function PremiumScreen({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const summary = usePlanSummary();
   const numbers = usePlanNumbers();
-  const restore = usePurchasesSoon();
+  const restore = useRestore();
   // A paid user changing plan, which starts from the one they are on.
   const [changing, setChanging] = useState(false);
   const free = summary.data?.plan === 'free' ? summary.data : null;
@@ -60,7 +60,11 @@ export function PremiumScreen({ onClose }: { onClose: () => void }) {
             <PlanComparison free={numbers.data.free} premium={numbers.data.premium} />
           </>
         ) : paid ? (
-          <Paid summary={paid} onChangePlan={() => setChanging(true)} onRestore={restore} />
+          <Paid
+            summary={paid}
+            onChangePlan={() => setChanging(true)}
+            onRestore={() => void restore()}
+          />
         ) : null
       ) : null}
 
@@ -68,6 +72,7 @@ export function PremiumScreen({ onClose }: { onClose: () => void }) {
         <PlansSheet
           trial={false}
           initialBilling={paid.billing}
+          changing
           onClose={() => setChanging(false)}
         />
       ) : null}

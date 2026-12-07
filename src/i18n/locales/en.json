@@ -2678,7 +2678,14 @@
       "termsTrialMonthly_other": "Nothing due today. After {{count}} days, {{price}} a month, renewing each month until you cancel, at least a day before it renews.",
       "termsYearly": "{{price}} a year, renewing each year until you cancel, at least a day before it renews.",
       "termsMonthly": "{{price}} a month, renewing each month until you cancel, at least a day before it renews.",
-      "privacy": "Privacy"
+      "privacy": "Privacy",
+      "terms": "Terms of use",
+      "confirming": "Confirm in {{store}}",
+      "failed": "The purchase didn't go through, and nothing was charged. Try again, or check your payment details in {{store}}.",
+      "tryAgain": "Try again",
+      "noPrices": "The prices couldn't be read from {{store}}. Check your connection and try again.",
+      "trialUsedApple": "This Apple ID has had the free week, so premium starts today.",
+      "trialUsedGoogle": "This Google account has had the free week, so premium starts today."
     },
     "accountFirst": {
       "title": "First, keep your progress safe",
@@ -2689,6 +2696,32 @@
     "seePremium": "See premium",
     "offerSheet": {
       "notNow": "Not now"
+    },
+    "pending": {
+      "title": "Waiting for approval",
+      "body": "{{store}} is waiting for the purchase to be approved, as by a family organiser or your bank.",
+      "note": "Premium starts as soon as it's approved. You can close this and keep using Benchbite meanwhile.",
+      "ok": "OK"
+    },
+    "welcome": {
+      "title": "Welcome to premium",
+      "trialYearly": "Your free week runs until {{date}}. Then {{price}} a year, unless you cancel before.",
+      "trialMonthly": "Your free week runs until {{date}}. Then {{price}} a month, unless you cancel before.",
+      "paid": "Premium runs until {{date}} and renews then, unless you cancel before.",
+      "chat": "Chat and voice with Bite",
+      "photos": "Meals from a photo, daily",
+      "reviews": "Week, month and period reviews",
+      "bite": "Say hi to Bite",
+      "done": "Done"
+    },
+    "restored": {
+      "title": "Premium is back",
+      "message": "Your subscription from {{store}} is on this account again.",
+      "noneTitle": "Nothing to restore",
+      "noneApple": "No premium subscription was found for the Apple ID on this iPhone. Signed in to the App Store with another one? Switch to it and try again.",
+      "noneGoogle": "No premium subscription was found for the Google account on this phone. Using another one in Google Play? Switch to it and try again.",
+      "failedTitle": "Couldn't restore",
+      "failedMessage": "Check your connection and try again."
     }
   },
   "health": {

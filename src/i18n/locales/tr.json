@@ -2678,7 +2678,14 @@
       "termsTrialMonthly_other": "Bugün ödeme yok. {{count}} gün sonra ayda {{price}}; yenilenmeden en az bir gün önce iptal edene kadar her ay yenilenir.",
       "termsYearly": "Yılda {{price}}; yenilenmeden en az bir gün önce iptal edene kadar her yıl yenilenir.",
       "termsMonthly": "Ayda {{price}}; yenilenmeden en az bir gün önce iptal edene kadar her ay yenilenir.",
-      "privacy": "Gizlilik"
+      "privacy": "Gizlilik",
+      "terms": "Kullanım koşulları",
+      "confirming": "{{store}} üzerinden onayla",
+      "failed": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da {{store}} ödeme bilgilerini kontrol et.",
+      "tryAgain": "Tekrar dene",
+      "noPrices": "Fiyatlar {{store}} üzerinden okunamadı. Bağlantını kontrol edip tekrar dene.",
+      "trialUsedApple": "Bu Apple kimliği ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor.",
+      "trialUsedGoogle": "Bu Google hesabı ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor."
     },
     "accountFirst": {
       "title": "Önce ilerlemeni güvenceye al",
@@ -2689,6 +2696,32 @@
     "seePremium": "Premium'a bak",
     "offerSheet": {
       "notNow": "Şimdi değil"
+    },
+    "pending": {
+      "title": "Onay bekleniyor",
+      "body": "{{store}}, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından.",
+      "note": "Onaylandığı anda premium başlar. Bunu kapatıp bu arada Benchbite’ı kullanmaya devam edebilirsin.",
+      "ok": "Tamam"
+    },
+    "welcome": {
+      "title": "Premium’a hoş geldin",
+      "trialYearly": "Ücretsiz haftan {{date}} tarihine kadar sürüyor. Sonra, daha önce iptal etmezsen yılda {{price}}.",
+      "trialMonthly": "Ücretsiz haftan {{date}} tarihine kadar sürüyor. Sonra, daha önce iptal etmezsen ayda {{price}}.",
+      "paid": "Premium {{date}} tarihine kadar sürüyor; daha önce iptal etmezsen o gün yenilenir.",
+      "chat": "Bite ile yazışma ve sesli sohbet",
+      "photos": "Fotoğraftan öğün, her gün",
+      "reviews": "Hafta, ay ve dönem değerlendirmeleri",
+      "bite": "Bite’a merhaba de",
+      "done": "Tamam"
+    },
+    "restored": {
+      "title": "Premium geri geldi",
+      "message": "{{store}} aboneliğin yeniden bu hesapta.",
+      "noneTitle": "Geri yüklenecek bir şey yok",
+      "noneApple": "Bu iPhone’daki Apple kimliği için premium abonelik bulunamadı. App Store’a başka bir kimlikle mi giriş yaptın? Ona geçip tekrar dene.",
+      "noneGoogle": "Bu telefondaki Google hesabı için premium abonelik bulunamadı. Google Play’de başka bir hesap mı kullanıyorsun? Ona geçip tekrar dene.",
+      "failedTitle": "Geri yüklenemedi",
+      "failedMessage": "Bağlantını kontrol edip tekrar dene."
     }
   },
   "health": {

@@ -11,10 +11,12 @@ type PlanPickerProps = {
   prices: PlanPrices;
   billing: Billing;
   onChange: (billing: Billing) => void;
+  /** While a purchase runs, which keeps the plan it was started with. */
+  disabled?: boolean;
 };
 
 /** The yearly and the monthly plan as two rows to choose from, the yearly one marked best value. */
-export function PlanPicker({ prices, billing, onChange }: PlanPickerProps) {
+export function PlanPicker({ prices, billing, onChange, disabled = false }: PlanPickerProps) {
   const { t, i18n } = useTranslation();
   const { colors, scheme, spacing } = useTheme();
   // The badge stands out of either: dark on a light screen, orange on a dark one.
@@ -35,14 +37,15 @@ export function PlanPicker({ prices, billing, onChange }: PlanPickerProps) {
   ] as const;
 
   return (
-    <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
+    <View accessibilityRole="radiogroup" style={{ gap: spacing.sm, opacity: disabled ? 0.5 : 1 }}>
       {plans.map((plan) => {
         const checked = billing === plan.value;
         return (
           <Pressable
             key={plan.value}
             accessibilityRole="radio"
-            accessibilityState={{ checked }}
+            accessibilityState={{ checked, disabled }}
+            disabled={disabled}
             onPress={() => onChange(plan.value)}
             style={[
               styles.row,

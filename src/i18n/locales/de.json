@@ -2678,7 +2678,14 @@
       "termsTrialMonthly_other": "Heute nichts fällig. Nach {{count}} Tagen {{price}} im Monat, monatlich verlängert, bis du kündigst, spätestens einen Tag vor der Verlängerung.",
       "termsYearly": "{{price}} im Jahr, jährlich verlängert, bis du kündigst, spätestens einen Tag vor der Verlängerung.",
       "termsMonthly": "{{price}} im Monat, monatlich verlängert, bis du kündigst, spätestens einen Tag vor der Verlängerung.",
-      "privacy": "Datenschutz"
+      "privacy": "Datenschutz",
+      "terms": "Nutzungsbedingungen",
+      "confirming": "Bestätige im {{store}}",
+      "failed": "Der Kauf hat nicht geklappt, es wurde nichts berechnet. Versuch es noch mal oder prüfe deine Zahlungsdaten im {{store}}.",
+      "tryAgain": "Erneut versuchen",
+      "noPrices": "Die Preise konnten nicht aus dem {{store}} geladen werden. Prüfe deine Verbindung und versuch es noch mal.",
+      "trialUsedApple": "Diese Apple-ID hatte die Gratiswoche schon, Premium startet also heute.",
+      "trialUsedGoogle": "Dieses Google-Konto hatte die Gratiswoche schon, Premium startet also heute."
     },
     "accountFirst": {
       "title": "Sichere zuerst deinen Fortschritt",
@@ -2689,6 +2696,32 @@
     "seePremium": "Premium ansehen",
     "offerSheet": {
       "notNow": "Nicht jetzt"
+    },
+    "pending": {
+      "title": "Wartet auf Freigabe",
+      "body": "Der {{store}} wartet darauf, dass der Kauf freigegeben wird, etwa von deiner Familienorganisation oder deiner Bank.",
+      "note": "Premium startet, sobald der Kauf freigegeben ist. Du kannst das schließen und Benchbite so lange weiter nutzen.",
+      "ok": "OK"
+    },
+    "welcome": {
+      "title": "Willkommen bei Premium",
+      "trialYearly": "Deine Gratiswoche läuft bis {{date}}. Danach {{price}} im Jahr, wenn du nicht vorher kündigst.",
+      "trialMonthly": "Deine Gratiswoche läuft bis {{date}}. Danach {{price}} im Monat, wenn du nicht vorher kündigst.",
+      "paid": "Premium läuft bis {{date}} und verlängert sich dann, wenn du nicht vorher kündigst.",
+      "chat": "Chat und Sprache mit Bite",
+      "photos": "Mahlzeiten per Foto, täglich",
+      "reviews": "Wochen-, Monats- und Zeitraum-Rückblicke",
+      "bite": "Sag Bite hallo",
+      "done": "Fertig"
+    },
+    "restored": {
+      "title": "Premium ist zurück",
+      "message": "Dein Abo aus dem {{store}} ist wieder bei diesem Konto.",
+      "noneTitle": "Nichts wiederherzustellen",
+      "noneApple": "Für die Apple-ID auf diesem iPhone wurde kein Premium-Abo gefunden. Im App Store mit einer anderen angemeldet? Wechsle zu ihr und versuch es noch mal.",
+      "noneGoogle": "Für das Google-Konto auf diesem Handy wurde kein Premium-Abo gefunden. Nutzt du in Google Play ein anderes? Wechsle zu ihm und versuch es noch mal.",
+      "failedTitle": "Wiederherstellen fehlgeschlagen",
+      "failedMessage": "Prüfe deine Verbindung und versuch es noch mal."
     }
   },
   "health": {
