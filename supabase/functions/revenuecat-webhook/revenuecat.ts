@@ -2,6 +2,7 @@
 // ADR 0200). The webhook asks for it on every event rather than trusting the event, as RevenueCat
 // advises: events can come twice, late or out of order, and the customer is always current.
 import { isObject } from '../_shared/json.ts';
+import { subscriberRequest } from '../_shared/revenuecat_customer.ts';
 
 /** The entitlement the store products give, as RevenueCat's project names it. */
 export const ENTITLEMENT = 'premium';
@@ -18,10 +19,7 @@ export type FetchSubscriber = (appUserId: string) => Promise<Subscriber>;
 /** A FetchSubscriber that asks RevenueCat's API with the project's secret key. */
 export function subscriberFetcher(secretKey: string): FetchSubscriber {
   return async (appUserId) => {
-    const response = await fetch(
-      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`,
-      { headers: { Authorization: `Bearer ${secretKey}` }, signal: AbortSignal.timeout(15_000) },
-    );
+    const response = await subscriberRequest(secretKey, appUserId);
     if (!response.ok) throw new Error(`RevenueCat answered ${response.status}`);
     const body: unknown = await response.json();
     const subscriber = isObject(body) ? body.subscriber : undefined;

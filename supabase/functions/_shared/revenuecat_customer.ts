@@ -1,6 +1,22 @@
 // Removing a user's customer from RevenueCat when the user is deleted (ADR 0204), as the privacy
 // policy says: RevenueCat knows every user who opened the plans, guests too (ADR 0201).
 
+/**
+ * A request to RevenueCat's API (v1) about the customer `appUserId`, with the project's secret key,
+ * as the webhook reads customers (ADR 0200) and deletion removes them (ADR 0204).
+ */
+export function subscriberRequest(
+  secretKey: string,
+  appUserId: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${secretKey}` },
+    signal: AbortSignal.timeout(15_000),
+  });
+}
+
 /** Removes the customer whose app user id is `userId`; throws when RevenueCat did not. */
 export type RemoveCustomer = (userId: string) => Promise<void>;
 
@@ -12,14 +28,7 @@ export type RemoveCustomer = (userId: string) => Promise<void>;
 export function customerRemover(secretKey: string | undefined): RemoveCustomer | undefined {
   if (!secretKey) return undefined;
   return async (userId) => {
-    const response = await fetch(
-      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`,
-      {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${secretKey}` },
-        signal: AbortSignal.timeout(15_000),
-      },
-    );
+    const response = await subscriberRequest(secretKey, userId, { method: 'DELETE' });
     await response.body?.cancel();
     if (!response.ok && response.status !== 404) {
       throw new Error(`RevenueCat answered ${response.status}`);
