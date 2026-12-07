@@ -170,11 +170,15 @@ grep -qaF -- "$host" "$APP/main.jsbundle" ||
   fail "The built app does not name $host: check which environment files the build read."
 
 # RevenueCat's Test Store buys premium for free, so its key, read only in development, must not be
-# in the release's bundle (ADR 0201). Expo reads .env.local for a release too.
-test_store_key=${EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY:-$(value_in .env.local EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY)}
-if [[ -n $test_store_key ]] && grep -qaF -- "$test_store_key" "$APP/main.jsbundle"; then
-  fail "The built app holds RevenueCat's Test Store key: do not install or ship it."
-fi
+# in the release's bundle (ADR 0201), from whichever file Expo read it, .env.local among them.
+for file in "$ENV_FILE" .env.local .env.production .env; do
+  test_store_key=$(value_in "$file" EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY)
+  for value in "$test_store_key" "${EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY:-}"; do
+    if [[ -n $value ]] && grep -qaF -- "$value" "$APP/main.jsbundle"; then
+      fail "The built app holds RevenueCat's Test Store key: do not install or ship it."
+    fi
+  done
+done
 
 if $install; then
   echo "Installing…"
