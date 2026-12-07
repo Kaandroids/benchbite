@@ -11,8 +11,7 @@ import { ThemeScheme, useTheme } from '@/theme';
 
 import { usePurchasesSoon } from './purchases';
 import { PlanPicker } from './plan-picker';
-import type { Billing } from './prices';
-import { PLAN_PRICES } from './sample-prices';
+import { usePlanPrices, type Billing } from './prices';
 import { TRIAL_DAYS } from './trial';
 
 /** What is due and when it renews, by whether the trial comes first and how it is billed. */
@@ -49,7 +48,8 @@ function Plans({ trial, initialBilling = 'yearly', onClose }: PlansSheetProps) {
   const { spacing } = useTheme();
   const [billing, setBilling] = useState<Billing>(initialBilling);
   const restore = usePurchasesSoon();
-  const price = billing === 'yearly' ? PLAN_PRICES.yearly : PLAN_PRICES.monthly;
+  const prices = usePlanPrices();
+  const price = billing === 'yearly' ? prices.yearly : prices.monthly;
 
   return (
     <BiteSheet
@@ -57,7 +57,7 @@ function Plans({ trial, initialBilling = 'yearly', onClose }: PlansSheetProps) {
       body={trial ? t('premium.plans.trialThen', { count: TRIAL_DAYS }) : t('premium.plans.body')}
       onClose={onClose}
     >
-      <PlanPicker prices={PLAN_PRICES} billing={billing} onChange={setBilling} />
+      <PlanPicker prices={prices} billing={billing} onChange={setBilling} />
       <View style={{ gap: spacing.sm }}>
         <Button
           label={

@@ -14,8 +14,8 @@ import { useTheme } from '@/theme';
 import { AccountFirstSheet } from './account-first-sheet';
 import type { FreeSummary } from './plan';
 import { PlansSheet } from './plans-sheet';
+import { usePlanPrices } from './prices';
 import { usePurchasesSoon } from './purchases';
-import { PLAN_PRICES } from './sample-prices';
 import { TRIAL_DAYS } from './trial';
 
 /** Bite cheering over a page's title and what it says under it, at the top of a premium page. */
@@ -59,6 +59,7 @@ export function GetPremiumFooter({ free }: { free: FreeSummary }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const [shown, setShown] = useState<'plans' | 'account' | null>(null);
+  const prices = usePlanPrices();
   // The trial is offered once, to a user who has not had it.
   const trial = !free.hadTrial;
   const close = () => setShown(null);
@@ -71,7 +72,7 @@ export function GetPremiumFooter({ free }: { free: FreeSummary }) {
       />
       <Text variant="caption" color="textMuted" align="center">
         {t(trial ? 'premium.page.then' : 'premium.page.from', {
-          price: PLAN_PRICES.yearlyPerMonth,
+          price: prices.yearlyPerMonth,
         })}
       </Text>
       {shown === 'plans' ? <PlansSheet trial={trial} onClose={close} /> : null}

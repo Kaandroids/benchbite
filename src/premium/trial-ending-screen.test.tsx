@@ -23,7 +23,7 @@ describe('TrialEndingScreen', () => {
     expect(screen.getByText('2 more days together!')).toBeTruthy();
     expect(screen.getByLabelText('You used Bite on 4 days')).toBeTruthy();
     expect(screen.getByText('meal photos')).toBeTruthy();
-    expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(/€83\.88/);
+    expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(/€79\.99/);
   });
 
   it('names the user in the title, when they have a name', async () => {

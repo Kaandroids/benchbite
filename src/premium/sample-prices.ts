@@ -1,15 +1,12 @@
 import type { PlanPrices } from './prices';
 
 /**
- * The planned prices, which the premium page and the previews show until the store's are read with
- * the purchases.
+ * The prices set in App Store Connect for Germany, which the previews show, and the plans until the
+ * store's are read (ADR 0201).
  */
 export const SAMPLE_PRICES: PlanPrices = {
-  yearly: '€83.88',
+  yearly: '€79.99',
   monthly: '€8.99',
-  yearlyPerMonth: '€6.99',
-  yearlySavePercent: 22,
+  yearlyPerMonth: '€6.67',
+  yearlySavePercent: 25,
 };
-
-/** The prices the plans are offered at; the store's take their place with the purchases. */
-export const PLAN_PRICES = SAMPLE_PRICES;
