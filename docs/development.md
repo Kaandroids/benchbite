@@ -33,7 +33,10 @@ cp .env.example .env.local
 `.env.local` holds the Supabase URL and publishable key the app connects to. It is ignored by
 Git, and the defaults point at the local Supabase stack. The Sentry DSN in it is optional: a
 development build reports nothing unless `EXPO_PUBLIC_SENTRY_IN_DEV=1` is set too, to try the
-setup ([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md)).
+setup ([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md)). So is RevenueCat's Test Store
+key, `EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY`: with it a development build on iOS reads the plans'
+prices from RevenueCat's Test Store, and without it shows the planned ones
+([ADR 0201](adr/0201-buy-through-revenuecats-sdk.md)).
 
 ## Run Supabase locally
 
