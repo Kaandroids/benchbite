@@ -215,3 +215,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0197](0197-keep-bites-answer-coming-in-the-background.md)                | Keep Bite's answer coming in the background                                             | Accepted                                             |
 | [0198](0198-give-a-message-sent-again-the-answer-kept-for-it.md)          | Give a message sent again the answer kept for it                                        | Accepted                                             |
 | [0199](0199-group-dependency-updates-by-week.md)                          | Group dependency updates by week                                                        | Accepted                                             |
+| [0200](0200-take-the-stores-plan-from-revenuecat.md)                      | Take the stores' plan from RevenueCat                                                   | Accepted                                             |
