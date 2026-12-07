@@ -115,6 +115,15 @@ Deno.test('an account without premium in RevenueCat is given the free plan', asy
   assertEquals(calls, [{ name: 'end_store_plan', args: { user_id: A } }]);
 });
 
+Deno.test("premium granted in RevenueCat's dashboard writes nothing", async () => {
+  for (const product of ['rc_promo_premium_weekly', 'rc_promo_premium_lifetime']) {
+    const granted = subscriber(product, { expires: null as unknown as string });
+    const { calls, ctx } = context({ [A]: granted });
+    assertEquals((await handleRevenueCatEvent(request(PURCHASE), ctx)).status, 200);
+    assertEquals(calls, []);
+  }
+});
+
 Deno.test('a transfer writes the plan of both accounts', async () => {
   const { calls, ctx } = context({ [B]: subscriber() });
   const transfer = { id: 'event-2', type: 'TRANSFER', transferred_from: [A], transferred_to: [B] };

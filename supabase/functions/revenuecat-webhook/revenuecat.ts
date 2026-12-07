@@ -33,10 +33,17 @@ export function subscriberFetcher(secretKey: string): FetchSubscriber {
   };
 }
 
-/** The plan the store gives a user: its current or last period, or the free plan for none. */
+/**
+ * The plan the store gives a user: its current or last period, the free plan for none, or nothing
+ * to write for premium RevenueCat's dashboard granted, which no store bills.
+ */
 export type StorePlan =
   | { plan: 'trial' | 'premium'; billing: 'monthly' | 'yearly'; starts: Date; ends: Date }
-  | { plan: 'free' };
+  | { plan: 'free' }
+  | { plan: 'granted' };
+
+/** The products of premium granted in RevenueCat's dashboard, rather than bought in a store. */
+const GRANTED = 'rc_promo_';
 
 /**
  * How a product is billed, from its id: `com.benchbite.app.premium.yearly` in the App Store,
@@ -57,12 +64,15 @@ function dateOf(value: unknown): Date | undefined {
  * The plan of the premium entitlement: the trial while the store's period is one, premium
  * otherwise, from its latest purchase until it expires, or the store's grace for a failed renewal
  * ends, whichever is later. An entitlement that has expired is still given, and ends the plan.
- * Throws for one the plan cannot be read from, such as a product of unknown billing.
+ * One granted in RevenueCat's dashboard, which may last for good, is left to it: plans are given
+ * by hand with give_plan(). Throws for one the plan cannot be read from, such as a product of
+ * unknown billing.
  */
 export function storePlanOf(subscriber: Subscriber): StorePlan {
   const entitlement = subscriber.entitlements[ENTITLEMENT];
   if (!isObject(entitlement)) return { plan: 'free' };
   const productId = entitlement.product_identifier;
+  if (typeof productId === 'string' && productId.startsWith(GRANTED)) return { plan: 'granted' };
   const starts = dateOf(entitlement.purchase_date);
   const expires = dateOf(entitlement.expires_date);
   const grace = dateOf(entitlement.grace_period_expires_date);

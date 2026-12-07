@@ -135,6 +135,7 @@ export async function handleRevenueCatEvent(
       });
       return new Response(null, { status: 500 });
     }
+    if (plan.plan === 'granted') continue;
     const { error } =
       plan.plan === 'free'
         ? await admin.rpc('end_store_plan', { user_id: userId })

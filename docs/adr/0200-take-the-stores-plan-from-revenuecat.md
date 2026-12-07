@@ -27,7 +27,8 @@ Apple's App Review buys in the sandbox, against the production backend.
   writes the plan that the `premium` entitlement gives: the trial while the store's period is one,
   premium otherwise, from the latest purchase until the entitlement expires, or the store's grace
   for a failed renewal ends, whichever is later. An entitlement that has expired ends the plan; for
-  a customer without one, `end_store_plan()` ends a plan from the store now. Out-of-order
+  a customer without one, `end_store_plan()` ends a plan from the store now. Premium granted in
+  RevenueCat's dashboard writes nothing; plans by hand are given with `give_plan()`. Out-of-order
   and repeated events then write the same thing, and no event needs to be stored.
 - **The accounts of an event** are the Supabase user ids among its customer's ids, and for a
   transfer both sides. The app identifies RevenueCat's customers by the Supabase user id; other

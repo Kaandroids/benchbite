@@ -42,6 +42,9 @@ Premium is bought in the stores through RevenueCat, whose webhook writes each us
    secret `REVENUECAT_WEBHOOK_AUTHORIZATION`.
 4. Send a test event from the webhook's page: the function answers 200 and writes nothing.
 
+Give premium by hand with `give_plan()`, not with RevenueCat's promotional grants: the webhook
+leaves those to RevenueCat and writes no plan for them.
+
 The scheduled photo purge and the removal of inactive guests read the project URL and a secret
 API key from the project's Vault ([ADR 0063](adr/0063-purge-chat-photos-from-a-queue.md),
 [ADR 0131](adr/0131-remove-guests-inactive-for-90-days.md)). Set them once, in the dashboard's
