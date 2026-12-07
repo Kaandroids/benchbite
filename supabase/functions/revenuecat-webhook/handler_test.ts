@@ -134,13 +134,19 @@ Deno.test('a grant in the dashboard does not hide a store subscription', async (
       },
     },
     subscriptions: {
-      rc_promo_premium_lifetime: { purchase_date: '2026-12-01T10:00:00Z', expires_date: null },
+      rc_promo_premium_lifetime: {
+        purchase_date: '2026-12-01T10:00:00Z',
+        expires_date: null,
+        store: 'promotional',
+      },
       'com.benchbite.app.premium.monthly': {
+        store: 'app_store',
         period_type: 'normal',
         purchase_date: '2026-12-07T10:00:00Z',
         expires_date: '2027-01-07T10:00:00Z',
       },
       premium: {
+        store: 'play_store',
         period_type: 'trial',
         product_plan_identifier: 'yearly',
         purchase_date: '2026-11-01T10:00:00Z',
@@ -162,6 +168,40 @@ Deno.test('a grant in the dashboard does not hide a store subscription', async (
       },
     },
   ]);
+});
+
+Deno.test("a purchase in RevenueCat's Test Store gives no plan", async () => {
+  const test = subscriber('yearly');
+  (test.subscriptions.yearly as Record<string, unknown>).store = 'test_store';
+  const { calls, ctx } = context({ [A]: test });
+  assertEquals((await handleRevenueCatEvent(request(PURCHASE), ctx)).status, 200);
+  assertEquals(calls, [{ name: 'end_store_plan', args: { user_id: A } }]);
+});
+
+Deno.test('a subscription from a store that counts is kept beside a Test Store one', () => {
+  const both = subscriber('yearly');
+  both.subscriptions = {
+    yearly: { store: 'test_store', period_type: 'normal' },
+    'com.benchbite.app.premium.monthly': {
+      store: 'app_store',
+      period_type: 'normal',
+      purchase_date: '2026-12-07T10:00:00Z',
+      expires_date: '2027-01-07T10:00:00Z',
+    },
+  };
+  assertEquals(storePlanOf(both), {
+    plan: 'premium',
+    billing: 'monthly',
+    starts: new Date('2026-12-07T10:00:00Z'),
+    ends: new Date('2027-01-07T10:00:00Z'),
+  });
+});
+
+Deno.test('a subscription without a store gives no plan', () => {
+  const unknown = subscriber();
+  delete (unknown.subscriptions['com.benchbite.app.premium.yearly'] as Record<string, unknown>)
+    .store;
+  assertEquals(storePlanOf(unknown), { plan: 'free' });
 });
 
 Deno.test('a transfer writes the plan of both accounts', async () => {

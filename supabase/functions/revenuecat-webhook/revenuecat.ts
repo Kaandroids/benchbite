@@ -47,6 +47,21 @@ export type StorePlan =
 const GRANTED = 'rc_promo_';
 
 /**
+ * The stores whose subscriptions give a plan, as RevenueCat's API names them. Any other, as
+ * RevenueCat's Test Store, whose purchases cost nothing, gives none (ADR 0202).
+ */
+const STORES = new Set(['app_store', 'play_store']);
+
+/** Whether a subscription was bought in one of the stores that give a plan. */
+function fromStore(subscription: unknown): subscription is Record<string, unknown> {
+  return (
+    isObject(subscription) &&
+    typeof subscription.store === 'string' &&
+    STORES.has(subscription.store)
+  );
+}
+
+/**
  * How a product is billed, from its id: `com.benchbite.app.premium.yearly` in the App Store,
  * `premium:yearly` (the subscription and its base plan) in Google Play.
  */
@@ -74,7 +89,7 @@ function endOf(expires: Date, grace: Date | undefined): Date {
 function latestStorePlan(subscriber: Subscriber): StorePlan | undefined {
   let latest: (StorePlan & { plan: 'trial' | 'premium' }) | undefined;
   for (const [productId, subscription] of Object.entries(subscriber.subscriptions)) {
-    if (productId.startsWith(GRANTED) || !isObject(subscription)) continue;
+    if (productId.startsWith(GRANTED) || !fromStore(subscription)) continue;
     const basePlan = subscription.product_plan_identifier;
     const billing =
       billingOf(productId) ?? (typeof basePlan === 'string' ? billingOf(basePlan) : undefined);
@@ -100,8 +115,10 @@ function latestStorePlan(subscriber: Subscriber): StorePlan | undefined {
  * ends, whichever is later. An entitlement that has expired is still given, and ends the plan.
  * One granted in RevenueCat's dashboard, which may last for good, shows instead of a store
  * subscription the user has too, whose plan is then given; without one, the grant is left to
- * RevenueCat, as plans are given by hand with give_plan(). Throws for an entitlement the plan
- * cannot be read from, such as a product of unknown billing.
+ * RevenueCat, as plans are given by hand with give_plan(). Only the App Store and Google Play
+ * count: an entitlement from another store gives the plan of a subscription from those, or the free
+ * plan. Throws for an entitlement the plan cannot be read from, such as a product of unknown
+ * billing.
  */
 export function storePlanOf(subscriber: Subscriber): StorePlan {
   const entitlement = subscriber.entitlements[ENTITLEMENT];
@@ -116,10 +133,13 @@ export function storePlanOf(subscriber: Subscriber): StorePlan {
   if (typeof productId !== 'string' || !starts || !expires) {
     throw new Error('The premium entitlement has no product or period');
   }
-  const billing = billingOf(productId);
-  if (!billing) throw new Error(`A product of unknown billing: ${productId}`);
   // Google Play's subscriptions are listed without their base plan.
   const subscription = subscriber.subscriptions[productId.split(':')[0]];
-  const trial = isObject(subscription) && subscription.period_type === 'trial';
+  // An entitlement from another store, as the Test Store, gives nothing; a subscription the user
+  // has in a store that counts still does.
+  if (!fromStore(subscription)) return latestStorePlan(subscriber) ?? { plan: 'free' };
+  const billing = billingOf(productId);
+  if (!billing) throw new Error(`A product of unknown billing: ${productId}`);
+  const trial = subscription.period_type === 'trial';
   return { plan: trial ? 'trial' : 'premium', billing, starts, ends: endOf(expires, grace) };
 }
