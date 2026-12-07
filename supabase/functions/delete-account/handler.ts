@@ -9,6 +9,7 @@ import { codeHash, isCode } from '../_shared/deletion_code.ts';
 import { deleteUser } from '../_shared/delete_user.ts';
 import { isObject } from '../_shared/json.ts';
 import { readJson } from '../_shared/request.ts';
+import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
 import { type StoredUser, storedUser } from '../_shared/stored_user.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
@@ -22,6 +23,8 @@ const PASSWORD_SIGN_IN_PROVES_FOR = 60;
 export type DeleteContext = {
   /** A client with the service role, which alone deletes users. */
   admin: Client;
+  /** Removes the user's customer from RevenueCat (ADR 0204); none where no key is set. */
+  removeCustomer?: RemoveCustomer;
   /**
    * The user the request's token belongs to, the only one it may delete. Whether they are a guest,
    * and their address, are read as stored, not from the token (#528).
@@ -147,7 +150,7 @@ export async function handleDeleteRequest(req: Request, context: DeleteContext):
     const refusal = await proofRefused(await readJson(req, 4096), user, context);
     if (refusal) return refusal;
   }
-  if (!(await deleteUser(context.admin, context.userId))) {
+  if (!(await deleteUser(context.admin, context.userId, context.removeCustomer))) {
     return unavailable();
   }
   return Response.json({ deleted: true });

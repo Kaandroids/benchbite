@@ -4,11 +4,15 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
+import { customerRemover } from '../_shared/revenuecat_customer.ts';
 import { handleRemovalRequest } from './handler.ts';
 
 export default {
   // Only the scheduler calls it, with the project's secret API key, as it does purge-coach-media.
   fetch: withSupabase<Database>({ auth: 'secret', cors: 'disabled' }, (req, ctx) =>
-    handleRemovalRequest(req, { admin: ctx.supabaseAdmin }),
+    handleRemovalRequest(req, {
+      admin: ctx.supabaseAdmin,
+      removeCustomer: customerRemover(Deno.env.get('REVENUECAT_SECRET_KEY')),
+    }),
   ),
 };

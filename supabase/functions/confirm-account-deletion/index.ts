@@ -4,6 +4,7 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
+import { customerRemover } from '../_shared/revenuecat_customer.ts';
 import { siteUrl } from '../_shared/site.ts';
 import { handleDeletionConfirm } from './handler.ts';
 
@@ -12,6 +13,10 @@ export default {
   // works once and for 30 minutes. The platform's JWT check is off, as a form sends none. CORS is
   // off: the browser posts the form and follows the redirect, and no script reads the answer.
   fetch: withSupabase<Database>({ auth: 'none', cors: 'disabled' }, (req, ctx) =>
-    handleDeletionConfirm(req, { admin: ctx.supabaseAdmin, siteUrl: siteUrl() }),
+    handleDeletionConfirm(req, {
+      admin: ctx.supabaseAdmin,
+      siteUrl: siteUrl(),
+      removeCustomer: customerRemover(Deno.env.get('REVENUECAT_SECRET_KEY')),
+    }),
   ),
 };

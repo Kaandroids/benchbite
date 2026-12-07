@@ -101,13 +101,30 @@ Deno.test('takes batches until none are left', async () => {
 });
 
 Deno.test('starts no batch once its time is up', async () => {
-  const { admin, calls } = fakeAdmin({ batches: [fullBatch('a'), fullBatch('b')] });
+  const { admin, calls } = fakeAdmin({ batches: [fullBatch('a'), fullBatch('b'), fullBatch('c')] });
   let time = 0;
-  // Each look at the clock is 40% of the budget later, so that two batches start, not three.
-  const now = () => (time += TIME_BUDGET_MS * 0.4);
-  const response = await handleRemovalRequest(post(), { admin, now });
+  // Each guest takes 2.5% of the budget, so that two batches fit and a third does not start.
+  const removeCustomer = () => {
+    time += TIME_BUDGET_MS * 0.025;
+    return Promise.resolve();
+  };
+  const response = await handleRemovalRequest(post(), { admin, now: () => time, removeCustomer });
   assertEquals(calls.length, 2);
   assertEquals(await response.json(), { removed: 2 * BATCH_SIZE, failed: 0 });
+});
+
+Deno.test('starts no guest once its time is up, as RevenueCat may be slow', async () => {
+  const { admin, calls, attempts } = fakeAdmin({ batches: [fullBatch('a')] });
+  let time = 0;
+  // RevenueCat answers only at its timeout, 15 s for each guest.
+  const removeCustomer = () => {
+    time += 15_000;
+    return Promise.resolve();
+  };
+  const response = await handleRemovalRequest(post(), { admin, now: () => time, removeCustomer });
+  assertEquals(calls.length, 1);
+  assertEquals(attempts.length, Math.ceil(TIME_BUDGET_MS / 15_000));
+  assertEquals(await response.json(), { removed: attempts.length, failed: 0 });
 });
 
 Deno.test('goes on after a guest it could not delete, and counts it', async () => {

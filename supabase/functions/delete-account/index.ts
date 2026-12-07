@@ -6,6 +6,7 @@ import { withSupabase } from '@supabase/server';
 
 import { appleKey } from '../_shared/apple.ts';
 import type { Database } from '../_shared/database.types.ts';
+import { customerRemover } from '../_shared/revenuecat_customer.ts';
 import { handleDeleteRequest, passwordSignInFromClaims } from './handler.ts';
 
 export default {
@@ -19,6 +20,7 @@ export default {
       userId: ctx.userClaims!.id,
       passwordSignInAt: passwordSignInFromClaims(ctx.jwtClaims),
       appleKey: appleKey(),
+      removeCustomer: customerRemover(Deno.env.get('REVENUECAT_SECRET_KEY')),
     }),
   ),
 };

@@ -219,3 +219,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0201](0201-buy-through-revenuecats-sdk.md)                               | Buy through RevenueCat's SDK                                                            | Accepted                                             |
 | [0202](0202-give-no-plan-for-the-test-store.md)                           | Give no plan for RevenueCat's Test Store                                                | Accepted                                             |
 | [0203](0203-buy-and-restore-premium-in-the-app.md)                        | Buy and restore premium in the app                                                      | Accepted                                             |
+| [0204](0204-remove-the-revenuecat-customer-with-the-user.md)              | Remove the RevenueCat customer with the user                                            | Accepted                                             |

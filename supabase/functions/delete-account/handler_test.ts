@@ -171,6 +171,19 @@ Deno.test('removes the user’s export with them, and no other user’s', async 
   assertEquals(calls, ['remove', `delete ${A}`]);
 });
 
+Deno.test('removes the user’s RevenueCat customer before the user', async () => {
+  const { admin, calls } = fakeAdmin(new Set(), { stored: 'guest' });
+  const removeCustomer = (id: string) => {
+    calls.push(`revenuecat ${id}`);
+    return Promise.resolve();
+  };
+
+  const response = await handleDeleteRequest(post(), { ...noPassword(admin), removeCustomer });
+
+  assertEquals(response.status, 200);
+  assertEquals(calls, [`revenuecat ${A}`, `delete ${A}`]);
+});
+
 Deno.test('deletes a user without photos', async () => {
   const { admin, calls } = fakeAdmin(new Set(), { stored: 'guest' });
 

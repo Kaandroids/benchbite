@@ -1,20 +1,36 @@
 // Deleting a user and all that is theirs (#134, ADR 0087), from the app or from the website's link
 // (ADR 0094). The user's rows go with the user through their foreign keys, and the photos of their
-// chats through the queue of ADR 0063. Their exercise photos and their export (ADR 0169) go first:
-// if that fails nothing else has changed, and nothing could name those files once the user is gone.
+// chats through the queue of ADR 0063. Their exercise photos, their export (ADR 0169) and their
+// customer at RevenueCat (ADR 0204) go first: if that fails nothing else has changed and the
+// deletion is tried again. Once the user is gone nothing could name those files, and a call to
+// RevenueCat that failed would leave the customer for good.
 import { EXPORTS_BUCKET } from './data_export_zip.ts';
 import { EXERCISE_PHOTOS_BUCKET } from './exercise_photos.ts';
+import type { RemoveCustomer } from './revenuecat_customer.ts';
 import { emptyFolder } from './storage.ts';
 import { type Client, logError } from './supabase.ts';
 
-/** Deletes the user, with a client of the service role; false when it could not, and nothing went. */
-export async function deleteUser(admin: Client, userId: string): Promise<boolean> {
+/**
+ * Deletes the user, with a client of the service role; false when it could not, and nothing went.
+ * `removeCustomer` removes them from RevenueCat; none where no key is set.
+ */
+export async function deleteUser(
+  admin: Client,
+  userId: string,
+  removeCustomer: RemoveCustomer | undefined,
+): Promise<boolean> {
   try {
     await emptyFolder(admin, EXERCISE_PHOTOS_BUCKET, userId);
     // The export of the user's data, which holds it all (ADR 0169).
     await emptyFolder(admin, EXPORTS_BUCKET, userId);
   } catch (cause) {
     logError('Removing the files of a user being deleted failed', cause);
+    return false;
+  }
+  try {
+    await removeCustomer?.(userId);
+  } catch (cause) {
+    logError('Removing the RevenueCat customer of a user being deleted failed', cause);
     return false;
   }
 
