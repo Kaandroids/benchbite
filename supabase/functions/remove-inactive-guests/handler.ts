@@ -49,6 +49,8 @@ export async function handleRemovalRequest(
 
     let removed = 0;
     for (const guest of guests) {
+      // Each guest may wait on RevenueCat (ADR 0204), so the budget holds within a batch too.
+      if (now() >= deadline) break;
       if (tried.has(guest)) continue;
       tried.add(guest);
       const outcome = await removeGuest(admin, guest, removeCustomer);
