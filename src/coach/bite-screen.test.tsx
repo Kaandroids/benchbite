@@ -27,6 +27,13 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
+jest.mock('@/providers/session-provider', () => ({
+  ...jest.requireActual<typeof import('@/providers/session-provider')>(
+    '@/providers/session-provider',
+  ),
+  useUserId: () => 'user-1',
+  useIsAccount: () => true,
+}));
 jest.mock('@/lib/reporting', () => ({
   ...jest.requireActual('@/lib/reporting'),
   reportProblem: jest.fn(),

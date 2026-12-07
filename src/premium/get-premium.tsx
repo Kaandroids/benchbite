@@ -9,13 +9,15 @@ import { closeThen } from '@/components/ui/sheet';
 import { Sparkles } from '@/components/ui/sparkles';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
 import { AccountFirstSheet } from './account-first-sheet';
 import type { FreeSummary } from './plan';
 import { PlansSheet } from './plans-sheet';
 import { usePlanPrices } from './prices';
-import { usePurchasesSoon } from './purchases';
+import { useRestore } from './purchases';
+import { purchasesKey } from './revenuecat';
 import { TRIAL_DAYS } from './trial';
 
 /** Bite cheering over a page's title and what it says under it, at the top of a premium page. */
@@ -44,11 +46,33 @@ export function PremiumHero({
   );
 }
 
-/** Restores a purchase, at the top of a page that offers premium. */
+/**
+ * Restores a purchase, at the top of a page that offers premium. A guest is asked for an account
+ * first, as premium stays with an account (ADR 0078).
+ */
 export function RestoreLink() {
   const { t } = useTranslation();
-  const restore = usePurchasesSoon();
-  return <TextLink tone="muted" size="regular" label={t('premium.restore')} onPress={restore} />;
+  const { restore } = useRestore();
+  const isAccount = useIsAccount();
+  const [asking, setAsking] = useState(false);
+  const close = () => setAsking(false);
+  return (
+    <>
+      <TextLink
+        tone="muted"
+        size="regular"
+        label={t('premium.restore')}
+        onPress={() => (isAccount || !purchasesKey() ? void restore() : setAsking(true))}
+      />
+      {asking ? (
+        <AccountFirstSheet
+          onCreate={closeThen(close, () => router.push('/account/create'))}
+          onLogIn={closeThen(close, () => router.push('/account/login'))}
+          onClose={close}
+        />
+      ) : null}
+    </>
+  );
 }
 
 /**
