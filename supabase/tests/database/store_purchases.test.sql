@@ -181,7 +181,7 @@ select throws_ok(
 );
 reset role;
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
-select is((public.plan_summary()).had_trial, false, 'Premium given by hand is no trial had');
+select is((public.plan_summary()).had_trial, true, 'Premium, without a trial, uses the trial up too');
 reset role;
 
 -- The record lasts as long as the account.

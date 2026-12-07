@@ -40,8 +40,9 @@ Apple's App Review buys in the sandbox, against the production backend.
 - **Trials are kept in `trials`** (ADR 0183): one row per store trial, known by the store's original
   transaction, written from the event that reports it, which is a fact that does not change with
   order. A trial given by hand is kept too, and the migration counts every subscription there was
-  as a trial had. `plan_summary().had_trial` reads `trials`. No client reads or writes the table;
-  the data export includes it.
+  as a trial had. `plan_summary().had_trial` is true once `trials` keeps one, or once the account
+  had any plan: a period of premium, bought or given by hand, uses up the trial too. No client
+  reads or writes the table; the data export includes it.
 - **Sandbox purchases count**, in production too, so that App Review gets premium when it buys.
   They cost nothing, and only TestFlight testers and App Review can make them.
 - **A failure answers 500**, so that RevenueCat sends the event again.
@@ -59,6 +60,11 @@ Apple's App Review buys in the sandbox, against the production backend.
   and renewals and refunds happen while it is closed.
 
 ## Consequences
+
+- Two events of one user handled at the same moment can write in the opposite order to their
+  reads of RevenueCat, so an older state can be written last. It ends with that period at the
+  latest: a refunded user may keep premium until the period they paid for would have ended. This
+  is accepted as rare; reading the customer again after writing would only narrow it.
 
 - The function needs two secrets, `REVENUECAT_WEBHOOK_AUTHORIZATION` and `REVENUECAT_SECRET_KEY`,
   set by hand (docs/deployment.md). Until they are set it answers 500, and RevenueCat retries.

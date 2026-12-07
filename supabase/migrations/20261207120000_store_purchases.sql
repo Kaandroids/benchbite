@@ -159,7 +159,8 @@ begin
 end;
 $$;
 
--- As before (20261103160000_plan_summary.sql), and whether the trial was had is read from `trials`.
+-- As before (20261103160000_plan_summary.sql), and the trial is had once `trials` keeps one, or
+-- once the user had any plan.
 create or replace function public.plan_summary()
 returns public.plan_summary
 language plpgsql
@@ -179,7 +180,11 @@ begin
   windows := public.ai_windows((select auth.uid()));
   result.plan := windows.plan;
   result.account_required := public.is_guest();
-  result.had_trial := exists (select from public.trials t where t.user_id = (select auth.uid()));
+  -- A trial had, or any plan: a period of premium uses up the trial too, and a subscription's row,
+  -- replaced as the plan changes, is never removed.
+  result.had_trial :=
+    exists (select from public.trials t where t.user_id = (select auth.uid()))
+    or exists (select from public.subscriptions s where s.user_id = (select auth.uid()));
   select * into subscription from public.subscriptions s where s.user_id = (select auth.uid());
   if windows.plan = 'free' then
     result.photos_per_week := windows.weekly_count;
