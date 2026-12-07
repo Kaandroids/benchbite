@@ -3,9 +3,10 @@ import Purchases from 'react-native-purchases';
 
 import { openChat } from '@/coach/bite-route';
 import { reportError } from '@/lib/reporting';
-import { fireEvent, render, screen, waitFor } from '@/test/render';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@/test/render';
 
 import { PlansSheet } from './plans-sheet';
+import { useRestore } from './purchases';
 import { reloadAfterStoreChange } from './reload';
 import { buy, restore } from './revenuecat';
 
@@ -153,13 +154,17 @@ describe('PlansSheet', () => {
   });
 
   it('restores once for a quick second tap', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
     let finish = (_: null) => {};
     jest.mocked(restore).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
-    await open();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
-    finish(null);
-    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    const { result } = await renderHook(() => useRestore());
+    // Both taps in one go, before React renders again.
+    await act(async () => {
+      void result.current();
+      void result.current();
+      finish(null);
+    });
+    await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(restore).toHaveBeenCalledTimes(1);
   });
 
