@@ -30,7 +30,9 @@ Ask to Buy in Family Sharing or a bank's check, and the user can leave the store
   offers to read them again, instead of the planned prices it shows where purchases are off.
 - **The trial is offered only when the store would give it**: the server says the account has not
   had it, and the store does not say its account had it. Otherwise the sheet offers premium from
-  today, and says why.
+  today, and says why. When the store cannot tell, the trial is offered: Apple's payment sheet
+  shows the real price before anything is charged, and hiding it would keep the trial from new
+  users who are owed it.
 - **Restoring moves a subscription to the account that restores it**: RevenueCat's default, so a
   subscription bought on another Benchbite account with the same Apple ID leaves that account,
   whose plan the webhook ends (ADR 0200). A guest is asked for an account first, as for buying
