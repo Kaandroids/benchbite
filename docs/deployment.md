@@ -35,7 +35,9 @@ Premium is bought in the stores through RevenueCat, whose webhook writes each us
 
 1. In RevenueCat, create the project's `premium` entitlement and attach the store products to it.
 2. Under Project settings → API keys, create a secret API key, and set it as the Edge Function
-   secret `REVENUECAT_SECRET_KEY`.
+   secret `REVENUECAT_SECRET_KEY`. Deleting a user uses it too, to remove their RevenueCat
+   customer ([ADR 0204](adr/0204-remove-the-revenuecat-customer-with-the-user.md)); without it no
+   customer is removed.
 3. Under Integrations → Webhooks, add `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`
    for both environments, with an Authorization header of `Bearer ` and a random value, as
    `echo "Bearer $(openssl rand -hex 32)"` prints. Set the same text, in full, as the Edge Function
