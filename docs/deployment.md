@@ -30,6 +30,21 @@ Bite calls Gemini on Vertex AI in the EU
 To replace a key that may have leaked, delete it in Google Cloud, create another and set the
 secret again.
 
+Premium is bought in the stores through RevenueCat, whose webhook writes each user's plan
+([ADR 0200](adr/0200-take-the-stores-plan-from-revenuecat.md)). To set it up once:
+
+1. In RevenueCat, create the project's `premium` entitlement and attach the store products to it.
+2. Under Project settings → API keys, create a secret API key, and set it as the Edge Function
+   secret `REVENUECAT_SECRET_KEY`.
+3. Under Integrations → Webhooks, add `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`
+   for both environments, with an Authorization header of `Bearer ` and a random value, as
+   `echo "Bearer $(openssl rand -hex 32)"` prints. Set the same text, in full, as the Edge Function
+   secret `REVENUECAT_WEBHOOK_AUTHORIZATION`.
+4. Send a test event from the webhook's page: the function answers 200 and writes nothing.
+
+Give premium by hand with `give_plan()`, not with RevenueCat's promotional grants: the webhook
+leaves those to RevenueCat and writes no plan for them.
+
 The scheduled photo purge and the removal of inactive guests read the project URL and a secret
 API key from the project's Vault ([ADR 0063](adr/0063-purge-chat-photos-from-a-queue.md),
 [ADR 0131](adr/0131-remove-guests-inactive-for-90-days.md)). Set them once, in the dashboard's

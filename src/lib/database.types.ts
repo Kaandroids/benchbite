@@ -2043,6 +2043,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      trials: {
+        Row: {
+          channel: Database['public']['Enums']['trial_channel'];
+          created_at: string;
+          id: number;
+          started_at: string;
+          store_transaction: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: Database['public']['Enums']['trial_channel'];
+          created_at?: string;
+          id?: never;
+          started_at: string;
+          store_transaction?: string | null;
+          user_id: string;
+        };
+        Update: {
+          channel?: Database['public']['Enums']['trial_channel'];
+          created_at?: string;
+          id?: never;
+          started_at?: string;
+          store_transaction?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       user_streaks: {
         Row: {
           answered_through: string | null;
@@ -2634,6 +2662,16 @@ export type Database = {
       };
       apply_food_log_change: { Args: { change: Json }; Returns: undefined };
       apply_plan_limits: { Args: { owner: string }; Returns: undefined };
+      apply_store_plan: {
+        Args: {
+          billing: Database['public']['Enums']['billing_period'];
+          ends: string;
+          plan: Database['public']['Enums']['plan'];
+          starts: string;
+          user_id: string;
+        };
+        Returns: boolean;
+      };
       apply_workout_limits: {
         Args: {
           limits: Omit<
@@ -2895,6 +2933,7 @@ export type Database = {
       edited_workout_exercises: { Args: { edit: Json; workout: Json }; Returns: Json };
       end_ai_consent: { Args: { user_id: string }; Returns: undefined };
       end_health_app_consent: { Args: { user_id: string }; Returns: undefined };
+      end_store_plan: { Args: { user_id: string }; Returns: boolean };
       exercise_bests: {
         Args: { exercise_ids: string[] };
         Returns: {
@@ -3528,6 +3567,15 @@ export type Database = {
           weight_kg: number;
         }[];
       };
+      record_trial: {
+        Args: {
+          channel: Database['public']['Enums']['trial_channel'];
+          started_at: string;
+          store_transaction?: string;
+          user_id: string;
+        };
+        Returns: boolean;
+      };
       refresh_day_nutrition_targets: { Args: { from_day: string }; Returns: undefined };
       remove_old_account_deletions: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_auth_email_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -3995,6 +4043,7 @@ export type Database = {
       streak_state: 'done' | 'frozen' | 'missed' | 'open';
       subscription_source: 'manual' | 'revenuecat';
       training_setup: 'gym' | 'dumbbells' | 'bodyweight';
+      trial_channel: 'app_store' | 'play_store' | 'by_hand';
       weight_unit: 'kg' | 'lb';
       workout_type: 'full_body' | 'upper' | 'lower' | 'push' | 'pull' | 'legs';
     };
@@ -4310,6 +4359,7 @@ export const Constants = {
       streak_state: ['done', 'frozen', 'missed', 'open'],
       subscription_source: ['manual', 'revenuecat'],
       training_setup: ['gym', 'dumbbells', 'bodyweight'],
+      trial_channel: ['app_store', 'play_store', 'by_hand'],
       weight_unit: ['kg', 'lb'],
       workout_type: ['full_body', 'upper', 'lower', 'push', 'pull', 'legs'],
     },

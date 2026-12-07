@@ -616,3 +616,12 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
 entrypoint = "./functions/remove-inactive-guests/index.ts"
+
+# RevenueCat's webhook, which writes the plan the stores give (ADR 0200). RevenueCat calls it with
+# the Authorization header set in its dashboard, which the function checks; it has no user's JWT,
+# so the platform's JWT check is off.
+[functions.revenuecat-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+entrypoint = "./functions/revenuecat-webhook/index.ts"
