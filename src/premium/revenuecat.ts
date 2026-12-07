@@ -32,7 +32,7 @@ export function purchasesKey(
 
 /** The user RevenueCat's customer was made last, and the one it should be. */
 let configuredUser: string | null = null;
-let wantedUser: string | null = null;
+let wantedUser = '';
 /** Identifications run one after another, so that the last user wanted is the last made. */
 let queue = Promise.resolve();
 let markConfigured: () => void;
@@ -53,7 +53,7 @@ export function identifyCustomer(userId: string): Promise<void> {
   wantedUser = userId;
   const run = queue.then(async () => {
     const user = wantedUser;
-    if (user === null || user === configuredUser) return;
+    if (user === configuredUser) return;
     if (configuredUser === null) {
       Purchases.configure({ apiKey, appUserID: user });
       configuredUser = user;
