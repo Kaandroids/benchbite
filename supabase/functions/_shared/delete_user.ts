@@ -1,8 +1,9 @@
 // Deleting a user and all that is theirs (#134, ADR 0087), from the app or from the website's link
 // (ADR 0094). The user's rows go with the user through their foreign keys, and the photos of their
 // chats through the queue of ADR 0063. Their exercise photos, their export (ADR 0169) and their
-// customer at RevenueCat (ADR 0204) go first: if that fails nothing else has changed, and nothing
-// could name them once the user is gone.
+// customer at RevenueCat (ADR 0204) go first: if that fails nothing else has changed and the
+// deletion is tried again. Once the user is gone nothing could name those files, and a call to
+// RevenueCat that failed would leave the customer for good.
 import { EXPORTS_BUCKET } from './data_export_zip.ts';
 import { EXERCISE_PHOTOS_BUCKET } from './exercise_photos.ts';
 import type { RemoveCustomer } from './revenuecat_customer.ts';
