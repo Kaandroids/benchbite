@@ -39,6 +39,6 @@ RevenueCat's API names the store of each of a customer's subscriptions (`app_sto
 
 - A Test Store purchase in development writes the free plan for that user in the database the
   webhook writes to, production's; the local stack gets no webhook either way.
-- Selling through another store, as RevenueCat's own billing, needs its name added to the webhook.
+- Selling through another store, as RevenueCat's own billing, needs its name added to the webhook, to the stores that give a plan and to those that keep a trial.
 - A subscription whose store RevenueCat stops naming would give no plan; the tests keep the names
   RevenueCat documents.

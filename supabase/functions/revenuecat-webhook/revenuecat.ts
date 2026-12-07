@@ -48,7 +48,8 @@ const GRANTED = 'rc_promo_';
 
 /**
  * The stores whose subscriptions give a plan, as RevenueCat's API names them. Any other, as
- * RevenueCat's Test Store, whose purchases cost nothing, gives none (ADR 0202).
+ * RevenueCat's Test Store, whose purchases cost nothing, gives none (ADR 0202). The same stores
+ * as TRIAL_CHANNELS in handler.ts, by the API's names: a store is added to both.
  */
 const STORES = new Set(['app_store', 'play_store']);
 

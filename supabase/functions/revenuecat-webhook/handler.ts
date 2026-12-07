@@ -24,7 +24,10 @@ const MAX_BODY = 64 * 1024;
 /** The channels of a trial a store starts. */
 type StoreChannel = Exclude<Database['public']['Enums']['trial_channel'], 'by_hand'>;
 
-/** The stores a trial is kept for, by RevenueCat's name of each. */
+/**
+ * The stores a trial is kept for, by the event's name of each: the same as STORES in revenuecat.ts,
+ * which give a plan (ADR 0202). A store is added to both.
+ */
 const TRIAL_CHANNELS = new Map<string, StoreChannel>([
   ['APP_STORE', 'app_store'],
   ['PLAY_STORE', 'play_store'],
