@@ -18,3 +18,17 @@ export function reloadAfterPlanChange(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: PLAN_SUMMARY_KEY }),
   ]);
 }
+
+/**
+ * After a purchase, loads the plan again while the store's webhook writes it, which takes a few
+ * seconds and at worst a minute or more (ADR 0200), so that the app shows premium once the server
+ * gives it.
+ */
+export function reloadWhileStoreWrites(
+  queryClient: QueryClient,
+  delays = [0, 3_000, 10_000, 30_000, 90_000],
+) {
+  for (const delay of delays) {
+    setTimeout(() => void reloadAfterPlanChange(queryClient), delay);
+  }
+}
