@@ -158,6 +158,8 @@ select is(
 insert into public.subscriptions (user_id, plan, period_start, period_end, billing, source)
   values ('00000000-0000-0000-0000-000000000011', 'trial', now() - interval '9 days',
     now() - interval '2 days', 'monthly', 'manual');
+insert into public.trials (user_id, channel, started_at)
+  values ('00000000-0000-0000-0000-000000000011', 'app_store', now() - interval '9 days');
 select pg_temp.sign_in('00000000-0000-0000-0000-000000000011');
 create temp table h_summary as select * from public.plan_summary();
 reset role;
