@@ -19,9 +19,7 @@ function stubFetch(status: number) {
 Deno.test('a customer is removed through RevenueCat with the secret key', async () => {
   const fetch = stubFetch(200);
   try {
-    const remove = customerRemover((name) =>
-      name === 'REVENUECAT_SECRET_KEY' ? 'sk_test' : undefined,
-    );
+    const remove = customerRemover('sk_test');
     await remove!(USER);
     assertEquals(fetch.requests.length, 1);
     assertEquals(fetch.requests[0].method, 'DELETE');
@@ -33,26 +31,23 @@ Deno.test('a customer is removed through RevenueCat with the secret key', async 
 });
 
 Deno.test('a customer RevenueCat does not know counts as removed, a failure does not', async () => {
-  const env = () => 'sk_test';
   let fetch = stubFetch(404);
   try {
-    await customerRemover(env)!(USER);
+    await customerRemover('sk_test')!(USER);
   } finally {
     fetch.restore();
   }
   fetch = stubFetch(503);
   try {
-    await assertRejects(() => customerRemover(env)!(USER), Error, 'RevenueCat answered 503');
+    await assertRejects(() => customerRemover('sk_test')!(USER), Error, 'RevenueCat answered 503');
   } finally {
     fetch.restore();
   }
 });
 
 Deno.test('without a key there is nothing to remove', () => {
-  assertEquals(
-    customerRemover(() => undefined),
-    undefined,
-  );
+  assertEquals(customerRemover(undefined), undefined);
+  assertEquals(customerRemover(''), undefined);
 });
 
 /** A service role client whose storage is empty, keeping whether the user was deleted. */

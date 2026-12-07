@@ -4,6 +4,8 @@
 // guest that fails is left for a later run, and a guest who came back since they were found is
 // left alone.
 import { deleteUser } from '../_shared/delete_user.ts';
+import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
+
 import { type Client, logError } from '../_shared/supabase.ts';
 
 /** Guests asked for at a time. */
@@ -15,6 +17,8 @@ export const TIME_BUDGET_MS = 40_000;
 export type RemovalContext = {
   /** A client with the service role, which alone finds the guests and deletes them. */
   admin: Client;
+  /** Removes the user's customer from RevenueCat (ADR 0204); none where no key is set. */
+  removeCustomer?: RemoveCustomer;
   /** Milliseconds now, for the time budget. */
   now?: () => number;
 };
@@ -28,7 +32,7 @@ export async function handleRemovalRequest(
   if (req.method !== 'POST') {
     return Response.json({ error: 'method_not_allowed' }, { status: 405 });
   }
-  const { admin, now = Date.now } = context;
+  const { admin, removeCustomer, now = Date.now } = context;
   const deadline = now() + TIME_BUDGET_MS;
 
   const result: RemovalResult = { removed: 0, failed: 0 };
@@ -47,7 +51,7 @@ export async function handleRemovalRequest(
     for (const guest of guests) {
       if (tried.has(guest)) continue;
       tried.add(guest);
-      const outcome = await removeGuest(admin, guest);
+      const outcome = await removeGuest(admin, guest, removeCustomer);
       if (outcome === 'removed') removed++;
       else if (outcome === 'failed') result.failed++;
     }
@@ -63,6 +67,7 @@ export async function handleRemovalRequest(
 async function removeGuest(
   admin: Client,
   guest: string,
+  removeCustomer: RemoveCustomer | undefined,
 ): Promise<'removed' | 'failed' | 'returned'> {
   const { data: inactive, error } = await admin.rpc('guest_still_inactive', { p_user: guest });
   if (error) {
@@ -71,5 +76,5 @@ async function removeGuest(
   }
   if (!inactive) return 'returned';
   // deleteUser logs why it failed.
-  return (await deleteUser(admin, guest)) ? 'removed' : 'failed';
+  return (await deleteUser(admin, guest, removeCustomer)) ? 'removed' : 'failed';
 }

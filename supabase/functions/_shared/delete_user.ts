@@ -5,18 +5,18 @@
 // could name them once the user is gone.
 import { EXPORTS_BUCKET } from './data_export_zip.ts';
 import { EXERCISE_PHOTOS_BUCKET } from './exercise_photos.ts';
-import { customerRemover, type RemoveCustomer } from './revenuecat_customer.ts';
+import type { RemoveCustomer } from './revenuecat_customer.ts';
 import { emptyFolder } from './storage.ts';
 import { type Client, logError } from './supabase.ts';
 
 /**
  * Deletes the user, with a client of the service role; false when it could not, and nothing went.
- * `removeCustomer` removes them from RevenueCat, where a key is set.
+ * `removeCustomer` removes them from RevenueCat; none where no key is set.
  */
 export async function deleteUser(
   admin: Client,
   userId: string,
-  removeCustomer: RemoveCustomer | undefined = customerRemover(),
+  removeCustomer: RemoveCustomer | undefined,
 ): Promise<boolean> {
   try {
     await emptyFolder(admin, EXERCISE_PHOTOS_BUCKET, userId);
