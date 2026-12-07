@@ -44,7 +44,8 @@ Apple's App Review buys in the sandbox, against the production backend.
   had any plan: a period of premium, bought or given by hand, uses up the trial too. No client
   reads or writes the table; the data export includes it.
 - **Sandbox purchases count**, in production too, so that App Review gets premium when it buys.
-  They cost nothing, and only TestFlight testers and App Review can make them.
+  They cost nothing, and only TestFlight testers and App Review can make them. RevenueCat's Test
+  Store gives no plan (ADR 0202).
 - **A failure answers 500**, so that RevenueCat sends the event again.
 
 ## Alternatives considered

@@ -1,7 +1,8 @@
 // The work of revenuecat-webhook (#434, ADR 0200): RevenueCat tells it of every purchase, renewal,
 // cancellation, refund and transfer of premium. For each Benchbite account the event names, it
 // reads the customer from RevenueCat and writes the plan the store gives, and it keeps each trial
-// a store starts (ADR 0183). Sandbox purchases count as well, as App Review buys in the sandbox.
+// a store starts (ADR 0183). Sandbox purchases count as well, as App Review buys in the sandbox;
+// only the App Store and Google Play give a plan, not RevenueCat's Test Store (ADR 0202).
 import type { Database } from '../_shared/database.types.ts';
 import { USER_ID } from '../_shared/ids.ts';
 import { isObject, parseJson } from '../_shared/json.ts';
@@ -23,7 +24,10 @@ const MAX_BODY = 64 * 1024;
 /** The channels of a trial a store starts. */
 type StoreChannel = Exclude<Database['public']['Enums']['trial_channel'], 'by_hand'>;
 
-/** The stores a trial is kept for, by RevenueCat's name of each. */
+/**
+ * The stores a trial is kept for, by the event's name of each: the same as STORES in revenuecat.ts,
+ * which give a plan (ADR 0202). A store is added to both.
+ */
 const TRIAL_CHANNELS = new Map<string, StoreChannel>([
   ['APP_STORE', 'app_store'],
   ['PLAY_STORE', 'play_store'],
