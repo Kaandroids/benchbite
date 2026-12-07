@@ -35,7 +35,8 @@ export function subscriberFetcher(secretKey: string): FetchSubscriber {
 
 /**
  * The plan the store gives a user: its current or last period, the free plan for none, or nothing
- * to write for premium RevenueCat's dashboard granted, which no store bills.
+ * to write for premium RevenueCat's dashboard granted, which no store bills, to a user who has no
+ * store subscription.
  */
 export type StorePlan =
   | { plan: 'trial' | 'premium'; billing: 'monthly' | 'yearly'; starts: Date; ends: Date }
@@ -60,19 +61,55 @@ function dateOf(value: unknown): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
+/** The end of a period: its expiry, or the store's grace for a failed renewal if that is later. */
+function endOf(expires: Date, grace: Date | undefined): Date {
+  return grace && grace > expires ? grace : expires;
+}
+
+/**
+ * The plan of the user's store subscription that ends last, read from the subscriptions rather
+ * than the entitlement; none without one. Google Play lists a subscription without its base plan,
+ * which names the billing then.
+ */
+function latestStorePlan(subscriber: Subscriber): StorePlan | undefined {
+  let latest: (StorePlan & { plan: 'trial' | 'premium' }) | undefined;
+  for (const [productId, subscription] of Object.entries(subscriber.subscriptions)) {
+    if (productId.startsWith(GRANTED) || !isObject(subscription)) continue;
+    const basePlan = subscription.product_plan_identifier;
+    const billing =
+      billingOf(productId) ?? (typeof basePlan === 'string' ? billingOf(basePlan) : undefined);
+    const starts = dateOf(subscription.purchase_date);
+    const expires = dateOf(subscription.expires_date);
+    if (!billing || !starts || !expires) continue;
+    const ends = endOf(expires, dateOf(subscription.grace_period_expires_date));
+    if (!latest || ends > latest.ends) {
+      latest = {
+        plan: subscription.period_type === 'trial' ? 'trial' : 'premium',
+        billing,
+        starts,
+        ends,
+      };
+    }
+  }
+  return latest;
+}
+
 /**
  * The plan of the premium entitlement: the trial while the store's period is one, premium
  * otherwise, from its latest purchase until it expires, or the store's grace for a failed renewal
  * ends, whichever is later. An entitlement that has expired is still given, and ends the plan.
- * One granted in RevenueCat's dashboard, which may last for good, is left to it: plans are given
- * by hand with give_plan(). Throws for one the plan cannot be read from, such as a product of
- * unknown billing.
+ * One granted in RevenueCat's dashboard, which may last for good, shows instead of a store
+ * subscription the user has too, whose plan is then given; without one, the grant is left to
+ * RevenueCat, as plans are given by hand with give_plan(). Throws for an entitlement the plan
+ * cannot be read from, such as a product of unknown billing.
  */
 export function storePlanOf(subscriber: Subscriber): StorePlan {
   const entitlement = subscriber.entitlements[ENTITLEMENT];
   if (!isObject(entitlement)) return { plan: 'free' };
   const productId = entitlement.product_identifier;
-  if (typeof productId === 'string' && productId.startsWith(GRANTED)) return { plan: 'granted' };
+  if (typeof productId === 'string' && productId.startsWith(GRANTED)) {
+    return latestStorePlan(subscriber) ?? { plan: 'granted' };
+  }
   const starts = dateOf(entitlement.purchase_date);
   const expires = dateOf(entitlement.expires_date);
   const grace = dateOf(entitlement.grace_period_expires_date);
@@ -84,10 +121,5 @@ export function storePlanOf(subscriber: Subscriber): StorePlan {
   // Google Play's subscriptions are listed without their base plan.
   const subscription = subscriber.subscriptions[productId.split(':')[0]];
   const trial = isObject(subscription) && subscription.period_type === 'trial';
-  return {
-    plan: trial ? 'trial' : 'premium',
-    billing,
-    starts,
-    ends: grace && grace > expires ? grace : expires,
-  };
+  return { plan: trial ? 'trial' : 'premium', billing, starts, ends: endOf(expires, grace) };
 }

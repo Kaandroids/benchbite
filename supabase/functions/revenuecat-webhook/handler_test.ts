@@ -124,6 +124,46 @@ Deno.test("premium granted in RevenueCat's dashboard writes nothing", async () =
   }
 });
 
+Deno.test('a grant in the dashboard does not hide a store subscription', async () => {
+  const both: Subscriber = {
+    entitlements: {
+      premium: {
+        product_identifier: 'rc_promo_premium_lifetime',
+        purchase_date: '2026-12-01T10:00:00Z',
+        expires_date: null,
+      },
+    },
+    subscriptions: {
+      rc_promo_premium_lifetime: { purchase_date: '2026-12-01T10:00:00Z', expires_date: null },
+      'com.benchbite.app.premium.monthly': {
+        period_type: 'normal',
+        purchase_date: '2026-12-07T10:00:00Z',
+        expires_date: '2027-01-07T10:00:00Z',
+      },
+      premium: {
+        period_type: 'trial',
+        product_plan_identifier: 'yearly',
+        purchase_date: '2026-11-01T10:00:00Z',
+        expires_date: '2026-11-08T10:00:00Z',
+      },
+    },
+  };
+  const { calls, ctx } = context({ [A]: both });
+  await handleRevenueCatEvent(request(PURCHASE), ctx);
+  assertEquals(calls, [
+    {
+      name: 'apply_store_plan',
+      args: {
+        user_id: A,
+        plan: 'premium',
+        billing: 'monthly',
+        starts: '2026-12-07T10:00:00.000Z',
+        ends: '2027-01-07T10:00:00.000Z',
+      },
+    },
+  ]);
+});
+
 Deno.test('a transfer writes the plan of both accounts', async () => {
   const { calls, ctx } = context({ [B]: subscriber() });
   const transfer = { id: 'event-2', type: 'TRANSFER', transferred_from: [A], transferred_to: [B] };
