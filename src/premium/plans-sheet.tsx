@@ -216,11 +216,10 @@ function Plans({
 /** In place of the plans when the store's prices could not be read: nothing is sold without them. */
 function NoPrices({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
   return (
     // A card cannot be an alert itself, so a view around it says the prices are missing.
     <View accessibilityRole="alert">
-      <Card style={[styles.noPrices, { gap: spacing.md }]}>
+      <Card style={styles.noPrices}>
         <Icon name="offline" size={28} color="textMuted" />
         <Text align="center">{t('premium.plans.noPrices', { store: STORE_NAME })}</Text>
         <Button
