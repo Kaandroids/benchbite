@@ -24,8 +24,8 @@ allowBuilds:
 overrides:
   '@expo/plist@0.0.18>@xmldom/xmldom': ^0.8.15
   '@bacons/xcode>uuid': ^11.1.1
-  # Security fixes the packages that use them do not take yet: Expo, Jest, typescript-eslint
-  # and Sentry ask for glob 10/13 and minimatch 9/10, which get no fixes.
+  # Security fixes the packages that use them do not take yet: Expo, Jest, typescript-eslint,
+  # Sentry and @bacons/apple-targets ask for glob 10/13 and minimatch 9/10, which get no fixes.
   # glob 7 (Jest's coverage through test-exclude 6) has a callback API that glob 14 dropped.
   'glob@>=9.0.0 <14.0.6': ^14.0.6
   'minimatch@>=7.4.0 <11.0.8': ^11.0.8
