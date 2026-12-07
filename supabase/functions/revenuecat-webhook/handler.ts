@@ -2,6 +2,8 @@
 // cancellation, refund and transfer of premium. For each Benchbite account the event names, it
 // reads the customer from RevenueCat and writes the plan the store gives, and it keeps each trial
 // a store starts (ADR 0183). Sandbox purchases count as well, as App Review buys in the sandbox.
+import type { Database } from '../_shared/database.types.ts';
+import { USER_ID } from '../_shared/ids.ts';
 import { isObject, parseJson } from '../_shared/json.ts';
 import { readBody } from '../_shared/request.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
@@ -18,14 +20,14 @@ export type RevenueCatContext = {
 /** An event is a few KB; the rest is refused unread. */
 const MAX_BODY = 64 * 1024;
 
-/** The ids the app gives RevenueCat: Supabase's user ids. Others, as RevenueCat's own, are not. */
-const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The channels of a trial a store starts. */
+type StoreChannel = Exclude<Database['public']['Enums']['trial_channel'], 'by_hand'>;
 
 /** The stores a trial is kept for, by RevenueCat's name of each. */
-const TRIAL_CHANNELS = new Map([
+const TRIAL_CHANNELS = new Map<string, StoreChannel>([
   ['APP_STORE', 'app_store'],
   ['PLAY_STORE', 'play_store'],
-] as const);
+]);
 
 /** Whether two texts are equal, in a time that does not tell how much of them is. */
 async function sameText(a: string, b: string): Promise<boolean> {
@@ -65,11 +67,9 @@ export function userIdsOf(event: Record<string, unknown>): string[] {
 /** The trial an event reports, if it is about one a store started for a Benchbite account. */
 export function trialOf(
   event: Record<string, unknown>,
-):
-  | { userId: string; channel: 'app_store' | 'play_store'; startedAt: Date; transaction: string }
-  | undefined {
+): { userId: string; channel: StoreChannel; startedAt: Date; transaction: string } | undefined {
   if (event.period_type !== 'TRIAL') return undefined;
-  const channel = TRIAL_CHANNELS.get(event.store as never);
+  const channel = TRIAL_CHANNELS.get(String(event.store));
   const userId = event.app_user_id;
   const purchasedAt = event.purchased_at_ms;
   const transaction = event.original_transaction_id;
