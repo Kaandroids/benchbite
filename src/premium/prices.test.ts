@@ -1,5 +1,6 @@
 import type { PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
 
+import { PLANNED_PRICES } from './planned-prices';
 import { pricesOf } from './prices';
 
 const pack = (price: number, priceString: string, pricePerMonthString: string | null) =>
@@ -31,5 +32,13 @@ describe('pricesOf', () => {
     expect(pricesOf(null)).toBeNull();
     expect(pricesOf(offering(null, pack(8.99, '€8.99', null)))).toBeNull();
     expect(pricesOf(offering(pack(79.99, '€79.99', null), null))).toBeNull();
+  });
+});
+
+describe('PLANNED_PRICES', () => {
+  it('follow the rules the store prices are read by', () => {
+    expect(
+      pricesOf(offering(pack(79.99, '€79.99', '€6.67'), pack(8.99, '€8.99', '€8.99'))),
+    ).toEqual(PLANNED_PRICES);
   });
 });
