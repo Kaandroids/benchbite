@@ -20,7 +20,11 @@ const RELEASE_ID = 'com.benchbite.app';
 export function purchasesKey(
   os: string = Platform.OS,
   appId: string | null = applicationId,
-  testStoreKey: string | undefined = process.env.EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY,
+  // Read only in development, so that the key is left out of a release build's bundle, where
+  // anyone could read it and buy premium for free in the Test Store.
+  testStoreKey: string | undefined = __DEV__
+    ? process.env.EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY
+    : undefined,
 ): string | undefined {
   if (os !== 'ios') return undefined;
   return appId === RELEASE_ID ? APP_STORE_KEY : testStoreKey || undefined;

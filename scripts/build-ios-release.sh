@@ -8,7 +8,8 @@
 #
 # It generates ios/ anew for the release, so run `pnpm native:dev` before the next development
 # build. Each step that went wrong by hand is checked here: the environment file of the hosted
-# project, the signing team, the Sentry token, the iPhone, and which server the built app names.
+# project, the signing team, the Sentry token, the iPhone, which server the built app names, and
+# that it holds no Test Store key.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -167,6 +168,13 @@ fi
 # that stops at its first match would end the pipe early, which `pipefail` takes for a failure.
 grep -qaF -- "$host" "$APP/main.jsbundle" ||
   fail "The built app does not name $host: check which environment files the build read."
+
+# RevenueCat's Test Store buys premium for free, so its key, read only in development, must not be
+# in the release's bundle (ADR 0201). Expo reads .env.local for a release too.
+test_store_key=${EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY:-$(value_in .env.local EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY)}
+if [[ -n $test_store_key ]] && grep -qaF -- "$test_store_key" "$APP/main.jsbundle"; then
+  fail "The built app holds RevenueCat's Test Store key: do not install or ship it."
+fi
 
 if $install; then
   echo "Installing…"

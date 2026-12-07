@@ -24,7 +24,10 @@ own, and those purchases cost nothing.
   version of it; moving to 12 waits for Expo's support of Swift Package Manager to be stable.
 - **The key follows the build:** the release build on iOS uses the App Store app's public key,
   kept in the code as it is no secret. A development build uses the Test Store's key from
-  `EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY` in `.env.local`, which is not committed, or none. Android
+  `EXPO_PUBLIC_REVENUECAT_TEST_STORE_KEY` in `.env.local`, which is not committed, or none. It is
+  read only in development, so that it is left out of a release build's bundle, and
+  `pnpm build:ios:release` fails if the built bundle holds it, as Expo reads `.env.local` for a
+  release too. Android
   has none until Google Play is set up.
 - **RevenueCat's customer is the signed-in user**, guest or account: the SDK starts with the user's
   id once there is a session, and logs in whoever signs in after. RevenueCat's own anonymous ids
