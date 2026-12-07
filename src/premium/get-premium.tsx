@@ -62,6 +62,8 @@ export function RestoreLink() {
         tone="muted"
         size="regular"
         label={t('premium.restore')}
+        // From the session rather than the plan summary, which this link shows before it loads and
+        // on paid plans; where purchases are off, restoring says that they open soon instead.
         onPress={() => (isAccount || !purchasesKey() ? void restore() : setAsking(true))}
       />
       {asking ? (
