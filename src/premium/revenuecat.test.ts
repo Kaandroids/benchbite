@@ -47,4 +47,25 @@ describe('identifyCustomer', () => {
     expect(Purchases.logIn).toHaveBeenCalledTimes(2);
     expect(Purchases.configure).not.toHaveBeenCalled();
   });
+
+  it('ends with the user wanted last, when logins overlap', async () => {
+    let finishFirst = () => {};
+    jest.mocked(Purchases.logIn).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishFirst = () => resolve({ customerInfo: {} as never, created: false });
+        }),
+    );
+    const first = identifyCustomer('user-4');
+    // Logging in user-4 is under way when user-5 signs in.
+    await new Promise(setImmediate);
+    expect(Purchases.logIn).toHaveBeenCalledWith('user-4');
+    const second = identifyCustomer('user-5');
+    finishFirst();
+    await Promise.all([first, second]);
+    expect(jest.mocked(Purchases.logIn).mock.calls).toEqual([['user-4'], ['user-5']]);
+
+    await identifyCustomer('user-5');
+    expect(Purchases.logIn).toHaveBeenCalledTimes(2);
+  });
 });
