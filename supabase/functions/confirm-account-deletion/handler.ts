@@ -1,10 +1,9 @@
 // The work of confirm-account-deletion (#449, ADR 0094): the page the email's link opened sends its
 // token, and the account it belongs to is deleted, as from the app (ADR 0087).
 import { deleteUser } from '../_shared/delete_user.ts';
-import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
-
 import { sha256Hex } from '../_shared/hash.ts';
 import { readForm } from '../_shared/request.ts';
+import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
 import { redirect, siteLocale, sitePage } from '../_shared/site.ts';
 import { isLinkToken } from '../_shared/site_link.ts';
 import { type Client, logError } from '../_shared/supabase.ts';

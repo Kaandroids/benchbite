@@ -7,10 +7,9 @@ import { type AccountRefusal, refused } from '../_shared/account_refusals.ts';
 import { type AppleKey, isAppleClientId, revokeToken, tradeCode } from '../_shared/apple.ts';
 import { codeHash, isCode } from '../_shared/deletion_code.ts';
 import { deleteUser } from '../_shared/delete_user.ts';
-import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
-
 import { isObject } from '../_shared/json.ts';
 import { readJson } from '../_shared/request.ts';
+import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
 import { type StoredUser, storedUser } from '../_shared/stored_user.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 

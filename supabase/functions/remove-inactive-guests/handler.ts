@@ -5,7 +5,6 @@
 // left alone.
 import { deleteUser } from '../_shared/delete_user.ts';
 import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
-
 import { type Client, logError } from '../_shared/supabase.ts';
 
 /** Guests asked for at a time. */
