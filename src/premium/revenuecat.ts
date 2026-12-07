@@ -70,6 +70,12 @@ export function identifyCustomer(userId: string): Promise<void> {
 /** Resolves once the purchases have started; never without a key. */
 export const purchasesReady = () => configured;
 
+/** Makes `userId` RevenueCat's customer, or throws: nothing is bought or restored for another. */
+async function asCustomer(userId: string) {
+  await identifyCustomer(userId);
+  if (configuredUser !== userId) throw new Error('RevenueCat is not set to the signed-in user');
+}
+
 /** The entitlement the store products give, as RevenueCat's project names it (ADR 0200). */
 const ENTITLEMENT = 'premium';
 
@@ -77,7 +83,7 @@ const ENTITLEMENT = 'premium';
 export type Bought = { trial: boolean; until: Date | null };
 
 /** The premium a customer has now, from RevenueCat's view of them; null without it. */
-export function boughtOf(info: CustomerInfo): Bought | null {
+function boughtOf(info: CustomerInfo): Bought | null {
   const entitlement = info.entitlements.active[ENTITLEMENT];
   if (!entitlement) return null;
   return {
@@ -107,8 +113,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  */
 export async function buy(userId: string, pack: PurchasesPackage): Promise<PurchaseOutcome> {
   try {
-    await identifyCustomer(userId);
-    if (configuredUser !== userId) throw new Error('RevenueCat is not set to the signed-in user');
+    await asCustomer(userId);
     const { customerInfo } = await Purchases.purchasePackage(pack);
     const bought = boughtOf(customerInfo);
     return bought ? { kind: 'bought', bought } : { kind: 'pending' };
@@ -130,7 +135,6 @@ export async function buy(userId: string, pack: PurchasesPackage): Promise<Purch
  * one (ADR 0203). The premium it gives, or null for none; throws when the store cannot be asked.
  */
 export async function restore(userId: string): Promise<Bought | null> {
-  await identifyCustomer(userId);
-  if (configuredUser !== userId) throw new Error('RevenueCat is not set to the signed-in user');
+  await asCustomer(userId);
   return boughtOf(await Purchases.restorePurchases());
 }
