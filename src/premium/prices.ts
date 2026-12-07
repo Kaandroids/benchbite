@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import Purchases, { type PurchasesOffering } from 'react-native-purchases';
 
 import { purchasesKey, purchasesReady } from './revenuecat';
-import { SAMPLE_PRICES } from './sample-prices';
+import { PLANNED_PRICES } from './planned-prices';
 
 /** How a plan is billed, as `billing_period` in the database has it. */
 export type Billing = 'yearly' | 'monthly';
@@ -53,5 +53,5 @@ export function usePlanPrices(): PlanPrices {
     // A store's prices do not change while the app is open.
     staleTime: Infinity,
   });
-  return data ?? SAMPLE_PRICES;
+  return data ?? PLANNED_PRICES;
 }

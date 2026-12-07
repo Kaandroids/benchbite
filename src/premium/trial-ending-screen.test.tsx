@@ -1,7 +1,7 @@
 import { addDays, toIsoDate } from '@/i18n/dates';
 import { fireEvent, render, screen } from '@/test/render';
 
-import { SAMPLE_PRICES } from './sample-prices';
+import { PLANNED_PRICES } from './planned-prices';
 import { TrialEndingScreen } from './trial-ending-screen';
 
 const startedOn = new Date(2026, 9, 30);
@@ -10,7 +10,7 @@ const props = {
   todayIndex: 4,
   usedOn: [0, 1, 3, 4].map((day) => toIsoDate(addDays(startedOn, day))),
   usage: { chats: 12, photos: 9, reviews: 1 },
-  prices: SAMPLE_PRICES,
+  prices: PLANNED_PRICES,
   onCancel: jest.fn(),
   onClose: jest.fn(),
 };

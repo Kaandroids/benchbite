@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { addDays, toIsoDate } from '@/i18n/dates';
 import { useDisplayName } from '@/profile/display-name';
-import { SAMPLE_PRICES } from '@/premium/sample-prices';
+import { PLANNED_PRICES } from '@/premium/planned-prices';
 import { TrialEndingScreen } from '@/premium/trial-ending-screen';
 
 /** The reminder before the trial ends, on its fifth day with sample numbers, in development. */
@@ -20,7 +20,7 @@ export default function TrialEndingPreview() {
       todayIndex={4}
       usedOn={[0, 1, 3, 4].map((day) => toIsoDate(addDays(startedOn, day)))}
       usage={{ chats: 12, photos: 9, reviews: 1 }}
-      prices={SAMPLE_PRICES}
+      prices={PLANNED_PRICES}
       onKeep={() => router.back()}
       onCancel={() => router.back()}
       onClose={() => router.back()}
