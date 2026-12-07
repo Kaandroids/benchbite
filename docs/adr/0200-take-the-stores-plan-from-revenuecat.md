@@ -26,15 +26,15 @@ Apple's App Review buys in the sandbox, against the production backend.
 - **It reads the customer from RevenueCat on every event**, with the project's secret API key, and
   writes the plan that the `premium` entitlement gives: the trial while the store's period is one,
   premium otherwise, from the latest purchase until the entitlement expires, or the store's grace
-  for a failed renewal ends, whichever is later. An entitlement that has expired ends the plan; a
-  customer without one is given the free plan, which ends a plan from the store now. Out-of-order
+  for a failed renewal ends, whichever is later. An entitlement that has expired ends the plan; for
+  a customer without one, `end_store_plan()` ends a plan from the store now. Out-of-order
   and repeated events then write the same thing, and no event needs to be stored.
 - **The accounts of an event** are the Supabase user ids among its customer's ids, and for a
   transfer both sides. The app identifies RevenueCat's customers by the Supabase user id; other
   ids, such as RevenueCat's anonymous ones, are left alone, and so are guests, who cannot buy
   (ADR 0078).
-- **Postgres writes the plan**: `apply_store_plan()` and `record_trial()`, for the service role
-  only. A plan given by hand that lasts longer than the store's is kept, so that a purchase or its
+- **Postgres writes the plan**: `apply_store_plan()`, `end_store_plan()` and `record_trial()`, for
+  the service role only. A plan given by hand that lasts longer than the store's is kept, so that a purchase or its
   end does not shorten it, as for App Review's account.
 - **Trials are kept in `trials`** (ADR 0183): one row per store trial, known by the store's original
   transaction, written from the event that reports it, which is a fact that does not change with

@@ -1,6 +1,6 @@
 -- Premium bought in the stores, through RevenueCat (#434, ADR 0200): the revenuecat-webhook
--- function writes what RevenueCat says of a user's premium with apply_store_plan(), and each trial a
--- store starts with record_trial(). Trials are kept for good in `trials` (ADR 0183), and
+-- function writes what RevenueCat says of a user's premium with apply_store_plan(), or ends it with
+-- end_store_plan() when RevenueCat has none, and each trial a store starts with record_trial(). Trials are kept for good in `trials` (ADR 0183), and
 -- plan_summary() reads whether the user had one from there, not from the current subscription.
 
 -- Where a trial was had: one of the stores, or given by hand, as a plan in development or the
@@ -91,16 +91,15 @@ $$;
 
 -- Writes what the store says of `user_id`'s premium: the plan of its current or last period, the
 -- trial or premium, how it is billed, and when the period started and ends; a period that has
--- ended stays as it is and ends the plan. The free plan is a user the store has no premium for,
--- whose plan from the store ends now. A plan given by hand that lasts longer is kept, so that a purchase
--- cannot shorten it, as for App Review's account. Gives false for an id that is no account, or a
--- guest's.
+-- ended stays as it is and ends the plan. A plan given by hand that lasts longer is kept, so that a
+-- purchase cannot shorten it, as for App Review's account. Gives false for an id that is no
+-- account, or a guest's.
 create function public.apply_store_plan(
   user_id uuid,
   plan public.plan,
-  billing public.billing_period default null,
-  starts timestamptz default null,
-  ends timestamptz default null
+  billing public.billing_period,
+  starts timestamptz,
+  ends timestamptz
 )
 returns boolean
 language plpgsql
@@ -118,17 +117,6 @@ begin
   end if;
   select * into current from public.subscriptions s
     where s.user_id = apply_store_plan.user_id for update;
-
-  if apply_store_plan.plan = 'free' then
-    update public.subscriptions s set period_end = greatest(s.period_start + interval '1 second', now())
-      where s.user_id = apply_store_plan.user_id and s.source = 'revenuecat'
-        and s.period_end > now();
-    return true;
-  end if;
-
-  if billing is null or starts is null or ends is null then
-    raise exception 'A plan from the store needs its billing and period' using errcode = '22023';
-  end if;
   if current.source = 'manual' and current.period_end >= ends then
     return true;
   end if;
@@ -145,6 +133,27 @@ begin
     period_end = excluded.period_end,
     billing = excluded.billing,
     source = excluded.source;
+  return true;
+end;
+$$;
+
+-- Ends now the plan from the store of `user_id`, for whom the store has no premium; a plan given by
+-- hand is left as it is. Gives false for an id that is no account, or a guest's.
+create function public.end_store_plan(user_id uuid)
+returns boolean
+language plpgsql
+-- Reads whether the id is an account, which only the auth schema's owner may.
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select from auth.users u where u.id = end_store_plan.user_id and not u.is_anonymous
+  ) then
+    return false;
+  end if;
+  update public.subscriptions s set period_end = greatest(s.period_start + interval '1 second', now())
+    where s.user_id = end_store_plan.user_id and s.source = 'revenuecat' and s.period_end > now();
   return true;
 end;
 $$;
@@ -248,6 +257,8 @@ revoke all on function public.record_trial(uuid, public.trial_channel, timestamp
   from public, anon, authenticated;
 grant execute on function public.record_trial(uuid, public.trial_channel, timestamptz, text)
   to service_role;
+revoke all on function public.end_store_plan(uuid) from public, anon, authenticated;
+grant execute on function public.end_store_plan(uuid) to service_role;
 revoke all on function public.apply_store_plan(uuid, public.plan, public.billing_period, timestamptz, timestamptz)
   from public, anon, authenticated;
 grant execute on function public.apply_store_plan(uuid, public.plan, public.billing_period, timestamptz, timestamptz)

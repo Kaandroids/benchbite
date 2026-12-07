@@ -2664,10 +2664,10 @@ export type Database = {
       apply_plan_limits: { Args: { owner: string }; Returns: undefined };
       apply_store_plan: {
         Args: {
-          billing?: Database['public']['Enums']['billing_period'];
-          ends?: string;
+          billing: Database['public']['Enums']['billing_period'];
+          ends: string;
           plan: Database['public']['Enums']['plan'];
-          starts?: string;
+          starts: string;
           user_id: string;
         };
         Returns: boolean;
@@ -2933,6 +2933,7 @@ export type Database = {
       edited_workout_exercises: { Args: { edit: Json; workout: Json }; Returns: Json };
       end_ai_consent: { Args: { user_id: string }; Returns: undefined };
       end_health_app_consent: { Args: { user_id: string }; Returns: undefined };
+      end_store_plan: { Args: { user_id: string }; Returns: boolean };
       exercise_bests: {
         Args: { exercise_ids: string[] };
         Returns: {

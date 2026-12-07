@@ -1,10 +1,11 @@
 -- Premium from the stores (#434, ADR 0200): apply_store_plan() writes what RevenueCat says of a
--- user's premium and keeps a longer plan given by hand, record_trial() keeps each trial once, only
--- the service role calls either, and no user reads, forges or removes a trial (ADR 0183).
+-- user's premium and keeps a longer plan given by hand, end_store_plan() ends it, record_trial()
+-- keeps each trial once, only the service role calls them, and no user reads, forges or removes a
+-- trial (ADR 0183).
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -31,6 +32,11 @@ select throws_ok(
        now(), now() + interval '1 year') $$,
   '42501', null,
   'A user cannot give themselves a plan from the store'
+);
+select throws_ok(
+  $$ select public.end_store_plan('00000000-0000-0000-0000-00000000000a') $$,
+  '42501', null,
+  'nor end one'
 );
 select throws_ok(
   $$ select public.record_trial('00000000-0000-0000-0000-00000000000a', 'app_store', now(), 'x') $$,
@@ -99,7 +105,7 @@ select ok(
 );
 select public.apply_store_plan('00000000-0000-0000-0000-00000000000a', 'premium', 'monthly',
   now() - interval '1 day', now() + interval '1 month');
-select public.apply_store_plan('00000000-0000-0000-0000-00000000000a', 'free');
+select public.end_store_plan('00000000-0000-0000-0000-00000000000a');
 select ok(
   (select period_end <= now() from public.subscriptions
     where user_id = '00000000-0000-0000-0000-00000000000a'),
@@ -119,7 +125,7 @@ select results_eq(
   $$ values ('premium'::public.plan, 'monthly'::public.billing_period, 'manual'::public.subscription_source) $$,
   'A purchase does not shorten a longer plan given by hand'
 );
-select public.apply_store_plan('00000000-0000-0000-0000-00000000000b', 'free');
+select public.end_store_plan('00000000-0000-0000-0000-00000000000b');
 select ok(
   (select period_end > now() + interval '11 months' from public.subscriptions
     where user_id = '00000000-0000-0000-0000-00000000000b'),
@@ -157,10 +163,10 @@ select is(
   false,
   'and neither does an id that is no account'
 );
-select throws_ok(
-  $$ select public.apply_store_plan('00000000-0000-0000-0000-00000000000b', 'premium') $$,
-  '22023', null,
-  'A plan from the store needs its billing and period'
+select is(
+  public.end_store_plan('00000000-0000-0000-0000-00000000000c'),
+  false,
+  'nor has one to end'
 );
 reset role;
 

@@ -112,7 +112,7 @@ Deno.test('a trial is kept once per store transaction, and gives the trial plan'
 Deno.test('an account without premium in RevenueCat is given the free plan', async () => {
   const { calls, ctx } = context();
   await handleRevenueCatEvent(request({ ...PURCHASE, type: 'EXPIRATION' }), ctx);
-  assertEquals(calls, [{ name: 'apply_store_plan', args: { user_id: A, plan: 'free' } }]);
+  assertEquals(calls, [{ name: 'end_store_plan', args: { user_id: A } }]);
 });
 
 Deno.test('a transfer writes the plan of both accounts', async () => {
@@ -120,10 +120,10 @@ Deno.test('a transfer writes the plan of both accounts', async () => {
   const transfer = { id: 'event-2', type: 'TRANSFER', transferred_from: [A], transferred_to: [B] };
   assertEquals((await handleRevenueCatEvent(request(transfer), ctx)).status, 200);
   assertEquals(
-    calls.map((call) => [call.args.user_id, call.args.plan]),
+    calls.map((call) => [call.name, call.args.user_id]),
     [
-      [A, 'free'],
-      [B, 'premium'],
+      ['end_store_plan', A],
+      ['apply_store_plan', B],
     ],
   );
 });

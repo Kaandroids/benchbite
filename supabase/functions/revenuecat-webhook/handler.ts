@@ -135,18 +135,16 @@ export async function handleRevenueCatEvent(
       });
       return new Response(null, { status: 500 });
     }
-    const { error } = await admin.rpc(
-      'apply_store_plan',
+    const { error } =
       plan.plan === 'free'
-        ? { user_id: userId, plan: 'free' }
-        : {
+        ? await admin.rpc('end_store_plan', { user_id: userId })
+        : await admin.rpc('apply_store_plan', {
             user_id: userId,
             plan: plan.plan,
             billing: plan.billing,
             starts: plan.starts.toISOString(),
             ends: plan.ends.toISOString(),
-          },
-    );
+          });
     if (error) {
       logError('Writing the plan from the store failed', error);
       return new Response(null, { status: 500 });
