@@ -65,7 +65,7 @@ describe('PremiumScreen', () => {
       screen.getByLabelText('Chat and voice with Bite: free, Not included; premium, Included'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Alternatives: free, 1 in all; premium, 5 each')).toBeTruthy();
-    expect(screen.getByText('Then from €6.99 a month. Cancel anytime.')).toBeTruthy();
+    expect(screen.getByText('Then from €6.67 a month. Cancel anytime.')).toBeTruthy();
   });
 
   it('says the archive comes with premium', async () => {
@@ -81,10 +81,10 @@ describe('PremiumScreen', () => {
     await render(<PremiumScreen onClose={onClose} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Try 7 days free' }));
     expect(screen.getByText('Pick a plan, try it free')).toBeTruthy();
-    expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(/€83\.88/);
+    expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(/€79\.99/);
     expect(screen.getByRole('button', { name: 'Start 7 days free' })).toBeDisabled();
     expect(screen.getByText('Purchases open soon')).toBeTruthy();
-    expect(screen.getByText(/After 7 days, €83\.88 a year/)).toBeTruthy();
+    expect(screen.getByText(/After 7 days, €79\.99 a year/)).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('radio', { name: /Monthly/ }));
     expect(screen.getByText(/After 7 days, €8\.99 a month/)).toBeTruthy();
@@ -105,11 +105,11 @@ describe('PremiumScreen', () => {
     mockPlan({ ...FREE, hadTrial: true });
     await render(<PremiumScreen onClose={onClose} />);
     expect(screen.queryByText('Try 7 days free')).toBeNull();
-    expect(screen.getByText('From €6.99 a month. Cancel anytime.')).toBeTruthy();
+    expect(screen.getByText('From €6.67 a month. Cancel anytime.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Get premium' }));
     expect(screen.getByText('Pick a plan')).toBeTruthy();
     expect(screen.queryByText(/Nothing due today/)).toBeNull();
-    expect(screen.getByText(/^€83\.88 a year/)).toBeTruthy();
+    expect(screen.getByText(/^€79\.99 a year/)).toBeTruthy();
   });
 
   it('says restoring opens with the purchases', async () => {

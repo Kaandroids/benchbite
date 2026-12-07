@@ -25,6 +25,7 @@ import { SessionError } from '@/components/session-error';
 import '@/i18n';
 import { wrapRoot } from '@/lib/reporting';
 import { OnboardingProvider, useOnboarding } from '@/providers/onboarding-provider';
+import { PurchasesSync } from '@/premium/purchases-sync';
 import { QueryProvider } from '@/providers/query-provider';
 import { SessionProvider, useSession } from '@/providers/session-provider';
 import { ReminderSync } from '@/reminders/reminder-sync';
@@ -126,6 +127,7 @@ function RootNavigator() {
         <>
           <RestAlarm />
           <WatchSync />
+          <PurchasesSync />
         </>
       ) : null}
       {unsupported ? (
