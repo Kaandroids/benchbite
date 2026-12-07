@@ -18,3 +18,14 @@ jest.mock('expo-sqlite/kv-store', () => {
     },
   };
 });
+
+// RevenueCat's SDK, whose native module is not there and whose web fallback Jest cannot load. The
+// purchases are off in the tests, as no key is set; a test that needs the SDK mocks these calls.
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    logIn: jest.fn(() => Promise.resolve({ customerInfo: {}, created: false })),
+    getOfferings: jest.fn(() => Promise.resolve({ all: {}, current: null })),
+  },
+}));
