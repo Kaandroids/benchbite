@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 
@@ -24,15 +24,16 @@ export function useRestore(onRestored?: () => void) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const userId = useUserId();
-  const [restoring, setRestoring] = useState(false);
+  // A ref, so that a second tap before the next render does not restore twice.
+  const restoring = useRef(false);
 
   const run = async () => {
     if (!purchasesKey() || !userId) {
       Alert.alert(t('premium.soon.title'), t('premium.soon.message'));
       return;
     }
-    if (restoring) return;
-    setRestoring(true);
+    if (restoring.current) return;
+    restoring.current = true;
     try {
       const bought = await restore(userId);
       // A subscription moved from another account reaches the server through the webhook too.
@@ -50,8 +51,8 @@ export function useRestore(onRestored?: () => void) {
       reportError('Restoring purchases failed', error);
       Alert.alert(t('premium.restored.failedTitle'), t('premium.restored.failedMessage'));
     } finally {
-      setRestoring(false);
+      restoring.current = false;
     }
   };
-  return { restore: run, restoring };
+  return run;
 }

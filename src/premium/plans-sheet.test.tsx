@@ -2,6 +2,7 @@ import { Alert, Linking } from 'react-native';
 import Purchases from 'react-native-purchases';
 
 import { openChat } from '@/coach/bite-route';
+import { reportError } from '@/lib/reporting';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { PlansSheet } from './plans-sheet';
@@ -149,5 +150,25 @@ describe('PlansSheet', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Terms of use' }));
     expect(openURL).toHaveBeenCalledWith('https://benchbite.com/terms');
+  });
+
+  it('restores once for a quick second tap', async () => {
+    let finish = (_: null) => {};
+    jest.mocked(restore).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    finish(null);
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    expect(restore).toHaveBeenCalledTimes(1);
+  });
+
+  it('says a restore failed, and reports why', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    jest.mocked(restore).mockRejectedValueOnce(new Error('offline'));
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't restore", expect.any(String)));
+    expect(reportError).toHaveBeenCalledWith('Restoring purchases failed', new Error('offline'));
   });
 });

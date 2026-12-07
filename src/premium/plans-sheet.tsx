@@ -87,7 +87,7 @@ function Plans({
   const offer = useStoreOffer();
   const [billing, setBilling] = useState<Billing>(initialBilling);
   const [phase, setPhase] = useState<Phase>({ kind: 'choose' });
-  const { restore } = useRestore(onClose);
+  const restore = useRestore(onClose);
 
   const ready = offer.status === 'ready' ? offer.offer : null;
   // The store decides at the purchase: a trial its account had is not offered again.

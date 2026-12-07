@@ -52,7 +52,7 @@ export function PremiumHero({
  */
 export function RestoreLink() {
   const { t } = useTranslation();
-  const { restore } = useRestore();
+  const restore = useRestore();
   const isAccount = useIsAccount();
   const [asking, setAsking] = useState(false);
   const close = () => setAsking(false);

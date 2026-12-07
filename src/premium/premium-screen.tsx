@@ -28,7 +28,7 @@ export function PremiumScreen({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const summary = usePlanSummary();
   const numbers = usePlanNumbers();
-  const { restore } = useRestore();
+  const restore = useRestore();
   // A paid user changing plan, which starts from the one they are on.
   const [changing, setChanging] = useState(false);
   const free = summary.data?.plan === 'free' ? summary.data : null;
