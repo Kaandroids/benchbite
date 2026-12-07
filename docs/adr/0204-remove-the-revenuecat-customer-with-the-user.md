@@ -39,3 +39,6 @@ subscription; the store keeps billing until the user cancels there.
 - A store renewal of a deleted user's subscription makes RevenueCat create the customer again; the
   webhook finds no account for it and writes nothing (ADR 0200).
 - Each guest the scheduled removal deletes costs one call to RevenueCat.
+- An app still signed in as a user deleted elsewhere, as through the website, keeps RevenueCat set
+  to that user until it starts a new session, and RevenueCat creates the customer again if the app
+  asks for it in between.
