@@ -11,6 +11,7 @@ import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
 import type { ProposalTarget } from './chat.ts';
 import { addDays, DAY, daysBetween } from './day.ts';
+import { inLanguage } from './names.ts';
 import { favouriteFoods, isSameFood } from './own_foods.ts';
 import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
@@ -338,18 +339,6 @@ export const READ_TOOLS = [
 export function read<T>({ data, error }: { data: T[] | null; error: unknown }): T[] {
   if (error) throw error;
   return data ?? [];
-}
-
-/** Each thing's name in `language`, or in English, which every library name has. */
-function inLanguage(
-  rows: { id: string; language: string; name: string }[],
-  language: string,
-): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const row of rows) {
-    if (row.language === language || !names.has(row.id)) names.set(row.id, row.name);
-  }
-  return names;
 }
 
 /** What names an entry's food: a food of the library by its id, or an own food's or recipe's name. */
