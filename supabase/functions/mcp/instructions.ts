@@ -21,7 +21,7 @@ Moving, doing and missing a workout
 - In get_workout_history, \`planned\` lists the plan on each day, before any move.
 - A moved workout counts on the day it moved to: as done there once it is done, and on its planned day as neither done nor missed. So a day can show a workout planned and nothing done or missed, and the workout done on another day of that week with nothing planned there.
 - \`missed\` counts the workouts that were due on a day already past and not done that day, a workout the user skipped included.
-- A move whose target day no longer fits the plan, because the workout's weekdays changed or it was archived, leaves the workout planned on its day but neither done nor missed there, and on no other day.
+- A move from a day already past to a later day is settled when the workout is archived or deleted, waits for Premium, or its weekdays come to include the day it moved to. Its past day then shows the workout planned but neither done nor missed, and the later day counts it only if the plan itself puts it there. A move from today or a later day is dropped instead, and that day follows the plan as it is now.
 - \`done\` counts the workouts done on the day they were due. A workout done on a day it was not due is extra: it adds to the minutes and the weight lifted, not to \`done\`.
 
 Workouts and their alternatives
