@@ -57,6 +57,9 @@ const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
 /** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
 const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
 
+/** How many of the latest records get_records gives. */
+export const LATEST_RECORDS = 15;
+
 /** The tools that only read. */
 export const READ_TOOLS = [
   readTool({
@@ -139,11 +142,10 @@ export const READ_TOOLS = [
   }),
   readTool({
     name: 'get_records',
-    description:
-      "The user's 15 latest personal records, the newest first, not all of them: each with the set it came from, its value in the units of its kind (the user's unit of workout weights, as the set's weight field names it, for weights, one-rep maxes and best sets, weight times reps; seconds, meters, seconds per km for pace), and the value it beat.",
+    description: `The user's ${LATEST_RECORDS} latest personal records, the newest first, not all of them: each with the set it came from, its value in the units of its kind (the user's unit of workout weights, as the set's weight field names it, for weights, one-rep maxes and best sets, weight times reps; seconds, meters, seconds per km for pace), and the value it beat.`,
     args: z.object({}),
     run: async (_args, { supabase, language, workoutUnit }) => {
-      const records = read(await supabase.rpc('record_history')).slice(0, 15);
+      const records = read(await supabase.rpc('record_history')).slice(0, LATEST_RECORDS);
       // A weight's value, or one of weight times reps, in the unit; others as they are.
       const valueOf = (kind: string, value: number | null) =>
         value != null && WEIGHT_RECORDS.has(kind) ? weightIn(workoutUnit, value) : value;

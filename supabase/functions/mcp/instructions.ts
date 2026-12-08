@@ -1,6 +1,10 @@
 // What an assistant is told of Benchbite once it connects (#847), before any tool: how the plan,
-// its days and the records work, which the tools' answers follow and do not say themselves. Each
-// rule is the database's (ADR 0028, ADR 0041, ADR 0061); change them together.
+// its days and the records work, which the tools' answers follow. Each rule is the database's
+// (ADR 0028, ADR 0041, ADR 0061); change them together. Some lines also repeat, for the assistant,
+// what one tool's description says (_shared/coach/read_tools.ts, and CONNECTOR_ARGS and NO_PREMIUM
+// in handler.ts): change those with them.
+import { LATEST_RECORDS } from '../_shared/coach/read_tools.ts';
+
 export const INSTRUCTIONS = `Benchbite tracks a user's training and eating. These tools read the user's own data, which they allowed you to read; none of them changes it.
 
 Dates and days
@@ -16,7 +20,8 @@ Moving, doing and missing a workout
 - The user can move a workout to another day of the same week, not to a day already past, or skip it.
 - In get_workout_history, \`planned\` lists the plan on each day, before any move.
 - A moved workout counts on the day it moved to: as done there once it is done, and on its planned day as neither done nor missed. So a day can show a workout planned and nothing done or missed, and the workout done on another day of that week with nothing planned there.
-- \`missed\` counts the workouts that were due on a day already past and not done that day, a skipped one included.
+- \`missed\` counts the workouts that were due on a day already past and not done that day, a workout the user skipped included.
+- A move whose target day no longer fits the plan, because the workout's weekdays changed or it was archived, leaves the workout planned on its day but neither done nor missed there, and on no other day.
 - \`done\` counts the workouts done on the day they were due. A workout done on a day it was not due is extra: it adds to the minutes and the weight lifted, not to \`done\`.
 
 Workouts and their alternatives
@@ -28,7 +33,7 @@ Names and units
 - Weights of workouts are in the user's unit, which each field's name says (liftedKg or liftedLb). Calories are kcal, the rest grams.
 
 Records
-- get_records gives the latest 15 records, the newest first, not all of them. A record's \`previous\` is the value it beat.
+- get_records gives the latest ${LATEST_RECORDS} records, the newest first, not all of them. A record's \`previous\` is the value it beat.
 
 Premium
 - Connecting comes with Benchbite Premium. When it has ended, every tool answers an error saying so; tell the user they can start it again in the Benchbite app.`;
