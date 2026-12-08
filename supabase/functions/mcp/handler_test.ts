@@ -3,6 +3,7 @@ import { assertEquals, assertStringIncludes } from '@std/assert';
 import type { Client } from '../_shared/supabase.ts';
 import type { Claims } from '../_shared/app_user.ts';
 import { failure, handleMcpRequest, NO_PREMIUM } from './handler.ts';
+import { INSTRUCTIONS } from './instructions.ts';
 
 const ASSISTANT: Claims = {
   sub: 'c3f20e39-d6fc-408c-b1f8-536215eea3bb',
@@ -231,4 +232,21 @@ Deno.test("says why a tool failed, without the database's message", () => {
     JSON.stringify(failure({ code: '42501', message: 'secret' })).includes('secret'),
     false,
   );
+});
+
+Deno.test('tells the assistant how the plan and its days work when it connects', async () => {
+  const { supabase, asked } = database(true);
+  const result = await resultOf(
+    await handleMcpRequest(
+      rpc('initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'test', version: '1' },
+      }),
+      { supabase, claims: ASSISTANT },
+    ),
+  );
+  assertEquals(result.instructions, INSTRUCTIONS);
+  assertStringIncludes(result.instructions, 'A moved workout counts on the day it moved to');
+  assertEquals(asked, []);
 });
