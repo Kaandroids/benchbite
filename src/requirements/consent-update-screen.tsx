@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { StepHeading } from '@/components/ui/step-heading';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { PRIVACY_POLICY_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { useWithdrawHealthConsent } from '@/privacy/consents';
 import { ExportSheet } from '@/privacy/export-sheet';
 import { WithdrawSheet } from '@/privacy/withdraw-sheet';
@@ -98,7 +99,7 @@ export function ConsentUpdateScreen() {
             setCheckedFor(checked ? null : version);
           }}
           readLabel={t('common.readPolicy')}
-          onRead={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          onRead={() => openWebsite(PRIVACY_POLICY_URL)}
         />
       </View>
       {declining ? (

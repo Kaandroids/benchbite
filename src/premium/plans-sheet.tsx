@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { BiteSheet } from '@/coach/bite-sheet';
 import { openChat } from '@/coach/bite-route';
@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { useMonthDayFormat } from '@/i18n/dates';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
 import { ThemeScheme, useTheme } from '@/theme';
@@ -200,12 +201,12 @@ function Plans({
           <TextLink
             tone="muted"
             label={t('premium.plans.terms')}
-            onPress={() => void Linking.openURL(TERMS_URL)}
+            onPress={() => openWebsite(TERMS_URL)}
           />
           <TextLink
             tone="muted"
             label={t('premium.plans.privacy')}
-            onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+            onPress={() => openWebsite(PRIVACY_POLICY_URL)}
           />
         </View>
       )}
