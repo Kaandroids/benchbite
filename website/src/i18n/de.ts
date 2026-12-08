@@ -339,7 +339,8 @@ export const de: Messages = {
     noAccount:
       'Noch kein Konto? Einen Assistenten verbinden gehört zu Premium. Erstelle dein Konto und starte Premium in der Benchbite-App.',
     allowTitle: '{client} mit deinem Benchbite-Konto verbinden?',
-    allowText: '{client} bittet um Zugriff. Sobald du ihn erlaubst, kehrst du zu {host} zurück.',
+    allowText: '{client} bittet um Zugriff auf dein Konto.',
+    returnsTo: 'Kehrt zurück zu',
     signedInAs: 'Angemeldet als',
     otherAccount: 'Anderes Konto verwenden',
     canTitle: '{client} kann dann',

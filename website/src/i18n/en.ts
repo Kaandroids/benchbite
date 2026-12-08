@@ -324,7 +324,8 @@ export const en = {
     noAccount:
       'No account yet? Connecting an assistant comes with Premium. Create your account and start Premium in the Benchbite app.',
     allowTitle: 'Connect {client} to your Benchbite account?',
-    allowText: '{client} asks for access. Once you allow it, you return to {host}.',
+    allowText: '{client} asks for access to your account.',
+    returnsTo: 'Returns to',
     signedInAs: 'Signed in as',
     otherAccount: 'Use another account',
     canTitle: '{client} will be able to',

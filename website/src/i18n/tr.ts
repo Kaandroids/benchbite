@@ -328,7 +328,8 @@ export const tr: Messages = {
     noAccount:
       'Henüz hesabın yok mu? Asistan bağlamak Premium ile gelir. Hesabını oluştur ve Premium’u Benchbite uygulamasında başlat.',
     allowTitle: '{client} Benchbite hesabına bağlansın mı?',
-    allowText: '{client} erişim istiyor. İzin verdiğinde {host} adresine dönersin.',
+    allowText: '{client} hesabına erişim istiyor.',
+    returnsTo: 'Döneceği adres',
     signedInAs: 'Giriş yapılan hesap',
     otherAccount: 'Başka hesap kullan',
     canTitle: '{client} şunları yapabilecek',

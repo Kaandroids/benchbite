@@ -81,6 +81,12 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
         <h1 data-template={connect.allowTitle}></h1>
         <p class="muted lead" data-template={connect.allowText}></p>
       </div>
+      <!-- The name is the assistant's own, given when it registered; the address is where the
+           access goes, so it stands out as much. -->
+      <p class="returns">
+        <span class="muted small-label">{connect.returnsTo}</span>
+        <strong class="host" data-host></strong>
+      </p>
       <div class="signed-in">
         <div class="signed-in-text">
           <div class="muted small-label">{connect.signedInAs}</div>
@@ -228,6 +234,9 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
       element.textContent = (element.dataset.template ?? '')
         .replaceAll('{client}', client)
         .replaceAll('{host}', host);
+    }
+    for (const element of document.querySelectorAll<HTMLElement>('[data-host]')) {
+      element.textContent = host;
     }
     for (const element of document.querySelectorAll<HTMLElement>('[data-email]')) {
       element.textContent = email;
@@ -448,6 +457,23 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
     color: var(--text-muted);
     font-size: 24px;
     font-weight: 900;
+  }
+
+  .returns {
+    padding: 12px 18px;
+    border-radius: 16px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+
+  .host {
+    font-size: 20px;
+    font-weight: 900;
+    overflow-wrap: anywhere;
   }
 
   .signed-in {
