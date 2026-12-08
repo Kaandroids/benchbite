@@ -2398,3 +2398,36 @@ Deno.test(
     assertEquals(typeof (unasked as { error: string }).error, 'string');
   },
 );
+
+Deno.test('keeps an ingredient a recipe has by its name, though no search finds it', async () => {
+  // The own food "Apple mash" was deleted since: search_foods finds nothing.
+  const { context, asked } = recipeContext([]);
+  const result = (await runTool(
+    'propose_recipe_change',
+    {
+      recipe: 'recipe:12',
+      ingredients: [
+        { name: 'Oat flakes', portions: 1 },
+        { name: 'Apple mash', grams: 120 },
+      ],
+    },
+    context,
+  )) as { proposal: { ingredients: unknown } };
+  assertEquals(
+    (asked.at(-1) as [string, string, { change: { ingredients: unknown } }])[2].change.ingredients,
+    [
+      { foodId: 'C133000', grams: 50, portionUnit: 'bowl', portionCount: 1 },
+      { customFoodId: 9, grams: 120 },
+    ],
+  );
+  assertEquals(result.proposal.ingredients, [
+    {
+      name: 'Oat flakes',
+      grams: 50,
+      kcal: 174,
+      portion: { unit: 'bowl', count: 1 },
+      wasGrams: 100,
+    },
+    { name: 'Apple mash', grams: 120, kcal: 72, wasGrams: 150 },
+  ]);
+});

@@ -66,7 +66,8 @@ import {
 } from '../_shared/foods.ts';
 import {
   ingredientChange,
-  NAMES_A_CHANGE,
+  NAME_A_RECIPE_CHANGE,
+  namesARecipeChange,
   NO_RECIPE,
   recipeChangeOf,
   recipeOfRef,
@@ -1055,7 +1056,7 @@ const TOOLS = [
           .optional()
           .describe('Every ingredient the recipe will have, in order.'),
       })
-      .refine(NAMES_A_CHANGE.check, { message: NAMES_A_CHANGE.message }),
+      .refine(namesARecipeChange, { message: NAME_A_RECIPE_CHANGE }),
     run: async (
       { recipe: ref, ingredients: given, ...change },
       { supabase, language, threadId, today, hasText },
@@ -1065,15 +1066,37 @@ const TOOLS = [
       if (!recipe) return { error: NO_RECIPE };
       let ingredients: CardRecipeIngredient[] = recipe.ingredients;
       if (given) {
-        const resolved = await recipeIngredients(supabase, language, given);
+        // One the recipe has keeps its food, found by its name there, as a food the user deleted
+        // since is found by no search.
+        const had = new Map(recipe.ingredients.map((i) => [nameKey(i.name), i]));
+        const keptOf = (i: (typeof given)[number]) => {
+          const stored = had.get(nameKey(i.name));
+          if (!stored) return undefined;
+          if (i.grams !== undefined)
+            return { ...stored, grams: tenth(i.grams), portion: undefined };
+          if (!stored.portion) return undefined;
+          const count = tenth(i.portions!);
+          return {
+            ...stored,
+            grams: tenth((count * stored.grams) / stored.portion.count),
+            portion: { unit: stored.portion.unit, count },
+          };
+        };
+        const kept = given.map(keptOf);
+        const resolved = await recipeIngredients(
+          supabase,
+          language,
+          given.filter((_, index) => !kept[index]),
+        );
         if ('error' in resolved) return resolved;
-        ingredients = resolved.ingredients.map(({ food, grams, portion }) => ({
+        const found = resolved.ingredients.map(({ food, grams, portion }) => ({
           food: foodIdOf(food),
           name: food.name,
           grams,
           ...(portion && { portion }),
           per100g: per100Of(food),
         }));
+        ingredients = kept.map((stored) => stored ?? found.shift()!);
       }
       const proposed = await supabase.rpc('propose_coach_change', {
         thread_id: threadId,
