@@ -22,7 +22,7 @@ export const MAX_INGREDIENT_GRAMS = 5000;
 /** The most a serving weighs, as an entry holds at most this much. */
 export const MAX_SERVING_GRAMS = 5000;
 
-/** A value to a tenth, as the food library and a recipe's ingredients keep values (numeric(6, 1)). */
+/** A value rounded to a tenth, as the food library keeps values and the app shows grams. */
 export function tenth(value: number): number {
   return Math.round(value * 10) / 10;
 }

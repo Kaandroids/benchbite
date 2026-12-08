@@ -2,7 +2,7 @@ import { assertEquals, assertStringIncludes } from '@std/assert';
 
 import type { Client } from '../_shared/supabase.ts';
 import type { Claims } from '../_shared/app_user.ts';
-import { handleMcpRequest, NO_PREMIUM } from './handler.ts';
+import { failure, handleMcpRequest, NO_PREMIUM } from './handler.ts';
 import { INSTRUCTIONS } from './instructions.ts';
 
 const ASSISTANT: Claims = {
@@ -104,6 +104,7 @@ Deno.test('a tool says premium has ended, and reads nothing else', async () => {
   );
   assertEquals(result.isError, true);
   assertStringIncludes(result.content[0].text, NO_PREMIUM);
+  assertEquals(JSON.parse(result.content[0].text).reason, 'no_premium');
   assertEquals(asked, [['rpc', 'has_premium', undefined]]);
 });
 
@@ -143,7 +144,7 @@ Deno.test(
       }),
     );
     assertEquals(result.isError, true);
-    assertStringIncludes(result.content[0].text, 'The data could not be read just now.');
+    assertEquals(JSON.parse(result.content[0].text).reason, 'unavailable');
     assertEquals(asked, [['rpc', 'has_premium', undefined]]);
   },
 );
@@ -218,6 +219,19 @@ Deno.test("keeps a tool's own checks of its arguments", async () => {
     ),
   );
   assertEquals(result.isError, true);
+});
+
+Deno.test("says why a tool failed, without the database's message", () => {
+  assertEquals(
+    failure({ code: '42501', message: 'permission denied for function metric_target_kind' }).reason,
+    'not_allowed',
+  );
+  assertEquals(failure({ code: '08006', message: 'down' }).reason, 'unavailable');
+  assertEquals(failure(new Error('timeout')).reason, 'unavailable');
+  assertEquals(
+    JSON.stringify(failure({ code: '42501', message: 'secret' })).includes('secret'),
+    false,
+  );
 });
 
 Deno.test('tells the assistant how the plan and its days work when it connects', async () => {

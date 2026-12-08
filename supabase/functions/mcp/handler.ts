@@ -49,6 +49,32 @@ const CONNECTOR_ARGS = {
   ),
 };
 
+/** Why a tool answers nothing: every reason the assistant can get back. */
+export type ToolFailure = {
+  error: string;
+  reason: 'no_premium' | 'not_allowed' | 'unavailable';
+};
+
+/** What every tool answers once the user's premium has ended. */
+const NO_PREMIUM_FAILURE: ToolFailure = { error: NO_PREMIUM, reason: 'no_premium' };
+
+/**
+ * What a tool that failed answers: a reason the assistant can act on and tell the user, never the
+ * database's own message, which can name tables or repeat the user's data.
+ */
+export function failure(error: unknown): ToolFailure {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === '42501'
+    ? {
+        error: "Benchbite does not let the connector read this. It is Benchbite's to fix.",
+        reason: 'not_allowed',
+      }
+    : {
+        error: 'The data could not be read just now. Try again in a moment.',
+        reason: 'unavailable',
+      };
+}
+
 /** A tool's answer: its value as JSON text, marked when it is an error. */
 const toolResult = (value: unknown, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -101,11 +127,13 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
         async (args: unknown) => {
           const { language, today, ...own } = args as { language?: Language; today?: string };
           try {
-            if (!(await hasPremium())) return toolResult({ error: NO_PREMIUM }, true);
+            if (!(await hasPremium())) {
+              return toolResult(NO_PREMIUM_FAILURE, true);
+            }
             return toolResult(await tool.call(own, await contextOf({ language, today })));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);
-            return toolResult({ error: 'The data could not be read just now.' }, true);
+            return toolResult(failure(error), true);
           }
         },
       );
