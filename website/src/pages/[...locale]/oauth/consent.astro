@@ -263,14 +263,14 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
       await leave(details.data.redirect_url);
       return;
     }
-    const plan = await supabase.rpc('plan_summary').single<{ plan: string | null }>();
-    if (plan.error) {
+    const premium = await supabase.rpc('has_premium');
+    if (premium.error) {
       show('failed');
       return;
     }
     const { client, redirect_uri: redirectUri, user } = details.data;
     fill(client.name || new URL(redirectUri).host, new URL(redirectUri).host, user.email);
-    show(plan.data.plan && plan.data.plan !== 'free' ? 'allow' : 'premium');
+    show(premium.data === true ? 'allow' : 'premium');
   }
 
   /** Allows or refuses the request, then returns to the assistant. */
