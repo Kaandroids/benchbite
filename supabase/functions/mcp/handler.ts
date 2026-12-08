@@ -114,7 +114,9 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
         async (args: unknown) => {
           const { language, today, ...own } = args as { language?: Language; today?: string };
           try {
-            if (!(await hasPremium())) return toolResult({ error: NO_PREMIUM }, true);
+            if (!(await hasPremium())) {
+              return toolResult({ error: NO_PREMIUM, reason: 'no_premium' }, true);
+            }
             return toolResult(await tool.call(own, await contextOf({ language, today })));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);

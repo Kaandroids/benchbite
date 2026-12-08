@@ -103,6 +103,7 @@ Deno.test('a tool says premium has ended, and reads nothing else', async () => {
   );
   assertEquals(result.isError, true);
   assertStringIncludes(result.content[0].text, NO_PREMIUM);
+  assertEquals(JSON.parse(result.content[0].text).reason, 'no_premium');
   assertEquals(asked, [['rpc', 'has_premium', undefined]]);
 });
 
