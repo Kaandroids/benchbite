@@ -373,6 +373,54 @@ export const en = {
     expiredText: 'This link ran out after 30 minutes.',
     askAgain: 'Ask for a new link',
   },
+  connect: {
+    title: 'Connect an assistant',
+    loading: 'Loading…',
+    signInTitle: 'Sign in to connect your assistant',
+    signInText:
+      'An assistant asks to connect to your Benchbite account. Sign in with the account you use in the app.',
+    email: 'Email',
+    emailPlaceholder: 'you@example.com',
+    password: 'Password',
+    signIn: 'Sign in',
+    forgot: 'Forgot your password? Reset it in the app.',
+    wrongPassword: "This email and password don't match an account.",
+    captcha: 'A check by Cloudflare keeps bots out.',
+    noAccount:
+      'No account yet? Connecting an assistant comes with Premium. Create your account and start Premium in the Benchbite app.',
+    allowTitle: 'Connect {client} to your Benchbite account?',
+    allowText: '{client} asks for access. Once you allow it, you return to {host}.',
+    signedInAs: 'Signed in as',
+    notYou: 'Not you?',
+    canTitle: '{client} will be able to',
+    can: [
+      'See your workouts, plan and records',
+      'See your meals, targets and weight',
+      'Log meals, weight and sets for you',
+    ],
+    cannot: 'It cannot delete anything, or change your plan, workouts or targets.',
+    provider:
+      'Your workouts, meals and weight go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}.',
+    allow: 'Allow',
+    deny: "Don't allow",
+    privacy: 'How Benchbite handles your data:',
+    privacyLink: 'Privacy policy',
+    premiumTitle: 'Connecting {client} comes with Premium',
+    premiumText:
+      'Your account has no Premium. Start it in the Benchbite app, then connect {client} again.',
+    back: 'Back to {client}',
+    connectedTitle: '{client} is connected',
+    connectedText:
+      'Taking you back to {client}. Ask it about your training, or tell it what you ate.',
+    notHappening: 'Nothing happening?',
+    goBack: 'Go back to {client}',
+    expiredTitle: 'This link no longer works',
+    expiredText:
+      'It was used already or waited too long. Start connecting again from your assistant, and it opens a new one.',
+    failed: 'Something went wrong. Try again in a moment.',
+    tryAgain: 'Try again',
+    noScript: 'This page needs JavaScript to sign you in.',
+  },
 };
 
 export type Messages = typeof en;
