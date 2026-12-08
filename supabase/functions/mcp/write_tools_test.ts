@@ -1,4 +1,4 @@
-import { assertEquals } from '@std/assert';
+import { assertEquals, assertRejects } from '@std/assert';
 
 import type { ReadContext } from '../_shared/coach/read_tools.ts';
 import { WRITE_TOOLS } from './write_tools.ts';
@@ -16,6 +16,7 @@ function database(answer: Answer) {
       update: (values: unknown) => (asked.push(['update', table, values]), chain),
       delete: () => (asked.push(['delete', table]), chain),
       eq: (column: string, value: unknown) => (asked.push(['eq', column, value]), chain),
+      gte: (column: string, value: unknown) => (asked.push(['gte', column, value]), chain),
       select: () => Promise.resolve(answer),
     };
     return chain;
@@ -92,7 +93,7 @@ Deno.test('says a day that cannot be logged, as the database refuses it', async 
     { meal: 'lunch', day: '2026-11-01', items: [{ ref: 'recipe:3', grams: 300 }] },
     context,
   );
-  assertEquals(answer, { error: 'Only today and the 7 days before can be logged.' });
+  assertEquals(answer, { error: 'Only today and the 7 days before can be logged or changed.' });
 });
 
 Deno.test('corrects an entry by its id, and says when there is none', async () => {
@@ -110,11 +111,12 @@ Deno.test('corrects an entry by its id, and says when there is none', async () =
   assertEquals(found.asked, [
     ['update', 'meal_entries', { grams: 250, portion_unit: null, portion_count: null }],
     ['eq', 'id', 4],
+    ['gte', 'day', '2026-12-01'],
   ]);
 
   const none = database({ data: [], error: null });
   assertEquals(await tool('update_meal_entry').call({ id: 5, meal: 'snack' }, none.context), {
-    error: 'There is no meal entry 5; take its id from get_meal_log.',
+    error: 'There is no meal entry 5 of today or the 7 days before; take its id from get_meal_log.',
   });
   // Nothing to change is refused before the database is asked.
   const nothing = database({ data: [], error: null });
@@ -129,6 +131,7 @@ Deno.test('deletes an entry by its id', async () => {
   assertEquals(asked, [
     ['delete', 'meal_entries'],
     ['eq', 'id', 4],
+    ['gte', 'day', '2026-12-01'],
   ]);
 });
 
@@ -139,4 +142,49 @@ Deno.test("logs today's weight in kg, from pounds too", async () => {
     weightKg: 81.6,
   });
   assertEquals(asked, [['rpc', 'log_weight', { weight_kg: 81.6, today: '2026-12-08' }]]);
+});
+
+Deno.test('says what the database refused of a meal, so that it is not tried again', async () => {
+  const cases: [string, string][] = [
+    ['23503', 'There is no such food; take its ref from search_foods.'],
+    ['BB021', 'That day has as many meal entries as it may have.'],
+    ['BB022', 'That food was deleted or is no longer in the library; search for it again.'],
+    [
+      'BB026',
+      'The user has as many foods of their own as they may have, so an item the library does not have cannot be saved; tell them.',
+    ],
+  ];
+  for (const [code, said] of cases) {
+    const { context } = database({ data: null, error: { code, message: 'refused' } });
+    assertEquals(
+      await tool('log_meal').call(
+        { meal: 'lunch', items: [{ ref: 'own:9', grams: 100 }] },
+        context,
+      ),
+      { error: said },
+    );
+  }
+});
+
+Deno.test('says a failure it cannot name is one to try again', async () => {
+  const { context } = database({ data: null, error: { code: '08006', message: 'down' } });
+  assertEquals(await tool('delete_meal_entry').call({ id: 4 }, context), {
+    error: 'The meal could not be changed just now. Try again in a moment.',
+    reason: 'unavailable',
+  });
+});
+
+Deno.test(
+  'leaves a right the role lacks to the server, which answers it for every tool',
+  async () => {
+    const { context } = database({ data: null, error: { code: '42501', message: 'denied' } });
+    await assertRejects(() => tool('log_weight').call({ weight: 80, unit: 'kg' }, context));
+  },
+);
+
+Deno.test('says a weight out of range', async () => {
+  const { context } = database({ data: null, error: { code: '23514', message: 'check' } });
+  assertEquals(await tool('log_weight').call({ weight: 900, unit: 'kg' }, context), {
+    error: 'A weight is 30 to 300 kg.',
+  });
 });
