@@ -43,13 +43,19 @@ select ok(
   'PostgREST can switch to the role'
 );
 select is(
-  (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  (select array_agg(c.relname || ' ' || w.kind order by c.relname, w.kind)
+   from pg_class c
+   join pg_namespace n on n.oid = c.relnamespace
+   cross join lateral (values ('insert'), ('update'), ('delete')) w(kind)
    where n.nspname = 'public' and c.relkind in ('r', 'v', 'p')
-     and (has_table_privilege('assistant', c.oid, 'insert')
-       or has_table_privilege('assistant', c.oid, 'update')
-       or has_table_privilege('assistant', c.oid, 'delete'))),
-  0,
-  'The role can write, change or delete in no table'
+     -- A column's insert or update counts; delete is the whole row's.
+     and case w.kind
+       when 'delete' then has_table_privilege('assistant', c.oid, 'delete')
+       else has_any_column_privilege('assistant', c.oid, w.kind)
+     end),
+  array['custom_foods insert', 'meal_entries delete', 'meal_entries insert',
+    'meal_entries update'],
+  'The role writes only the meals, and an own food for an estimated one (ADR 0210)'
 );
 select is(
   (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text)
@@ -57,15 +63,17 @@ select is(
    where n.nspname = 'public' and has_function_privilege('assistant', p.oid, 'execute')),
   array[
     'check_app_version()', 'day_nutrition(date,date,date)', 'day_training(date,date,date)',
-    'food_name_key(text)', 'food_name_pattern(text)', 'food_search_term(text)', 'has_premium()',
-    'list_favourite_foods(text)', 'loggable_foods(text)',
+    'fitted_food_values(numeric,numeric,numeric,numeric)', 'food_name_key(text)',
+    'food_name_pattern(text)', 'food_search_term(text)', 'has_premium()',
+    'is_loggable_day(date)', 'last_day_closed_to_logging()', 'list_favourite_foods(text)',
+    'log_meal_estimate(date,meal,jsonb)', 'log_weight(numeric,date,date)', 'loggable_foods(text)',
     'metric_target_kind(exercise_metric[])',
     'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
     'search_foods(text,text,boolean)', 'target_kind(exercises)',
     'training_history(date,date,date)'
   ],
-  'The role calls only the read functions of the connector (ADR 0208)'
+  'The role calls only the functions of the connector (ADR 0208, ADR 0210)'
 );
 select is(
   (select array_agg(attname::text order by attname) from pg_attribute

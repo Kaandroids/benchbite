@@ -4,9 +4,12 @@ import { z } from 'zod';
 
 import type { CoachToolName, ProposalCard } from './chat.ts';
 
-export type CoachTool<A extends z.ZodType, Context> = {
-  /** One of the names the app knows (`COACH_TOOLS`), which it says what Bite is doing by. */
-  name: CoachToolName;
+export type CoachTool<A extends z.ZodType, Context, Name extends string = CoachToolName> = {
+  /**
+   * Bite's: one of the names the app knows (`COACH_TOOLS`), which it says what Bite is doing by.
+   * The connector's own are its to name.
+   */
+  name: Name;
   /** The kind of proposal it makes, if it proposes a change, whose card the app must show. */
   proposes?: ProposalCard['kind'];
   description: string;
@@ -20,7 +23,9 @@ export type CoachTool<A extends z.ZodType, Context> = {
  * so that a list of tools of different arguments calls each without a cast. Arguments that are
  * wrong say so in the result, for the model to correct.
  */
-export const defineTool = <A extends z.ZodType, Context>(definition: CoachTool<A, Context>) => ({
+export const defineTool = <A extends z.ZodType, Context, Name extends string = CoachToolName>(
+  definition: CoachTool<A, Context, Name>,
+) => ({
   ...definition,
   call: (args: unknown, context: Context): Promise<unknown> => {
     const parsed = definition.args.safeParse(args);

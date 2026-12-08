@@ -5,7 +5,7 @@
 // the answer cheap. Bite's other tools, which propose and keep, are in coach-chat/tools.ts.
 import { z } from 'zod';
 
-import { FOOD_QUERY_LENGTH, tenth } from '../foods.ts';
+import { FOOD_QUERY_LENGTH, refKey, refOfRow, tenth } from '../foods.ts';
 import type { FoundFood } from '../meal/match.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
@@ -181,7 +181,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'search_foods',
     description:
-      "Foods in the library and the user's own foods and recipes that match a name, with their values per 100 g and their usual portion in grams, marking the user's recipes and favourites.",
+      "Foods in the library and the user's own foods and recipes that match a name, each with its ref, which logs it, its values per 100 g and its usual portion in grams, marking the user's recipes and favourites.",
     args: z.object({ query: FOOD_QUERY.describe('A food name, such as "oat flakes".') }),
     run: async ({ query }, { supabase, language }) => {
       const [found, favourites] = await Promise.all([
@@ -190,6 +190,7 @@ export const READ_TOOLS = [
       ]);
       return (read(found) as FoundFood[]).slice(0, 10).map((food) => ({
         name: food.name,
+        ref: refKey(refOfRow(food)),
         per100g: {
           kcal: food.kcal,
           proteinG: food.protein_g,

@@ -29,6 +29,7 @@ import {
   type ReadContext,
   READ_TOOLS,
 } from '../_shared/coach/read_tools.ts';
+import { NO_MORE_OWN_FOODS, type Refusals, refused } from '../_shared/coach/refusals.ts';
 import { type CoachTool, defineTool } from '../_shared/coach/tool.ts';
 import { Constants } from '../_shared/database.types.ts';
 import {
@@ -147,12 +148,6 @@ const ALTERNATIVE_NAME_LENGTH = 12;
 
 const ALTERNATIVE_NAME = z.string().trim().min(1).max(ALTERNATIVE_NAME_LENGTH);
 
-/**
- * What the database's refusals mean, by their code, for the model to correct what it sent; what
- * it is told of any other refusal; and what is logged then.
- */
-type Refusals = { meanings: Record<string, string>; otherwise: string; log: string };
-
 /** The database's refusals of a proposal. */
 const REFUSALS = {
   meanings: {
@@ -243,10 +238,6 @@ const FAVOURITE_REFUSALS = {
   otherwise: 'The change could not be proposed just now.',
   log: 'A favourites change could not be proposed',
 } satisfies Refusals;
-
-/** The user may save no more foods of their own, which an item the library lacks needs. */
-const NO_MORE_OWN_FOODS =
-  'The user has as many foods of their own as they may have, so an item the library does not have cannot be saved; tell them.';
 
 /** The database's refusals of a meal card. */
 const MEAL_REFUSALS = {
@@ -1073,11 +1064,4 @@ function workoutForCard(supabase: Client, id: number) {
     .eq('active', true)
     .eq('id', id)
     .maybeSingle();
-}
-
-/** What the database refused, said with `refusals` so that the model can correct it. */
-function refused(error: { code?: string; message?: string }, refusals: Refusals) {
-  const meaning = error.code ? refusals.meanings[error.code] : undefined;
-  if (!meaning) logError(refusals.log, error);
-  return { error: meaning ?? refusals.otherwise };
 }

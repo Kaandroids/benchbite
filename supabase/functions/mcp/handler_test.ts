@@ -73,24 +73,28 @@ Deno.test("refuses the app's own token", async () => {
   assertEquals(asked, []);
 });
 
-Deno.test("lists Bite's read tools, each only reading, without reading the database", async () => {
+Deno.test("lists Bite's read tools, then the writes, without reading the database", async () => {
   const { supabase, asked } = database(true);
   const { tools } = await resultOf(
     await handleMcpRequest(rpc('tools/list'), { supabase, claims: ASSISTANT }),
   );
-  assertEquals(
-    tools.map((tool: { name: string }) => tool.name),
-    [
-      'get_workout_history',
-      'get_meal_log',
-      'get_week_summary',
-      'get_records',
-      'search_foods',
-      'search_exercises',
-      'get_workouts',
-    ],
-  );
-  for (const tool of tools) assertEquals(tool.annotations.readOnlyHint, true);
+  const annotated = (tool: {
+    name: string;
+    annotations: { readOnlyHint: boolean; destructiveHint: boolean };
+  }) => [tool.name, tool.annotations.readOnlyHint, tool.annotations.destructiveHint];
+  assertEquals(tools.map(annotated), [
+    ['get_workout_history', true, false],
+    ['get_meal_log', true, false],
+    ['get_week_summary', true, false],
+    ['get_records', true, false],
+    ['search_foods', true, false],
+    ['search_exercises', true, false],
+    ['get_workouts', true, false],
+    ['log_meal', false, false],
+    ['update_meal_entry', false, true],
+    ['delete_meal_entry', false, true],
+    ['log_weight', false, false],
+  ]);
   assertEquals(asked, []);
 });
 
@@ -251,3 +255,21 @@ Deno.test('tells the assistant how the plan and its days work when it connects',
   assertStringIncludes(result.instructions, 'A workout is due on its planned day');
   assertEquals(asked, []);
 });
+
+Deno.test(
+  "refuses a today more than a day from the server's, before reading anything",
+  async () => {
+    const { supabase, asked } = database(true);
+    const result = await resultOf(
+      await handleMcpRequest(
+        rpc('tools/call', { name: 'delete_meal_entry', arguments: { id: 4, today: '2020-01-01' } }),
+        { supabase, claims: ASSISTANT, today: '2026-12-08' },
+      ),
+    );
+    assertEquals(result.isError, true);
+    assertEquals(JSON.parse(result.content[0].text), {
+      error: "Give the user's own date as today.",
+    });
+    assertEquals(asked, []);
+  },
+);

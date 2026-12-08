@@ -6,12 +6,13 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { type Claims, isAssistantToken } from '../_shared/app_user.ts';
-import { DAY } from '../_shared/coach/day.ts';
+import { DAY, daysBetween } from '../_shared/coach/day.ts';
 import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { INSTRUCTIONS } from './instructions.ts';
+import { WRITE_TOOLS } from './write_tools.ts';
 
 export type McpDeps = {
   /** The client acting with the assistant's token. */
@@ -66,7 +67,7 @@ export function failure(error: unknown): ToolFailure {
   const code = (error as { code?: unknown } | null)?.code;
   return code === '42501'
     ? {
-        error: "Benchbite does not let the connector read this. It is Benchbite's to fix.",
+        error: "Benchbite does not let the connector do this. It is Benchbite's to fix.",
         reason: 'not_allowed',
       }
     : {
@@ -74,6 +75,30 @@ export function failure(error: unknown): ToolFailure {
         reason: 'unavailable',
       };
 }
+
+/**
+ * Every tool, with what the assistant is told it does: the reads only read; the writes change the
+ * user's data, which the assistant asks the user about first, and some undo or remove something.
+ */
+const TOOLS = [
+  ...READ_TOOLS.map((tool) => ({
+    tool,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  })),
+  ...WRITE_TOOLS.map(({ tool, destructive }) => ({
+    tool,
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: destructive,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+  })),
+];
+
+/** Whether a tool answered a refusal, `{ error }`, rather than what it was asked for. */
+const isRefusal = (result: unknown): boolean =>
+  typeof result === 'object' && result !== null && !Array.isArray(result) && 'error' in result;
 
 /** A tool's answer: its value as JSON text, marked when it is an error. */
 const toolResult = (value: unknown, isError = false) => ({
@@ -93,6 +118,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
   if (!isAssistantToken(deps.claims)) {
     return Promise.resolve(Response.json({ error: 'assistants_only' }, { status: 403 }));
   }
+  const serverToday = deps.today ?? new Date().toISOString().slice(0, 10);
   // Read once a request, and only when a tool asks: listing the tools needs neither.
   let workoutUnit: Promise<WeightUnit> | undefined;
   let premium: Promise<boolean> | undefined;
@@ -103,7 +129,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
     supabase: deps.supabase,
     language: given.language ?? languageFromClaims(deps.claims),
     workoutUnit: await (workoutUnit ??= workoutUnitOf(deps.supabase)),
-    today: given.today ?? deps.today ?? new Date().toISOString().slice(0, 10),
+    today: given.today ?? serverToday,
   });
   const hasPremium = () =>
     (premium ??= Promise.resolve(deps.supabase.rpc('has_premium')).then(({ data, error }) => {
@@ -116,21 +142,29 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
       { name: 'benchbite', version: '1.0.0' },
       { instructions: INSTRUCTIONS },
     );
-    for (const tool of READ_TOOLS) {
+    for (const { tool, annotations } of TOOLS) {
       server.registerTool(
         tool.name,
         {
           description: tool.description,
           inputSchema: (tool.args as z.ZodObject).safeExtend(CONNECTOR_ARGS),
-          annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+          annotations,
         },
         async (args: unknown) => {
           const { language, today, ...own } = args as { language?: Language; today?: string };
+          // The user's date is a day either side of the server's at most, as the app's is
+          // (assert_device_today()): the days a meal can still be changed on count from it.
+          if (today && Math.abs(daysBetween(serverToday, today)) > 1) {
+            return toolResult({ error: "Give the user's own date as today." }, true);
+          }
           try {
             if (!(await hasPremium())) {
               return toolResult(NO_PREMIUM_FAILURE, true);
             }
-            return toolResult(await tool.call(own, await contextOf({ language, today })));
+            const result = await tool.call(own, await contextOf({ language, today }));
+            // A tool's refusal, as wrong arguments or a day that cannot be logged, is an error the
+            // assistant can correct.
+            return toolResult(result, isRefusal(result));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);
             return toolResult(failure(error), true);
