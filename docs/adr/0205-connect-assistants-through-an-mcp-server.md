@@ -1,6 +1,6 @@
 # 0205. Connect assistants through an MCP server
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0207
 - **Date:** 2026-12-08
 
 ## Context
@@ -15,9 +15,10 @@ MCP's authorization is OAuth 2.1: the server publishes protected resource metada
 names an authorization server, and accepts only access tokens issued for it. Supabase Auth can be
 that authorization server: it issues tokens with the authorization code flow and PKCE, refreshes
 them, publishes its metadata and registers clients. The tokens are the project's ordinary user
-tokens with a `client_id` claim, so row level security applies to them as in the app. The feature
-is in beta. Auth sends the user to a consent page the project hosts, at its site URL followed by
-the authorization path.
+tokens with a `client_id` claim, so row level security applies to them as in the app. (ADR 0207
+gives them a role of their own, `assistant`, which holds only the rights the connector grants it.)
+The feature is in beta. Auth sends the user to a consent page the project hosts, at its site URL
+followed by the authorization path.
 
 The site URL is `benchbite://`, kept from before the app confirmed accounts with codes (ADR 0091):
 no flow uses it any more, as every email carries a code, and Apple and Google sign in with ID
