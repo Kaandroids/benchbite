@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -198,11 +198,36 @@ select lives_ok(
   $$ select public.apply_assistant_change('favourites', '{"add": [{"foodId": "C133000"}]}', current_date) $$,
   'An assistant adds a favourite'
 );
--- The heart rate's zones by the highest heart rate, without the age it comes from.
-select lives_ok(
-  $$ select * from public.max_heart_rate() $$,
-  'An assistant reads the highest heart rate'
+-- The heart rate's zones by the highest heart rate, never by the estimate from the age.
+reset role;
+insert into public.profiles (user_id, sex, birth_year, height_cm, weight_unit, height_unit,
+  activity_level, experience, training_setup, training_days, session_minutes,
+  onboarding_completed_at)
+values ('00000000-0000-0000-0000-00000000000a', 'female', 1987, 165, 'kg', 'cm', 'sedentary',
+  'beginner', 'gym', '{1,3,5}', 60, now());
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant');
+select is(
+  (select count(*)::int from public.max_heart_rate()),
+  0,
+  'An assistant gets no highest heart rate estimated from the age'
 );
+reset role;
+insert into public.workout_logs (user_id, name, started_at, finished_at, started_on, heart_rate_max)
+  values ('00000000-0000-0000-0000-00000000000a', 'Hard', now() - interval '2 hours',
+    now() - interval '1 hour', current_date, 196);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant');
+select results_eq(
+  $$ select bpm, measured from public.max_heart_rate() $$,
+  $$ values (196, true) $$,
+  'but one a workout measured'
+);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (select count(*)::int from public.max_heart_rate()),
+  1,
+  'as the app still gets the estimate too'
+);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant');
 select throws_ok(
   $$ select birth_year from public.profiles $$,
   '42501', null,
