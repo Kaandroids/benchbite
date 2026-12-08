@@ -149,10 +149,13 @@ Deno.test(
 
 Deno.test('names foods in English for an account made without a locale', async () => {
   const { supabase, asked } = database(true);
-  await handleMcpRequest(rpc('tools/call', { name: 'search_foods', arguments: { query: 'oat' } }), {
-    supabase,
-    claims: { ...ASSISTANT, user_metadata: {} },
-  });
+  // The answer is read, as the tool runs while it is sent.
+  await resultOf(
+    await handleMcpRequest(
+      rpc('tools/call', { name: 'search_foods', arguments: { query: 'oat' } }),
+      { supabase, claims: { ...ASSISTANT, user_metadata: {} } },
+    ),
+  );
   assertEquals(asked.slice(2), [
     ['rpc', 'search_foods', { language: 'en', query: 'oat' }],
     ['rpc', 'list_favourite_foods', { language: 'en' }],
