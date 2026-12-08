@@ -128,13 +128,13 @@ async function foodNames(supabase: Client, language: Language, ids: string[]) {
 }
 
 /** What a change to a recipe may name, of which it names one at least. */
-export const RECIPE_FIELDS = ['name', 'servings', 'servingUnit', 'ingredients'] as const;
+const RECIPE_FIELDS = ['name', 'servings', 'servingUnit', 'ingredients'] as const;
 
-/** Whether a change to a recipe names something to change, and what it is told when not. */
-export const NAMES_A_CHANGE = {
-  check: (change: object) => RECIPE_FIELDS.some((key) => key in change),
-  message: 'Name something to change',
-};
+/** Whether a change to a recipe names something to change. */
+export const namesARecipeChange = (change: object) => RECIPE_FIELDS.some((key) => key in change);
+
+/** What a change to a recipe that names nothing is told. */
+export const NAME_A_RECIPE_CHANGE = 'Name something to change';
 
 /** An ingredient as a change to a recipe names it, by its food's ids. */
 export function ingredientChange({
@@ -166,8 +166,7 @@ export function recipeOfRef(
 }
 
 /**
- * The whole recipe a change leaves: what it names, the rest as `recipe` has it, and `ingredients`
- * in place of its own when given.
+ * The whole recipe a change leaves: what it names, the rest as `recipe` has it, with `ingredients`.
  */
 export function recipeChangeOf(
   recipe: StoredRecipe,
@@ -176,7 +175,7 @@ export function recipeChangeOf(
     food: FoodId;
     grams: number;
     portion?: { unit: PortionUnit; count: number };
-  }[] = recipe.ingredients,
+  }[],
 ) {
   return {
     id: recipe.id,

@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { type Claims, isAssistantToken } from '../_shared/app_user.ts';
 import { DAY, daysBetween } from '../_shared/coach/day.ts';
-import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
+import { bodyWeightUnit, READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
@@ -106,11 +106,15 @@ const toolResult = (value: unknown, isError = false) => ({
   ...(isError && { isError }),
 });
 
-/** The unit the user shows workout weights in, kg unless the profile says otherwise. */
-async function workoutUnitOf(supabase: Client): Promise<WeightUnit> {
-  const { data, error } = await supabase.from('profiles').select('weight_unit').maybeSingle();
-  if (error) logError('Could not read the unit of the profile', error);
-  return data?.weight_unit ?? 'kg';
+/**
+ * The unit the user shows workout weights in: the profile's, which the app shows workouts in too,
+ * kg unless it says otherwise, or when it cannot be read, which no tool fails for.
+ */
+function workoutUnitOf(supabase: Client): Promise<WeightUnit> {
+  return bodyWeightUnit(supabase).catch((error) => {
+    logError('Could not read the unit of the profile', error);
+    return 'kg' as const;
+  });
 }
 
 /** Answers one HTTP request of the MCP protocol. */

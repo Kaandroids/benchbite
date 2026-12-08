@@ -8,7 +8,8 @@ import { z } from 'zod';
 
 import { type ReadContext } from '../_shared/coach/read_tools.ts';
 import {
-  NAMES_A_CHANGE,
+  NAME_A_RECIPE_CHANGE,
+  namesARecipeChange,
   NO_RECIPE,
   recipeChangeOf,
   recipeOfRef,
@@ -631,11 +632,11 @@ export const WRITE_TOOLS = [
             .optional()
             .describe('Every ingredient the recipe will have, in order.'),
         })
-        .refine(NAMES_A_CHANGE.check, { message: NAMES_A_CHANGE.message }),
+        .refine(namesARecipeChange, { message: NAME_A_RECIPE_CHANGE }),
       run: async ({ ref, ingredients: given, ...change }, { supabase, language, today }) => {
         const recipe = await recipeOfRef(supabase, language, ref);
         if (!recipe) return { error: NO_RECIPE };
-        let ingredients;
+        let ingredients: { food: FoodId; grams: number }[] = recipe.ingredients;
         if (given) {
           const foods = ingredientFoods(given.map((i) => i.ref));
           if ('error' in foods) return foods;
