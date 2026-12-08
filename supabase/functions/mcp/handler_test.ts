@@ -1,0 +1,132 @@
+import { assertEquals, assertStringIncludes } from '@std/assert';
+
+import type { Client } from '../_shared/supabase.ts';
+import { type Claims, handleMcpRequest, isAssistantToken, NO_PREMIUM } from './handler.ts';
+
+const ASSISTANT: Claims = {
+  sub: 'c3f20e39-d6fc-408c-b1f8-536215eea3bb',
+  role: 'assistant',
+  client_id: 'a-client',
+  user_metadata: { locale: 'de' },
+};
+
+/** A database with the user's premium, and what each call asked, kept in `asked`. */
+function database(premium: boolean) {
+  const asked: unknown[] = [];
+  const supabase = {
+    rpc: (name: string, args?: unknown) => {
+      asked.push(['rpc', name, args]);
+      const data = name === 'has_premium' ? premium : [];
+      return Promise.resolve({ data, error: null });
+    },
+    from: (table: string) => ({
+      select: () => ({
+        maybeSingle: () => {
+          asked.push(['from', table]);
+          return Promise.resolve({ data: { weight_unit: 'lb' }, error: null });
+        },
+      }),
+    }),
+  } as unknown as Client;
+  return { supabase, asked };
+}
+
+/** A JSON-RPC request as an assistant sends it, without a session, as the server keeps none. */
+const rpc = (method: string, params: unknown = {}) =>
+  new Request('http://localhost/functions/v1/mcp', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+
+/** The JSON-RPC result of a response, as JSON or as the one event of a stream. */
+async function resultOf(response: Response) {
+  const body = await response.text();
+  const json = body.startsWith('{')
+    ? body
+    : body
+        .split('\n')
+        .find((l) => l.startsWith('data: '))!
+        .slice(6);
+  return JSON.parse(json).result;
+}
+
+Deno.test("takes an assistant's token only", () => {
+  assertEquals(isAssistantToken(ASSISTANT), true);
+  assertEquals(isAssistantToken({ ...ASSISTANT, role: 'authenticated' }), false);
+  assertEquals(isAssistantToken({ ...ASSISTANT, client_id: undefined }), false);
+  assertEquals(isAssistantToken(null), false);
+});
+
+Deno.test("refuses the app's own token", async () => {
+  const { supabase, asked } = database(true);
+  const response = await handleMcpRequest(rpc('tools/list'), {
+    supabase,
+    claims: { ...ASSISTANT, role: 'authenticated', client_id: undefined },
+  });
+  assertEquals(response.status, 403);
+  assertEquals(asked, []);
+});
+
+Deno.test("lists Bite's read tools, each only reading, without reading the database", async () => {
+  const { supabase, asked } = database(true);
+  const { tools } = await resultOf(
+    await handleMcpRequest(rpc('tools/list'), { supabase, claims: ASSISTANT }),
+  );
+  assertEquals(
+    tools.map((tool: { name: string }) => tool.name),
+    [
+      'get_workout_history',
+      'get_meal_log',
+      'get_week_summary',
+      'get_records',
+      'search_foods',
+      'search_exercises',
+      'get_workouts',
+    ],
+  );
+  for (const tool of tools) assertEquals(tool.annotations.readOnlyHint, true);
+  assertEquals(asked, []);
+});
+
+Deno.test('a tool says premium has ended, and reads nothing else', async () => {
+  const { supabase, asked } = database(false);
+  const result = await resultOf(
+    await handleMcpRequest(rpc('tools/call', { name: 'get_records', arguments: {} }), {
+      supabase,
+      claims: ASSISTANT,
+    }),
+  );
+  assertEquals(result.isError, true);
+  assertStringIncludes(result.content[0].text, NO_PREMIUM);
+  assertEquals(asked, [['rpc', 'has_premium', undefined]]);
+});
+
+Deno.test("a tool runs with premium, in the user's language and unit", async () => {
+  const { supabase, asked } = database(true);
+  const result = await resultOf(
+    await handleMcpRequest(
+      rpc('tools/call', { name: 'search_foods', arguments: { query: 'oat' } }),
+      {
+        supabase,
+        claims: ASSISTANT,
+        today: '2026-12-08',
+      },
+    ),
+  );
+  assertEquals(result.isError, undefined);
+  assertEquals(JSON.parse(result.content[0].text), []);
+  assertEquals(asked.slice(0, 2), [
+    ['rpc', 'has_premium', undefined],
+    ['from', 'profiles'],
+  ]);
+  // The foods are searched in the language the user chose in the app.
+  assertEquals(asked.slice(2), [
+    ['rpc', 'search_foods', { language: 'de', query: 'oat' }],
+    ['rpc', 'list_favourite_foods', { language: 'de' }],
+  ]);
+});
