@@ -195,3 +195,122 @@ Deno.test('says a weight too large for the database at all, not to try again', a
     error: 'A weight is 30 to 300 kg.',
   });
 });
+
+Deno.test('creates a workout, with 90 seconds of rest where none is given', async () => {
+  const { context, asked } = database({ data: 31, error: null });
+  const created = await tool('create_workout').call(
+    {
+      name: 'Upper',
+      weekdays: [2, 5],
+      exercises: [
+        { exerciseId: 'Pullups', sets: 3, target: { reps: { min: 5, max: 10 } } },
+        { exerciseId: 'Plank', sets: 3, target: { seconds: 45 }, restSeconds: 60 },
+      ],
+    },
+    context,
+  );
+  assertEquals(created, { id: 31 });
+  assertEquals(asked, [
+    [
+      'rpc',
+      'save_workout',
+      {
+        workout: {
+          name: 'Upper',
+          weekdays: [2, 5],
+          exercises: [
+            {
+              exerciseId: 'Pullups',
+              sets: 3,
+              target: { reps: { min: 5, max: 10 } },
+              restSeconds: 90,
+            },
+            { exerciseId: 'Plank', sets: 3, target: { seconds: 45 }, restSeconds: 60 },
+          ],
+        },
+        today: '2026-12-08',
+      },
+    ],
+  ]);
+});
+
+Deno.test(
+  'changes a workout in place with only what is named, and refuses nothing named',
+  async () => {
+    const { context, asked } = database({ data: 31, error: null });
+    assertEquals(
+      await tool('change_workout').call(
+        {
+          id: 31,
+          weekdays: [1, 4],
+          adjust: [{ exerciseId: 'Plank', sets: 4 }],
+          remove: ['Pullups'],
+        },
+        context,
+      ),
+      { changed: 31 },
+    );
+    assertEquals(asked, [
+      [
+        'rpc',
+        'change_workout',
+        {
+          workout_id: 31,
+          change: {
+            weekdays: [1, 4],
+            adjust: [{ exerciseId: 'Plank', sets: 4 }],
+            remove: ['Pullups'],
+          },
+          today: '2026-12-08',
+        },
+      ],
+    ]);
+    const nothing = database({ data: null, error: null });
+    const refused = (await tool('change_workout').call({ id: 31 }, nothing.context)) as object;
+    assertEquals('error' in refused, true);
+    assertEquals(nothing.asked, []);
+  },
+);
+
+Deno.test('archives a workout, and says the archive comes with premium', async () => {
+  const done = database({ data: null, error: null });
+  assertEquals(await tool('archive_workout').call({ id: 31 }, done.context), { archived: 31 });
+  assertEquals(done.asked, [
+    ['rpc', 'set_workout_active', { workout_id: 31, active: false, today: '2026-12-08' }],
+  ]);
+  const free = database({ data: null, error: { code: 'BB054', message: 'premium' } });
+  assertEquals(await tool('archive_workout').call({ id: 31 }, free.context), {
+    error: 'Archiving workouts comes with premium.',
+  });
+});
+
+Deno.test("sets the user's targets from today, and says the plan's limit", async () => {
+  const set = database({ data: null, error: null });
+  const targets = { calories: 2200, proteinG: 150, carbsG: 220, fatG: 70 };
+  assertEquals(await tool('set_targets').call(targets, set.context), {
+    ...targets,
+    fromDay: '2026-12-08',
+  });
+  assertEquals(set.asked, [
+    [
+      'rpc',
+      'save_own_nutrition_targets',
+      { targets: { ...targets, inUse: true }, today: '2026-12-08' },
+    ],
+  ]);
+  const full = database({ data: null, error: { code: 'BB009', message: 'limit' } });
+  assertEquals(
+    await tool('create_workout').call(
+      {
+        name: 'One more',
+        weekdays: [],
+        exercises: [{ exerciseId: 'Plank', sets: 1, target: { seconds: 30 } }],
+      },
+      full.context,
+    ),
+    {
+      error:
+        'The user has as many workouts as they may have; they can archive one in the app first.',
+    },
+  );
+});
