@@ -77,6 +77,7 @@ begin
       select 1 from due d where d.day = g.day and d.workout_id = g.workout_id and d.counts
     )
   )
+  -- By day, status and name: the positions of the columns above, which a new one must keep.
   order by 1, 5, 3;
 end;
 $$;
