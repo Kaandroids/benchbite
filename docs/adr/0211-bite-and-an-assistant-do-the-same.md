@@ -29,7 +29,7 @@ app shows (ADR 0209). A user should not have to pick the AI by what it happens t
   uses them to add and switch alternatives, save a recipe and change the favourites at once.
 - **An exercise put in without a rest** gets the app editor's rest by its exercise's kind, none for a
   distance and 90 seconds otherwise, in the connector's `create_workout` and Bite's
-  `propose_new_workout` too (`defaultRests()`).
+  `propose_new_workout` too (`withDefaultRests()`).
 - **A workout's heart rate is read only,** by both, through one shared tool,
   `get_workout_heart_rate`: its average, highest and zones, by `max_heart_rate()` as the app's chart
   (ADR 0209). The zones' arithmetic moves to `_shared/heart_rate.ts`, which the app imports.
