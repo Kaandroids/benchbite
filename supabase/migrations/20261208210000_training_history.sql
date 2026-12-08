@@ -10,7 +10,8 @@ returns table(
   name text,
   -- What names a workout without a name, as the app does.
   type public.workout_type,
-  -- done, missed, skipped, due (today or later, not done yet) or extra (done on a day it was not due)
+  -- done, missed, skipped, due (today or later, not done yet) or extra (done on a day it was not due,
+  -- or again on a day it was done)
   status text,
   -- The day a moved workout was planned for, when it counts on another.
   planned_for date
@@ -41,7 +42,11 @@ begin
     ) w
   ),
   logs as (
-    select g.started_on as day, g.source_workout_id as workout_id, g.name, g.type
+    select g.started_on as day, g.source_workout_id as workout_id, g.name, g.type,
+      -- A workout logged again on a day: the first log is the one a due workout counts.
+      row_number() over (
+        partition by g.started_on, g.source_workout_id order by g.started_at
+      ) as n
     from bounds b
     join public.workout_logs g
       on g.user_id = (select auth.uid()) and g.started_on between b.first_day and b.last_day
@@ -62,12 +67,15 @@ begin
   left join public.workout_moves m
     on m.user_id = (select auth.uid()) and m.workout_id = d.workout_id and m.to_on = d.day
   union all
-  -- A log that no workout due that day counts: a workout not planned, or done on another day
-  -- than the one it was due.
+  -- A log that no workout due that day counts: a workout not planned, done on another day than
+  -- the one it was due, or done again on a day it was done already.
   select g.day, g.workout_id, g.name, g.type, 'extra', null::date
   from logs g
-  where not exists (
-    select 1 from due d where d.day = g.day and d.workout_id = g.workout_id and d.counts
+  where not (
+    g.n = 1
+    and exists (
+      select 1 from due d where d.day = g.day and d.workout_id = g.workout_id and d.counts
+    )
   )
   order by 1, 5, 3;
 end;
