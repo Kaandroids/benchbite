@@ -37,3 +37,30 @@ Deno.test('runs the handler only for an app token', async () => {
   assertEquals((await handler(req, { jwtClaims: USER })).status, 200);
   assertEquals(ran, 1);
 });
+
+/** The functions folder, whose subfolders are the functions. */
+const FUNCTIONS = new URL('../', import.meta.url);
+
+/**
+ * Functions that take a user's token but are not the app's: none yet. The connector's MCP server
+ * (#847) takes an assistant's token on purpose, and is named here when it comes.
+ */
+const NOT_THE_APPS: string[] = [];
+
+Deno.test("every function that takes a user's token refuses an assistant's", async () => {
+  const open: string[] = [];
+  for await (const entry of Deno.readDir(FUNCTIONS)) {
+    if (!entry.isDirectory || entry.name.startsWith('_') || NOT_THE_APPS.includes(entry.name)) {
+      continue;
+    }
+    let source: string;
+    try {
+      source = await Deno.readTextFile(new URL(`${entry.name}/index.ts`, FUNCTIONS));
+    } catch {
+      continue;
+    }
+    if (/auth: 'user'/.test(source) && !source.includes('appUsersOnly(')) open.push(entry.name);
+  }
+
+  assertEquals(open, []);
+});
