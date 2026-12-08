@@ -1817,3 +1817,51 @@ Deno.test('gives weights in the unit the app shows workouts in, named in the fie
     ],
   );
 });
+
+Deno.test('sums a week with the workouts planned on each day, and whole calories', async () => {
+  const rows: Record<string, unknown[]> = {
+    day_nutrition: [
+      {
+        day: '2026-10-26',
+        kcal: 1913.24,
+        target_calories: 2300.5,
+        protein_g: 101.26,
+        target_protein_g: 140,
+      },
+      { day: '2026-10-27', kcal: 0, target_calories: 2300, protein_g: 0, target_protein_g: 140 },
+    ],
+    day_training: [{ day: '2026-10-26', done: 1, missed: 0 }],
+    planned_workouts: [
+      { day: '2026-10-26', name: 'push', type: 'push', workout_id: 1 },
+      { day: '2026-10-26', name: 'core', type: 'core', workout_id: 2 },
+    ],
+  };
+  const week = await runTool('get_week_summary', { week_start: '2026-10-26' }, {
+    ...context,
+    supabase: {
+      rpc: (name: string) => Promise.resolve({ data: rows[name] ?? [], error: null }),
+    },
+  } as unknown as ToolContext);
+  assertEquals(week, [
+    {
+      day: '2026-10-26',
+      kcal: 1913,
+      targetKcal: 2301,
+      proteinG: 101.3,
+      targetProteinG: 140,
+      workoutsPlanned: 2,
+      workoutsDone: 1,
+      workoutsMissed: 0,
+    },
+    {
+      day: '2026-10-27',
+      kcal: 0,
+      targetKcal: 2300,
+      proteinG: 0,
+      targetProteinG: 140,
+      workoutsPlanned: 0,
+      workoutsDone: 0,
+      workoutsMissed: 0,
+    },
+  ]);
+});
