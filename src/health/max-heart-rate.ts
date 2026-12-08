@@ -4,7 +4,10 @@ import { ageIn } from '@/body/body';
 import { LOGS_KEY } from '@/history/history';
 import { supabase } from '@/lib/supabase';
 
-import { maxHeartRate } from './zones';
+import { estimatedMaxHeartRate, maxHeartRate } from './zones';
+
+/** The highest heart rate, and whether a workout measured it rather than the age estimating it. */
+export type MaxHeartRate = { bpm: number; measured: boolean };
 
 /**
  * The highest heart rate the user's zones are counted from: estimated from the age, or the highest
@@ -13,7 +16,7 @@ import { maxHeartRate } from './zones';
 export function useMaxHeartRate() {
   return useQuery({
     queryKey: [...LOGS_KEY, 'max-heart-rate'],
-    queryFn: async (): Promise<number | null> => {
+    queryFn: async (): Promise<MaxHeartRate | null> => {
       const [profile, highest] = await Promise.all([
         supabase.from('profiles').select('birth_year').maybeSingle(),
         supabase
@@ -33,10 +36,9 @@ export function useMaxHeartRate() {
       if (!profile.data) {
         return null;
       }
-      return maxHeartRate(
-        ageIn(new Date().getFullYear(), profile.data.birth_year),
-        highest.data?.heart_rate_max ?? null,
-      );
+      const age = ageIn(new Date().getFullYear(), profile.data.birth_year);
+      const bpm = maxHeartRate(age, highest.data?.heart_rate_max ?? null);
+      return { bpm, measured: bpm !== estimatedMaxHeartRate(age) };
     },
   });
 }
