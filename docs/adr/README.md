@@ -224,4 +224,5 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0206](0206-publish-the-legal-texts-as-markdown-on-the-website.md)        | Publish the legal texts as Markdown on the website                                      | Accepted                                             |
 | [0207](0207-an-assistants-token-has-a-role-of-its-own.md)                 | An assistant's token has a role of its own                                              | Accepted, amended by ADR-0208                        |
 | [0208](0208-what-an-assistant-reads.md)                                   | What an assistant reads                                                                 | Accepted                                             |
+| [0209](0209-show-a-workouts-heart-rate-large-with-its-sets-and-zones.md)  | Show a workout's heart rate large, with its sets and zones                              | Accepted                                             |
 | [0210](0210-what-an-assistant-may-change.md)                              | What an assistant may change                                                            | Accepted                                             |

@@ -39,6 +39,11 @@ export const ICONS = {
   error: { ios: 'exclamationmark.circle', android: 'error', web: 'error' },
   eye: { ios: 'eye', android: 'visibility', web: 'visibility' },
   eyeOff: { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' },
+  expand: {
+    ios: 'arrow.up.left.and.arrow.down.right',
+    android: 'open_in_full',
+    web: 'open_in_full',
+  },
   flame: { ios: 'flame', android: 'local_fire_department', web: 'local_fire_department' },
   forward: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   gym: { ios: 'building.2', android: 'apartment', web: 'apartment' },

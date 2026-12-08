@@ -2799,6 +2799,33 @@
       "chartAverage": "ort. {{average}}",
       "kcalEstimated": "Saatin kalori ölçmediği için kalori nabzından tahmin edildi."
     },
+    "heartRate": {
+      "title": "Nabız",
+      "open": "Nabız grafiğini büyük aç",
+      "chartLabel": "Antrenman boyunca nabız, dakikada {{low}} ile {{high}} atış arası, ortalama {{average}}",
+      "bpm": "{{bpm}} bpm",
+      "set": "Set {{number}}",
+      "setTitle": "{{exercise}} · Set {{number}}",
+      "hint": "Antrenmanda ilerlemek için yana kaydır. Bir anı okumak için basılı tut ve kaydır.",
+      "hintSets": "Antrenmanda ilerlemek için yana kaydır. Bir anı ve setini okumak için basılı tut ve kaydır.",
+      "average": "ort. nabız",
+      "highest": "en yüksek nabız",
+      "duration": "süre",
+      "legendAverage": "Ortalama",
+      "legendHighest": "En yüksek",
+      "legendSet": "Set",
+      "zonesTitle": "Bölgelerde geçen süre",
+      "zonesEstimated": "{{max}} bpm en yüksek nabza göre, yaşından tahmin edildi.",
+      "zonesMeasured": "{{max}} bpm en yüksek nabza göre, antrenmanlarından birinde ölçüldü.",
+      "zone": "Bölge {{zone}}",
+      "zoneMinutes": "{{minutes}} dk",
+      "zoneLabel_one": "Bölge {{zone}}, dakikada {{range}} atış, {{count}} dakika",
+      "zoneLabel_other": "Bölge {{zone}}, dakikada {{range}} atış, {{count}} dakika",
+      "exercisesTitle": "Egzersize göre",
+      "exerciseAverage": "ort.",
+      "exerciseHighest": "en yüksek",
+      "exerciseLabel": "{{exercise}}, {{sets}}, ortalama dakikada {{average}} atış, en fazla {{highest}}"
+    },
     "ask": {
       "notNow": "Şimdi değil",
       "weight": {
