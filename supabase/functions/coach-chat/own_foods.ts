@@ -8,6 +8,7 @@ import type {
   ProposalCard,
 } from '../_shared/coach/chat.ts';
 import { type FoodId, foodIdOfRef, nameKey, refOfRow, tenth } from '../_shared/foods.ts';
+import { type Per100g, servingOf, type StoredRecipe, valuesOf } from '../_shared/coach/recipes.ts';
 import { type FoundFood, searchOnce } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import type { Client } from '../_shared/supabase.ts';
@@ -87,4 +88,57 @@ export function favouriteOf(food: FoundFood, add: boolean): CardFavourite {
     };
   }
   return { name: food.name, add, kcal: Math.round(food.kcal) };
+}
+
+/** An ingredient a change to a recipe gives it: its food by its ids, named, with its values. */
+export type CardRecipeIngredient = {
+  food: FoodId;
+  name: string;
+  grams: number;
+  portion?: { unit: PortionUnit; count: number };
+  per100g: Per100g;
+};
+
+/**
+ * The card of a change to a recipe (ADR 0212): the recipe as it will be, with what it was of the
+ * name, servings and unit it changes; each ingredient with its calories, its grams before when they
+ * change and marked when it is added, as the same food before tells; those left out by name; and
+ * one serving as it will be.
+ */
+export function recipeChangeCard(
+  id: number,
+  before: StoredRecipe,
+  change: { name?: string; servings?: number; servingUnit?: PortionUnit },
+  ingredients: CardRecipeIngredient[],
+): Extract<ProposalCard, { kind: 'recipe_change' }> {
+  const key = (food: FoodId) => JSON.stringify(food);
+  const had = new Map(before.ingredients.map((i) => [key(i.food), i]));
+  const kept = new Set(ingredients.map((i) => key(i.food)));
+  const name = change.name?.trim() ?? before.name;
+  const servings = change.servings ?? before.servings;
+  const servingUnit = change.servingUnit ?? before.servingUnit;
+  return {
+    kind: 'recipe_change',
+    id,
+    name,
+    servings,
+    servingUnit,
+    was: {
+      ...(name !== before.name && { name: before.name }),
+      ...(servings !== before.servings && { servings: before.servings }),
+      ...(servingUnit !== before.servingUnit && { servingUnit: before.servingUnit }),
+    },
+    ingredients: ingredients.map((i) => {
+      const old = had.get(key(i.food));
+      return {
+        name: i.name,
+        grams: i.grams,
+        kcal: valuesOf(i.grams, i.per100g).kcal,
+        ...(i.portion && { portion: i.portion }),
+        ...(old ? old.grams !== i.grams && { wasGrams: old.grams } : { added: true as const }),
+      };
+    }),
+    removed: before.ingredients.filter((i) => !kept.has(key(i.food))).map((i) => i.name),
+    serving: servingOf(servings, ingredients),
+  };
 }
