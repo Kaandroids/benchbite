@@ -62,7 +62,8 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('assistant', p.oid, 'execute')),
   array[
-    'check_app_version()', 'day_nutrition(date,date,date)', 'day_training(date,date,date)',
+    'change_workout(bigint,jsonb,date)', 'check_app_version()', 'day_nutrition(date,date,date)',
+    'day_training(date,date,date)',
     'fitted_food_values(numeric,numeric,numeric,numeric)', 'food_name_key(text)',
     'food_name_pattern(text)', 'food_search_term(text)', 'has_premium()',
     'is_loggable_day(date)', 'last_day_closed_to_logging()', 'list_favourite_foods(text)',
@@ -70,7 +71,9 @@ select is(
     'metric_target_kind(exercise_metric[])',
     'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
-    'search_foods(text,text,boolean)', 'target_kind(exercises)',
+    'save_own_targets_within_floor(jsonb,date)', 'save_workout(jsonb,date)',
+    'search_foods(text,text,boolean)', 'set_workout_active(bigint,boolean,date)',
+    'target_kind(exercises)',
     'training_history(date,date,date)'
   ],
   'The role calls only the functions of the connector (ADR 0208, ADR 0210)'

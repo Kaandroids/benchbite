@@ -15,3 +15,10 @@ export function refused(error: { code?: string; message?: string }, refusals: Re
 /** When the user has as many own foods as they may, which an estimated item would add to. */
 export const NO_MORE_OWN_FOODS =
   'The user has as many foods of their own as they may have, so an item the library does not have cannot be saved; tell them.';
+
+/** A workout's refusals, as save_workout() and edited_workout_exercises() give them. */
+export const TARGET_UNSUITED =
+  'A target does not suit its exercise: give each exercise the target search_exercises names for it.';
+export const EXERCISE_COUNT = 'A workout needs at least one exercise, and may have only so many.';
+export const CHANGED_ONCE =
+  'An exercise may be changed once, and one put in may not be in the workout already, nor be one taken out.';

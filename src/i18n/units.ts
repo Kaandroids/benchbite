@@ -9,10 +9,11 @@ import {
   toHundredth,
   toTenth,
   weightInUnit,
+  weightToKg,
   type WeightUnit,
 } from '@shared/units';
 
-export { heightToFeetAndInches, toHundredth, toTenth, weightInUnit };
+export { heightToFeetAndInches, toHundredth, toTenth, weightInUnit, weightToKg };
 export type { HeightUnit, WeightUnit };
 
 export type Units = { weight: WeightUnit; height: HeightUnit };
@@ -35,16 +36,6 @@ export function defaultUnits(): Units {
 /** A weight in kilograms, shown in the given unit with one decimal. */
 export function weightIn(unit: WeightUnit, kg: number): number {
   return toTenth(weightInUnit(unit, kg));
-}
-
-/**
- * A weight given in the unit, in kilograms: with one decimal from kilograms, and with two from
- * pounds. A tenth of a kilogram is more than two tenths of a pound, so rounding pounds to it would
- * make some of the pounds shown impossible to choose. The database stores one decimal, which can
- * show a pound value up to a tenth off there.
- */
-export function weightToKg(unit: WeightUnit, value: number): number {
-  return unit === 'kg' ? toTenth(value) : toHundredth(value * KG_PER_LB);
 }
 
 /** A weekly pace in kilograms, in the given unit with two decimals, as paces are small. */

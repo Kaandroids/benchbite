@@ -29,7 +29,15 @@ import {
   type ReadContext,
   READ_TOOLS,
 } from '../_shared/coach/read_tools.ts';
-import { NO_MORE_OWN_FOODS, type Refusals, refused } from '../_shared/coach/refusals.ts';
+import {
+  CHANGED_ONCE,
+  EXERCISE_COUNT,
+  NO_MORE_OWN_FOODS,
+  type Refusals,
+  refused,
+  TARGET_UNSUITED,
+} from '../_shared/coach/refusals.ts';
+import { SETS, TARGET } from '../_shared/coach/workout_args.ts';
 import { type CoachTool, defineTool } from '../_shared/coach/tool.ts';
 import { Constants } from '../_shared/database.types.ts';
 import {
@@ -77,23 +85,6 @@ export type ToolContext = ReadContext & {
 
 /** Why Bite proposes a change, in the user's language, as the card shows it. */
 const WHY = z.string().trim().min(1).max(120);
-
-/** An exercise's target, as save_workout() takes it. */
-const TARGET = z
-  .object({
-    reps: z.object({
-      min: z.number().int().min(1),
-      max: z.number().int().min(1),
-    }),
-    seconds: z.number().int().min(1),
-    meters: z.number().int().min(1),
-  })
-  .partial()
-  .describe(
-    'Reps for an exercise counted in reps, seconds for a timed one, meters for a distance.',
-  );
-
-const SETS = z.number().int().min(1).max(10);
 
 /**
  * What a change to a workout's exercises does to its supersets, as edited_workout_exercises()
@@ -152,14 +143,12 @@ const ALTERNATIVE_NAME = z.string().trim().min(1).max(ALTERNATIVE_NAME_LENGTH);
 const REFUSALS = {
   meanings: {
     BB006: "That workout is not the user's.",
-    BB007:
-      'A target does not suit its exercise: give each new exercise the target search_exercises names for it.',
-    BB008: 'A workout needs at least one exercise, and may have only so many.',
+    BB007: TARGET_UNSUITED,
+    BB008: EXERCISE_COUNT,
     BB037: "The calories are under the user's calorie floor.",
     BB038: 'The user has too many changes waiting; ask them to decide those first.',
     BB039: 'An exercise to replace or remove is not in the workout; take it from get_workouts.',
-    BB040:
-      'An exercise may be changed once, and one put in may not be in the workout already, nor be one taken out.',
+    BB040: CHANGED_ONCE,
     BB041:
       'The workout has as many alternatives as it may have; switch to one with propose_alternative_switch, or change the workout.',
     BB049:
