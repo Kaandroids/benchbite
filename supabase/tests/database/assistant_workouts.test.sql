@@ -1,0 +1,107 @@
+-- A connected assistant creates, changes and archives the user's workouts and sets their targets,
+-- as the app does, marked as its own; it never deletes a workout (#848, ADR 0210).
+-- change_workout() changes a workout in place, keeping what the change does not name.
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(9);
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@example.com');
+-- Premium, which the archive comes with.
+insert into public.subscriptions (user_id, plan, period_start, period_end, billing, source)
+  values ('00000000-0000-0000-0000-00000000000a', 'premium', now() - interval '1 day',
+    now() + interval '29 days', 'monthly', 'manual');
+
+create function pg_temp.sign_in(user_id uuid, role text, client_id text default null)
+returns void language sql as $$
+  select set_config('role', role, true),
+    set_config('request.jwt.claims', json_strip_nulls(json_build_object(
+      'sub', user_id, 'role', role, 'client_id', client_id))::text, true);
+$$;
+-- Its helpers are called as the signed-in user, while new functions are closed to clients
+-- (#529, ADR 0126): only they are opened, and go with the test's session.
+grant execute on all functions in schema pg_temp to public;
+
+-- User b's workout, from the app.
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b', 'authenticated');
+select set_config('test.b', public.save_workout(jsonb_build_object('name', 'Legs',
+  'weekdays', '[1]'::jsonb, 'exercises', jsonb_build_array(jsonb_build_object(
+    'exerciseId', 'Plank', 'sets', 3, 'target', jsonb_build_object('seconds', 45),
+    'restSeconds', 60))), current_date)::text, true);
+
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant',
+  '11111111-1111-1111-1111-111111111111');
+select set_config('test.a', public.save_workout(jsonb_build_object('name', 'Upper',
+  'weekdays', '[2, 5]'::jsonb, 'exercises', jsonb_build_array(
+    jsonb_build_object('exerciseId', 'Barbell_Bench_Press_-_Medium_Grip', 'sets', 3,
+      'target', jsonb_build_object('reps', jsonb_build_object('min', 8, 'max', 12)),
+      'restSeconds', 120),
+    jsonb_build_object('exerciseId', 'Plank', 'sets', 3,
+      'target', jsonb_build_object('seconds', 45), 'restSeconds', 60))), current_date)::text, true);
+select is(
+  (select assistant_client_id from public.workouts where id = current_setting('test.a')::bigint),
+  '11111111-1111-1111-1111-111111111111'::uuid,
+  'It creates a workout, marked as its own'
+);
+
+select lives_ok(
+  $$ select public.change_workout(current_setting('test.a')::bigint, jsonb_build_object(
+       'name', 'Upper B', 'weekdays', '[2, 6]'::jsonb,
+       'adjust', jsonb_build_array(jsonb_build_object(
+         'exerciseId', 'Barbell_Bench_Press_-_Medium_Grip', 'sets', 4,
+         'target', jsonb_build_object('reps', jsonb_build_object('min', 6, 'max', 8)))),
+       'add', jsonb_build_array(jsonb_build_object('exerciseId', 'Pullups', 'sets', 3,
+         'target', jsonb_build_object('reps', jsonb_build_object('min', 5, 'max', 10))))),
+       current_date) $$,
+  'It renames a workout, moves its days, changes an exercise''s sets and adds one'
+);
+select results_eq(
+  $$ select exercise_id, sets, target_reps_min, target_seconds, rest_seconds
+     from public.workout_exercises where workout_id = current_setting('test.a')::bigint
+     order by position $$,
+  $$ values
+       ('Barbell_Bench_Press_-_Medium_Grip', 4::smallint, 6::smallint, null::smallint,
+         120::smallint),
+       ('Plank', 3::smallint, null::smallint, 45::smallint, 60::smallint),
+       ('Pullups', 3::smallint, 5::smallint, null::smallint, 90::smallint) $$,
+  'What the change does not name stays as it was, each exercise''s rest too'
+);
+select results_eq(
+  $$ select name, weekdays from public.workouts where id = current_setting('test.a')::bigint $$,
+  $$ values ('Upper B', '{2,6}'::smallint[]) $$,
+  'The workout has its new name and days'
+);
+select throws_ok(
+  $$ select public.change_workout(current_setting('test.a')::bigint,
+       '{"adjust": [{"exerciseId": "Squat", "sets": 2}]}', current_date) $$,
+  'BB039', null,
+  'An exercise to adjust has to be in the workout'
+);
+select throws_ok(
+  $$ select public.change_workout(current_setting('test.b')::bigint,
+       '{"name": "Mine"}', current_date) $$,
+  'BB006', null,
+  'Another user''s workout is not found'
+);
+
+select lives_ok(
+  $$ select public.set_workout_active(current_setting('test.a')::bigint, false, current_date) $$,
+  'It archives a workout'
+);
+select throws_ok(
+  $$ delete from public.workouts where id = current_setting('test.a')::bigint $$,
+  '42501', null,
+  'It cannot delete one'
+);
+
+select lives_ok(
+  $$ select public.save_own_nutrition_targets(
+       '{"calories": 2200, "proteinG": 150, "carbsG": 220, "fatG": 70, "inUse": true}',
+       current_date) $$,
+  'It sets the user''s targets'
+);
+
+select * from finish();
+rollback;
