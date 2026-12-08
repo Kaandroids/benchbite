@@ -204,6 +204,7 @@ Deno.test("tells missed workouts by the user's date, when the assistant gives it
   assertEquals(asked.slice(2), [
     ['rpc', 'planned_workouts', range],
     ['rpc', 'day_training', range],
+    ['rpc', 'training_history', range],
   ]);
 });
 
@@ -247,6 +248,6 @@ Deno.test('tells the assistant how the plan and its days work when it connects',
     ),
   );
   assertEquals(result.instructions, INSTRUCTIONS);
-  assertStringIncludes(result.instructions, 'A moved workout counts on the day it moved to');
+  assertStringIncludes(result.instructions, 'A workout is due on its planned day');
   assertEquals(asked, []);
 });

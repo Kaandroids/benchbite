@@ -18,11 +18,16 @@ The plan
 
 Moving, doing and missing a workout
 - The user can move a workout to another day of the same week, not to a day already past, or skip it.
-- In get_workout_history, \`planned\` lists the plan on each day, before any move.
-- A moved workout counts on the day it moved to: as done there once it is done, and on its planned day as neither done nor missed. So a day can show a workout planned and nothing done or missed, and the workout done on another day of that week with nothing planned there.
-- \`missed\` counts the workouts that were due on a day already past and not done that day, a workout the user skipped included.
-- A move from a day already past to a later day is settled when the workout is archived or deleted, waits for Premium, or its weekdays come to include the day it moved to. Its past day then shows the workout planned but neither done nor missed, and the later day counts it only if the plan itself puts it there. A move from today or a later day is dropped instead, and that day follows the plan as it is now.
-- \`done\` counts the workouts done on the day they were due. A workout done on a day it was not due is extra: it adds to the minutes and the weight lifted, not to \`done\`.
+- A workout is due on its planned day, or on the day it was moved to. Moved away, it is not due on its planned day.
+- In get_workout_history, \`planned\` lists the plan on each day, before any move, and \`workouts\` each workout of the day with its status:
+  - done: done on the day it was due;
+  - missed: due on a day already past and not done;
+  - skipped: the user chose not to do it;
+  - due: due today or later, not done yet;
+  - extra: done on a day it was not due. It adds to the minutes and the weight lifted.
+  A moved workout carries \`plannedFor\`, the day it was planned for. So a day can list a workout in \`planned\` and nothing in \`workouts\`, when it moved to another day of the week.
+- In get_week_summary, \`workoutsPlanned\` counts the plan on each day, before any move, as \`planned\` does; \`workoutsDone\` and \`workoutsMissed\` count as above, a skipped workout among the missed.
+- A move from a day already past to a later day is settled when the workout is archived or deleted, waits for Premium, or its weekdays come to include the day it moved to. Its past day then shows the workout planned but nothing in \`workouts\`, and the later day has it only if the plan itself puts it there. A move from today or a later day is dropped instead, and that day follows the plan as it is now.
 
 Workouts and their alternatives
 - A workout can have alternatives, other versions of it, such as one for the gym and one for home; exactly one is in use. A workout's id is the workout as a whole, whichever version is in use; an alternative's id is one version.
