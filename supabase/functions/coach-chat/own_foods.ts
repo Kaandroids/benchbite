@@ -12,9 +12,6 @@ import { type FoundFood, searchOnce } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import type { Client } from '../_shared/supabase.ts';
 
-/** A food as a proposal names it, by exactly one of its ids. */
-export type { FoodId };
-
 export function foodIdOf(food: FoundFood): FoodId {
   return foodIdOfRef(refOfRow(food));
 }
