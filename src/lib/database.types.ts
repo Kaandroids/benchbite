@@ -2266,7 +2266,6 @@ export type Database = {
           active_kcal: number | null;
           alternative_name: string | null;
           alternative_position: number | null;
-          assistant_client_id: string | null;
           client_id: string | null;
           estimated_kcal: number | null;
           finished_at: string;
@@ -2292,7 +2291,6 @@ export type Database = {
           active_kcal?: number | null;
           alternative_name?: string | null;
           alternative_position?: number | null;
-          assistant_client_id?: string | null;
           client_id?: string | null;
           estimated_kcal?: number | null;
           finished_at: string;
@@ -2317,7 +2315,6 @@ export type Database = {
           active_kcal?: number | null;
           alternative_name?: string | null;
           alternative_position?: number | null;
-          assistant_client_id?: string | null;
           client_id?: string | null;
           estimated_kcal?: number | null;
           finished_at?: string;
