@@ -5,7 +5,7 @@
 // the answer cheap. Bite's other tools, which propose and keep, are in coach-chat/tools.ts.
 import { z } from 'zod';
 
-import { FOOD_QUERY_LENGTH } from '../foods.ts';
+import { FOOD_QUERY_LENGTH, tenth } from '../foods.ts';
 import type { FoundFood } from '../meal/match.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
@@ -117,21 +117,24 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_week_summary',
     description:
-      "The user's eating and training on each day of a week: calories and protein against the targets, and the workouts done and missed.",
+      "The user's eating and training on each day of a week: calories (kcal, whole) and protein (grams, to a tenth) against the targets, and the workouts planned, done and missed.",
     args: z.object({ week_start: DAY.describe('The Monday of the week, YYYY-MM-DD.') }),
     run: async ({ week_start }, { supabase, today }) => {
       const range = { from_day: week_start, to_day: addDays(week_start, 6), today };
-      const [nutrition, training] = await Promise.all([
+      const [nutrition, training, planned] = await Promise.all([
         supabase.rpc('day_nutrition', range),
         supabase.rpc('day_training', range),
+        supabase.rpc('planned_workouts', range),
       ]);
       const trained = new Map(read(training).map((day) => [day.day, day]));
+      const plans = Map.groupBy(read(planned), (workout) => workout.day);
       return read(nutrition).map((day) => ({
         day: day.day,
-        kcal: day.kcal,
-        targetKcal: day.target_calories,
-        proteinG: day.protein_g,
-        targetProteinG: day.target_protein_g,
+        kcal: Math.round(day.kcal),
+        targetKcal: Math.round(day.target_calories),
+        proteinG: tenth(day.protein_g),
+        targetProteinG: tenth(day.target_protein_g),
+        workoutsPlanned: plans.get(day.day)?.length ?? 0,
         workoutsDone: trained.get(day.day)?.done ?? 0,
         workoutsMissed: trained.get(day.day)?.missed ?? 0,
       }));
