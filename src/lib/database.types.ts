@@ -2845,6 +2845,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       custom_exercise_fields: {
         Args: { exercise: Json };
         Returns: {
