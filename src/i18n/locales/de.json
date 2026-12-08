@@ -321,6 +321,24 @@
         "first": "Erst deine Daten exportieren"
       }
     },
+    "assistants": {
+      "title": "Verbundene Assistenten",
+      "connectedOn": "Verbunden am {{date}}",
+      "disconnect": "Trennen",
+      "disconnectLabel": "{{name}} trennen",
+      "note": "Sie lesen und ändern deine Mahlzeiten, dein Gewicht, deine Workouts und Ziele, wenn du sie darum bittest.",
+      "disconnectTitle": "{{name}} trennen?",
+      "disconnectBody": "{{name}} kann deine Benchbite-Daten dann nicht mehr lesen oder ändern. Um es wieder zu nutzen, verbinde es in {{name}} erneut.",
+      "stays": "Was es eingetragen oder geändert hat, bleibt in Benchbite.",
+      "chats": "Deine Chats bleiben in {{name}}; lösche sie dort.",
+      "failed": "Trennen hat nicht geklappt. Versuch es noch mal.",
+      "error": "Deine verbundenen Assistenten konnten nicht geladen werden.",
+      "none": "Kein Assistent verbunden",
+      "howTo": "Nutze Benchbite in Claude oder ChatGPT: frag nach deinem Training und trag dort Mahlzeiten ein.",
+      "connect": "So verbindest du",
+      "withPremium": "Mit Premium nutzt du Benchbite in Claude oder ChatGPT.",
+      "seePremium": "Premium ansehen"
+    },
     "licences": {
       "hint": "Öffnet die Lizenzen und Danksagungen"
     },
@@ -2651,6 +2669,7 @@
       "premium": "Premium",
       "chat": "Chat und Sprache mit Bite",
       "reviews": "Analysen & Rückblicke",
+      "assistants": "Benchbite in Claude und ChatGPT",
       "photos": "Mahlzeiten per Foto",
       "perWeek_one": "{{count}} pro Woche",
       "perWeek_other": "{{count}} pro Woche",
