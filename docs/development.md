@@ -364,6 +364,14 @@ pnpm build   # writes the static site to website/dist
 pnpm preview # serves the built site on http://localhost:4321
 ```
 
+The connector's consent page, `/oauth/consent` (ADR 0205), signs in against the local stack, which
+sends an assistant there as its site URL is `http://localhost:4321`. To try it, register a client
+with `POST http://127.0.0.1:54321/auth/v1/oauth/clients/register` and open the
+`/auth/v1/oauth/authorize` address with its `client_id`, a `redirect_uri` it registered and a PKCE
+challenge; Auth redirects to the page with an `authorization_id`. Under `pnpm preview` the
+Turnstile widget fails, as only `pnpm dev` uses the test key, but the local stack asks for no
+captcha.
+
 `pnpm dev` runs in the background; `pnpm astro dev stop` stops it. The Content-Security-Policy
 applies only to the built site, so try a new script or style with `pnpm build` and `pnpm preview`
 (ADR 0129). Its text is in `src/i18n/`, one

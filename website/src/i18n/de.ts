@@ -323,4 +323,53 @@ export const de: Messages = {
     expiredText: 'Dieser Link ist nach 30 Minuten abgelaufen.',
     askAgain: 'Neuen Link anfordern',
   },
+  connect: {
+    title: 'Einen Assistenten verbinden',
+    loading: 'Wird geladen …',
+    signInTitle: 'Melde dich an, um deinen Assistenten zu verbinden',
+    signInText:
+      'Ein Assistent möchte sich mit deinem Benchbite-Konto verbinden. Melde dich mit dem Konto an, das du in der App nutzt.',
+    email: 'E-Mail',
+    emailPlaceholder: 'du@beispiel.de',
+    password: 'Passwort',
+    signIn: 'Anmelden',
+    forgot: 'Passwort vergessen? Setze es in der App zurück.',
+    wrongPassword: 'Diese E-Mail und dieses Passwort passen zu keinem Konto.',
+    captcha: 'Eine Prüfung von Cloudflare hält Bots fern.',
+    noAccount:
+      'Noch kein Konto? Einen Assistenten verbinden gehört zu Premium. Erstelle dein Konto und starte Premium in der Benchbite-App.',
+    allowTitle: '{client} mit deinem Benchbite-Konto verbinden?',
+    allowText: '{client} bittet um Zugriff auf dein Konto.',
+    returnsTo: 'Kehrt zurück zu',
+    signedInAs: 'Angemeldet als',
+    otherAccount: 'Anderes Konto verwenden',
+    canTitle: '{client} kann dann',
+    can: [
+      'deine Workouts, deinen Plan und deine Rekorde sehen',
+      'deine Mahlzeiten, Ziele und dein Gewicht sehen',
+      'Mahlzeiten, Gewicht und Sätze für dich eintragen',
+    ],
+    cannot: 'Er kann nichts löschen und weder deinen Plan noch deine Workouts oder Ziele ändern.',
+    provider:
+      'Deine Workouts, Mahlzeiten und dein Gewicht gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} trennen.',
+    allow: 'Erlauben',
+    deny: 'Nicht erlauben',
+    privacy: 'Wie Benchbite mit deinen Daten umgeht:',
+    privacyLink: 'Datenschutzerklärung',
+    premiumTitle: '{client} verbinden gehört zu Premium',
+    premiumText:
+      'Dein Konto hat kein Premium. Starte es in der Benchbite-App und verbinde {client} dann erneut.',
+    back: 'Zurück zu {client}',
+    connectedTitle: '{client} ist verbunden',
+    connectedText:
+      'Du kehrst zu {client} zurück. Frag nach deinem Training oder erzähl, was du gegessen hast.',
+    notHappening: 'Passiert nichts?',
+    goBack: 'Zurück zu {client}',
+    expiredTitle: 'Dieser Link funktioniert nicht mehr',
+    expiredText:
+      'Er wurde schon benutzt oder hat zu lange gewartet. Starte das Verbinden erneut in deinem Assistenten, dann öffnet er einen neuen.',
+    failed: 'Etwas ist schiefgelaufen. Versuch es gleich noch einmal.',
+    tryAgain: 'Erneut versuchen',
+    noScript: 'Diese Seite braucht JavaScript, um dich anzumelden.',
+  },
 };

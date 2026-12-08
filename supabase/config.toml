@@ -405,13 +405,16 @@ enabled = false
 # domain = "example.clerk.accounts.dev"
 
 # OAuth server configuration
+# On, so that an assistant such as Claude or ChatGPT connects to a user's account through the MCP
+# server (ADR 0205). The consent page is the website's, at the site URL plus this path. Assistants
+# register themselves, as MCP clients do, and each user allows each one on that page.
 [auth.oauth_server]
 # Enable OAuth server functionality
-enabled = false
+enabled = true
 # Path for OAuth consent flow UI
 authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
-allow_dynamic_registration = false
+allow_dynamic_registration = true
 
 [edge_runtime]
 enabled = true
