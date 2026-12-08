@@ -6,7 +6,8 @@
 
 -- What anyone may read without signing in, the food and exercise libraries, and the use of the
 -- `auth` and `extensions` schemas that auth.uid() and the food search need, which only their owner
--- could grant on their own. It adds nothing the open internet does not have.
+-- could grant on their own. It adds nothing the open internet does not have; the policy for
+-- reading `exercises`, which filters by auth.uid(), also gives the user's own exercises.
 grant anon to assistant with inherit true;
 
 -- Whether the user has premium, which the connector checks on every call (ADR 0205).

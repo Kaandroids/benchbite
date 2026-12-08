@@ -20,7 +20,9 @@ as the caller reads the whole profile: year of birth, sex, height, a pregnancy.
 
 - **`assistant` is a member of `anon`.** It gets what anyone may read without signing in, the food
   and exercise libraries, and with it the use of `auth` and `extensions`. This adds nothing the open
-  internet does not have, and anything granted to `anon` later is public by design.
+  internet does not have, and anything granted to `anon` later is public by design. The one policy
+  for `anon` that looks at the user, on `exercises`, also gives the user's own exercises, as it
+  filters by `auth.uid()`.
 - **It is granted the read tools' functions and tables one by one**: the days of the plan, of
   training and of eating, with each day's targets, the records, the food search and favourites, and
   the user's meals, foods, recipes, workouts, logged sets and weight. Nothing to write, change or
@@ -48,4 +50,6 @@ as the caller reads the whole profile: year of birth, sex, height, a pregnancy.
   needs the role; the test names every function, so a new one fails it until it is listed.
 - A policy for reading that is replaced in a later migration has to keep `assistant`, or the
   connector stops seeing those rows.
+- If the policy for reading `exercises` ever leaves out `anon`, it has to name `assistant`, or the
+  connector loses the library and the user's own exercises.
 - Logging, which writes, comes with its own grants (#848).
