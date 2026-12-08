@@ -322,8 +322,12 @@
       }
     },
     "licences": {
-      "body": "Benchbite’ın yapımında kullanılan açık kaynak kütüphaneler ve veriler.",
       "hint": "Lisansları ve teşekkürleri açar"
+    },
+    "legal": {
+      "title": "Yasal",
+      "terms": "Kullanım koşulları",
+      "imprint": "Künye"
     },
     "help": {
       "title": "Yardım",

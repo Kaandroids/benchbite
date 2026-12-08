@@ -17,7 +17,7 @@ import { useWatchStatus } from '@/watch/watch-status';
 
 import { AppearanceSection } from './appearance-section';
 import { LanguageSection } from './language-section';
-import { LicencesRow } from './licences-row';
+import { LegalSection } from './legal-section';
 import { PlanSection } from './plan-section';
 import { ProfileSection } from './profile-section';
 import { UnitsSection } from './units-section';
@@ -64,7 +64,9 @@ export function SettingsScreen() {
       <Section title={t('settings.help.title')}>
         <HelpSection />
       </Section>
-      <LicencesRow />
+      <Section title={t('settings.legal.title')}>
+        <LegalSection />
+      </Section>
       <DeleteAccountButton />
     </Screen>
   );
