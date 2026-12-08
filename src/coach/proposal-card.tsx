@@ -167,6 +167,8 @@ function applyLabel(card: Proposal) {
       return 'bite.proposal.move';
     case 'recipe':
       return 'bite.recipe.save';
+    case 'recipe_change':
+      return 'bite.recipeChange.apply';
     case 'weight':
       return 'bite.proposal.logIt';
     case 'new_workout':
@@ -204,6 +206,8 @@ function ProposalBody({ card }: { card: Proposal }) {
       return <NoteArchive card={card} />;
     case 'recipe':
       return <RecipeChange card={card} />;
+    case 'recipe_change':
+      return <RecipeEdit card={card} />;
     case 'favourites':
       return <FavouritesChange card={card} />;
     case 'weight':
@@ -882,6 +886,15 @@ function useApplied() {
             calories: format(Math.round(card.serving.kcal)),
           }),
         };
+      case 'recipe_change':
+        return {
+          text: t('bite.recipeChange.changed'),
+          detail: t('bite.recipe.detail', {
+            name: card.name,
+            servings: portionLabel(card.servingUnit, card.servings),
+            calories: format(Math.round(card.serving.kcal)),
+          }),
+        };
       case 'favourites': {
         const added = card.foods.filter((food) => food.add).length;
         const removed = card.foods.length - added;
@@ -1130,6 +1143,130 @@ function RecipeChange({ card }: { card: Extract<Proposal, { kind: 'recipe' }> })
           fatG: serving.fatG,
         }}
       />
+    </View>
+  );
+}
+
+/**
+ * A change to one of the user's recipes (ADR 0212): its name and servings, struck through as they
+ * were where they change; each ingredient with its grams, the grams before struck through, those
+ * added marked and those left out struck through; one serving as it will be; and that meals logged
+ * with it before keep their values.
+ */
+function RecipeEdit({ card }: { card: Extract<Proposal, { kind: 'recipe_change' }> }) {
+  const { t } = useTranslation();
+  const { colors, spacing } = useTheme();
+  const { format } = useNumberFormat();
+  const portionLabel = usePortionLabel();
+  const { was, serving } = card;
+  const servings = portionLabel(card.servingUnit, card.servings);
+  const wasServings =
+    was.servings !== undefined || was.servingUnit !== undefined
+      ? portionLabel(was.servingUnit ?? card.servingUnit, was.servings ?? card.servings)
+      : undefined;
+  const grams = (value: number) => t('nutrition.grams', { count: format(value) });
+  return (
+    <View style={{ gap: spacing.md }}>
+      <View style={{ gap: spacing.sm }}>
+        <Header title={t('bite.recipeChange.title')} tag={servings} />
+        <Text
+          variant="headline"
+          accessibilityLabel={
+            was.name ? t('bite.proposal.changed', { from: was.name, to: card.name }) : card.name
+          }
+        >
+          {was.name ? <Was value={was.name} variant="body" /> : null}
+          {card.name}
+        </Text>
+      </View>
+      <View>
+        {card.ingredients.map((ingredient, index) => {
+          const parts = [
+            ingredient.added ? t('bite.proposal.added') : null,
+            ingredient.portion
+              ? portionLabel(ingredient.portion.unit, ingredient.portion.count)
+              : null,
+          ].filter(Boolean);
+          const calories = t('nutrition.kcal', { calories: format(Math.round(ingredient.kcal)) });
+          const amount = [
+            ...parts,
+            ingredient.wasGrams !== undefined
+              ? t('bite.proposal.changed', {
+                  from: grams(ingredient.wasGrams),
+                  to: grams(ingredient.grams),
+                })
+              : grams(ingredient.grams),
+            calories,
+          ].join(' · ');
+          return (
+            <View
+              key={index}
+              accessible
+              accessibilityLabel={`${ingredient.name}, ${amount}`}
+              style={[styles.row, listDivider(index === 0, colors.border)]}
+            >
+              {ingredient.added ? (
+                <MarkedName icon="plus" color="success" name={ingredient.name} />
+              ) : (
+                <Text variant="bodyStrong">{ingredient.name}</Text>
+              )}
+              <Text variant="caption" color="textMuted">
+                {parts.length ? `${parts.join(' · ')} · ` : ''}
+                {ingredient.wasGrams !== undefined ? (
+                  <Was value={grams(ingredient.wasGrams)} variant="caption" />
+                ) : null}
+                {grams(ingredient.grams)} · {calories}
+              </Text>
+            </View>
+          );
+        })}
+        {card.removed.map((name, index) => (
+          <View
+            key={`removed-${index}`}
+            accessible
+            accessibilityLabel={`${name}, ${t('bite.proposal.removed')}`}
+            style={[styles.row, listDivider(false, colors.border)]}
+          >
+            <MarkedName icon="minus" color="danger" name={name} struck />
+            <Text variant="caption" color="textMuted">
+              {t('bite.proposal.removed')}
+            </Text>
+          </View>
+        ))}
+        {wasServings ? (
+          <View
+            accessible
+            accessibilityLabel={`${t('bite.recipeChange.servings')}, ${t('bite.proposal.changed', {
+              from: wasServings,
+              to: servings,
+            })}`}
+            style={[styles.row, listDivider(false, colors.border)]}
+          >
+            <Text variant="captionStrong" color="textMuted">
+              {t('bite.recipeChange.servings')}
+            </Text>
+            <Text variant="bodyStrong">
+              <Was value={wasServings} variant="body" />
+              {servings}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <MacroTotals
+        title={t('bite.recipe.serving', {
+          serving: portionLabel(card.servingUnit, 1),
+          grams: format(Math.round(serving.grams)),
+        })}
+        totals={{
+          calories: serving.kcal,
+          proteinG: serving.proteinG,
+          carbsG: serving.carbsG,
+          fatG: serving.fatG,
+        }}
+      />
+      <Text variant="caption" color="textMuted">
+        {t('bite.recipeChange.kept')}
+      </Text>
     </View>
   );
 }

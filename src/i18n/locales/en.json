@@ -2590,6 +2590,13 @@
       "detail": "{{name}} · {{servings}} · {{calories}} kcal each",
       "serving": "{{serving}} · {{grams}} g"
     },
+    "recipeChange": {
+      "title": "Change recipe",
+      "apply": "Change recipe",
+      "changed": "Recipe changed",
+      "servings": "Servings",
+      "kept": "Meals logged with it before keep their values."
+    },
     "favourites": {
       "title": "Favourites",
       "add": "Add · {{values}}",

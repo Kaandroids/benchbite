@@ -164,6 +164,7 @@ function reloadChanged(queryClient: QueryClient, card: ShownProposal) {
     case 'note_archive':
       return queryClient.invalidateQueries({ queryKey: NOTES_KEY });
     case 'recipe':
+    case 'recipe_change':
     case 'favourites':
       return reloadFoods(queryClient);
     case 'new_workout':

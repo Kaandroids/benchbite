@@ -2590,6 +2590,13 @@
       "detail": "{{name}} · {{servings}} · her biri {{calories}} kcal",
       "serving": "{{serving}} · {{grams}} g"
     },
+    "recipeChange": {
+      "title": "Tarifi değiştir",
+      "apply": "Tarifi değiştir",
+      "changed": "Tarif değiştirildi",
+      "servings": "Porsiyon",
+      "kept": "Bu tarifle daha önce kaydedilen öğünler değerlerini korur."
+    },
     "favourites": {
       "title": "Favoriler",
       "add": "Ekle · {{values}}",

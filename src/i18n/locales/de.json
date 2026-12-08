@@ -2590,6 +2590,13 @@
       "detail": "{{name}} · {{servings}} · je {{calories}} kcal",
       "serving": "{{serving}} · {{grams}} g"
     },
+    "recipeChange": {
+      "title": "Rezept ändern",
+      "apply": "Rezept ändern",
+      "changed": "Rezept geändert",
+      "servings": "Portionen",
+      "kept": "Mahlzeiten, die du damit schon eingetragen hast, behalten ihre Werte."
+    },
     "favourites": {
       "title": "Favoriten",
       "add": "Hinzufügen · {{values}}",
