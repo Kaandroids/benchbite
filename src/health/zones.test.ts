@@ -1,4 +1,4 @@
-import { heartRateZones } from './zones';
+import { heartRateZones } from '@shared/heart_rate';
 
 describe('heartRateZones', () => {
   it('counts each sample of 10 seconds in its zone, from zone 5 down', () => {

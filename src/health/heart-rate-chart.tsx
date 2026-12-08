@@ -8,7 +8,7 @@ import { useClockFormat } from '@/i18n/dates';
 import { useNumberFormat } from '@/i18n/units';
 import { useTheme } from '@/theme';
 
-import { SAMPLE_SECONDS } from './samples';
+import { SAMPLE_SECONDS } from '@shared/heart_rate';
 
 const HEIGHT = 110;
 /** Room above the highest heart rate for its label. */

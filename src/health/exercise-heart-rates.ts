@@ -1,4 +1,4 @@
-import { SAMPLE_SECONDS } from './samples';
+import { SAMPLE_SECONDS } from '@shared/heart_rate';
 import type { SetBand } from './set-bands';
 
 /** How long after an exercise's last set its heart rate still counts as the exercise's. */
