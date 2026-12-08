@@ -8,7 +8,10 @@
 import { z } from 'zod';
 
 import type {
+  AdjustedExercise,
+  CardFeature,
   CardNote,
+  CardSetTarget,
   DayTargets,
   ExerciseChanges,
   FoodLogChange,
@@ -37,7 +40,7 @@ import {
   refused,
   TARGET_UNSUITED,
 } from '../_shared/coach/refusals.ts';
-import { SETS, TARGET } from '../_shared/coach/workout_args.ts';
+import { defaultRests, SETS, TARGET } from '../_shared/coach/workout_args.ts';
 import { type CoachTool, defineTool } from '../_shared/coach/tool.ts';
 import { Constants } from '../_shared/database.types.ts';
 import {
@@ -57,6 +60,7 @@ import { logItemOf } from '../_shared/meal/log.ts';
 import { matchItems } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
+import { KG_PER_LB, toTenth, weightToKg } from '../_shared/units.ts';
 import { mealAt } from './meal_card.ts';
 import {
   favouriteOf,
@@ -81,6 +85,8 @@ export type ToolContext = ReadContext & {
   hasText: boolean;
   /** Whether the user lets Bite save notes from chats, as the snapshot read it; unknown asks. */
   savesNotes?: boolean;
+  /** The cards added since ADR 0211 that the app shows; none from older builds. */
+  cards?: ReadonlySet<CardFeature>;
 };
 
 /** Why Bite proposes a change, in the user's language, as the card shows it. */
@@ -134,6 +140,54 @@ const EDIT = {
 
 type Edit = z.infer<z.ZodObject<typeof EDIT>>;
 
+const WEEKDAYS = z
+  .array(z.number().int().min(1).max(7))
+  .max(7)
+  .refine((days) => new Set(days).size === days.length, { message: 'name each weekday once' })
+  .describe('Weekdays, 1 Monday to 7 Sunday.');
+
+const WORKOUT_NAME = z.string().trim().min(1).max(60);
+
+const REST_SECONDS = z.number().int().min(0).max(600).describe('Rest after each set, in seconds.');
+
+/**
+ * What else a change does to a workout (ADR 0211), as the connector's change_workout() takes it:
+ * its name, weekdays, and the sets, range, rest and own set targets of an exercise it keeps.
+ */
+const SETTINGS = {
+  name: WORKOUT_NAME.optional().describe("The workout's new name."),
+  weekdays: WEEKDAYS.optional().describe('Its new weekdays, 1 Monday to 7 Sunday.'),
+  adjust: z
+    .array(
+      z.object({
+        exerciseId: z.string().min(1).describe('The id of an exercise in the workout.'),
+        sets: SETS.optional(),
+        target: TARGET.optional(),
+        restSeconds: REST_SECONDS.optional(),
+        setTargets: z
+          .array(
+            z.object({
+              weight: z.number().min(0).max(2000).optional(),
+              reps: z.number().int().min(1).max(999).optional(),
+              seconds: z.number().int().min(1).max(86400).optional(),
+            }),
+          )
+          .min(1)
+          .max(10)
+          .optional()
+          .describe(
+            "The user's own target for each set, in order: a weight in the user's unit and reps, or seconds. They come before the range.",
+          ),
+        why: WHY.optional(),
+      }),
+    )
+    .max(10)
+    .optional()
+    .describe('Exercises the workout keeps, with what of them changes.'),
+};
+
+type Settings = z.infer<z.ZodObject<typeof SETTINGS>>;
+
 /** The longest alternative name, as workout_alternatives' check allows and the app's chips show. */
 const ALTERNATIVE_NAME_LENGTH = 12;
 
@@ -159,6 +213,11 @@ const REFUSALS = {
     BB052:
       'The user has added as many alternatives as their plan allows; they can delete one, or get premium for more.',
     P0002: 'There is no such alternative; take its id from get_workouts.',
+    BB009: 'The user has as many workouts as they may have; they can archive one in the app first.',
+    BB054: 'Archiving workouts comes with premium.',
+    BB057:
+      'The exercises of a superset share one rest: give them the same one, or leave it as it is.',
+    BB058: "A set's own target does not suit its exercise, or there are more of them than sets.",
     '22023':
       'A change must change something, name each workout once, with all of its changes, and leave a new alternative at least one exercise.',
     '23514': 'The values are out of range, or the macros add up to more than the calories.',
@@ -226,6 +285,17 @@ const FAVOURITE_REFUSALS = {
   },
   otherwise: 'The change could not be proposed just now.',
   log: 'A favourites change could not be proposed',
+} satisfies Refusals;
+
+/** The database's refusals of a weight proposal. */
+const WEIGHT_REFUSALS = {
+  meanings: {
+    BB038: REFUSALS.meanings.BB038,
+    '22023': 'Only a weight for today can be logged.',
+    '23514': 'The weight is out of range.',
+  },
+  otherwise: 'The weight could not be proposed just now.',
+  log: 'A weight proposal could not be made',
 } satisfies Refusals;
 
 /** The database's refusals of a meal card. */
@@ -300,60 +370,8 @@ const tool = <A extends z.ZodType>(definition: CoachTool<A, ToolContext>) => def
 
 const TOOLS = [
   ...READ_TOOLS,
-  tool({
-    name: 'propose_workout_change',
-    proposes: 'workouts',
-    description: `Proposes lasting changes to 1 to 3 of the user's workouts in one card: exercises swapped in place, removed, or added at the end, the rest of each workout as it is. ${EDIT_SUPERSETS} The user applies all of it or keeps things as they are; it changes nothing itself. It counts from today, for good, and changes the alternative in use. Take the workouts and their exercise ids from get_workouts, and new exercises' ids from search_exercises.`,
-    args: z.object({
-      workouts: z
-        .array(z.object({ workoutId: z.number().int().positive(), ...EDIT }))
-        .min(1)
-        .max(3)
-        .refine((edits) => new Set(edits.map((e) => e.workoutId)).size === edits.length, {
-          message: 'name each workout once, with all of its changes',
-        }),
-    }),
-    run: async ({ workouts: edits }, { supabase, language, today, threadId }) => {
-      const found = read(
-        await supabase
-          .from('workouts')
-          .select('id, name, type, weekdays')
-          .eq('active', true)
-          .in(
-            'id',
-            edits.map((edit) => edit.workoutId),
-          ),
-      );
-      const changed = edits.map((edit) => found.find((w) => w.id === edit.workoutId));
-      if (changed.some((workout) => !workout)) {
-        return { error: REFUSALS.meanings.BB006 };
-      }
-      const names = await editNames(supabase, language, edits);
-      if (typeof names === 'string') return { error: names };
-      const proposed = await supabase.rpc('propose_coach_workouts', {
-        thread_id: threadId,
-        edits: edits.map((edit) => ({
-          workoutId: edit.workoutId,
-          ...editOf(edit),
-        })),
-        today,
-      });
-      if (proposed.error) return refused(proposed.error, REFUSALS);
-      const proposal: ProposalCard = {
-        kind: 'workouts',
-        id: proposed.data,
-        workouts: edits.map((edit, index) => {
-          const workout = changed[index]!;
-          return {
-            workout: { name: workout.name, type: workout.type },
-            weekdays: workout.weekdays,
-            ...changesOf(edit, names),
-          };
-        }),
-      };
-      return { proposal };
-    },
-  }),
+  workoutChangeTool(false),
+  workoutChangeTool(true),
   tool({
     name: 'propose_alternative',
     proposes: 'alternative',
@@ -898,6 +916,130 @@ const TOOLS = [
       return { proposal };
     },
   }),
+  // What a connected assistant changes too (ADR 0211), for builds that show these cards.
+  tool({
+    name: 'propose_weight_log',
+    proposes: 'weight',
+    needs: 'weight',
+    description:
+      "Proposes logging the user's body weight today, in place of one logged today already, which the user applies; it changes nothing itself. Give it in kg or lb, as the user said it.",
+    args: z.object({
+      weight: z.number().positive().max(1000),
+      unit: z.enum(['kg', 'lb']).describe('The unit the weight is in.'),
+    }),
+    run: async ({ weight, unit }, { supabase, today, threadId }) => {
+      // Rounded once, to the tenth log_weight() keeps, as the connector's log_weight does.
+      const weightKg = toTenth(unit === 'lb' ? weight * KG_PER_LB : weight);
+      const [proposed, last] = await Promise.all([
+        supabase.rpc('propose_coach_change', {
+          thread_id: threadId,
+          kind: 'weight',
+          change: { weightKg },
+          today,
+        }),
+        supabase
+          .from('weight_entries')
+          .select('weight_kg, measured_on')
+          .lt('measured_on', today)
+          .order('measured_on', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      if (proposed.error) return refused(proposed.error, WEIGHT_REFUSALS);
+      if (last.error) logError('Could not read the last weight for a card', last.error);
+      const proposal: ProposalCard = {
+        kind: 'weight',
+        id: proposed.data,
+        weightKg,
+        day: today,
+        last: last.data ? { weightKg: last.data.weight_kg, day: last.data.measured_on } : null,
+      };
+      return { proposal };
+    },
+  }),
+  tool({
+    name: 'propose_new_workout',
+    proposes: 'new_workout',
+    needs: 'new_workout',
+    description:
+      "Proposes a new workout for the user's plan, which the user adds; it changes nothing itself. Give its name, weekdays and exercises in order, each with its id from search_exercises, its sets, the target search_exercises names for it, and its rest, which is none for a distance and 90 seconds otherwise when left out. The plan's limits hold.",
+    args: z.object({
+      name: WORKOUT_NAME,
+      weekdays: WEEKDAYS,
+      exercises: z
+        .array(
+          z.object({
+            exerciseId: z.string().min(1).describe("The exercise's id, from search_exercises."),
+            sets: SETS,
+            target: TARGET,
+            restSeconds: REST_SECONDS.optional(),
+          }),
+        )
+        .min(1)
+        .max(20),
+    }),
+    run: async ({ name, weekdays, exercises }, { supabase, language, today, threadId }) => {
+      const ids = exercises.map((e) => e.exerciseId);
+      const [names, rests] = await Promise.all([
+        exerciseNames(supabase, language, ids),
+        defaultRests(supabase, ids),
+      ]);
+      const unknown = ids.find((id) => !names.has(id));
+      if (unknown)
+        return { error: `There is no exercise ${unknown}; find it with search_exercises.` };
+      const workout = exercises.map((e) => ({
+        ...e,
+        restSeconds: e.restSeconds ?? rests.get(e.exerciseId) ?? 90,
+      }));
+      const proposed = await supabase.rpc('propose_coach_change', {
+        thread_id: threadId,
+        kind: 'new_workout',
+        change: { name, weekdays, exercises: workout },
+        today,
+      });
+      if (proposed.error) return refused(proposed.error, REFUSALS);
+      const proposal: ProposalCard = {
+        kind: 'new_workout',
+        id: proposed.data,
+        name,
+        weekdays,
+        exercises: workout.map((e) => ({
+          name: names.get(e.exerciseId) ?? e.exerciseId,
+          sets: e.sets,
+          target: e.target,
+          restSeconds: e.restSeconds,
+        })),
+      };
+      return { proposal };
+    },
+  }),
+  tool({
+    name: 'propose_workout_archive',
+    proposes: 'workout_archive',
+    needs: 'workout_archive',
+    description:
+      "Proposes taking one of the user's workouts out of their plan to the archive, which the user applies; its history stays, and the user can bring it back in the app. A workout is never deleted. Archiving comes with premium. Take its id from get_workouts.",
+    args: z.object({ workoutId: z.number().int().positive() }),
+    run: async ({ workoutId }, { supabase, today, threadId }) => {
+      const found = await workoutForCard(supabase, workoutId);
+      if (found.error) throw found.error;
+      const workout = found.data;
+      if (!workout) return { error: REFUSALS.meanings.BB006 };
+      const proposed = await supabase.rpc('propose_coach_change', {
+        thread_id: threadId,
+        kind: 'workout_archive',
+        change: { workoutId },
+        today,
+      });
+      if (proposed.error) return refused(proposed.error, REFUSALS);
+      const proposal: ProposalCard = {
+        kind: 'workout_archive',
+        id: proposed.data,
+        workout: { name: workout.name, type: workout.type },
+      };
+      return { proposal };
+    },
+  }),
 ];
 
 /**
@@ -918,25 +1060,42 @@ async function storedProposal<Change, Before>(
 }
 
 /** The kinds of proposal the tools offered to Bite make. */
-export const PROPOSAL_KINDS = TOOLS.flatMap((t) => (t.proposes ? [t.proposes] : []));
+export const PROPOSAL_KINDS = [...new Set(TOOLS.flatMap((t) => (t.proposes ? [t.proposes] : [])))];
+
+/**
+ * The tools offered for a build that shows `cards` (ADR 0211): one that needs a card only when it
+ * shows it, in place of the one of the same name without.
+ */
+export function offeredTools(cards: ReadonlySet<CardFeature> = new Set()) {
+  return TOOLS.filter((t) =>
+    t.needs
+      ? cards.has(t.needs)
+      : !TOOLS.some((other) => other.name === t.name && other.needs && cards.has(other.needs)),
+  );
+}
 
 /** The tools that make a card: those that propose a change, and the meal card's. */
 export const CARD_TOOLS: string[] = TOOLS.flatMap((t) =>
   t.proposes || t.name === 'log_meal_card' ? [t.name] : [],
 );
 
-/** The tools as the model is told of them, their arguments as JSON Schema. */
-export const TOOL_DEFINITIONS: Tool[] = TOOLS.map(({ name, description, args }) => {
-  const { $schema: _, ...parameters } = z.toJSONSchema(args, { io: 'input' });
-  return { name, description, parameters };
-});
+/** The tools offered for a build that shows `cards`, their arguments as JSON Schema. */
+export function toolDefinitions(cards?: ReadonlySet<CardFeature>): Tool[] {
+  return offeredTools(cards).map(({ name, description, args }) => {
+    const { $schema: _, ...parameters } = z.toJSONSchema(args, { io: 'input' });
+    return { name, description, parameters };
+  });
+}
+
+/** The tools as a build that shows none of the newer cards is told of them. */
+export const TOOL_DEFINITIONS: Tool[] = toolDefinitions();
 
 /**
  * Runs a tool the model called. A tool that does not exist or whose arguments are wrong says so
  * in its result, for the model to correct, rather than failing the answer.
  */
 export async function runTool(name: string, args: unknown, context: ToolContext): Promise<unknown> {
-  const tool = TOOLS.find((t) => t.name === name);
+  const tool = offeredTools(context.cards).find((t) => t.name === name);
   if (!tool) return { error: `There is no tool ${name}.` };
   try {
     return await tool.call(args, context);
@@ -1009,13 +1168,167 @@ async function editNames(
   ]);
   const names = await exerciseNames(supabase, language, [
     ...incoming,
-    ...edits.flatMap(({ swaps = [], remove = [] }) => [
+    ...edits.flatMap(({ swaps = [], remove = [], ...settings }) => [
       ...swaps.map((swap) => swap.replace),
       ...remove.map((e) => e.exerciseId),
+      ...((settings as Settings).adjust ?? []).map((a) => a.exerciseId),
     ]),
   ]);
   const unknown = incoming.find((id) => !names.has(id));
   return unknown ? `There is no exercise ${unknown}; find it with search_exercises.` : names;
+}
+
+/**
+ * Bite's tool that proposes changes to workouts: their exercises, and with `settings`, for builds
+ * that show it (ADR 0211), their name, weekdays and the exercises they keep.
+ */
+function workoutChangeTool(settings: boolean) {
+  const edit = settings ? { ...EDIT, ...SETTINGS } : EDIT;
+  return tool({
+    name: 'propose_workout_change',
+    proposes: 'workouts',
+    ...(settings && { needs: 'workout_settings' as const }),
+    description: settings
+      ? `Proposes lasting changes to 1 to 3 of the user's workouts in one card: a workout's name and weekdays, the sets, rep range, rest and the user's own set targets of an exercise it keeps, and exercises swapped in place, removed, or added at the end; what it does not name stays as it is. ${EDIT_SUPERSETS} A rest given to an exercise of a superset goes to all of it. The user applies all of it or keeps things as they are; it changes nothing itself. It counts from today, for good, and changes the alternative in use. Take the workouts and their exercise ids from get_workouts, and new exercises' ids from search_exercises.`
+      : `Proposes lasting changes to 1 to 3 of the user's workouts in one card: exercises swapped in place, removed, or added at the end, the rest of each workout as it is. ${EDIT_SUPERSETS} The user applies all of it or keeps things as they are; it changes nothing itself. It counts from today, for good, and changes the alternative in use. Take the workouts and their exercise ids from get_workouts, and new exercises' ids from search_exercises.`,
+    args: z.object({
+      workouts: z
+        .array(z.object({ workoutId: z.number().int().positive(), ...edit }))
+        .min(1)
+        .max(3)
+        .refine((edits) => new Set(edits.map((e) => e.workoutId)).size === edits.length, {
+          message: 'name each workout once, with all of its changes',
+        }),
+    }),
+    run: async ({ workouts: given }, { supabase, language, today, threadId, workoutUnit }) => {
+      const edits = given as (Edit & Settings & { workoutId: number })[];
+      const found = read(
+        await supabase
+          .from('workouts')
+          .select(
+            'id, name, type, weekdays, workout_exercises (exercise_id, sets, target_reps_min, target_reps_max, target_seconds, target_meters, rest_seconds)',
+          )
+          .eq('active', true)
+          .in(
+            'id',
+            edits.map((edit) => edit.workoutId),
+          ),
+      );
+      const changed = edits.map((edit) => found.find((w) => w.id === edit.workoutId));
+      if (changed.some((workout) => !workout)) {
+        return { error: REFUSALS.meanings.BB006 };
+      }
+      const names = await editNames(supabase, language, edits);
+      if (typeof names === 'string') return { error: names };
+      const proposed = await supabase.rpc('propose_coach_workouts', {
+        thread_id: threadId,
+        edits: edits.map((edit) => ({
+          workoutId: edit.workoutId,
+          ...editOf(edit),
+          ...settingsOf(edit, workoutUnit),
+        })),
+        today,
+      });
+      if (proposed.error) return refused(proposed.error, REFUSALS);
+      const proposal: ProposalCard = {
+        kind: 'workouts',
+        id: proposed.data,
+        workouts: edits.map((edit, index) => {
+          const workout = changed[index]!;
+          const adjusted = adjustedOf(edit, workout.workout_exercises, names, workoutUnit);
+          return {
+            workout: { name: workout.name, type: workout.type },
+            weekdays: workout.weekdays,
+            ...(edit.name !== undefined && edit.name !== workout.name && { rename: edit.name }),
+            ...(edit.weekdays && { toWeekdays: edit.weekdays }),
+            ...(adjusted.length > 0 && { adjusted }),
+            ...changesOf(edit, names),
+          };
+        }),
+      };
+      return { proposal };
+    },
+  });
+}
+
+/** What a proposal sets of a workout beyond its exercises, as change_workout() takes it. */
+function settingsOf({ name, weekdays, adjust }: Settings, unit: 'kg' | 'lb') {
+  return {
+    ...(name !== undefined && { name }),
+    ...(weekdays !== undefined && { weekdays }),
+    ...(adjust && {
+      adjust: adjust.map(({ why: _, setTargets, ...rest }) => ({
+        ...rest,
+        ...(setTargets && { setTargets: setTargets.map((t) => setTargetOf(t, unit)) }),
+      })),
+    }),
+  };
+}
+
+/** A set's own target as the database keeps it, its weight in kg as the app stores it. */
+function setTargetOf(
+  { weight, reps, seconds }: { weight?: number; reps?: number; seconds?: number },
+  unit: 'kg' | 'lb',
+) {
+  return {
+    ...(weight !== undefined && { weightKg: weightToKg(unit, weight) }),
+    ...(reps !== undefined && { reps }),
+    ...(seconds !== undefined && { seconds }),
+  };
+}
+
+/** A workout's exercise as read for a card. */
+type ReadExercise = {
+  exercise_id: string;
+  sets: number;
+  target_reps_min: number | null;
+  target_reps_max: number | null;
+  target_seconds: number | null;
+  target_meters: number | null;
+  rest_seconds: number;
+};
+
+/** An exercise's target as a card shows it. */
+function readTarget(e: ReadExercise) {
+  return e.target_reps_min != null && e.target_reps_max != null
+    ? { reps: { min: e.target_reps_min, max: e.target_reps_max } }
+    : {
+        ...(e.target_seconds != null && { seconds: e.target_seconds }),
+        ...(e.target_meters != null && { meters: e.target_meters }),
+      };
+}
+
+/** What changes of the exercises a workout keeps, as they are and will be, for its card. */
+function adjustedOf(
+  { adjust = [] }: Settings,
+  exercises: ReadExercise[],
+  names: Map<string, string>,
+  unit: 'kg' | 'lb',
+): AdjustedExercise[] {
+  return adjust.flatMap((a) => {
+    const own = exercises.find((e) => e.exercise_id === a.exerciseId);
+    if (!own) return [];
+    const target = readTarget(own);
+    return [
+      {
+        name: names.get(a.exerciseId) ?? a.exerciseId,
+        ...(a.sets !== undefined &&
+          a.sets !== own.sets && { sets: { from: own.sets, to: a.sets } }),
+        ...(a.target && { target: { from: target, to: a.target } }),
+        ...(a.restSeconds !== undefined &&
+          a.restSeconds !== own.rest_seconds && {
+            restSeconds: { from: own.rest_seconds, to: a.restSeconds },
+          }),
+        ...(a.setTargets && {
+          setTargets: a.setTargets.map((t): CardSetTarget => ({
+            weightKg: t.weight === undefined ? null : weightToKg(unit, t.weight),
+            reps: t.reps ?? null,
+            seconds: t.seconds ?? null,
+          })),
+        }),
+      },
+    ];
+  });
 }
 
 /** What an edit changes, named, as its card shows it. */

@@ -14,7 +14,10 @@ import {
   type ChatReason,
   type ChatRefusal,
   type ChatRequest as Body,
+  type AdjustedExercise,
+  CARD_FEATURES,
   type ExerciseChanges,
+  type ProposalTarget,
   type Interruption,
   MAX_MESSAGE_LENGTH,
   MAX_VOICE_BYTES,
@@ -61,7 +64,7 @@ import { loadSnapshot } from './snapshot.ts';
 import { DAY, TIME } from '../_shared/coach/day.ts';
 import { mealCardOf, type MealCardState, mealCardStates, mealCardText } from './meal_card.ts';
 import { noteOf, noteText } from './notes.ts';
-import { CARD_TOOLS, runTool, TOOL_DEFINITIONS } from './tools.ts';
+import { CARD_TOOLS, runTool, toolDefinitions } from './tools.ts';
 import { alternativeName, workoutName } from '../_shared/coach/workout.ts';
 
 export type ChatContext = {
@@ -107,6 +110,8 @@ const ChatRequest = z
     requestId: z.uuid().optional(),
     /** The app's name for the message, kept when it is sent again. */
     messageKey: z.uuid().optional(),
+    /** The newer cards the build shows (ADR 0211); none from older builds. */
+    cards: z.array(z.enum(CARD_FEATURES)).max(CARD_FEATURES.length).default([]),
   })
   .refine((request) => request.message || request.photos.length || request.voice, {
     path: ['message'],
@@ -573,6 +578,7 @@ async function answer(
         ],
       },
     ];
+    const cards = new Set(request.cards);
     const toolContext = {
       supabase: context.supabase,
       language: request.language,
@@ -583,6 +589,7 @@ async function answer(
       // A voice message has words, as text does; a photo alone has none.
       hasText: !!request.message?.trim() || !!voice,
       savesNotes: snapshot.savesNotes,
+      cards,
     };
 
     // The rounds whose lookups ran, and the three things Bite is told at most once a turn: that its
@@ -614,7 +621,7 @@ async function answer(
           {
             system: SYSTEM,
             messages,
-            tools: TOOL_DEFINITIONS,
+            tools: toolDefinitions(cards),
             toolChoice: answerOnly ? 'none' : 'auto',
             ...(fallback && { fallback }),
             // The model's own waits less for its first part only while the fallback can follow.
@@ -887,7 +894,15 @@ function proposalText(proposal: ProposalCard): string {
     return `(Proposed food log changes: ${changes.join('; ')}.)`;
   }
   if (proposal.kind === 'workouts') {
-    const workouts = proposal.workouts.map((w) => `${workoutName(w.workout)}: ${changesText(w)}`);
+    const workouts = proposal.workouts.map((w) => {
+      const settings = [
+        w.rename && `renamed ${w.rename}`,
+        w.toWeekdays && `on weekdays ${w.toWeekdays.join(', ')}`,
+        ...(w.adjusted ?? []).map((a) => `${a.name} ${adjustedText(a)}`),
+      ].filter(Boolean);
+      const exercises = changesText(w);
+      return `${workoutName(w.workout)}: ${[...settings, ...(exercises ? [exercises] : [])].join(', ')}`;
+    });
     return `(Proposed for ${workouts.join('; ')}.)`;
   }
   if (proposal.kind === 'alternative') {
@@ -916,8 +931,49 @@ function proposalText(proposal: ProposalCard): string {
     const foods = proposal.foods.map((f) => `${f.add ? 'add' : 'remove'} ${f.name}`).join(', ');
     return `(Proposed changing the favourites: ${foods}.)`;
   }
+  if (proposal.kind === 'weight') {
+    return `(Proposed logging the weight ${proposal.weightKg} kg on ${proposal.day}.)`;
+  }
+  if (proposal.kind === 'new_workout') {
+    const exercises = proposal.exercises
+      .map((e) => `${e.name} ${e.sets} × ${targetText(e.target)}, rest ${e.restSeconds} s`)
+      .join(', ');
+    return `(Proposed the new workout "${proposal.name}" on weekdays ${proposal.weekdays.join(', ') || 'none'}: ${exercises}.)`;
+  }
+  if (proposal.kind === 'workout_archive') {
+    return `(Proposed archiving ${workoutName(proposal.workout)}.)`;
+  }
   const swaps = changesText({ swaps: proposal.swaps, removed: [], added: [] });
   return `(Proposed for ${workoutName(proposal.workout)}: ${swaps}.)`;
+}
+
+/** What changes of an exercise a workout keeps, as Bite reads it back. */
+function adjustedText({ sets, target, restSeconds, setTargets }: AdjustedExercise): string {
+  return [
+    sets && `${sets.to} sets`,
+    target && targetText(target.to),
+    restSeconds && `rest ${restSeconds.to} s`,
+    setTargets &&
+      `own set targets ${setTargets
+        .map((t) =>
+          [
+            t.weightKg != null && `${t.weightKg} kg`,
+            t.reps && `${t.reps} reps`,
+            t.seconds && `${t.seconds} s`,
+          ]
+            .filter(Boolean)
+            .join(' × '),
+        )
+        .join(', ')}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** A target as Bite reads it back: a rep range, seconds or meters. */
+function targetText({ reps, seconds, meters }: ProposalTarget): string {
+  if (reps) return `${reps.min}-${reps.max} reps`;
+  return [seconds && `${seconds} s`, meters && `${meters} m`].filter(Boolean).join(' / ');
 }
 
 /** What a card changes in a workout's exercises, as Bite reads it back. */
