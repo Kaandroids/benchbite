@@ -212,14 +212,15 @@ select is(
   'An assistant gets no highest heart rate estimated from the age'
 );
 reset role;
+-- Below the estimate of 1987's, about 181: the assistant gets it all the same.
 insert into public.workout_logs (user_id, name, started_at, finished_at, started_on, heart_rate_max)
-  values ('00000000-0000-0000-0000-00000000000a', 'Hard', now() - interval '2 hours',
-    now() - interval '1 hour', current_date, 196);
+  values ('00000000-0000-0000-0000-00000000000a', 'Easy', now() - interval '2 hours',
+    now() - interval '1 hour', current_date, 150);
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant');
 select results_eq(
   $$ select bpm, measured from public.max_heart_rate() $$,
-  $$ values (196, true) $$,
-  'but one a workout measured'
+  $$ values (150, true) $$,
+  'but the highest a workout measured, below the estimate too, which tells nothing of the age'
 );
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 select is(
