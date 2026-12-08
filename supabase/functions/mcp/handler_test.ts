@@ -161,3 +161,60 @@ Deno.test('names foods in English for an account made without a locale', async (
     ['rpc', 'list_favourite_foods', { language: 'en' }],
   ]);
 });
+
+Deno.test("every tool takes the language spoken and the user's date", async () => {
+  const { supabase } = database(true);
+  const { tools } = await resultOf(
+    await handleMcpRequest(rpc('tools/list'), { supabase, claims: ASSISTANT }),
+  );
+  for (const tool of tools) {
+    assertEquals(tool.inputSchema.properties.language.enum, ['en', 'de', 'tr']);
+    assertEquals(tool.inputSchema.properties.today.type, 'string');
+  }
+});
+
+Deno.test("searches in the language the assistant speaks, over the account's", async () => {
+  const { supabase, asked } = database(true);
+  await resultOf(
+    await handleMcpRequest(
+      rpc('tools/call', { name: 'search_foods', arguments: { query: 'Hafer', language: 'tr' } }),
+      { supabase, claims: ASSISTANT },
+    ),
+  );
+  assertEquals(asked.slice(2), [
+    ['rpc', 'search_foods', { language: 'tr', query: 'Hafer' }],
+    ['rpc', 'list_favourite_foods', { language: 'tr' }],
+  ]);
+});
+
+Deno.test("tells missed workouts by the user's date, when the assistant gives it", async () => {
+  const { supabase, asked } = database(true);
+  const range = { from_day: '2026-12-01', to_day: '2026-12-07', today: '2026-12-07' };
+  await resultOf(
+    await handleMcpRequest(
+      rpc('tools/call', {
+        name: 'get_workout_history',
+        arguments: { from: '2026-12-01', to: '2026-12-07', today: '2026-12-07' },
+      }),
+      { supabase, claims: ASSISTANT, today: '2026-12-08' },
+    ),
+  );
+  assertEquals(asked.slice(2), [
+    ['rpc', 'planned_workouts', range],
+    ['rpc', 'day_training', range],
+  ]);
+});
+
+Deno.test("keeps a tool's own checks of its arguments", async () => {
+  const { supabase } = database(true);
+  const result = await resultOf(
+    await handleMcpRequest(
+      rpc('tools/call', {
+        name: 'get_workout_history',
+        arguments: { from: '2026-10-01', to: '2026-12-07' },
+      }),
+      { supabase, claims: ASSISTANT },
+    ),
+  );
+  assertEquals(result.isError, true);
+});
