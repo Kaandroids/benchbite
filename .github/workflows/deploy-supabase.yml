@@ -68,6 +68,14 @@ jobs:
           secret = "env(TURNSTILE_SECRET_KEY)"
           TOML
 
+      # config.toml holds the local website as the site URL, where Auth's OAuth server sends users
+      # to consent (ADR 0205); the hosted project's is the live site. The step fails if it is not
+      # found.
+      - name: Point the site URL at the live website
+        run: |
+          sed -i 's#^site_url = "http://localhost:4321"#site_url = "https://www.benchbite.com"#' supabase/config.toml
+          grep -q '^site_url = "https://www.benchbite.com"' supabase/config.toml
+
       # The Send Email Hook's address and secret are the local stack's in the file (ADR 0179): the
       # hosted project's take their place, and the step fails if either is not found.
       - name: Point the Send Email Hook at the hosted function
