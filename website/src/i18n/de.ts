@@ -76,84 +76,22 @@ export const de: Messages = {
     exportData: 'Daten exportieren',
   },
   legal: {
-    draft: 'Platzhalter. Der Rechtstext ist noch nicht geschrieben.',
-    version: 'Version',
-    versionPlaceholder: '[VERSIONSDATUM]',
+    asOf: 'Stand',
     onThisPage: 'Auf dieser Seite',
+    translated: 'Dies ist eine Übersetzung. Maßgeblich ist die deutsche Fassung.',
+    readGerman: 'Deutsche Fassung lesen',
   },
-  privacy: {
-    title: 'Datenschutzerklärung',
-    sections: [
-      {
-        id: 'controller',
-        title: 'Wer verantwortlich ist',
-        placeholder: '[DATENSCHUTZTEXT: VERANTWORTLICHER, NAME UND ANSCHRIFT]',
-      },
-      {
-        id: 'data',
-        title: 'Welche Daten wir verarbeiten',
-        placeholder: '[DATENSCHUTZTEXT: DATEN, ZWECKE, RECHTSGRUNDLAGEN, SPEICHERDAUER]',
-      },
-      {
-        id: 'health',
-        title: 'Gesundheitsdaten',
-        placeholder: '[DATENSCHUTZTEXT: EINWILLIGUNG UND WIDERRUF]',
-      },
-      {
-        id: 'ai',
-        title: 'KI-Coach',
-        placeholder: '[DATENSCHUTZTEXT: WAS BITE SENDET, AN WEN, WIDERRUF]',
-      },
-      {
-        id: 'processors',
-        title: 'Dienstleister',
-        placeholder: '[DATENSCHUTZTEXT: ANBIETER UND DATENSTANDORTE]',
-      },
-      {
-        id: 'rights',
-        title: 'Deine Rechte',
-        placeholder: '[DATENSCHUTZTEXT: RECHTE, KONTAKT, BESCHWERDEN]',
-      },
-    ],
-  },
-  terms: {
-    title: 'AGB',
-    sections: [
-      { id: 'scope', title: 'Geltungsbereich', placeholder: '[AGB-TEXT: ANBIETER UND GELTUNG]' },
-      {
-        id: 'eligibility',
-        title: 'Wer Benchbite nutzen darf',
-        placeholder: '[AGB-TEXT: ALTER UND KONTEN]',
-      },
-      {
-        id: 'health',
-        title: 'Gesundheitshinweis',
-        placeholder: '[AGB-TEXT: KEINE ÄRZTLICHE BERATUNG, NUTZUNGSGRENZEN]',
-      },
-      { id: 'premium', title: 'Premium', placeholder: '[AGB-TEXT: TARIFE, ZAHLUNG, KÜNDIGUNG]' },
-      {
-        id: 'ending',
-        title: 'Ende der Nutzung',
-        placeholder: '[AGB-TEXT: LÖSCHUNG, BEENDIGUNG, ANWENDBARES RECHT]',
-      },
-    ],
-  },
+  privacy: { title: 'Datenschutzerklärung' },
+  terms: { title: 'Nutzungsbedingungen' },
   imprint: {
     title: 'Impressum',
-    draft:
-      'Platzhalter. Name, Anschrift, E-Mail-Adresse und Rechtstext werden vor der Veröffentlichung ergänzt.',
-    provider: 'Anbieter',
-    name: '[VOLLSTÄNDIGER NAME]',
-    street: '[STRASSE UND HAUSNUMMER]',
-    city: '[PLZ UND ORT]',
-    country: '[LAND]',
+    provider: 'Angaben gemäß § 5 DDG',
+    country: 'Deutschland',
     contact: 'Kontakt',
     email: 'E-Mail',
-    emailAddress: '[E-MAIL-ADRESSE]',
-    fastContact: '[TELEFON ODER ANDERER SCHNELLER KONTAKT, FALLS ERFORDERLICH]',
-    further: 'Weitere Angaben',
-    register: '[UST-IDNR. ODER REGISTERANGABEN, FALLS VORHANDEN]',
-    notes: '[WEITERE RECHTLICHE HINWEISE]',
+    dispute: 'Verbraucherstreitbeilegung',
+    disputeText:
+      'Wir sind weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.',
   },
   support: {
     title: 'Wie können wir helfen?',
