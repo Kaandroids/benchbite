@@ -40,15 +40,21 @@ jobs:
         working-directory: website
         run: pnpm install --frozen-lockfile
 
-      # The forms post to the Edge Functions (ADR 0094). Their address is no secret, so it comes
-      # from a repository variable; without it the forms would post to the local stack.
+      # The forms post to the Edge Functions (ADR 0094), and the connector's consent page signs in
+      # with the publishable key (ADR 0205). Neither is a secret, so both come from repository
+      # variables; without them the pages would use the local stack.
       - name: Build
         working-directory: website
         env:
           PUBLIC_FUNCTIONS_URL: ${{ vars.SUPABASE_FUNCTIONS_URL }}
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           if [ -z "$PUBLIC_FUNCTIONS_URL" ]; then
             echo "Set the repository variable SUPABASE_FUNCTIONS_URL first." >&2
+            exit 1
+          fi
+          if [ -z "$PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "Set the repository variable SUPABASE_PUBLISHABLE_KEY first." >&2
             exit 1
           fi
           pnpm build

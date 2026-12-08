@@ -41,8 +41,8 @@ const {
 <!-- Shown once the script has read the link's token; the slot says what confirming does. -->
 <div class="content" id="with-link" data-download={download ? '' : undefined} hidden>
   <slot />
-  <p class="failed" id="failed" role="alert" hidden>{failed}</p>
-  {limited && <p class="failed" id="limited" role="alert" hidden>{limited}</p>}
+  <p class="alert" id="failed" role="alert" hidden>{failed}</p>
+  {limited && <p class="alert" id="limited" role="alert" hidden>{limited}</p>}
   <form method="post" action={`${FUNCTIONS_URL}/${action}`}>
     <input type="hidden" name="locale" value={locale} />
     {Object.entries(fields).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
@@ -101,13 +101,6 @@ const {
 </script>
 
 <style>
-  .failed {
-    padding: 16px 20px;
-    border-radius: 16px;
-    border: 2px solid var(--danger);
-    background: var(--danger-background);
-  }
-
   form {
     display: flex;
     flex-wrap: wrap;

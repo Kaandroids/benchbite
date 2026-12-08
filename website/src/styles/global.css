@@ -136,6 +136,14 @@ h1 {
   background: var(--warning-background);
 }
 
+/* What went wrong, above the form or button it belongs to. */
+.alert {
+  padding: 16px 20px;
+  border-radius: 16px;
+  border: 2px solid var(--danger);
+  background: var(--danger-background);
+}
+
 .placeholder {
   padding: 16px 20px;
   border: 2px dashed var(--warning);
