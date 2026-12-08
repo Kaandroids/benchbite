@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(14);
 
 select is(
   public.custom_access_token_hook(
@@ -64,11 +64,24 @@ select is(
   ],
   'The role calls only the read functions of the connector (ADR 0208)'
 );
-select ok(
-  not has_column_privilege('assistant', 'public.profiles', 'birth_year', 'select')
-    and not has_column_privilege('assistant', 'public.profiles', 'pregnant_or_breastfeeding', 'select')
-    and has_column_privilege('assistant', 'public.profiles', 'weight_unit', 'select'),
+select is(
+  (select array_agg(attname::text order by attname) from pg_attribute
+   where attrelid = 'public.profiles'::regclass and attnum > 0 and not attisdropped
+     and has_column_privilege('assistant', 'public.profiles', attname, 'select')),
+  array['height_unit', 'user_id', 'weight_unit'],
   'Of the profile it reads the units only'
+);
+-- A policy for reading that a later migration replaces has to keep the role, or the connector
+-- sees nothing there and no other test fails.
+select is(
+  (select array_agg(tablename::text order by tablename) from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT' and 'assistant' = any(roles)),
+  array[
+    'custom_foods', 'favourite_foods', 'logged_sets', 'meal_entries', 'profiles',
+    'recipe_ingredients', 'recipes', 'weight_entries', 'workout_alternatives', 'workout_exercises',
+    'workout_logs', 'workouts'
+  ],
+  'Each table it reads as the user keeps the role in its policy for reading'
 );
 select is(
   (select count(*)::int from pg_policies
@@ -85,6 +98,14 @@ insert into public.weight_entries (user_id, measured_on, weight_kg)
 select u, current_date, 80 from unnest(array[
   '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'
 ]::uuid[]) u;
+-- A recipe each, whose ingredients are the user's through the recipe.
+insert into public.recipes (user_id, name, servings, serving_unit)
+select u, 'Porridge', 1, 'bowl' from unnest(array[
+  '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'
+]::uuid[]) u;
+insert into public.recipe_ingredients (recipe_id, position, food_id, grams)
+select id, 0, (select id from public.foods limit 1), 50 from public.recipes
+where user_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b');
 set local role assistant;
 set local request.jwt.claims =
   '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "assistant", "client_id": "c"}';
@@ -92,6 +113,11 @@ select results_eq(
   'select user_id from public.weight_entries',
   $$ values ('00000000-0000-0000-0000-00000000000a'::uuid) $$,
   'It reads its user''s rows, not another''s'
+);
+select results_eq(
+  'select r.user_id from public.recipe_ingredients i join public.recipes r on r.id = i.recipe_id',
+  $$ values ('00000000-0000-0000-0000-00000000000a'::uuid) $$,
+  'Its recipes'' ingredients too, which are the user''s through the recipe'
 );
 select throws_ok(
   'delete from public.weight_entries',
