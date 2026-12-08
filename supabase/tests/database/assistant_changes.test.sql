@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(4);
+select plan(6);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
 
@@ -40,6 +40,41 @@ select is(
   (select assistant_client_id from public.weight_entries where user_id = '00000000-0000-0000-0000-00000000000a'),
   '33333333-3333-3333-3333-333333333333'::uuid,
   'A row an assistant changes keeps which one'
+);
+
+-- A past workout corrected through edit_workout_log(), which rewrites its sets only: the log's
+-- row follows who corrected it.
+reset role;
+insert into public.workouts (id, user_id, name, type, estimated_minutes)
+  overriding system value values (900, '00000000-0000-0000-0000-00000000000a', null, 'push', 45);
+create function pg_temp.bench(weight numeric) returns jsonb language sql as $$
+  select jsonb_build_object('exercises', jsonb_build_array(jsonb_build_object(
+    'exerciseId', 'Barbell_Bench_Press_-_Medium_Grip',
+    'sets', jsonb_build_array(jsonb_build_object('weightKg', weight, 'reps', 8)))));
+$$;
+grant execute on all functions in schema pg_temp to public;
+select pg_temp.sign_in();
+select set_config('role', 'authenticated', true);
+select set_config('test.log', public.log_workout(
+  pg_temp.bench(80) || jsonb_build_object('workoutId', 900,
+    'startedAt', now() - interval '1 hour', 'finishedAt', now() - interval '10 minutes')
+)::text, true);
+select pg_temp.sign_in('44444444-4444-4444-4444-444444444444');
+select public.edit_workout_log(current_setting('test.log')::bigint, pg_temp.bench(85));
+reset role;
+select is(
+  (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
+  '44444444-4444-4444-4444-444444444444'::uuid,
+  'A past workout an assistant corrects keeps which one'
+);
+select pg_temp.sign_in();
+select set_config('role', 'authenticated', true);
+select public.edit_workout_log(current_setting('test.log')::bigint, pg_temp.bench(82.5));
+reset role;
+select is(
+  (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
+  null,
+  'Corrected again from the app, it loses the mark'
 );
 
 select is(
