@@ -341,7 +341,7 @@ export const de: Messages = {
     allowTitle: '{client} mit deinem Benchbite-Konto verbinden?',
     allowText: '{client} bittet um Zugriff. Sobald du ihn erlaubst, kehrst du zu {host} zurück.',
     signedInAs: 'Angemeldet als',
-    notYou: 'Nicht du?',
+    otherAccount: 'Anderes Konto verwenden',
     canTitle: '{client} kann dann',
     can: [
       'deine Workouts, deinen Plan und deine Rekorde sehen',

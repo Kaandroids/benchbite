@@ -330,7 +330,7 @@ export const tr: Messages = {
     allowTitle: '{client} Benchbite hesabına bağlansın mı?',
     allowText: '{client} erişim istiyor. İzin verdiğinde {host} adresine dönersin.',
     signedInAs: 'Giriş yapılan hesap',
-    notYou: 'Sen değil misin?',
+    otherAccount: 'Başka hesap kullan',
     canTitle: '{client} şunları yapabilecek',
     can: [
       'Antrenmanlarını, planını ve rekorlarını görmek',

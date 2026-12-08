@@ -86,7 +86,9 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
           <div class="muted small-label">{connect.signedInAs}</div>
           <div class="email" data-email></div>
         </div>
-        <button class="text-link plain" type="button" data-action="switch">{connect.notYou}</button>
+        <button class="text-link plain" type="button" data-action="switch">
+          {connect.otherAccount}
+        </button>
       </div>
       <section class="card access">
         <h2 class="access-title" data-template={connect.canTitle}></h2>
@@ -143,7 +145,9 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
           <div class="muted small-label">{connect.signedInAs}</div>
           <div class="email" data-email></div>
         </div>
-        <button class="text-link plain" type="button" data-action="switch">{connect.notYou}</button>
+        <button class="text-link plain" type="button" data-action="switch">
+          {connect.otherAccount}
+        </button>
       </div>
       <p class="alert" data-failed role="alert" hidden>{connect.failed}</p>
       <button class="button" type="button" data-action="deny" data-template={connect.back}
@@ -344,9 +348,10 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
       case 'deny':
         await decide(false, button);
         break;
+      // Auth gives a request to the first account that opens it, so another account needs a new
+      // one: this turns the request down, and the assistant asks again.
       case 'switch':
-        await supabase.auth.signOut({ scope: 'local' });
-        show('sign-in');
+        await decide(false, button);
         break;
       case 'retry':
         await load();

@@ -326,7 +326,7 @@ export const en = {
     allowTitle: 'Connect {client} to your Benchbite account?',
     allowText: '{client} asks for access. Once you allow it, you return to {host}.',
     signedInAs: 'Signed in as',
-    notYou: 'Not you?',
+    otherAccount: 'Use another account',
     canTitle: '{client} will be able to',
     can: [
       'See your workouts, plan and records',
