@@ -19,8 +19,10 @@ stays the app's, where the user trains with the phone or the watch.
   - weight: log it;
   - workouts: create one; add and remove exercises; change sets, rep targets, rest, the sets' own
     targets, weekdays and name; archive one. As in the app's editor, a new number of sets keeps
-    the sets' own targets for as many sets (ADR 0138), and an exercise put in without a rest gets
-    none for a distance, else 90 seconds;
+    the sets' own targets for as many sets (ADR 0138), and an exercise put in without a rest rests
+    as in the editor: none for a distance; 90 seconds when added or put in a distance's place;
+    else the rest of the one it replaces; in a superset, the superset's. Bite's proposals follow
+    the same rule, in `edited_workout_exercises()`;
   - targets: the calories and macros, not under the user's calorie floor, as Bite's (ADR 0053):
     the app lets the user go under it with a warning, which an assistant would not show;
   - past workouts: correct a logged workout's sets.
