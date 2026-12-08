@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card, listDivider } from '@/components/ui/card';
 import { LinkRow } from '@/components/ui/link-row';
@@ -9,7 +9,8 @@ import { PillButton } from '@/components/ui/pill-button';
 import { closeThen } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useDateFormat } from '@/i18n/dates';
-import { inLanguage, PRIVACY_POLICY_URL } from '@/lib/links';
+import { PRIVACY_POLICY_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
@@ -29,7 +30,7 @@ import { WithdrawSheet } from './withdraw-sheet';
  * only the health data consent, as the AI features need an account, and export as well.
  */
 export function PrivacySection() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const isAccount = useIsAccount();
   const consents = useConsents();
@@ -82,7 +83,7 @@ export function PrivacySection() {
         <LinkRow
           label={t('settings.privacy.policy')}
           icon="link"
-          onPress={() => void Linking.openURL(inLanguage(PRIVACY_POLICY_URL, i18n.language))}
+          onPress={() => openWebsite(PRIVACY_POLICY_URL)}
         />
       </Card>
       <Text variant="caption" color="textMuted">

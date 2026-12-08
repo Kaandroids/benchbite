@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card, listDivider } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { StepHeading } from '@/components/ui/step-heading';
 import { Text } from '@/components/ui/text';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { useAgreementVersion } from '@/requirements/requirements';
 import { TONES, useTheme, type Tone } from '@/theme';
 
@@ -92,14 +93,14 @@ export function ConsentStep() {
           checked={consent.checked}
           onToggle={consent.toggle}
           readLabel={t('common.readPolicy')}
-          onRead={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          onRead={() => openWebsite(PRIVACY_POLICY_URL)}
         />
         <ConsentBox
           title={t('onboarding.consent.terms')}
           checked={terms.checked}
           onToggle={terms.toggle}
           readLabel={t('onboarding.consent.readTerms')}
-          onRead={() => void Linking.openURL(TERMS_URL)}
+          onRead={() => openWebsite(TERMS_URL)}
         />
       </View>
     </Screen>

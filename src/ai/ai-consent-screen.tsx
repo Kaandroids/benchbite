@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BiteAvatar } from '@/coach/bite-avatar';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { IconTile } from '@/components/ui/icon-tile';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { PRIVACY_POLICY_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { TONES, useTheme, type Tone } from '@/theme';
 
 import { useGiveAiConsent } from './consent';
@@ -101,7 +102,7 @@ export function AiConsentScreen({ onGiven, onClose }: AiConsentScreenProps) {
           checked={checked}
           onToggle={() => setChecked(!checked)}
           readLabel={t('common.readPolicy')}
-          onRead={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          onRead={() => openWebsite(PRIVACY_POLICY_URL)}
         />
       </View>
     </Screen>
