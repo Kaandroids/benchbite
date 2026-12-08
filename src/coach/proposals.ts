@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { reloadDay } from '@/nutrition/entries';
 import { reloadFoods } from '@/nutrition/quick-foods';
 import { reloadTargets } from '@/nutrition/targets';
+import { reloadAfterWeight } from '@/weight/weights';
 import { reloadPlan } from '@/workouts/workouts';
 
 import { cardFailure, cardStatesKey, toolResultField } from './cards';
@@ -165,6 +166,11 @@ function reloadChanged(queryClient: QueryClient, card: ShownProposal) {
     case 'recipe':
     case 'favourites':
       return reloadFoods(queryClient);
+    case 'new_workout':
+    case 'workout_archive':
+      return reloadPlan(queryClient);
+    case 'weight':
+      return reloadAfterWeight(queryClient);
   }
 }
 
