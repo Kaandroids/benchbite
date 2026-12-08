@@ -14,8 +14,7 @@ import { workoutLength } from '@/workouts/format';
 import { FigureRow } from './figure-row';
 import { HeartRateTimeline, type TimelineBand, type TimelineLane } from './heart-rate-timeline';
 import { useMaxHeartRate } from './max-heart-rate';
-import { SAMPLE_SECONDS } from './samples';
-import { exerciseLanes, setBands } from './set-bands';
+import { exerciseHeartRates, exerciseLanes, setBands } from './set-bands';
 import { heartRateZones, type ZoneNumber } from './zones';
 
 /** Each zone's colour: calm blue to red, apart in lightness too, as the app's other tokens are. */
@@ -26,9 +25,6 @@ const ZONE_COLORS: Record<ZoneNumber, keyof ColorTokens> = {
   4: 'lunch',
   5: 'danger',
 };
-
-/** How long after an exercise's last set its heart rate still counts as the exercise's. */
-const AFTER_EXERCISE_SECONDS = 60;
 
 type HeartRateScreenProps = {
   onClose: () => void;
@@ -69,6 +65,7 @@ export function HeartRateScreen({
 
   const placed = setBands(sets, startedAt);
   const lanes = exerciseLanes(placed);
+  const byExercise = exerciseHeartRates(samples, placed);
   const bands: TimelineBand[] = placed.map(({ set, number, start, end }) => ({
     start,
     end,
@@ -156,7 +153,7 @@ export function HeartRateScreen({
                 />
               ) : null}
 
-              {lanes.length > 0 ? (
+              {byExercise.length > 0 ? (
                 <Card list>
                   <Text
                     variant="label"
@@ -165,31 +162,16 @@ export function HeartRateScreen({
                   >
                     {t('health.heartRate.exercisesTitle')}
                   </Text>
-                  {lanes.map((lane, index) => {
-                    const inLane = samples.filter(
-                      (sample, at): sample is number =>
-                        sample !== null &&
-                        at * SAMPLE_SECONDS >= lane.start &&
-                        at * SAMPLE_SECONDS <= lane.end + AFTER_EXERCISE_SECONDS,
-                    );
-                    const count = placed.filter(
-                      ({ set }) => set.exercisePosition === lane.exercisePosition,
-                    ).length;
-                    return (
-                      <ExerciseRow
-                        key={lane.exercisePosition}
-                        first={index === 0}
-                        name={nameOf(lane.exerciseId)}
-                        sets={t('common.sets', { count })}
-                        average={
-                          inLane.length
-                            ? Math.round(inLane.reduce((sum, bpm) => sum + bpm, 0) / inLane.length)
-                            : null
-                        }
-                        highest={inLane.length ? Math.round(Math.max(...inLane)) : null}
-                      />
-                    );
-                  })}
+                  {byExercise.map((exercise, index) => (
+                    <ExerciseRow
+                      key={exercise.exercisePosition}
+                      first={index === 0}
+                      name={nameOf(exercise.exerciseId)}
+                      sets={t('common.sets', { count: exercise.sets })}
+                      average={exercise.average}
+                      highest={exercise.highest}
+                    />
+                  ))}
                 </Card>
               ) : null}
             </ScrollView>
