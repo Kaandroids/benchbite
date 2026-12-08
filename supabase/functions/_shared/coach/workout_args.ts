@@ -2,6 +2,8 @@
 // sets and target of an exercise, within what workout_exercises keeps.
 import { z } from 'zod';
 
+import type { Client } from '../supabase.ts';
+
 /** A number of sets, as workout_exercises keeps them. */
 export const SETS = z.number().int().min(1).max(10);
 
@@ -18,3 +20,13 @@ export const TARGET = z
   .describe(
     'Reps for an exercise counted in reps, seconds for a timed one, meters for a distance.',
   );
+
+/**
+ * The rest each exercise gets when none is given, as the app's editor gives it
+ * (src/workouts/draft.ts, ADR 0211): none for a distance, else 90 seconds.
+ */
+export async function defaultRests(supabase: Client, ids: string[]): Promise<Map<string, number>> {
+  const { data, error } = await supabase.from('exercises').select('id, metrics').in('id', ids);
+  if (error) throw error;
+  return new Map(data.map((x) => [x.id, x.metrics.includes('distance') ? 0 : 90]));
+}
