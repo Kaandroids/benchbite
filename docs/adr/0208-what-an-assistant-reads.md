@@ -1,6 +1,6 @@
 # 0208. What an assistant reads
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0211
 - **Date:** 2026-12-08
 
 ## Context
