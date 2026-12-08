@@ -42,10 +42,10 @@ import {
   TARGET_UNSUITED,
 } from '../_shared/coach/refusals.ts';
 import {
+  ADJUSTMENT,
   ALTERNATIVE_NAME,
   ALTERNATIVE_NAME_LENGTH,
   REST_SECONDS,
-  SET_TARGETS,
   SETS,
   setTargetsInKg,
   TARGET,
@@ -54,7 +54,7 @@ import {
   WORKOUT_NAME,
 } from '../_shared/coach/workout_args.ts';
 import { type CoachTool, defineTool } from '../_shared/coach/tool.ts';
-import { Constants } from '../_shared/database.types.ts';
+import { Constants, type Tables } from '../_shared/database.types.ts';
 import {
   MAX_INGREDIENT_GRAMS,
   MAX_INGREDIENTS,
@@ -72,7 +72,7 @@ import { logItemOf } from '../_shared/meal/log.ts';
 import { matchItems } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
-import { bodyWeightToKg, weightToKg } from '../_shared/units.ts';
+import { bodyWeightToKg, type WeightUnit } from '../_shared/units.ts';
 import { mealAt } from './meal_card.ts';
 import {
   favouriteOf,
@@ -160,21 +160,12 @@ const SETTINGS = {
   name: WORKOUT_NAME.optional().describe("The workout's new name."),
   weekdays: WEEKDAYS.optional().describe('Its new weekdays, 1 Monday to 7 Sunday.'),
   adjust: z
-    .array(
-      z.object({
-        exerciseId: z.string().min(1).describe('The id of an exercise in the workout.'),
-        sets: SETS.optional(),
-        target: TARGET.optional(),
-        restSeconds: REST_SECONDS.optional(),
-        setTargets: SET_TARGETS.optional().describe(
-          "The user's own target for each set, in order: a weight in the user's unit and reps, or seconds. They come before the range, a set after the last taking the last one's.",
-        ),
-        why: WHY.optional(),
-      }),
-    )
+    .array(ADJUSTMENT.extend({ why: WHY.optional() }))
     .max(10)
     .optional()
-    .describe('Exercises the workout keeps, with what of them changes.'),
+    .describe(
+      "Exercises the workout keeps, with what of them changes; the weights of the sets' own targets in the user's unit of workout weights.",
+    ),
 };
 
 type Settings = z.infer<z.ZodObject<typeof SETTINGS>>;
@@ -1186,7 +1177,7 @@ function workoutChangeTool(settings: boolean) {
         await supabase
           .from('workouts')
           .select(
-            'id, name, type, weekdays, workout_exercises (exercise_id, sets, target_reps_min, target_reps_max, target_seconds, target_meters, rest_seconds)',
+            'id, name, type, weekdays, workout_exercises (exercise_id, sets, target_reps_min, target_reps_max, target_seconds, target_meters, rest_seconds, superset)',
           )
           .eq('active', true)
           .in(
@@ -1232,7 +1223,7 @@ function workoutChangeTool(settings: boolean) {
 }
 
 /** What a proposal sets of a workout beyond its exercises, as change_workout() takes it. */
-function settingsOf({ name, weekdays, adjust }: Settings, unit: 'kg' | 'lb') {
+function settingsOf({ name, weekdays, adjust }: Settings, unit: WeightUnit) {
   return {
     ...(name !== undefined && { name }),
     ...(weekdays !== undefined && { weekdays }),
@@ -1246,47 +1237,65 @@ function settingsOf({ name, weekdays, adjust }: Settings, unit: 'kg' | 'lb') {
 }
 
 /** A workout's exercise as read for a card. */
-type ReadExercise = {
-  exercise_id: string;
-  sets: number;
-  target_reps_min: number | null;
-  target_reps_max: number | null;
-  target_seconds: number | null;
-  target_meters: number | null;
-  rest_seconds: number;
-};
+type ReadExercise = Pick<
+  Tables<'workout_exercises'>,
+  | 'exercise_id'
+  | 'sets'
+  | 'target_reps_min'
+  | 'target_reps_max'
+  | 'target_seconds'
+  | 'target_meters'
+  | 'rest_seconds'
+  | 'superset'
+>;
 
-/** What changes of the exercises a workout keeps, as they are and will be, for its card. */
+/**
+ * What changes of the exercises a workout keeps, as they are and will be, for its card: those
+ * named, and the others of a superset whose rest one of them gives, as changed_workout() shares it.
+ */
 function adjustedOf(
   { adjust = [] }: Settings,
   exercises: ReadExercise[],
   names: Map<string, string>,
-  unit: 'kg' | 'lb',
+  unit: WeightUnit,
 ): AdjustedExercise[] {
+  const named = (id: string) => names.get(id) ?? id;
+  const adjusted = new Set(adjust.map((a) => a.exerciseId));
   return adjust.flatMap((a) => {
     const own = exercises.find((e) => e.exercise_id === a.exerciseId);
     if (!own) return [];
-    const target = targetOf(own);
+    const rest = a.restSeconds;
+    const partners =
+      rest === undefined || own.superset === null
+        ? []
+        : exercises.filter(
+            (e) =>
+              e.superset === own.superset &&
+              !adjusted.has(e.exercise_id) &&
+              e.rest_seconds !== rest,
+          );
     return [
       {
-        name: names.get(a.exerciseId) ?? a.exerciseId,
+        name: named(a.exerciseId),
         // The sets with a new range, which reads with them, or when they change alone.
         ...(((a.sets !== undefined && a.sets !== own.sets) || a.target) && {
           sets: { from: own.sets, to: a.sets ?? own.sets },
         }),
-        ...(a.target && { target: { from: target, to: a.target } }),
-        ...(a.restSeconds !== undefined &&
-          a.restSeconds !== own.rest_seconds && {
-            restSeconds: { from: own.rest_seconds, to: a.restSeconds },
-          }),
+        ...(a.target && { target: { from: targetOf(own), to: a.target } }),
+        ...(rest !== undefined &&
+          rest !== own.rest_seconds && { restSeconds: { from: own.rest_seconds, to: rest } }),
         ...(a.setTargets && {
-          setTargets: a.setTargets.map((t): CardSetTarget => ({
-            weightKg: t.weight === undefined ? null : weightToKg(unit, t.weight),
+          setTargets: setTargetsInKg(a.setTargets, unit).map((t): CardSetTarget => ({
+            weightKg: t.weightKg ?? null,
             reps: t.reps ?? null,
             seconds: t.seconds ?? null,
           })),
         }),
       },
+      ...partners.map((e) => ({
+        name: named(e.exercise_id),
+        restSeconds: { from: e.rest_seconds, to: rest! },
+      })),
     ];
   });
 }
