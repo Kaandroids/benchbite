@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
+import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
 
@@ -25,6 +26,8 @@ type WatchCardProps = {
   kcalEstimated?: boolean;
   /** Where the workout is in the store, while workouts are saved to it (ADR 0105). */
   saved?: SavedToHealth | null;
+  /** Opens the chart large (#835), from a button beside the title or a tap on the chart. */
+  onExpand?: () => void;
 };
 
 /** What the watch measured during a workout (#85): its heart rate, and its calories where asked. */
@@ -36,6 +39,7 @@ export function WatchCard({
   chart,
   kcalEstimated = false,
   saved = null,
+  onExpand,
 }: WatchCardProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
@@ -56,11 +60,30 @@ export function WatchCard({
     <Card style={{ gap: spacing.md }}>
       <View style={[styles.row, { gap: spacing.md }]}>
         <IconTile name="heart" size={36} color="snack" background="snackBackground" />
-        <Text variant="headline">{t('health.watch.title')}</Text>
+        <Text variant="headline" style={styles.flex}>
+          {t('health.watch.title')}
+        </Text>
+        {chart && onExpand ? (
+          <RoundIconButton
+            icon="expand"
+            color="text"
+            background="track"
+            size={36}
+            label={t('health.heartRate.open')}
+            onPress={onExpand}
+          />
+        ) : null}
       </View>
       <FigureRow figures={figures} />
       {chart && averageBpm !== null && maxBpm !== null ? (
-        <HeartRateChart {...chart} average={averageBpm} max={maxBpm} />
+        onExpand ? (
+          // The whole chart opens it too: the button alone is a small target.
+          <Pressable onPress={onExpand} accessible={false}>
+            <HeartRateChart {...chart} average={averageBpm} max={maxBpm} />
+          </Pressable>
+        ) : (
+          <HeartRateChart {...chart} average={averageBpm} max={maxBpm} />
+        )
       ) : null}
       {through || kcalEstimated ? (
         <View style={{ gap: spacing.xs }}>

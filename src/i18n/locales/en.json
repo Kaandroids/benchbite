@@ -2799,6 +2799,33 @@
       "chartAverage": "avg {{average}}",
       "kcalEstimated": "Your watch measured no calories, so they are estimated from your heart rate."
     },
+    "heartRate": {
+      "title": "Heart rate",
+      "open": "Open the heart rate chart large",
+      "chartLabel": "Heart rate over the workout, from {{low}} to {{high}} beats a minute, {{average}} on average",
+      "bpm": "{{bpm}} bpm",
+      "set": "Set {{number}}",
+      "setTitle": "{{exercise}} · Set {{number}}",
+      "hint": "Swipe sideways to move through the workout. Touch and hold, then slide, to read a moment.",
+      "hintSets": "Swipe sideways to move through the workout. Touch and hold, then slide, to read a moment and its set.",
+      "average": "avg bpm",
+      "highest": "max bpm",
+      "duration": "time",
+      "legendAverage": "Average",
+      "legendHighest": "Highest",
+      "legendSet": "Set",
+      "zonesTitle": "Time in zones",
+      "zonesEstimated": "Of a highest heart rate of {{max}} bpm, estimated from your age.",
+      "zonesMeasured": "Of a highest heart rate of {{max}} bpm, measured in one of your workouts.",
+      "zone": "Zone {{zone}}",
+      "zoneMinutes": "{{minutes}} min",
+      "zoneLabel_one": "Zone {{zone}}, {{range}} beats a minute, {{count}} minute",
+      "zoneLabel_other": "Zone {{zone}}, {{range}} beats a minute, {{count}} minutes",
+      "exercisesTitle": "By exercise",
+      "exerciseAverage": "avg",
+      "exerciseHighest": "max",
+      "exerciseLabel": "{{exercise}}, {{sets}}, {{average}} beats a minute on average, {{highest}} at most"
+    },
     "ask": {
       "notNow": "Not now",
       "weight": {

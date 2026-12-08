@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -13,6 +14,7 @@ import { ExerciseThumbnail } from '@/exercises/exercise-thumbnail';
 import { HistoryButton } from '@/exercises/history-button';
 import { InfoButton } from '@/exercises/info-button';
 import { useExerciseLibrary, findExercise } from '@/exercises/library';
+import { HeartRateScreen } from '@/health/heart-rate-screen';
 import { SavedToHealthLine } from '@/health/saved-to-health';
 import { WaitingCard, WatchCard } from '@/health/watch-card';
 import { useAwaitingWatch } from '@/health/workout-health';
@@ -63,6 +65,7 @@ export function LogScreen({ id }: { id: number }) {
   const log = summary.data;
   const waitingForWatch = useAwaitingWatch(log);
   const saved = useSavedToHealth(log);
+  const [heartRateOpen, setHeartRateOpen] = useState(false);
 
   if (!allLoaded([summary, sets, library])) {
     return (
@@ -109,6 +112,9 @@ export function LogScreen({ id }: { id: number }) {
   ];
 
   const exercises = byExercise(sets.data ?? []);
+  // How an exercise's sets are written, the same on its card and in the heart rate chart.
+  const kindOf = (exerciseId: string) =>
+    setKindOf(findExercise(library.data, exerciseId)?.metrics, { reps: { min: 1, max: 1 } });
 
   const onDelete = () =>
     Alert.alert(t('history.deleteTitle'), t('history.deleteMessage'), [
@@ -192,6 +198,7 @@ export function LogScreen({ id }: { id: number }) {
           }
           kcalEstimated={burned?.source === 'heart_rate'}
           saved={saved}
+          onExpand={() => setHeartRateOpen(true)}
         />
       ) : (
         <>
@@ -206,7 +213,7 @@ export function LogScreen({ id }: { id: number }) {
 
       {exercises.map((exercise, index) => {
         const info = findExercise(library.data, exercise.exerciseId);
-        const kind = setKindOf(info?.metrics, { reps: { min: 1, max: 1 } });
+        const kind = kindOf(exercise.exerciseId);
         const { best, total } = summarizeSets(exercise.sets, kind);
         const describe = (set: SetValues) => describeSet(set, kind, words);
         return (
@@ -240,6 +247,21 @@ export function LogScreen({ id }: { id: number }) {
           </Card>
         );
       })}
+
+      {heartRateOpen && heartRate.data && log.heartRateAvg !== null && log.heartRateMax !== null ? (
+        <HeartRateScreen
+          onClose={() => setHeartRateOpen(false)}
+          subtitle={`${workoutName(log)} · ${day}`}
+          samples={heartRate.data}
+          average={log.heartRateAvg}
+          max={log.heartRateMax}
+          startedAt={log.startedAt}
+          finishedAt={log.finishedAt}
+          sets={sets.data ?? []}
+          nameOf={(exerciseId) => findExercise(library.data, exerciseId)?.name ?? ''}
+          valuesOf={(set) => shortSet(set, kindOf(set.exerciseId), words)}
+        />
+      ) : null}
 
       <Pressable
         accessibilityRole="button"

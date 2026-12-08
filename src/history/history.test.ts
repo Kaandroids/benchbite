@@ -209,6 +209,8 @@ describe('useDeleteLog', () => {
       // The Progress tab's heat map and the streak count the day's workouts.
       ['workout-logs', 'days'],
       ['workout-logs', 'records'],
+      // It may have held the highest heart rate the zones are counted from.
+      ['workout-logs', 'max-heart-rate'],
       ['streak'],
       // A watch's copy of it among other apps' workouts shows again.
       ['outside-workouts'],

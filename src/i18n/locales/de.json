@@ -2799,6 +2799,33 @@
       "chartAverage": "Ø {{average}}",
       "kcalEstimated": "Deine Uhr hat keine Kalorien gemessen, daher sind sie aus deiner Herzfrequenz geschätzt."
     },
+    "heartRate": {
+      "title": "Herzfrequenz",
+      "open": "Herzfrequenz groß öffnen",
+      "chartLabel": "Herzfrequenz im Workout, von {{low}} bis {{high}} Schlägen pro Minute, im Schnitt {{average}}",
+      "bpm": "{{bpm}} bpm",
+      "set": "Satz {{number}}",
+      "setTitle": "{{exercise}} · Satz {{number}}",
+      "hint": "Wische zur Seite, um durch das Workout zu gehen. Halte gedrückt und schiebe, um einen Moment abzulesen.",
+      "hintSets": "Wische zur Seite, um durch das Workout zu gehen. Halte gedrückt und schiebe, um einen Moment und seinen Satz abzulesen.",
+      "average": "Ø bpm",
+      "highest": "max. bpm",
+      "duration": "Dauer",
+      "legendAverage": "Durchschnitt",
+      "legendHighest": "Höchstwert",
+      "legendSet": "Satz",
+      "zonesTitle": "Zeit in Zonen",
+      "zonesEstimated": "Von einer maximalen Herzfrequenz von {{max}} bpm, aus deinem Alter geschätzt.",
+      "zonesMeasured": "Von einer maximalen Herzfrequenz von {{max}} bpm, in einem deiner Workouts gemessen.",
+      "zone": "Zone {{zone}}",
+      "zoneMinutes": "{{minutes}} Min.",
+      "zoneLabel_one": "Zone {{zone}}, {{range}} Schläge pro Minute, {{count}} Minute",
+      "zoneLabel_other": "Zone {{zone}}, {{range}} Schläge pro Minute, {{count}} Minuten",
+      "exercisesTitle": "Nach Übung",
+      "exerciseAverage": "Ø",
+      "exerciseHighest": "max.",
+      "exerciseLabel": "{{exercise}}, {{sets}}, im Schnitt {{average}} Schläge pro Minute, höchstens {{highest}}"
+    },
     "ask": {
       "notNow": "Nicht jetzt",
       "weight": {
