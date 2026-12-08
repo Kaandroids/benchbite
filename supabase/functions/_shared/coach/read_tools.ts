@@ -55,31 +55,31 @@ const readTool = <A extends z.ZodType>(definition: CoachTool<A, ReadContext>) =>
   defineTool(definition);
 
 /** The most days one look at the history may cover. */
-export const MAX_DAYS = 31;
+const MAX_DAYS = 31;
 
 /** The shortest a search may be. */
-export const QUERY_MIN = 2;
+const QUERY_MIN = 2;
 
-export const QUERY = z.string().trim().min(QUERY_MIN).max(80);
+const QUERY = z.string().trim().min(QUERY_MIN).max(80);
 
 /**
  * How many exercises a search gives, and how many of the library's it ranks them from: enough
  * for a common word, as "press" matches about a hundred.
  */
-export const SEARCH_LIMIT = 10;
-export const SEARCH_ROWS = 100;
+const SEARCH_LIMIT = 10;
+const SEARCH_ROWS = 100;
 
 /** How many exercises one search may look for, as a change to several workouts needs several. */
-export const SEARCH_QUERIES = 5;
+const SEARCH_QUERIES = 5;
 
 /** A food name, as long as search_foods() searches. */
 export const FOOD_QUERY = z.string().trim().min(FOOD_QUERY_LENGTH.min).max(FOOD_QUERY_LENGTH.max);
 
 /** The records whose value is a weight, or a weight times reps. */
-export const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
+const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
 
 /** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
-export const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
+const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
 
 /** The tools that only read. */
 export const READ_TOOLS = [
@@ -292,7 +292,7 @@ export function read<T>({ data, error }: { data: T[] | null; error: unknown }): 
 }
 
 /** Each thing's name in `language`, or in English, which every library name has. */
-export function inLanguage(
+function inLanguage(
   rows: { id: string; language: string; name: string }[],
   language: string,
 ): Map<string, string> {
@@ -306,7 +306,7 @@ export function inLanguage(
 /** What names an entry's food: a food of the library by its id, or an own food's or recipe's name. */
 export const ENTRY_FOOD = 'food_id, custom_foods (name), recipes (name)';
 
-export type EntryFood = {
+type EntryFood = {
   food_id: string | null;
   custom_foods: { name: string } | null;
   recipes: { name: string } | null;
@@ -344,7 +344,7 @@ export async function exerciseNames(supabase: Client, language: Language, ids: s
 }
 
 /** What Bite reads of an exercise's target kind (target_kind()). */
-export const TARGET_WORDS: Record<string, string> = {
+const TARGET_WORDS: Record<string, string> = {
   reps: 'reps',
   distance: 'meters or seconds',
   time: 'seconds',
@@ -354,7 +354,7 @@ export const TARGET_WORDS: Record<string, string> = {
  * The exercises `ids`, each named in `language` where the library has a translation, else by its
  * own name, with the target it takes as Bite reads it.
  */
-export async function exerciseRows(supabase: Client, language: Language, ids: string[]) {
+async function exerciseRows(supabase: Client, language: Language, ids: string[]) {
   if (!ids.length) return [];
   const rows = read(
     await supabase
@@ -371,7 +371,7 @@ export async function exerciseRows(supabase: Client, language: Language, ids: st
 }
 
 /** `queries` each once, whatever its case, as the search ignores it, in their first spelling. */
-export function distinctQueries(queries: string[]): string[] {
+function distinctQueries(queries: string[]): string[] {
   const seen = new Set<string>();
   const distinct: string[] = [];
   for (const query of queries) {
@@ -384,13 +384,13 @@ export function distinctQueries(queries: string[]): string[] {
 }
 
 /** How close a name is to what was searched: the name itself, one starting with it, the rest. */
-export function closeness(name: string, query: string): number {
+function closeness(name: string, query: string): number {
   const [a, b] = [name.toLowerCase(), query.trim().toLowerCase()];
   return a === b ? 0 : a.startsWith(b) ? 1 : 2;
 }
 
 /** The exercises whose name matches `query`, the user's own first, named in `language`. */
-export async function searchExercises(supabase: Client, language: Language, query: string) {
+async function searchExercises(supabase: Client, language: Language, query: string) {
   const pattern = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   // An exercise's own name is its English one; some of the library have a name in German or
   // Turkish too, which the app shows instead. The user's own are searched apart, so that the
@@ -424,7 +424,7 @@ export async function searchExercises(supabase: Client, language: Language, quer
 }
 
 /** The user's active workouts with their exercises in order, as row level security lets them. */
-export function planWorkouts(supabase: Client) {
+function planWorkouts(supabase: Client) {
   return supabase
     .from('workouts')
     .select(
@@ -437,7 +437,7 @@ export function planWorkouts(supabase: Client) {
 }
 
 /** An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061). */
-export type Kept = {
+type Kept = {
   exerciseId: string;
   sets: number;
   target: ProposalTarget;
@@ -454,7 +454,7 @@ export function kept(exercises: unknown) {
  * An exercise's target as save_workout() takes it. As saved_workout() reads it in the database
  * (20261030230000_coach_proposals.sql): change both together.
  */
-export function targetOf(e: {
+function targetOf(e: {
   target_reps_min: number | null;
   target_reps_max: number | null;
   target_seconds: number | null;
