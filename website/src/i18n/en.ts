@@ -330,11 +330,13 @@ export const en = {
     otherAccount: 'Use another account',
     canTitle: '{client} will be able to',
     can: [
-      'See your workouts, plan and records',
+      'See your workouts, records and history',
       'See your meals, targets and weight',
-      'Log meals, weight and sets for you',
+      'Add, correct and delete meals, and log your weight',
+      'Create, change and archive workouts, and change your targets',
+      'Correct the sets of workouts you have done',
     ],
-    cannot: 'It cannot delete anything, or change your plan, workouts or targets.',
+    cannot: 'It cannot start or finish a workout, delete a workout, or change your subscription.',
     provider:
       'Your workouts, meals and weight go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}.',
     allow: 'Allow',

@@ -345,11 +345,14 @@ export const de: Messages = {
     otherAccount: 'Anderes Konto verwenden',
     canTitle: '{client} kann dann',
     can: [
-      'deine Workouts, deinen Plan und deine Rekorde sehen',
+      'deine Workouts, Rekorde und deinen Verlauf sehen',
       'deine Mahlzeiten, Ziele und dein Gewicht sehen',
-      'Mahlzeiten, Gewicht und Sätze für dich eintragen',
+      'Mahlzeiten eintragen, korrigieren und löschen und dein Gewicht eintragen',
+      'Workouts erstellen, ändern und archivieren und deine Ziele ändern',
+      'die Sätze erledigter Workouts korrigieren',
     ],
-    cannot: 'Er kann nichts löschen und weder deinen Plan noch deine Workouts oder Ziele ändern.',
+    cannot:
+      'Er kann kein Workout starten oder beenden, kein Workout löschen und dein Abo nicht ändern.',
     provider:
       'Deine Workouts, Mahlzeiten und dein Gewicht gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} trennen.',
     allow: 'Erlauben',
