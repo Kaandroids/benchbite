@@ -3,18 +3,20 @@
 // assistant's token gets in, and only while the user has premium; every tool reads with that
 // token, so row level security keeps it to the user's own rows.
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
 
 import { type Claims, isAssistantToken } from '../_shared/app_user.ts';
+import { DAY } from '../_shared/coach/day.ts';
 import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
-import { type Language, languageOf } from '../_shared/prompt.ts';
+import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
 export type McpDeps = {
   /** The client acting with the assistant's token. */
   supabase: Client;
   claims: Claims;
-  /** Today, YYYY-MM-DD; the day in UTC by default, as the server knows no time zone. */
+  /** Today, YYYY-MM-DD, when the assistant gives none; the date in UTC by default. */
   today?: string;
 };
 
@@ -29,6 +31,22 @@ export const NO_PREMIUM =
  */
 const languageFromClaims = (claims: Claims): Language =>
   languageOf((claims?.user_metadata as { locale?: unknown } | undefined)?.locale);
+
+/**
+ * What every tool of the connector takes beside its own arguments: the assistant knows the
+ * language it speaks with the user and the user's date, which the server does not.
+ */
+const CONNECTOR_ARGS = {
+  language: z
+    .enum(LANGUAGES)
+    .optional()
+    .describe(
+      "The language you speak with the user, which foods and exercises are searched and named in. Without it, the one the user's account was made in, else English.",
+    ),
+  today: DAY.optional().describe(
+    "The user's date today, YYYY-MM-DD, in their time zone, which tells a missed workout from one still to come. Without it, the date in UTC.",
+  ),
+};
 
 /** A tool's answer: its value as JSON text, marked when it is an error. */
 const toolResult = (value: unknown, isError = false) => ({
@@ -48,17 +66,18 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
   if (!isAssistantToken(deps.claims)) {
     return Promise.resolve(Response.json({ error: 'assistants_only' }, { status: 403 }));
   }
-  const today = deps.today ?? new Date().toISOString().slice(0, 10);
   // Read once a request, and only when a tool asks: listing the tools needs neither.
-  let context: Promise<ReadContext> | undefined;
+  let workoutUnit: Promise<WeightUnit> | undefined;
   let premium: Promise<boolean> | undefined;
-  const contextOf = () =>
-    (context ??= workoutUnitOf(deps.supabase).then((workoutUnit) => ({
-      supabase: deps.supabase,
-      language: languageFromClaims(deps.claims),
-      workoutUnit,
-      today,
-    })));
+  const contextOf = async (given: {
+    language?: Language;
+    today?: string;
+  }): Promise<ReadContext> => ({
+    supabase: deps.supabase,
+    language: given.language ?? languageFromClaims(deps.claims),
+    workoutUnit: await (workoutUnit ??= workoutUnitOf(deps.supabase)),
+    today: given.today ?? deps.today ?? new Date().toISOString().slice(0, 10),
+  });
   const hasPremium = () =>
     (premium ??= Promise.resolve(deps.supabase.rpc('has_premium')).then(({ data, error }) => {
       if (error) throw error;
@@ -72,13 +91,14 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
         tool.name,
         {
           description: tool.description,
-          inputSchema: tool.args,
+          inputSchema: (tool.args as z.ZodObject).safeExtend(CONNECTOR_ARGS),
           annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
         },
         async (args: unknown) => {
+          const { language, today, ...own } = args as { language?: Language; today?: string };
           try {
             if (!(await hasPremium())) return toolResult({ error: NO_PREMIUM }, true);
-            return toolResult(await tool.call(args, await contextOf()));
+            return toolResult(await tool.call(own, await contextOf({ language, today })));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);
             return toolResult({ error: 'The data could not be read just now.' }, true);
