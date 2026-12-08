@@ -178,8 +178,8 @@ release build on an iPhone.
 ## Roadmap
 
 Planned work is tracked in [milestones](https://github.com/Kaandroids/benchbite/milestones) and
-[issues](https://github.com/Kaandroids/benchbite/issues). Before the first release come a privacy
-policy and terms of use, build profiles and a staging project, and hardening storage, auth and the
+[issues](https://github.com/Kaandroids/benchbite/issues). Before the first release come build
+profiles and a staging project, and hardening storage, auth and the
 supply chain ([Release](https://github.com/Kaandroids/benchbite/milestone/12)).
 
 ## Documentation
