@@ -1824,7 +1824,7 @@ Deno.test('sums a week with the workouts planned on each day, and whole calories
       {
         day: '2026-10-26',
         kcal: 1913.24,
-        target_calories: 2300.5,
+        target_calories: 2300,
         protein_g: 101.26,
         target_protein_g: 140,
       },
@@ -1846,7 +1846,7 @@ Deno.test('sums a week with the workouts planned on each day, and whole calories
     {
       day: '2026-10-26',
       kcal: 1913,
-      targetKcal: 2301,
+      targetKcal: 2300,
       proteinG: 101.3,
       targetProteinG: 140,
       workoutsPlanned: 2,
@@ -1864,4 +1864,33 @@ Deno.test('sums a week with the workouts planned on each day, and whole calories
       workoutsMissed: 0,
     },
   ]);
+});
+
+Deno.test('keeps a day without targets without them, not at 0', async () => {
+  const week = await runTool('get_week_summary', { week_start: '2026-10-26' }, {
+    ...context,
+    supabase: {
+      rpc: (name: string) =>
+        Promise.resolve({
+          data:
+            name === 'day_nutrition'
+              ? [
+                  {
+                    day: '2026-10-26',
+                    kcal: 0,
+                    target_calories: null,
+                    protein_g: 0,
+                    target_protein_g: null,
+                  },
+                ]
+              : [],
+          error: null,
+        }),
+    },
+  } as unknown as ToolContext);
+  assertEquals((week as { targetKcal: unknown; targetProteinG: unknown }[])[0], {
+    ...(week as object[])[0],
+    targetKcal: null,
+    targetProteinG: null,
+  });
 });

@@ -131,9 +131,10 @@ export const READ_TOOLS = [
       return read(nutrition).map((day) => ({
         day: day.day,
         kcal: Math.round(day.kcal),
-        targetKcal: Math.round(day.target_calories),
+        // Whole numbers already, or null for a user with no target, which stays null.
+        targetKcal: day.target_calories,
         proteinG: tenth(day.protein_g),
-        targetProteinG: tenth(day.target_protein_g),
+        targetProteinG: day.target_protein_g,
         workoutsPlanned: plans.get(day.day)?.length ?? 0,
         workoutsDone: trained.get(day.day)?.done ?? 0,
         workoutsMissed: trained.get(day.day)?.missed ?? 0,
