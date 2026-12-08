@@ -468,6 +468,15 @@ verify_jwt = true
 import_map = "./functions/deno.json"
 entrypoint = "./functions/generate-plan/index.ts"
 
+# The connector's MCP server (#847, ADR 0205). The function verifies the token itself, so that a
+# request without one gets 401 with where to sign in (RFC 9728), as an assistant starts the OAuth
+# flow from it; the platform's check would answer without that header.
+[functions.mcp]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+entrypoint = "./functions/mcp/index.ts"
+
 # Bite's chat (ADR 0052). The platform verifies the user's JWT before the function runs.
 [functions.coach-chat]
 enabled = true

@@ -41,11 +41,8 @@ Deno.test('runs the handler only for an app token', async () => {
 /** The functions folder, whose subfolders are the functions. */
 const FUNCTIONS = new URL('../', import.meta.url);
 
-/**
- * Functions that take a user's token but are not the app's: none yet. The connector's MCP server
- * (#847) takes an assistant's token on purpose, and is named here when it comes.
- */
-const NOT_THE_APPS: string[] = [];
+/** Functions that take a user's token but are not the app's: the connector's MCP server (#847). */
+const NOT_THE_APPS = ['mcp'];
 
 Deno.test("every function that takes a user's token refuses an assistant's", async () => {
   const open: string[] = [];
