@@ -262,13 +262,15 @@ function Zones({
         </Text>
       </View>
       {zones.map((zone) => {
-        const range = zone.to === null ? `${format(zone.from)}+` : `${format(zone.from)}–${format(zone.to)}`;
-        const minutes = format(Math.round(zone.seconds / 60));
+        const range =
+          zone.to === null ? `${format(zone.from)}+` : `${format(zone.from)}–${format(zone.to)}`;
+        const count = Math.round(zone.seconds / 60);
+        const minutes = format(count);
         return (
           <View
             key={zone.zone}
             accessible
-            accessibilityLabel={t('health.heartRate.zoneLabel', { zone: zone.zone, range, minutes })}
+            accessibilityLabel={t('health.heartRate.zoneLabel', { zone: zone.zone, range, count })}
             style={[styles.row, { gap: spacing.md }]}
           >
             <View style={styles.zoneName}>
