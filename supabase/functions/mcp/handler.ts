@@ -48,6 +48,23 @@ const CONNECTOR_ARGS = {
   ),
 };
 
+/**
+ * What a tool that failed answers: a reason the assistant can act on and tell the user, never the
+ * database's own message, which can name tables or repeat the user's data.
+ */
+export function failure(error: unknown) {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === '42501'
+    ? {
+        error: "Benchbite does not let the connector read this. It is Benchbite's to fix.",
+        reason: 'not_allowed',
+      }
+    : {
+        error: 'The data could not be read just now. Try again in a moment.',
+        reason: 'unavailable',
+      };
+}
+
 /** A tool's answer: its value as JSON text, marked when it is an error. */
 const toolResult = (value: unknown, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -101,7 +118,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
             return toolResult(await tool.call(own, await contextOf({ language, today })));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);
-            return toolResult({ error: 'The data could not be read just now.' }, true);
+            return toolResult(failure(error), true);
           }
         },
       );
