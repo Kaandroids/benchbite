@@ -116,6 +116,7 @@ const WORKOUT_REFUSALS = {
     BB040: CHANGED_ONCE,
     BB051: 'That workout waits for premium; the user can get premium to use it again.',
     BB054: 'Archiving workouts comes with premium.',
+    BB058: "A set's own target does not suit its exercise, or there are more of them than sets.",
     '22023': 'A change must change something, with the weekdays as numbers from 1 to 7.',
     '23514': 'A value is out of range.',
   },
@@ -134,6 +135,41 @@ const TARGET_REFUSALS = {
 } satisfies Refusals;
 
 const EXERCISE_ID = z.string().min(1);
+
+const REST_SECONDS = z
+  .number()
+  .int()
+  .min(0)
+  .max(600)
+  .describe('The rest after each set, in seconds.');
+
+/** The rest an exercise gets without one given, as the app's editor gives it: none for a distance. */
+const restFor = (target: z.infer<typeof TARGET>) => (target.meters != null ? 0 : 90);
+
+const SET_TARGETS = z
+  .array(
+    z.object({
+      weight: z.number().min(0).max(2000).optional(),
+      reps: z.number().int().min(1).max(999).optional(),
+      seconds: z.number().int().min(1).max(86400).optional(),
+    }),
+  )
+  .min(1)
+  .max(10)
+  .describe(
+    "The user's own target for each set, in order, at most one a set: a weight in the unit given and reps, or seconds. They come before the range, a set after the last taking the last one's.",
+  );
+
+/** Sets' own targets as the database keeps them, their weights in kg (ADR 0138). */
+function setTargetsInKg(targets: z.infer<typeof SET_TARGETS>, unit: 'kg' | 'lb') {
+  return targets.map(({ weight, reps, seconds }) => ({
+    ...(weight !== undefined && {
+      weightKg: Math.round((unit === 'lb' ? weight * KG_PER_LB : weight) * 100) / 100,
+    }),
+    ...(reps !== undefined && { reps }),
+    ...(seconds !== undefined && { seconds }),
+  }));
+}
 
 const WEEKDAYS = z
   .array(z.number().int().min(1).max(7))
@@ -278,13 +314,9 @@ export const WRITE_TOOLS = [
               exerciseId: EXERCISE_ID.describe("The exercise's id, from search_exercises."),
               sets: SETS,
               target: TARGET,
-              restSeconds: z
-                .number()
-                .int()
-                .min(0)
-                .max(600)
-                .optional()
-                .describe('The rest after each set, 90 seconds without it.'),
+              restSeconds: REST_SECONDS.optional().describe(
+                'The rest after each set, in seconds: without it, none for a distance, else 90.',
+              ),
             }),
           )
           .min(1),
@@ -294,7 +326,10 @@ export const WRITE_TOOLS = [
           workout: {
             name,
             weekdays,
-            exercises: exercises.map((e) => ({ ...e, restSeconds: e.restSeconds ?? 90 })),
+            exercises: exercises.map((e) => ({
+              ...e,
+              restSeconds: e.restSeconds ?? restFor(e.target),
+            })),
           },
           today,
         });
@@ -308,7 +343,7 @@ export const WRITE_TOOLS = [
     tool: writeTool({
       name: 'change_workout',
       description:
-        "Changes one of the user's workouts in place, by its id from get_workouts: its name, its weekdays, the sets and target of an exercise it has, and exercises swapped in place, removed, or added at the end. What the change does not name stays as it is. It changes the alternative in use, from today on.",
+        "Changes one of the user's workouts in place, by its id from get_workouts: its name, its weekdays, the sets, target, rest and the sets' own targets of an exercise it has, and exercises swapped in place, removed, or added at the end. What the change does not name stays as it is: an exercise given a new number of sets keeps its own set targets for as many sets, a set added taking the last one's. It changes the alternative in use, from today on.",
       args: z
         .object({
           id: z.number().int().positive().describe("The workout's id, from get_workouts."),
@@ -320,11 +355,13 @@ export const WRITE_TOOLS = [
                 exerciseId: EXERCISE_ID,
                 sets: SETS.optional(),
                 target: TARGET.optional(),
+                restSeconds: REST_SECONDS.optional(),
+                setTargets: SET_TARGETS.optional(),
               }),
             )
             .max(10)
             .optional()
-            .describe('Exercises the workout keeps, with their new sets or target.'),
+            .describe('Exercises the workout keeps, with what of them changes.'),
           swaps: z
             .array(
               z.object({
@@ -332,6 +369,9 @@ export const WRITE_TOOLS = [
                 with: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
                 sets: SETS,
                 target: TARGET,
+                restSeconds: REST_SECONDS.optional().describe(
+                  'The rest after each set, in seconds: without it, none for a distance, else the one it replaces.',
+                ),
               }),
             )
             .max(5)
@@ -346,19 +386,41 @@ export const WRITE_TOOLS = [
                 exerciseId: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
                 sets: SETS,
                 target: TARGET,
+                restSeconds: REST_SECONDS.optional().describe(
+                  'The rest after each set, in seconds: without it, none for a distance, else 90.',
+                ),
               }),
             )
             .max(5)
             .optional(),
+          unit: z
+            .enum(['kg', 'lb'])
+            .optional()
+            .describe("The unit of the sets' own target weights, needed when one is given."),
         })
         .refine(
-          ({ id: _, ...change }) => Object.values(change).some((value) => value !== undefined),
+          ({ id: _, unit: __, ...change }) =>
+            Object.values(change).some((value) => value !== undefined),
           { message: 'give something to change' },
+        )
+        .refine(
+          ({ adjust, unit }) =>
+            unit !== undefined ||
+            !adjust?.some((a) => a.setTargets?.some((t) => t.weight !== undefined)),
+          { message: 'give the unit of the weights' },
         ),
-      run: async ({ id, ...change }, { supabase, today }) => {
+      run: async ({ id, unit, ...change }, { supabase, today }) => {
         const { error } = await supabase.rpc('change_workout', {
           workout_id: id,
-          change,
+          change: {
+            ...change,
+            ...(change.adjust && {
+              adjust: change.adjust.map(({ setTargets, ...a }) => ({
+                ...a,
+                ...(setTargets && { setTargets: setTargetsInKg(setTargets, unit ?? 'kg') }),
+              })),
+            }),
+          },
           today,
         });
         if (error) return refusal(error, WORKOUT_REFUSALS);
@@ -391,7 +453,7 @@ export const WRITE_TOOLS = [
     tool: writeTool({
       name: 'set_targets',
       description:
-        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories.",
+        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories; and the calories may not be under the user's calorie floor, which the user can only go under in the app.",
       args: z.object({
         calories: z.number().int().min(800).max(6000),
         proteinG: z.number().int().min(0).max(500),
@@ -399,10 +461,7 @@ export const WRITE_TOOLS = [
         fatG: z.number().int().min(0).max(400),
       }),
       run: async (targets, { supabase, today }) => {
-        const { error } = await supabase.rpc('save_own_nutrition_targets', {
-          targets: { ...targets, inUse: true },
-          today,
-        });
+        const { error } = await supabase.rpc('save_own_targets_within_floor', { targets, today });
         if (error) return refusal(error, TARGET_REFUSALS);
         return { ...targets, fromDay: today };
       },
