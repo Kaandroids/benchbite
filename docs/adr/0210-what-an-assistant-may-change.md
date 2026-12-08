@@ -1,0 +1,52 @@
+# 0210. What an assistant may change
+
+- **Status:** Accepted
+- **Date:** 2026-12-08
+
+## Context
+
+ADR 0205 let a connected assistant read, and log meals, weight and workout sets, and nothing more:
+no deleting, no change to the plan, workouts or targets. Trying the connector in Claude, the
+maintainer chose otherwise: talking to an assistant the user already uses, they should be able to
+keep their plan and their eating up to date there. A workout itself, its start, sets and finish,
+stays the app's, where the user trains with the phone or the watch.
+
+## Decision
+
+- **An assistant may change:**
+  - meals: add, correct and delete entries, a meal it estimated itself from a photo or a
+    description included, with its own values, without Bite's AI and its budget;
+  - weight: log it;
+  - workouts: create one; add and remove exercises; change sets, rep targets, weekdays and name;
+    archive one;
+  - targets: the calories and macros;
+  - past workouts: correct a logged workout's sets.
+- **It may not:** change the user's subscription, start or finish a workout or log the sets of one
+  in progress, or delete a workout. The plan's limits, free or premium, hold as in the app.
+- **A change applies at once.** The assistant asks the user before it calls a tool that changes
+  anything, as Claude and ChatGPT do for a tool that is not read-only, so there is no proposal to
+  accept in the app, as Bite's (ADR 0058).
+- **A row keeps which assistant last added or changed it,** in `assistant_client_id`: the
+  `client_id` of its token, written by a trigger on meals, weight, workouts, workout logs and own
+  targets. A change from the app clears it. The app is to show it (#849).
+- **The role `assistant` gets each change by itself** (#848), as its reads (ADR 0208): through the
+  functions the app uses where they hold the rules, granted and tested one by one.
+- **The consent page says it:** what the assistant can see and change, and that it cannot start or
+  finish a workout, delete one, or change the subscription.
+
+## Alternatives considered
+
+- **Proposals the user applies in the app, as Bite's:** safe, but the user leaves the assistant for
+  every change, which is what connecting it was to spare.
+- **Logging sets from the assistant:** a workout in progress is timed, follows the watch and keeps
+  heart rate; from a chat it would be a list of numbers after the fact, which correcting a past
+  workout already allows.
+- **Deleting workouts:** a workout's logs and records hang on it; archiving can be undone.
+
+## Consequences
+
+- An assistant's mistake changes the user's data at once; the user sees it in the app, and the
+  mark names who did it.
+- Each new change needs its grants and tests, and a policy for writing that names the role.
+- The consent page asks for more than before; users connected before see the new copy only when
+  they connect again.
