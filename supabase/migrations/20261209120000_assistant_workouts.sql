@@ -48,15 +48,29 @@ begin
   ) then
     raise exception 'An exercise to adjust is not in the workout' using errcode = 'BB039';
   end if;
-  -- A new number of sets drops the sets' own targets, which were for the old number.
+  -- What `adjust` names, as the app's editor changes it (src/workouts/set-targets.ts): a new
+  -- number of sets keeps the sets' own targets for as many sets, a set added taking the last one's
+  -- (ADR 0138), unless the change gives them itself; a new target range leaves them, as they are
+  -- the user's own and come first.
   workout := jsonb_set(workout, '{exercises}', coalesce((
     select jsonb_agg(
       case when a.value is null then e.value
-        else (case when a.value ? 'sets' then e.value - 'setTargets' else e.value end)
-          || jsonb_strip_nulls(jsonb_build_object(
-            'sets', a.value -> 'sets',
-            'target', a.value -> 'target'
-          ))
+        else e.value || jsonb_strip_nulls(jsonb_build_object(
+          'sets', a.value -> 'sets',
+          'target', a.value -> 'target',
+          'restSeconds', a.value -> 'restSeconds',
+          'setTargets', case
+            when a.value ? 'setTargets' then a.value -> 'setTargets'
+            when a.value ? 'sets' and jsonb_typeof(e.value -> 'setTargets') = 'array'
+              and jsonb_array_length(e.value -> 'setTargets') > 0 then (
+                select jsonb_agg(
+                  e.value -> 'setTargets' -> least(n - 1, jsonb_array_length(e.value -> 'setTargets') - 1)
+                  order by n
+                )
+                from generate_series(1, (a.value ->> 'sets')::integer) n
+              )
+          end
+        ))
       end
       order by e.ordinality
     )
@@ -73,6 +87,32 @@ begin
     workout := jsonb_set(
       workout, '{exercises}', public.edited_workout_exercises(workout, change)
     );
+    -- An exercise swapped in or added takes the rest the change gives it; without one, none for a
+    -- distance, as the app's editor gives it, else the rest it has.
+    workout := jsonb_set(workout, '{exercises}', (
+      select jsonb_agg(
+        case
+          when incoming.rest is not null then e.value || jsonb_build_object('restSeconds', incoming.rest)
+          when incoming.id is not null and public.target_kind(x) = 'distance'
+            then e.value || '{"restSeconds": 0}'
+          else e.value
+        end
+        order by e.ordinality
+      )
+      from jsonb_array_elements(workout -> 'exercises') with ordinality e
+      left join lateral (
+        select i ->> 'id' as id, nullif(i -> 'restSeconds', 'null') as rest
+        from (
+          select jsonb_build_object('id', s ->> 'with', 'restSeconds', s -> 'restSeconds') i
+          from jsonb_array_elements(coalesce(change -> 'swaps', '[]')) s
+          union all
+          select jsonb_build_object('id', a ->> 'exerciseId', 'restSeconds', a -> 'restSeconds')
+          from jsonb_array_elements(coalesce(change -> 'add', '[]')) a
+        ) items
+        where i ->> 'id' = e.value ->> 'exerciseId'
+      ) incoming on true
+      left join public.exercises x on x.id = e.value ->> 'exerciseId'
+    ));
   end if;
   if change ? 'name' then
     workout := jsonb_set(workout, '{name}', change -> 'name');
@@ -88,7 +128,27 @@ $$;
 revoke execute on function public.change_workout(bigint, jsonb, date) from public, anon, authenticated;
 grant execute on function public.change_workout(bigint, jsonb, date) to assistant;
 
--- A new workout, archiving one, and the user's own targets, as the app saves them.
+-- A new workout and archiving one, as the app saves them.
 grant execute on function public.save_workout(jsonb, date) to assistant;
 grant execute on function public.set_workout_active(bigint, boolean, date) to assistant;
-grant execute on function public.save_own_nutrition_targets(jsonb, date) to assistant;
+
+-- The user's own targets, set by an assistant within the calorie floor, as Bite's proposals are
+-- (ADR 0053): the app lets the user go under it, with a warning, which an assistant would not show.
+create function public.save_own_targets_within_floor(targets jsonb, today date)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  perform public.check_coach_targets(targets);
+  perform public.save_own_nutrition_targets(targets || '{"inUse": true}', today);
+end;
+$$;
+
+revoke execute on function public.save_own_targets_within_floor(jsonb, date)
+  from public, anon, authenticated;
+grant execute on function public.save_own_targets_within_floor(jsonb, date) to assistant;

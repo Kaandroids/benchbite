@@ -3637,6 +3637,7 @@ export type Database = {
         Returns: boolean;
       };
       save_own_nutrition_targets: { Args: { targets: Json; today: string }; Returns: undefined };
+      save_own_targets_within_floor: { Args: { targets: Json; today: string }; Returns: undefined };
       save_recipe: {
         Args: {
           ingredients: Json;
