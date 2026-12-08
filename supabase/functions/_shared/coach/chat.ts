@@ -33,6 +33,10 @@ export const COACH_TOOLS = [
   'propose_weight_log',
   'propose_new_workout',
   'propose_workout_archive',
+  'get_weight',
+  'get_targets',
+  'get_recipe',
+  'propose_recipe_change',
 ] as const;
 
 export type CoachToolName = (typeof COACH_TOOLS)[number];
@@ -127,6 +131,7 @@ export const CARD_FEATURES = [
   'new_workout',
   'workout_archive',
   'workout_settings',
+  'recipe_change',
 ] as const;
 
 export type CardFeature = (typeof CARD_FEATURES)[number];
@@ -372,6 +377,23 @@ export type ProposalCard =
       kind: 'workout_archive';
       id: number;
       workout: CardWorkout;
+    }
+  | {
+      /**
+       * A change to one of the user's recipes (ADR 0212): its name, servings and ingredients as
+       * they will be, `was` holding what they were of those it changes; ingredients it keeps with
+       * their grams before when those change, those it adds marked, those it leaves out by name;
+       * and what one serving will weigh and add.
+       */
+      kind: 'recipe_change';
+      id: number;
+      name: string;
+      servings: number;
+      servingUnit: PortionUnit;
+      was: { name?: string; servings?: number; servingUnit?: PortionUnit };
+      ingredients: (CardIngredient & { wasGrams?: number; added?: true })[];
+      removed: string[];
+      serving: { grams: number; kcal: number; proteinG: number; carbsG: number; fatG: number };
     };
 
 /** A unit of a portion, such as a bowl, as the database names it. */
@@ -412,6 +434,7 @@ export const SHOWN_PROPOSAL_KINDS = [
   'weight',
   'new_workout',
   'workout_archive',
+  'recipe_change',
 ] as const satisfies readonly ProposalCard['kind'][];
 
 /**

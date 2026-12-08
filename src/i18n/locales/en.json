@@ -2282,7 +2282,11 @@
       "get_workout_heart_rate": "Looking at your heart rate…",
       "propose_weight_log": "Preparing your weight…",
       "propose_new_workout": "Preparing a new workout…",
-      "propose_workout_archive": "Preparing to archive a workout…"
+      "propose_workout_archive": "Preparing to archive a workout…",
+      "get_weight": "Looking at your weight…",
+      "get_targets": "Looking at your targets…",
+      "get_recipe": "Looking at your recipe…",
+      "propose_recipe_change": "Preparing a change to your recipe…"
     },
     "failures": {
       "unavailable": "Bite couldn't answer just now. Try again.",

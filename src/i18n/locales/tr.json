@@ -2282,7 +2282,11 @@
       "get_workout_heart_rate": "Nabzına bakıyorum…",
       "propose_weight_log": "Kilonu hazırlıyorum…",
       "propose_new_workout": "Yeni bir antrenman hazırlıyorum…",
-      "propose_workout_archive": "Bir antrenmanı arşivlemeyi hazırlıyorum…"
+      "propose_workout_archive": "Bir antrenmanı arşivlemeyi hazırlıyorum…",
+      "get_weight": "Kilona bakıyorum…",
+      "get_targets": "Hedeflerine bakıyorum…",
+      "get_recipe": "Tarifine bakıyorum…",
+      "propose_recipe_change": "Tarifindeki değişikliği hazırlıyorum…"
     },
     "failures": {
       "unavailable": "Bite şu an cevap veremedi. Tekrar dene.",

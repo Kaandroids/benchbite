@@ -28,6 +28,9 @@ Deno.test('tells the model of each tool with its arguments', () => {
       'search_foods',
       'search_exercises',
       'get_workouts',
+      'get_weight',
+      'get_targets',
+      'get_recipe',
       'propose_workout_change',
       'propose_alternative',
       'propose_alternative_switch',
@@ -1101,6 +1104,7 @@ Deno.test('offers Bite no tool that proposes a change the app has no card for', 
     'weight',
     'new_workout',
     'workout_archive',
+    'recipe_change',
   ]);
   for (const kind of PROPOSAL_KINDS) {
     assertEquals((SHOWN_PROPOSAL_KINDS as readonly string[]).includes(kind), true, kind);

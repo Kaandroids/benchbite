@@ -5,13 +5,14 @@
 // the answer cheap. Bite's other tools, which propose and keep, are in coach-chat/tools.ts.
 import { z } from 'zod';
 
-import { FOOD_QUERY_LENGTH, refKey, refOfRow, tenth } from '../foods.ts';
+import { FOOD_QUERY_LENGTH, refKey, refOfKey, refOfRow, tenth } from '../foods.ts';
 import type { FoundFood } from '../meal/match.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
 import type { ProposalTarget } from './chat.ts';
 import { addDays, DAY, daysBetween } from './day.ts';
 import { inLanguage } from './names.ts';
+import { servingOf, storedRecipe, valuesOf } from './recipes.ts';
 import { favouriteFoods, isSameFood } from './own_foods.ts';
 import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
@@ -58,6 +59,9 @@ const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
 
 /** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
 const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
+
+/** What get_recipe and a change to a recipe answer for a ref that is not one of the user's. */
+export const NO_RECIPE = "There is no such recipe of the user's; take its ref from search_foods.";
 
 /** How many of the latest records get_records gives. */
 export const LATEST_RECORDS = 15;
@@ -332,6 +336,113 @@ export const READ_TOOLS = [
           })),
         }),
       }));
+    },
+  }),
+  readTool({
+    name: 'get_weight',
+    description:
+      "The user's body weight on each day they logged one, from one day to another, in the unit they weigh themselves in, as its field's name says, with their goal: what it is, the weight it aims at, if any, and the pace a week they chose. Read it before log_weight, which replaces today's.",
+    args: z.object({
+      from: DAY.describe('The first day, YYYY-MM-DD.'),
+      to: DAY.describe(`The last day, YYYY-MM-DD, at most ${MAX_DAYS} days after the first.`),
+    }),
+    run: async ({ from, to }, { supabase }) => {
+      const days = daysBetween(from, to);
+      if (days < 0 || days > MAX_DAYS) {
+        return { error: `Give a range of at most ${MAX_DAYS} days, the first day first.` };
+      }
+      const [entries, profile, basis] = await Promise.all([
+        supabase
+          .from('weight_entries')
+          .select('measured_on, weight_kg')
+          .gte('measured_on', from)
+          .lte('measured_on', to)
+          .order('measured_on'),
+        supabase.from('profiles').select('weight_unit').maybeSingle(),
+        supabase.rpc('nutrition_targets_basis').maybeSingle(),
+      ]);
+      if (profile.error) throw profile.error;
+      if (basis.error) throw basis.error;
+      const unit = profile.data?.weight_unit ?? 'kg';
+      const goal = basis.data?.goal;
+      return {
+        weights: read(entries).map((entry) => ({
+          day: entry.measured_on,
+          [unitKey('weight', unit)]: weightIn(unit, entry.weight_kg),
+        })),
+        goal: goal
+          ? {
+              kind: goal,
+              [unitKey('targetWeight', unit)]:
+                basis.data?.target_weight_kg == null
+                  ? null
+                  : weightIn(unit, basis.data.target_weight_kg),
+              [unitKey('weeklyPace', unit)]:
+                basis.data?.weekly_pace_kg == null
+                  ? null
+                  : weightIn(unit, basis.data.weekly_pace_kg, 2),
+            }
+          : null,
+      };
+    },
+  }),
+  readTool({
+    name: 'get_targets',
+    description:
+      "The user's daily targets today, calories (kcal) and grams of protein, carbs and fat; whether they are the user's own or the ones the app calculates; the calorie floor no target may go under; and what the app calculates them from: the goal, the pace a week the user chose and the one the app holds them to when that is too fast, and how active they are. Not their age, height or sex, which the app keeps. Read it before set_targets, which replaces all four.",
+    args: z.object({}),
+    run: async (_args, { supabase }) => {
+      const [basis, profile] = await Promise.all([
+        supabase.rpc('nutrition_targets_basis').maybeSingle(),
+        supabase.from('profiles').select('weight_unit').maybeSingle(),
+      ]);
+      if (basis.error) throw basis.error;
+      if (profile.error) throw profile.error;
+      const b = basis.data;
+      if (!b) return { targets: null };
+      const unit = profile.data?.weight_unit ?? 'kg';
+      const pace = (kg: number | null) => (kg == null ? null : weightIn(unit, kg, 2));
+      return {
+        calories: b.calories,
+        proteinG: b.protein_g,
+        carbsG: b.carbs_g,
+        fatG: b.fat_g,
+        own: b.own,
+        calorieFloor: b.calorie_floor,
+        basis: {
+          goal: b.goal ?? null,
+          [unitKey('weeklyPace', unit)]: pace(b.weekly_pace_kg),
+          [unitKey('heldToWeeklyPace', unit)]: pace(b.achievable_weekly_pace_kg),
+          activity: b.activity_level ?? null,
+        },
+      };
+    },
+  }),
+  readTool({
+    name: 'get_recipe',
+    description:
+      "One of the user's recipes, by the ref search_foods gave it: its name, how many servings it makes and what a serving is, each ingredient with its ref, grams and calories, and what one serving weighs and adds. Read it before changing a recipe.",
+    args: z.object({
+      ref: z.string().describe('The recipe\'s ref from search_foods, as "recipe:12".'),
+    }),
+    run: async ({ ref }, { supabase, language }) => {
+      const found = refOfKey(ref);
+      if (found?.kind !== 'recipe') return { error: NO_RECIPE };
+      const recipe = await storedRecipe(supabase, language, found.id);
+      if (!recipe) return { error: NO_RECIPE };
+      return {
+        ref,
+        name: recipe.name,
+        servings: recipe.servings,
+        servingUnit: recipe.servingUnit,
+        ingredients: recipe.ingredients.map((i) => ({
+          ref: i.ref,
+          name: i.name,
+          grams: i.grams,
+          kcal: valuesOf(i.grams, i.per100g).kcal,
+        })),
+        serving: servingOf(recipe.servings, recipe.ingredients),
+      };
     },
   }),
 ];

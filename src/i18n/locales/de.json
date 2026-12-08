@@ -2282,7 +2282,11 @@
       "get_workout_heart_rate": "Schaue mir deinen Puls an…",
       "propose_weight_log": "Bereite dein Gewicht vor…",
       "propose_new_workout": "Bereite ein neues Workout vor…",
-      "propose_workout_archive": "Bereite das Archivieren eines Workouts vor…"
+      "propose_workout_archive": "Bereite das Archivieren eines Workouts vor…",
+      "get_weight": "Schaue mir dein Gewicht an…",
+      "get_targets": "Schaue mir deine Ziele an…",
+      "get_recipe": "Schaue mir dein Rezept an…",
+      "propose_recipe_change": "Bereite eine Änderung deines Rezepts vor…"
     },
     "failures": {
       "unavailable": "Bite konnte gerade nicht antworten. Versuch es noch mal.",
