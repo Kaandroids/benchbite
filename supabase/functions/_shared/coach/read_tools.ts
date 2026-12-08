@@ -14,6 +14,7 @@ import { addDays, DAY, daysBetween } from './day.ts';
 import { favouriteFoods, isSameFood } from './own_foods.ts';
 import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
+import { heartRateZones } from '../heart_rate.ts';
 import { alternativeName, workoutName } from './workout.ts';
 
 /** What a read tool needs to run. */
@@ -95,6 +96,60 @@ export const READ_TOOLS = [
         minutes: day.minutes,
         [unitKey('lifted', workoutUnit)]: weightIn(workoutUnit, day.lifted_kg, 0),
       }));
+    },
+  }),
+  readTool({
+    name: 'get_workout_heart_rate',
+    description:
+      "The heart rate of the workouts the user did from one day to another, as their watch or health app measured it, to read only: each workout's name, when it started, how long it took, its average and highest heart rate, and the minutes in each of five zones, from 50 % to 90 % of the highest heart rate, which is estimated from the user's age or the highest a workout measured, as `maxHeartRate` says. A workout without a heart rate has none. Benchbite keeps no resting heart rate, heart rate variability or sleep.",
+    args: z
+      .object({
+        from: DAY.describe('The first day, YYYY-MM-DD.'),
+        to: DAY.describe(`The last day, YYYY-MM-DD, at most ${MAX_DAYS} days after the first.`),
+      })
+      .refine(({ from, to }) => from <= to && daysBetween(from, to) < MAX_DAYS, {
+        message: `from must come before to, at most ${MAX_DAYS} days apart`,
+      }),
+    run: async ({ from, to }, { supabase }) => {
+      const [logs, highest] = await Promise.all([
+        supabase
+          .from('workout_logs')
+          .select(
+            'name, type, started_on, started_at, finished_at, heart_rate_avg, heart_rate_max, heart_rate_samples',
+          )
+          .gte('started_on', from)
+          .lte('started_on', to)
+          .order('started_at'),
+        supabase.rpc('max_heart_rate'),
+      ]);
+      const max = read(highest)[0];
+      return {
+        maxHeartRate: max?.bpm ? { bpm: max.bpm, measured: max.measured } : null,
+        workouts: read(logs).map((log) => ({
+          day: log.started_on,
+          name: workoutName(log),
+          startedAt: log.started_at,
+          minutes: Math.round(
+            (new Date(log.finished_at).getTime() - new Date(log.started_at).getTime()) / 60000,
+          ),
+          heartRate:
+            log.heart_rate_avg == null
+              ? null
+              : {
+                  average: Math.round(log.heart_rate_avg),
+                  highest: log.heart_rate_max == null ? null : Math.round(log.heart_rate_max),
+                  ...(max?.bpm &&
+                    log.heart_rate_samples && {
+                      zones: heartRateZones(log.heart_rate_samples, max.bpm).map((zone) => ({
+                        zone: zone.zone,
+                        fromBpm: zone.from,
+                        toBpm: zone.to,
+                        minutes: Math.round(zone.seconds / 6) / 10,
+                      })),
+                    }),
+                },
+        })),
+      };
     },
   }),
   readTool({

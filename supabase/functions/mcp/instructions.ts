@@ -37,6 +37,7 @@ Workouts and their alternatives
 Names and units
 - Foods and exercises are named in the language you give, where the library has that translation, else in English: most exercises have only an English name. Give \`language\` as the one you speak with the user, so that searching finds names in it.
 - Weights of workouts are in the user's unit, which each field's name says (liftedKg or liftedLb). Calories are kcal, the rest grams.
+- get_workout_heart_rate gives the heart rate the user's watch or health app measured during workouts, with its zones; Benchbite keeps no resting heart rate, heart rate variability or sleep, so say so rather than guess them. A workout's heart rate is only read, never changed.
 
 Records
 - get_records gives the latest ${LATEST_RECORDS} records, the newest first, not all of them. A record's \`previous\` is the value it beat.

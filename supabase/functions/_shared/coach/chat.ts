@@ -12,6 +12,7 @@ export const MAX_MESSAGE_LENGTH = 4000;
  */
 export const COACH_TOOLS = [
   'get_workout_history',
+  'get_workout_heart_rate',
   'get_meal_log',
   'get_week_summary',
   'get_records',
