@@ -572,3 +572,112 @@ as $$
     else '{}'
   end;
 $$;
+
+-- As before (20261126100100), and a weight proposal applied on a later day than its own is out of
+-- date (BB036), as the card that calls it today is.
+create or replace function public.decide_coach_proposal(
+  proposal_id bigint,
+  decision public.coach_proposal_decision,
+  today date
+)
+returns public.coach_proposal_status
+language plpgsql
+-- Writes proposals, which callers may only read. The changes run as the owner, through
+-- save_workout(), save_own_nutrition_targets(), save_recipe(), the food log's and the
+-- alternatives' functions, which keep to the caller's own rows by auth.uid() themselves, past the
+-- tables' policies, and for a note, a recipe and the favourites as changes that keep to the
+-- caller's own by auth.uid() too.
+security definer
+set search_path = ''
+as $$
+declare
+  proposal public.coach_proposals;
+begin
+  -- A note's row before the user's lock, as propose_coach_change() takes them.
+  perform 1 from public.coach_notes n
+  where n.id = (
+      select (p.change ->> 'id')::bigint from public.coach_proposals p
+      where p.id = decide_coach_proposal.proposal_id
+        and p.user_id = (select auth.uid())
+        and p.kind in ('note', 'note_archive')
+    )
+    and n.user_id = (select auth.uid())
+  for update;
+  -- The user's lock first, as save_workout() takes it, then the workout's row, so that nothing
+  -- changes between the check and the change.
+  perform public.lock_user_limits((select auth.uid()));
+  select * into proposal from public.coach_proposals p
+  where p.id = decide_coach_proposal.proposal_id and p.user_id = (select auth.uid())
+  for update;
+  if not found then
+    raise exception 'Proposal not found' using errcode = 'P0002';
+  end if;
+  -- recalculate_nutrition_targets() changes the targets without the user's lock, and the app
+  -- changes entries and recipes without it, so their rows are locked too.
+  perform 1 from public.workouts w
+  where w.id = any (public.coach_proposal_workout_ids(proposal.kind, proposal.change))
+    and w.user_id = proposal.user_id
+  order by w.id
+  for update;
+  case proposal.kind
+    when 'targets' then
+      perform 1 from public.own_nutrition_targets o where o.user_id = proposal.user_id for update;
+    when 'food_log' then
+      perform 1 from public.meal_entries e
+      where e.id = any (public.food_log_entry_ids(proposal.change)) and e.user_id = proposal.user_id
+      for update;
+    when 'recipe' then
+      perform 1 from public.recipes r
+      where r.user_id = proposal.user_id
+        and public.food_name_key(r.name) = public.food_name_key(proposal.change ->> 'name')
+      order by r.id
+      for update;
+    else null;
+  end case;
+
+  case decision
+    when 'keep' then
+      if proposal.status <> 'pending' then
+        raise exception 'Proposal already decided' using errcode = 'BB036';
+      end if;
+      proposal.status := 'kept';
+    when 'apply' then
+      if proposal.status <> 'pending' or proposal.expires_at <= now() then
+        raise exception 'Proposal already decided or out of date' using errcode = 'BB036';
+      end if;
+      -- A weight is of the day it was proposed on, which the card calls today: on a later day it
+      -- is out of date, as log_weight() would refuse it (ADR 0211).
+      if proposal.kind = 'weight' and (proposal.change ->> 'day')::date <> decide_coach_proposal.today then
+        raise exception 'Proposal out of date' using errcode = 'BB036';
+      end if;
+      if public.coach_proposal_state(proposal.kind, proposal.change)
+        is distinct from proposal.before then
+        raise exception 'Changed since the proposal' using errcode = 'BB035';
+      end if;
+      -- The floor may have risen since, as with a sex set meanwhile.
+      if proposal.kind = 'targets' then
+        perform public.check_coach_targets(proposal.change);
+      end if;
+      perform public.apply_coach_change(proposal.kind, proposal.change, decide_coach_proposal.today);
+      proposal.after := public.coach_proposal_state(proposal.kind, proposal.change);
+      proposal.status := 'applied';
+    when 'undo' then
+      if proposal.status <> 'applied' then
+        raise exception 'Proposal not applied' using errcode = 'BB036';
+      end if;
+      if public.coach_proposal_state(proposal.kind, proposal.change)
+        is distinct from proposal.after then
+        raise exception 'Changed since the proposal was applied' using errcode = 'BB035';
+      end if;
+      perform public.undo_coach_change(
+        proposal.kind, proposal.change, proposal.before, proposal.after, decide_coach_proposal.today
+      );
+      proposal.status := 'undone';
+  end case;
+
+  update public.coach_proposals p
+  set status = proposal.status, after = proposal.after, decided_at = now()
+  where p.id = proposal.id;
+  return proposal.status;
+end;
+$$;

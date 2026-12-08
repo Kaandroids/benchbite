@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -76,6 +76,12 @@ select is(
   (select count(*)::int from public.weight_entries where user_id = '00000000-0000-0000-0000-00000000000a'),
   0,
   'to no weight, as there was none'
+);
+insert into ids select 'late weight', pg_temp.propose('weight', '{"weightKg": 82.0}');
+select throws_ok(
+  $$ select public.decide_coach_proposal(pg_temp.id('late weight'), 'apply', current_date + 1) $$,
+  'BB036', null,
+  'A weight applied on a later day is out of date, as its card says today'
 );
 select throws_ok(
   $$ select pg_temp.propose('weight', '{"weightKg": "heavy"}') $$,
