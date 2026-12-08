@@ -35,6 +35,8 @@ tokens (ADR 0184, 0185).
   `http://localhost:4321`, and the deploy workflow replaces it with `https://www.benchbite.com`, as
   it does for the Send Email Hook's address. `additional_redirect_urls` stays as it is.
 - **The connector comes with premium**, so only accounts connect; guests and free users cannot.
+  The MCP server checks it on every tool call, so an assistant connected before premium ended stays
+  connected and is told why it reads nothing.
 - **An assistant reads, and logs meals, weight and workout sets.** It deletes nothing and changes no
   plan, workout or target.
 - **Benchbite is listed in Claude's and ChatGPT's directories**, beside connecting by its URL.
@@ -61,3 +63,7 @@ tokens (ADR 0184, 0185).
   consent page (#846).
 - Auth's emails and links that fall back to the site URL now lead to the website, not into the app;
   none does today.
+- Premium is the connector's limit, not the database's: an assistant's token also reaches the Data
+  API, which does not check it, and reads there what the connector's tools read (ADR 0208). That is
+  only the user's own rows, which the user reads in the app with or without premium, so it is
+  accepted rather than checked on every query.

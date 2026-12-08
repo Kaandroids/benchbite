@@ -372,6 +372,14 @@ challenge; Auth redirects to the page with an `authorization_id`. Under `pnpm pr
 Turnstile widget fails, as only `pnpm dev` uses the test key, but the local stack asks for no
 captcha.
 
+The connector's MCP server is the function `mcp` (#847), at
+`http://127.0.0.1:54321/functions/v1/mcp` while `pnpm supabase functions serve` runs. Without a
+token it answers 401 with where its metadata is, `.../mcp/oauth-protected-resource`. With an
+assistant's token, from the code the consent page returns, it takes JSON-RPC such as `tools/list`
+and `tools/call` (send `Accept: application/json, text/event-stream`); its tools answer only for an
+account with premium. The MCP Inspector (`npx @modelcontextprotocol/inspector`) signs in through the
+whole flow.
+
 `pnpm dev` runs in the background; `pnpm astro dev stop` stops it. The Content-Security-Policy
 applies only to the built site, so try a new script or style with `pnpm build` and `pnpm preview`
 (ADR 0129). Its text is in `src/i18n/`, one
