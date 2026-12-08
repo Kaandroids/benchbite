@@ -14,7 +14,8 @@ import { workoutLength } from '@/workouts/format';
 import { FigureRow } from './figure-row';
 import { HeartRateTimeline, type TimelineBand, type TimelineLane } from './heart-rate-timeline';
 import { useMaxHeartRate } from './max-heart-rate';
-import { exerciseHeartRates, exerciseLanes, setBands } from './set-bands';
+import { exerciseHeartRates } from './exercise-heart-rates';
+import { exerciseLanes, setBands } from './set-bands';
 import { heartRateZones, type ZoneNumber } from './zones';
 
 /** Each zone's colour: calm blue to red, apart in lightness too, as the app's other tokens are. */
