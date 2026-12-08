@@ -34,9 +34,10 @@ app shows (ADR 0209). A user should not have to pick the AI by what it happens t
   `get_workout_heart_rate`: its average, highest and zones, by `max_heart_rate()` as the app's chart
   (ADR 0209). The zones' arithmetic moves to `_shared/heart_rate.ts`, which the app imports.
   `max_heart_rate()` runs as definer, as the assistant may not read the profile (ADR 0208): it reads
-  only the caller's rows and gives an assistant the highest heart rate only once a workout measured
-  it, as an estimate from the age, `208 − 0.7 × age`, would give the age away (decided on
-  2026-12-08). Until then the assistant gets the average and highest of each workout, without zones.
+  only the caller's rows and gives an assistant only the highest heart rate a workout measured,
+  whatever the estimate from the age, `208 − 0.7 × age`, which would give the age away (decided on
+  2026-12-08). Its zones may then differ from the app's, where the estimate is higher. Until a
+  workout measured one, the assistant gets the average and highest of each workout, without zones.
 - **Older builds see no card they cannot show** (ADR 0157): the app lists the newer cards it shows in
   each message (`cards`), and Bite is offered their tools, and the wider `propose_workout_change`,
   only then. A build without the list gets the tools it had.
