@@ -7,12 +7,15 @@ export const TERMS_URL = 'https://benchbite.com/terms';
 /** The imprint (§ 5 DDG), which has to be easy to reach from the app too (#679). */
 export const IMPRINT_URL = 'https://benchbite.com/imprint';
 
+/** The website's languages besides English, as its `LOCALES` (website/src/i18n/index.ts). */
+const WEBSITE_LANGUAGES: readonly string[] = ['de', 'tr'];
+
 /**
  * A page of the website in the given language. English is at the root and the other languages
  * under their code (`/de/imprint`), as the website lays them out; a language it lacks gets English.
  */
 export function inLanguage(url: string, language: string) {
-  if (language !== 'de' && language !== 'tr') return url;
+  if (!WEBSITE_LANGUAGES.includes(language)) return url;
   const page = new URL(url);
   page.pathname = `/${language}${page.pathname}`;
   return page.toString();
