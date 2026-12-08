@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(8);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
 
@@ -75,6 +75,27 @@ select is(
   (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
   null,
   'Corrected again from the app, it loses the mark'
+);
+
+-- The database's own updates leave the mark: a workout held while premium has ended, and the
+-- health data put on a log.
+select pg_temp.sign_in('55555555-5555-5555-5555-555555555555');
+update public.workouts set name = 'Push day' where id = 900;
+select pg_temp.sign_in();
+update public.workouts set held = true, held_at = now() where id = 900;
+-- Even with an assistant's token, which would mark the log if the trigger ran.
+select pg_temp.sign_in('66666666-6666-6666-6666-666666666666');
+update public.workout_logs set heart_rate_avg = 120
+  where id = current_setting('test.log')::bigint;
+select is(
+  (select assistant_client_id from public.workouts where id = 900),
+  '55555555-5555-5555-5555-555555555555'::uuid,
+  'A workout held when premium ends keeps who changed it'
+);
+select is(
+  (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
+  null,
+  'Health data on a log leaves its mark as it was'
 );
 
 select is(
