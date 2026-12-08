@@ -328,7 +328,7 @@
       "disconnectLabel": "{{name}} trennen",
       "note": "Sie lesen und ändern deine Mahlzeiten, dein Gewicht, deine Workouts und Ziele, wenn du sie darum bittest.",
       "disconnectTitle": "{{name}} trennen?",
-      "disconnectBody": "{{name}} kann deine Benchbite-Daten dann nicht mehr lesen oder ändern. Um es wieder zu nutzen, verbinde es in {{name}} erneut.",
+      "disconnectBody": "{{name}} verliert spätestens innerhalb einer Stunde den Zugriff auf deine Benchbite-Daten. Um es wieder zu nutzen, verbinde es in {{name}} erneut.",
       "stays": "Was es eingetragen oder geändert hat, bleibt in Benchbite.",
       "chats": "Deine Chats bleiben in {{name}}; lösche sie dort.",
       "failed": "Trennen hat nicht geklappt. Versuch es noch mal.",

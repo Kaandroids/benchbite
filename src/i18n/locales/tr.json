@@ -328,7 +328,7 @@
       "disconnectLabel": "{{name}} bağlantısını kes",
       "note": "Sen istediğinde öğünlerini, kilonu, antrenmanlarını ve hedeflerini okuyup değiştirirler.",
       "disconnectTitle": "{{name}} bağlantısı kesilsin mi?",
-      "disconnectBody": "{{name}} artık Benchbite verilerini okuyamaz ve değiştiremez. Yeniden kullanmak için {{name}} içinde tekrar bağla.",
+      "disconnectBody": "{{name}} en geç bir saat içinde Benchbite verilerine erişimini kaybeder. Yeniden kullanmak için {{name}} içinde tekrar bağla.",
       "stays": "Kaydettikleri ve değiştirdikleri Benchbite’ta kalır.",
       "chats": "Sohbetlerin {{name}} içinde kalır; onları orada sil.",
       "failed": "Bağlantı kesilemedi. Tekrar dene.",

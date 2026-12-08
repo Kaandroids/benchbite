@@ -32,8 +32,9 @@ export function useConnectedAssistants() {
 }
 
 /**
- * Disconnects an assistant: Auth revokes its grant, ends its sessions and its refresh tokens, so
- * it reads and changes nothing more. What it logged stays.
+ * Disconnects an assistant: Auth revokes its grant, ends its sessions and its refresh tokens. An
+ * access token it holds already keeps working until it expires, within the hour (`jwt_expiry`),
+ * as the API checks only its signature; the sheet says so (ADR 0212). What it logged stays.
  */
 export function useDisconnectAssistant() {
   const queryClient = useQueryClient();

@@ -328,7 +328,7 @@
       "disconnectLabel": "Disconnect {{name}}",
       "note": "They read and change your meals, weight, workouts and targets when you ask them to.",
       "disconnectTitle": "Disconnect {{name}}?",
-      "disconnectBody": "{{name}} can no longer read or change your Benchbite data. To use it again, connect it in {{name}} once more.",
+      "disconnectBody": "{{name}} loses access to your Benchbite data within the hour at the latest. To use it again, connect it in {{name}} once more.",
       "stays": "What it logged or changed stays in Benchbite.",
       "chats": "Your chats stay in {{name}}; delete them there.",
       "failed": "Couldn’t disconnect it. Try again.",

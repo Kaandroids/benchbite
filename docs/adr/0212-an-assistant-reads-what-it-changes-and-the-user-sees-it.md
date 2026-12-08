@@ -38,7 +38,9 @@ Benchbite, which holds the health data they read (#849).
 - **Settings list the connected assistants,** under Privacy, for accounts: each by its name and first
   letter, not its logo, which any client registers at an address of its own that the app would load
   as the user, with the day it was connected, and a Disconnect that asks first and revokes its grant, its
-  sessions and its refresh tokens (`auth.oauth.listGrants()`, `revokeGrant()`). What it logged
+  sessions and its refresh tokens (`auth.oauth.listGrants()`, `revokeGrant()`). An access token it
+  holds already works until it expires, within the hour, as the API checks only its signature; the
+  sheet says so rather than check the session on every call (decided on 2026-12-09). What it logged
   stays. Without one connected, the card links a page on the website on how to connect, or premium.
   The premium comparison names the assistants among premium's features.
 
