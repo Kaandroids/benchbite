@@ -12,6 +12,7 @@ import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { INSTRUCTIONS } from './instructions.ts';
+import { CONNECTOR_READ_TOOLS } from './read_tools.ts';
 import { WRITE_TOOLS } from './write_tools.ts';
 
 export type McpDeps = {
@@ -81,7 +82,7 @@ export function failure(error: unknown): ToolFailure {
  * user's data, which the assistant asks the user about first, and some undo or remove something.
  */
 const TOOLS = [
-  ...READ_TOOLS.map((tool) => ({
+  ...[...READ_TOOLS, ...CONNECTOR_READ_TOOLS].map((tool) => ({
     tool,
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   })),
