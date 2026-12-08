@@ -322,8 +322,12 @@
       }
     },
     "licences": {
-      "body": "The open source libraries and the data Benchbite is built with.",
       "hint": "Opens the licences and credits"
+    },
+    "legal": {
+      "title": "Legal",
+      "terms": "Terms of use",
+      "imprint": "Imprint"
     },
     "help": {
       "title": "Help",

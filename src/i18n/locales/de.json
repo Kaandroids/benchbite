@@ -322,8 +322,12 @@
       }
     },
     "licences": {
-      "body": "Die Open-Source-Bibliotheken und die Daten, mit denen Benchbite gebaut ist.",
       "hint": "Öffnet die Lizenzen und Danksagungen"
+    },
+    "legal": {
+      "title": "Rechtliches",
+      "terms": "Nutzungsbedingungen",
+      "imprint": "Impressum"
     },
     "help": {
       "title": "Hilfe",
