@@ -1,4 +1,4 @@
-# 0205. Publish the legal texts as Markdown on the website
+# 0206. Publish the legal texts as Markdown on the website
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
