@@ -12,6 +12,7 @@ import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { INSTRUCTIONS } from './instructions.ts';
+import { WRITE_TOOLS } from './write_tools.ts';
 
 export type McpDeps = {
   /** The client acting with the assistant's token. */
@@ -75,6 +76,30 @@ export function failure(error: unknown): ToolFailure {
       };
 }
 
+/**
+ * Every tool, with what the assistant is told it does: the reads only read; the writes change the
+ * user's data, which the assistant asks the user about first, and some undo or remove something.
+ */
+const TOOLS = [
+  ...READ_TOOLS.map((tool) => ({
+    tool,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  })),
+  ...WRITE_TOOLS.map(({ tool, destructive }) => ({
+    tool,
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: destructive,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+  })),
+];
+
+/** Whether a tool answered a refusal, `{ error }`, rather than what it was asked for. */
+const isRefusal = (result: unknown): boolean =>
+  typeof result === 'object' && result !== null && !Array.isArray(result) && 'error' in result;
+
 /** A tool's answer: its value as JSON text, marked when it is an error. */
 const toolResult = (value: unknown, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -116,13 +141,13 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
       { name: 'benchbite', version: '1.0.0' },
       { instructions: INSTRUCTIONS },
     );
-    for (const tool of READ_TOOLS) {
+    for (const { tool, annotations } of TOOLS) {
       server.registerTool(
         tool.name,
         {
           description: tool.description,
           inputSchema: (tool.args as z.ZodObject).safeExtend(CONNECTOR_ARGS),
-          annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+          annotations,
         },
         async (args: unknown) => {
           const { language, today, ...own } = args as { language?: Language; today?: string };
@@ -130,7 +155,10 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
             if (!(await hasPremium())) {
               return toolResult(NO_PREMIUM_FAILURE, true);
             }
-            return toolResult(await tool.call(own, await contextOf({ language, today })));
+            const result = await tool.call(own, await contextOf({ language, today }));
+            // A tool's refusal, as wrong arguments or a day that cannot be logged, is an error the
+            // assistant can correct.
+            return toolResult(result, isRefusal(result));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);
             return toolResult(failure(error), true);

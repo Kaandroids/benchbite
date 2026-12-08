@@ -4,8 +4,9 @@
 // what one tool's description says (_shared/coach/read_tools.ts, and CONNECTOR_ARGS and NO_PREMIUM
 // in handler.ts): change those with them.
 import { LATEST_RECORDS } from '../_shared/coach/read_tools.ts';
+import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 
-export const INSTRUCTIONS = `Benchbite tracks a user's training and eating. These tools read the user's own data, which they allowed you to read; none of them changes it.
+export const INSTRUCTIONS = `Benchbite tracks a user's training and eating. These tools read the user's own data, which they allowed you to read, and change their meals and weight when they ask you to.
 
 Dates and days
 - Dates are YYYY-MM-DD. Give each tool the user's own date as \`today\`, in their time zone: it tells a missed workout from one still to come.
@@ -39,6 +40,13 @@ Names and units
 
 Records
 - get_records gives the latest ${LATEST_RECORDS} records, the newest first, not all of them. A record's \`previous\` is the value it beat.
+
+Changing the user's data
+- Ask the user before you log, correct or delete anything, and say what you will do. Each tool changes the data at once, and the app shows it as done by you.
+- log_meal takes foods found with search_foods, by their \`ref\`, and foods you estimated yourself, from a photo or a description, with their values per 100 g, which become the user's own foods. Search first, and estimate only what the library does not have. Log each meal once: a call that seems to fail may have logged it, so read get_meal_log before trying again.
+- update_meal_entry and delete_meal_entry take an entry's id from get_meal_log. To change the food of an entry, delete it and log the right one.
+- Meals can be logged and changed for today and the ${LOGGABLE_DAYS} days before only; log_weight logs today's weight.
+- You cannot start, run or finish a workout, or log its sets: that is the app's.
 
 Premium
 - Connecting comes with Benchbite Premium. When it has ended, every tool answers an error saying so; tell the user they can start it again in the Benchbite app.`;
