@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { useDateFormat } from '@/i18n/dates';
 import { TERMS_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { ExportSheet } from '@/privacy/export-sheet';
 import { useTheme } from '@/theme';
 
@@ -101,7 +102,7 @@ export function TermsUpdateScreen() {
             setCheckedFor(checked ? null : version);
           }}
           readLabel={t('onboarding.consent.readTerms')}
-          onRead={() => void Linking.openURL(TERMS_URL)}
+          onRead={() => openWebsite(TERMS_URL)}
         />
       </View>
       {exporting ? <ExportSheet onClose={() => setExporting(false)} /> : null}

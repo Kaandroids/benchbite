@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BiteSheet } from '@/coach/bite-sheet';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { PRIVACY_POLICY_URL } from '@/lib/links';
+import { openWebsite } from '@/lib/open-website';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { HEALTH_READS, type HealthRead } from './connection';
@@ -147,7 +148,7 @@ export function ConsentSheet({
         <TextLink
           label={t('common.readPolicy')}
           align="start"
-          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          onPress={() => openWebsite(PRIVACY_POLICY_URL)}
         />
       </View>
     </AskSheet>
