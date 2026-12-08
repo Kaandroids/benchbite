@@ -3334,13 +3334,6 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      max_heart_rate: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          bpm: number;
-          measured: boolean;
-        }[];
-      };
       metric_target_kind: {
         Args: { metrics: Database['public']['Enums']['exercise_metric'][] };
         Returns: string;
