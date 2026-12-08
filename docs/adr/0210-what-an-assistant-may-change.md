@@ -24,10 +24,11 @@ stays the app's, where the user trains with the phone or the watch.
     else the rest of the one it replaces; in a superset, the superset's. Bite's proposals follow
     the same rule, in `edited_workout_exercises()`;
   - targets: the calories and macros, not under the user's calorie floor, as Bite's (ADR 0053):
-    the app lets the user go under it with a warning, which an assistant would not show;
-  - past workouts: correct a logged workout's sets.
+    the app lets the user go under it with a warning, which an assistant would not show.
 - **It may not:** change the user's subscription, start or finish a workout or log the sets of one
-  in progress, or delete a workout. The plan's limits, free or premium, hold as in the app.
+  in progress, correct a workout done, or delete a workout. A workout done stays the app's, as
+  Bite cannot change one either: what an assistant may change follows what Bite may (decided on
+  2026-12-08, after #877). The plan's limits, free or premium, hold as in the app.
 - **A change applies at once.** The assistant asks the user before it calls a tool that changes
   anything, as Claude and ChatGPT do for a tool that is not read-only, so there is no proposal to
   accept in the app, as Bite's (ADR 0058).
@@ -37,17 +38,21 @@ stays the app's, where the user trains with the phone or the watch.
   database's own updates, as a workout held when premium ends or health data on a log, leave it.
   The app is to show it (#849).
 - **The role `assistant` gets each change by itself** (#848), as its reads (ADR 0208): through the
-  functions the app uses where they hold the rules, granted and tested one by one.
-- **The consent page says it:** what the assistant can see and change, and that it cannot start or
-  finish a workout, delete one, or change the subscription.
+  functions the app uses where they hold the rules, granted and tested one by one. Where the tool
+  allows less than the app's function, an assistant-only function holds the rules in the database,
+  as `change_workout()` and `save_own_targets_within_floor()` do, not the Edge Function alone.
+- **The consent page says it:** what the assistant can see and change, and that it cannot start,
+  finish or correct a workout, delete one, or change the subscription.
 
 ## Alternatives considered
 
 - **Proposals the user applies in the app, as Bite's:** safe, but the user leaves the assistant for
   every change, which is what connecting it was to spare.
 - **Logging sets from the assistant:** a workout in progress is timed, follows the watch and keeps
-  heart rate; from a chat it would be a list of numbers after the fact, which correcting a past
-  workout already allows.
+  heart rate; from a chat it would be a list of numbers after the fact.
+- **Correcting a workout done:** built in #877, then left out by the maintainer, as Bite cannot do
+  it: a workout done is corrected in the app's history, which keeps each set's time for its heart
+  rate (ADR 0209).
 - **Deleting workouts:** a workout's logs and records hang on it; archiving can be undone.
 
 ## Consequences

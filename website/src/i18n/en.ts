@@ -334,9 +334,9 @@ export const en = {
       'See your meals, targets and weight',
       'Add, correct and delete meals, and log your weight',
       'Create, change and archive workouts, and change your targets',
-      'Correct the sets of workouts you have done',
     ],
-    cannot: 'It cannot start or finish a workout, delete a workout, or change your subscription.',
+    cannot:
+      'It cannot start, finish or correct a workout, delete a workout, or change your subscription.',
     provider:
       'Your workouts, meals and weight go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}.',
     allow: 'Allow',

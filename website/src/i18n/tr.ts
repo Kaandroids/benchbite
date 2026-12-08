@@ -338,9 +338,9 @@ export const tr: Messages = {
       'Öğünlerini, hedeflerini ve kilonu görmek',
       'Öğün eklemek, düzeltmek ve silmek; kilonu kaydetmek',
       'Antrenman oluşturmak, değiştirmek ve arşivlemek; hedeflerini değiştirmek',
-      'Yaptığın antrenmanların setlerini düzeltmek',
     ],
-    cannot: 'Antrenman başlatamaz veya bitiremez, antrenman silemez, aboneliğini değiştiremez.',
+    cannot:
+      'Antrenman başlatamaz, bitiremez veya yaptığın bir antrenmanı düzeltemez; antrenman silemez, aboneliğini değiştiremez.',
     provider:
       'Antrenmanların, öğünlerin ve kilon {client} hizmetini sunan şirkete gider ve onun koşullarına göre işlenir. Bağlantıyı istediğin zaman {client} içinden kesebilirsin.',
     allow: 'İzin ver',
