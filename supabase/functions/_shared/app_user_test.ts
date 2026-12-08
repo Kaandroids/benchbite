@@ -1,4 +1,4 @@
-import { assertEquals } from '@std/assert';
+import { assertEquals, assertNotEquals } from '@std/assert';
 
 import { appUsersOnly, isAppToken } from './app_user.ts';
 
@@ -49,18 +49,19 @@ const NOT_THE_APPS: string[] = [];
 
 Deno.test("every function that takes a user's token refuses an assistant's", async () => {
   const open: string[] = [];
+  let userFunctions = 0;
   for await (const entry of Deno.readDir(FUNCTIONS)) {
     if (!entry.isDirectory || entry.name.startsWith('_') || NOT_THE_APPS.includes(entry.name)) {
       continue;
     }
-    let source: string;
-    try {
-      source = await Deno.readTextFile(new URL(`${entry.name}/index.ts`, FUNCTIONS));
-    } catch {
-      continue;
-    }
-    if (/auth: 'user'/.test(source) && !source.includes('appUsersOnly(')) open.push(entry.name);
+    // Every function has its index.ts; one without fails here rather than going unchecked.
+    const source = await Deno.readTextFile(new URL(`${entry.name}/index.ts`, FUNCTIONS));
+    if (!/auth: 'user'/.test(source)) continue;
+    userFunctions++;
+    if (!source.includes('appUsersOnly(')) open.push(entry.name);
   }
 
+  // The app has user functions, so finding none means the pattern no longer finds them.
+  assertNotEquals(userFunctions, 0);
   assertEquals(open, []);
 });
