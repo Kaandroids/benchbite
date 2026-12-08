@@ -47,6 +47,21 @@ export function nameKey(name: string): string {
 export type FoodRef =
   { kind: 'library'; id: string } | { kind: 'custom'; id: number } | { kind: 'recipe'; id: number };
 
+/** A food as a tool names it to an assistant: `food:<code>`, `own:<id>` or `recipe:<id>` (#848). */
+export function refKey(ref: FoodRef): string {
+  return `${ref.kind === 'library' ? 'food' : ref.kind === 'custom' ? 'own' : 'recipe'}:${ref.id}`;
+}
+
+/** The food a key of refKey() names, or undefined for one it cannot have given. */
+export function refOfKey(key: string): FoodRef | undefined {
+  const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  if (kind === 'food' && /^[A-Za-z0-9_-]{1,40}$/.test(id)) return { kind: 'library', id };
+  if ((kind === 'own' || kind === 'recipe') && /^[1-9][0-9]{0,17}$/.test(id)) {
+    return { kind: kind === 'own' ? 'custom' : 'recipe', id: Number(id) };
+  }
+  return undefined;
+}
+
 /**
  * The food a row names by its food_id, custom_food_id or recipe_id (ADR 0038). The database sets
  * exactly one of them (meal_entries_one_food, search_foods()); a row with none, which cannot
