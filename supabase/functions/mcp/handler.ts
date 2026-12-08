@@ -6,7 +6,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { type Claims, isAssistantToken } from '../_shared/app_user.ts';
-import { DAY } from '../_shared/coach/day.ts';
+import { DAY, daysBetween } from '../_shared/coach/day.ts';
 import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
@@ -118,6 +118,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
   if (!isAssistantToken(deps.claims)) {
     return Promise.resolve(Response.json({ error: 'assistants_only' }, { status: 403 }));
   }
+  const serverToday = deps.today ?? new Date().toISOString().slice(0, 10);
   // Read once a request, and only when a tool asks: listing the tools needs neither.
   let workoutUnit: Promise<WeightUnit> | undefined;
   let premium: Promise<boolean> | undefined;
@@ -128,7 +129,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
     supabase: deps.supabase,
     language: given.language ?? languageFromClaims(deps.claims),
     workoutUnit: await (workoutUnit ??= workoutUnitOf(deps.supabase)),
-    today: given.today ?? deps.today ?? new Date().toISOString().slice(0, 10),
+    today: given.today ?? serverToday,
   });
   const hasPremium = () =>
     (premium ??= Promise.resolve(deps.supabase.rpc('has_premium')).then(({ data, error }) => {
@@ -151,6 +152,11 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
         },
         async (args: unknown) => {
           const { language, today, ...own } = args as { language?: Language; today?: string };
+          // The user's date is a day either side of the server's at most, as the app's is
+          // (assert_device_today()): the days a meal can still be changed on count from it.
+          if (today && Math.abs(daysBetween(serverToday, today)) > 1) {
+            return toolResult({ error: "Give the user's own date as today." }, true);
+          }
           try {
             if (!(await hasPremium())) {
               return toolResult(NO_PREMIUM_FAILURE, true);

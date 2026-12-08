@@ -255,3 +255,21 @@ Deno.test('tells the assistant how the plan and its days work when it connects',
   assertStringIncludes(result.instructions, 'A workout is due on its planned day');
   assertEquals(asked, []);
 });
+
+Deno.test(
+  "refuses a today more than a day from the server's, before reading anything",
+  async () => {
+    const { supabase, asked } = database(true);
+    const result = await resultOf(
+      await handleMcpRequest(
+        rpc('tools/call', { name: 'delete_meal_entry', arguments: { id: 4, today: '2020-01-01' } }),
+        { supabase, claims: ASSISTANT, today: '2026-12-08' },
+      ),
+    );
+    assertEquals(result.isError, true);
+    assertEquals(JSON.parse(result.content[0].text), {
+      error: "Give the user's own date as today.",
+    });
+    assertEquals(asked, []);
+  },
+);
