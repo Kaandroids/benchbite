@@ -7,7 +7,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { type Claims, isAssistantToken } from '../_shared/app_user.ts';
 import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
-import { LANGUAGES, type Language } from '../_shared/prompt.ts';
+import { type Language, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
 export type McpDeps = {
@@ -22,12 +22,19 @@ export type McpDeps = {
 export const NO_PREMIUM =
   "The user's Benchbite Premium has ended, and connecting an assistant comes with it. They can start it again in the Benchbite app.";
 
-/** The language the user chose in the app, which the libraries' names are given in. */
-function languageOf(claims: Claims): Language {
-  const metadata = claims?.user_metadata as { locale?: unknown } | undefined;
-  const locale = typeof metadata?.locale === 'string' ? metadata.locale.slice(0, 2) : '';
-  return (LANGUAGES as readonly string[]).includes(locale) ? (locale as Language) : 'en';
-}
+/**
+ * The language the libraries' foods and exercises are named and searched in: the one the account
+ * was made in, if it was made with email, else English. Apple and Google sign-ups keep none, and the
+ * app keeps the language picked in its settings on the device.
+ */
+const languageFromClaims = (claims: Claims): Language =>
+  languageOf((claims?.user_metadata as { locale?: unknown } | undefined)?.locale);
+
+/** A tool's answer: its value as JSON text, marked when it is an error. */
+const toolResult = (value: unknown, isError = false) => ({
+  content: [{ type: 'text' as const, text: JSON.stringify(value) }],
+  ...(isError && { isError }),
+});
 
 /** The unit the user shows workout weights in, kg unless the profile says otherwise. */
 async function workoutUnitOf(supabase: Client): Promise<WeightUnit> {
@@ -48,7 +55,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
   const contextOf = () =>
     (context ??= workoutUnitOf(deps.supabase).then((workoutUnit) => ({
       supabase: deps.supabase,
-      language: languageOf(deps.claims),
+      language: languageFromClaims(deps.claims),
       workoutUnit,
       today,
     })));
@@ -69,16 +76,12 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
           annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
         },
         async (args: unknown) => {
-          const text = (value: unknown, isError = false) => ({
-            content: [{ type: 'text' as const, text: JSON.stringify(value) }],
-            ...(isError && { isError }),
-          });
           try {
-            if (!(await hasPremium())) return text({ error: NO_PREMIUM }, true);
-            return text(await tool.call(args, await contextOf()));
+            if (!(await hasPremium())) return toolResult({ error: NO_PREMIUM }, true);
+            return toolResult(await tool.call(args, await contextOf()));
           } catch (error) {
             logError(`The tool ${tool.name} failed`, error);
-            return text({ error: 'The data could not be read just now.' }, true);
+            return toolResult({ error: 'The data could not be read just now.' }, true);
           }
         },
       );

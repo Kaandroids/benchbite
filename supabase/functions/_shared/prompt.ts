@@ -5,6 +5,10 @@
 export const LANGUAGES = ['en', 'de', 'tr'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** One of the languages, English for anything else. */
+export const languageOf = (value: unknown): Language =>
+  LANGUAGES.find((language) => language === value) ?? 'en';
+
 /** Each language as the model is told it. */
 export const LANGUAGE_NAMES: Record<Language, string> = {
   en: 'English',
