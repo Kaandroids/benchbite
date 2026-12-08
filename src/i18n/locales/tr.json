@@ -2278,7 +2278,11 @@
       "update_note": "Notlarımdaki değişikliği hazırlıyorum…",
       "archive_note": "Notlarımdaki değişikliği hazırlıyorum…",
       "propose_recipe": "Tarifini hazırlıyorum…",
-      "propose_favourites": "Favorilerindeki değişikliği hazırlıyorum…"
+      "propose_favourites": "Favorilerindeki değişikliği hazırlıyorum…",
+      "get_workout_heart_rate": "Nabzına bakıyorum…",
+      "propose_weight_log": "Kilonu hazırlıyorum…",
+      "propose_new_workout": "Yeni bir antrenman hazırlıyorum…",
+      "propose_workout_archive": "Bir antrenmanı arşivlemeyi hazırlıyorum…"
     },
     "failures": {
       "unavailable": "Bite şu an cevap veremedi. Tekrar dene.",
@@ -2446,7 +2450,10 @@
         "workout": "{{workout}} için değişiklikler",
         "workouts_one": "{{count}} antrenmanda değişiklik",
         "workouts_other": "{{count}} antrenmanda değişiklik",
-        "alternative": "{{workout}} artık {{name}} kullanıyor"
+        "alternative": "{{workout}} artık {{name}} kullanıyor",
+        "weight": "{{weight}} bugün kaydedildi",
+        "newWorkout": "{{workout}} planına eklendi",
+        "archive": "{{workout}} arşivlendi"
       },
       "refusals": {
         "changed": "Bu o zamandan beri değişti — Bite'a yeniden sor",
@@ -2455,7 +2462,22 @@
         "failed": "Olmadı. Tekrar dene.",
         "closedDay": "O gün artık değiştirilemez",
         "notebookFull": "Defterinde kullanımda 50 not var. Bunu geri getirmek için birini kaldır."
-      }
+      },
+      "logIt": "Kaydet",
+      "addToPlan": "Plana ekle",
+      "archive": "Arşivle",
+      "today": "Bugün",
+      "weightTitle": "Kilo",
+      "lastWeight": "{{day}}: {{weight}}",
+      "newWorkout": "Yeni antrenman",
+      "noDays": "Belirli gün yok",
+      "name": "Ad",
+      "days": "Günler",
+      "sets_one": "{{count}} set",
+      "sets_other": "{{count}} set",
+      "ownSets": "Setlerin: {{sets}}",
+      "workoutArchiveTitle": "{{workout}} arşivlensin mi?",
+      "workoutArchiveText": "{{workout}} planından çıkar; antrenmanları ve rekorları kalır. Antrenmanlar’daki arşivden geri alabilirsin."
     },
     "mealCard": {
       "add": "Ekle",
