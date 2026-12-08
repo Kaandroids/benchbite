@@ -334,10 +334,10 @@ export const tr: Messages = {
     otherAccount: 'Başka hesap kullan',
     canTitle: '{client} şunları yapabilecek',
     can: [
-      'Antrenmanlarını, rekorlarını ve geçmişini görmek',
+      'Antrenmanlarını, rekorlarını, nabzını ve geçmişini görmek',
       'Öğünlerini, hedeflerini ve kilonu görmek',
-      'Öğün eklemek, düzeltmek ve silmek; kilonu kaydetmek',
-      'Antrenman oluşturmak, değiştirmek ve arşivlemek; hedeflerini değiştirmek',
+      'Öğün eklemek, düzeltmek ve silmek; tarif ve favori kaydetmek; kilonu kaydetmek',
+      'Antrenmanları ve alternatiflerini oluşturmak, değiştirmek ve arşivlemek; hedeflerini değiştirmek',
     ],
     cannot:
       'Antrenman başlatamaz, bitiremez veya yaptığın bir antrenmanı düzeltemez; antrenman silemez, aboneliğini değiştiremez.',
