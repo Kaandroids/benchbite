@@ -15,12 +15,24 @@ import {
   refused,
   TARGET_UNSUITED,
 } from '../_shared/coach/refusals.ts';
-import { defaultRests, SETS, TARGET } from '../_shared/coach/workout_args.ts';
+import {
+  ALTERNATIVE_NAME,
+  ALTERNATIVE_NAME_LENGTH,
+  REST_SECONDS,
+  SET_TARGETS,
+  SETS,
+  setTargetsInKg,
+  TARGET,
+  WEEKDAYS,
+  withDefaultRests,
+  WORKOUT_NAME,
+} from '../_shared/coach/workout_args.ts';
 import { defineTool } from '../_shared/coach/tool.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import { Constants } from '../_shared/database.types.ts';
 import {
-  type FoodRef,
+  type FoodId,
+  foodIdOfRef,
   MAX_INGREDIENT_GRAMS,
   MAX_INGREDIENTS,
   MAX_RECIPE_NAME,
@@ -31,7 +43,7 @@ import {
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
-import { KG_PER_LB, toTenth, type WeightUnit, weightToKg } from '../_shared/units.ts';
+import { bodyWeightToKg } from '../_shared/units.ts';
 
 /** How many grams a meal entry holds, as the database allows. */
 const GRAMS = z.number().gt(0).max(MAX_SERVING_GRAMS);
@@ -146,44 +158,6 @@ const TARGET_REFUSALS = {
 
 const EXERCISE_ID = z.string().min(1);
 
-const REST_SECONDS = z
-  .number()
-  .int()
-  .min(0)
-  .max(600)
-  .describe('The rest after each set, in seconds.');
-
-const SET_TARGETS = z
-  .array(
-    z.object({
-      weight: z.number().min(0).max(2000).optional(),
-      reps: z.number().int().min(1).max(999).optional(),
-      seconds: z.number().int().min(1).max(86400).optional(),
-    }),
-  )
-  .min(1)
-  .max(10)
-  .describe(
-    "The user's own target for each set, in order, at most one a set: a weight in the unit given and reps, or seconds. They come before the range, a set after the last taking the last one's.",
-  );
-
-/** Sets' own targets as the database keeps them, their weights in kg as the app stores them (ADR 0138, ADR 0188). */
-function setTargetsInKg(targets: z.infer<typeof SET_TARGETS>, unit: WeightUnit) {
-  return targets.map(({ weight, reps, seconds }) => ({
-    ...(weight !== undefined && { weightKg: weightToKg(unit, weight) }),
-    ...(reps !== undefined && { reps }),
-    ...(seconds !== undefined && { seconds }),
-  }));
-}
-
-const WEEKDAYS = z
-  .array(z.number().int().min(1).max(7))
-  .max(7)
-  .refine((days) => new Set(days).size === days.length, { message: 'name each weekday once' })
-  .describe('The weekdays it is planned on, 1 Monday to 7 Sunday; none keeps it unplanned.');
-
-const WORKOUT_NAME = z.string().trim().min(1).max(60);
-
 /** The first day a meal may still be changed on, as far back as the app's day switcher goes. */
 const firstOpenDay = (today: string) => addDays(today, -LOGGABLE_DAYS);
 
@@ -230,30 +204,18 @@ const PARITY_REFUSALS = {
   log: 'A change of the connector could not be made',
 } satisfies Refusals;
 
-/** The longest alternative name, as workout_alternatives' check allows and the app's chips show. */
-const ALTERNATIVE_NAME = z.string().trim().min(1).max(12);
-
-/** A food as apply_assistant_change() takes one: its library code, own food or recipe. */
-function foodOfRef(ref: FoodRef) {
-  return ref.kind === 'library'
-    ? { foodId: ref.id }
-    : ref.kind === 'custom'
-      ? { customFoodId: ref.id }
-      : { recipeId: ref.id };
-}
-
 /** What the assistant is told of a ref search_foods cannot have given. */
 const noFood = (ref: string) => ({
   error: `There is no food ${ref}; take its ref from search_foods.`,
 });
 
 /** The refs of `keys` as foods, or the first key that is none. */
-function foodsOfKeys(keys: string[]): { foods: ReturnType<typeof foodOfRef>[] } | { bad: string } {
+function foodsOfKeys(keys: string[]): { foods: FoodId[] } | { bad: string } {
   const foods = [];
   for (const key of keys) {
     const ref = refOfKey(key);
     if (!ref) return { bad: key };
-    foods.push(foodOfRef(ref));
+    foods.push(foodIdOfRef(ref));
   }
   return { foods };
 }
@@ -387,19 +349,8 @@ export const WRITE_TOOLS = [
           .min(1),
       }),
       run: async ({ name, weekdays, exercises }, { supabase, today }) => {
-        const rests = await defaultRests(
-          supabase,
-          exercises.map((e) => e.exerciseId),
-        );
         const { data, error } = await supabase.rpc('save_workout', {
-          workout: {
-            name,
-            weekdays,
-            exercises: exercises.map((e) => ({
-              ...e,
-              restSeconds: e.restSeconds ?? rests.get(e.exerciseId) ?? 90,
-            })),
-          },
+          workout: { name, weekdays, exercises: await withDefaultRests(supabase, exercises) },
           today,
         });
         if (error) return refusal(error, WORKOUT_REFUSALS);
@@ -540,8 +491,7 @@ export const WRITE_TOOLS = [
     destructive: false,
     tool: writeTool({
       name: 'add_alternative',
-      description:
-        "Adds an alternative of one of the user's workouts and puts it in use, as for pain, an injury, travel or a gym closed: the version in use with exercises swapped, removed or added at the end. The other alternatives stay, to switch back to with switch_alternative. Name it in the user's language, in at most 12 characters, as none of the workout's is named; when the workout has no alternatives yet, name the version in use too (currentName), as Gym. Take the ids from get_workouts and search_exercises.",
+      description: `Adds an alternative of one of the user's workouts and puts it in use, as for pain, an injury, travel or a gym closed: the version in use with exercises swapped, removed or added at the end. The other alternatives stay, to switch back to with switch_alternative. Name it in the user's language, in at most ${ALTERNATIVE_NAME_LENGTH} characters, as none of the workout's is named; when the workout has no alternatives yet, name the version in use too (currentName), as Gym. Take the ids from get_workouts and search_exercises.`,
       args: z.object({
         workoutId: z.number().int().positive().describe("The workout's id, from get_workouts."),
         name: ALTERNATIVE_NAME.describe("The new alternative's name, as Knee-safe or Hotel."),
@@ -693,7 +643,7 @@ export const WRITE_TOOLS = [
         unit: z.enum(['kg', 'lb']).describe('The unit the weight is in.'),
       }),
       run: async ({ weight, unit }, { supabase, today }) => {
-        const kg = toTenth(unit === 'lb' ? weight * KG_PER_LB : weight);
+        const kg = bodyWeightToKg(unit, weight);
         const { error } = await supabase.rpc('log_weight', { weight_kg: kg, today });
         if (error) return refusal(error, WEIGHT_REFUSALS);
         return { day: today, weightKg: kg };

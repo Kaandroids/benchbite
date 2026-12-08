@@ -5,13 +5,7 @@ import { FOOD_QUERY_LENGTH } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type Food, food } from '../_shared/meal/test-foods.ts';
 import type { ToolContext } from './tools.ts';
-import {
-  MAX_FOOD_LOG_CHANGES,
-  PROPOSAL_KINDS,
-  runTool,
-  TOOL_DEFINITIONS,
-  toolDefinitions,
-} from './tools.ts';
+import { MAX_FOOD_LOG_CHANGES, PROPOSAL_KINDS, runTool, toolDefinitions } from './tools.ts';
 
 const context = {
   supabase: { rpc: () => Promise.resolve({ data: [], error: null }) },
@@ -24,7 +18,7 @@ const context = {
 
 Deno.test('tells the model of each tool with its arguments', () => {
   assertEquals(
-    TOOL_DEFINITIONS.map((tool) => tool.name),
+    toolDefinitions().map((tool) => tool.name),
     [
       'get_workout_history',
       'get_workout_heart_rate',
@@ -50,11 +44,11 @@ Deno.test('tells the model of each tool with its arguments', () => {
 });
 
 Deno.test("tells the model each tool's arguments as JSON Schema, from their checks", () => {
-  const history = TOOL_DEFINITIONS.find((tool) => tool.name === 'get_workout_history')!;
+  const history = toolDefinitions().find((tool) => tool.name === 'get_workout_history')!;
   assertEquals(history.parameters.type, 'object');
   assertEquals(history.parameters.required, ['from', 'to']);
   assertEquals('$schema' in history.parameters, false);
-  const search = TOOL_DEFINITIONS.find((tool) => tool.name === 'search_foods')!;
+  const search = toolDefinitions().find((tool) => tool.name === 'search_foods')!;
   const query = (search.parameters.properties as Record<string, { maxLength?: number }>).query;
   // As long as search_foods() searches.
   assertEquals(query.maxLength, FOOD_QUERY_LENGTH.max);
@@ -446,7 +440,7 @@ Deno.test(
 
 Deno.test('tells Bite how a change keeps supersets, for every tool that changes exercises', () => {
   // The tools that take EDIT, by its swaps, wherever their arguments hold it.
-  const editing = TOOL_DEFINITIONS.filter((tool) =>
+  const editing = toolDefinitions().filter((tool) =>
     JSON.stringify(tool.parameters).includes('"swaps"'),
   );
   assertEquals(

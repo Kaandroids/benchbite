@@ -515,18 +515,16 @@ export function kept(exercises: unknown) {
  * An exercise's target as save_workout() takes it. As saved_workout() reads it in the database
  * (20261030230000_coach_proposals.sql): change both together.
  */
-function targetOf(e: {
+export function targetOf(e: {
   target_reps_min: number | null;
   target_reps_max: number | null;
   target_seconds: number | null;
   target_meters: number | null;
-}): { reps?: { min: number; max?: number }; seconds?: number; meters?: number } {
+}): ProposalTarget {
   return {
+    // workout_exercises' check sets the most reps with the least: one never comes alone.
     ...(e.target_reps_min !== null && {
-      reps: {
-        min: e.target_reps_min,
-        ...(e.target_reps_max !== null && { max: e.target_reps_max }),
-      },
+      reps: { min: e.target_reps_min, max: e.target_reps_max ?? e.target_reps_min },
     }),
     ...(e.target_seconds !== null && { seconds: e.target_seconds }),
     ...(e.target_meters !== null && { meters: e.target_meters }),

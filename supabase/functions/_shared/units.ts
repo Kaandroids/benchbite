@@ -33,3 +33,7 @@ export function heightToFeetAndInches(cm: number): { feet: number; inches: numbe
   const totalInches = Math.round(cm / CM_PER_INCH);
   return { feet: Math.floor(totalInches / 12), inches: totalInches % 12 };
 }
+
+/** A body weight given in the unit, in kilograms to the tenth log_weight() keeps, rounded once. */
+export const bodyWeightToKg = (unit: WeightUnit, weight: number) =>
+  toTenth(unit === 'lb' ? weight * KG_PER_LB : weight);
