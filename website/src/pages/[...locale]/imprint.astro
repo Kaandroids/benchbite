@@ -6,29 +6,37 @@ export const getStaticPaths = localeStaticPaths;
 
 const locale = Astro.props.locale as Locale;
 const { imprint } = messagesFor(locale);
+
+// The provider as German law has it named (§ 5 DDG), the same in every language. The phone number
+// and the VAT ID follow once they exist (#844).
+const PROVIDER = {
+  name: 'Kaan Kara',
+  business: 'Benchbite',
+  street: 'Geibelstraße 68',
+  city: '30173 Hannover',
+};
+const EMAIL = 'support@benchbite.com';
 ---
 
 <Layout locale={locale} page="imprint" title={imprint.title}>
   <main class="page">
     <h1>{imprint.title}</h1>
-    <p class="note">{imprint.draft}</p>
     <div class="card details">
       <section>
         <h2 class="muted">{imprint.provider}</h2>
-        <p class="name">{imprint.name}</p>
-        <p>{imprint.street}</p>
-        <p>{imprint.city}</p>
+        <p class="name">{PROVIDER.name}</p>
+        <p>{PROVIDER.business}</p>
+        <p>{PROVIDER.street}</p>
+        <p>{PROVIDER.city}</p>
         <p>{imprint.country}</p>
       </section>
       <section>
         <h2 class="muted">{imprint.contact}</h2>
-        <p>{imprint.email}: {imprint.emailAddress}</p>
-        <p>{imprint.fastContact}</p>
+        <p>{imprint.email}: <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
       </section>
       <section>
-        <h2 class="muted">{imprint.further}</h2>
-        <p>{imprint.register}</p>
-        <p>{imprint.notes}</p>
+        <h2 class="muted">{imprint.dispute}</h2>
+        <p>{imprint.disputeText}</p>
       </section>
     </div>
   </main>
