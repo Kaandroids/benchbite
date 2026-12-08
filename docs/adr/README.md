@@ -227,3 +227,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0209](0209-show-a-workouts-heart-rate-large-with-its-sets-and-zones.md)  | Show a workout's heart rate large, with its sets and zones                              | Accepted                                             |
 | [0210](0210-what-an-assistant-may-change.md)                              | What an assistant may change                                                            | Accepted, amended by ADR-0211                        |
 | [0211](0211-bite-and-an-assistant-do-the-same.md)                         | Bite and an assistant do the same                                                       | Accepted                                             |
+| [0212](0212-an-assistant-reads-what-it-changes-and-the-user-sees-it.md)   | An assistant reads what it changes, and the user sees who is connected                  | Accepted                                             |
