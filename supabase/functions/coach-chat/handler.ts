@@ -16,6 +16,7 @@ import {
   type ChatRequest as Body,
   type AdjustedExercise,
   CARD_FEATURES,
+  type CardFeature,
   type ExerciseChanges,
   type ProposalTarget,
   type Interruption,
@@ -111,7 +112,16 @@ const ChatRequest = z
     /** The app's name for the message, kept when it is sent again. */
     messageKey: z.uuid().optional(),
     /** The newer cards the build shows (ADR 0211); none from older builds. */
-    cards: z.array(z.enum(CARD_FEATURES)).max(CARD_FEATURES.length).default([]),
+    // A name this function does not know yet, from a newer build, is left out rather than refused.
+    cards: z
+      .array(z.string())
+      .max(20)
+      .default([])
+      .transform((cards) =>
+        cards.filter((card): card is CardFeature =>
+          (CARD_FEATURES as readonly string[]).includes(card),
+        ),
+      ),
   })
   .refine((request) => request.message || request.photos.length || request.voice, {
     path: ['message'],

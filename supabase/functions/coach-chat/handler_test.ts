@@ -2693,3 +2693,16 @@ Deno.test('takes only a message name that is one', async () => {
   const response = await handleChatRequest(ask({ ...MESSAGE, messageKey: 'again' }), ctx);
   assertEquals(response.status, 400);
 });
+
+Deno.test('offers the newer cards a build lists, leaving out a name it does not know', async () => {
+  const model = new FakeModel(SURE);
+  const { ctx } = context(model);
+
+  const answer = await handleChatRequest(ask({ ...MESSAGE, cards: ['weight', 'not_yet'] }), ctx);
+  await answer.text();
+
+  assertEquals(answer.status, 200);
+  const names = (model.requests[0].tools ?? []).map((tool) => tool.name);
+  assertEquals(names.includes('propose_weight_log'), true);
+  assertEquals(names.includes('propose_new_workout'), false);
+});
