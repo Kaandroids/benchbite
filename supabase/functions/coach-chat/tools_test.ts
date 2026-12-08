@@ -27,6 +27,7 @@ Deno.test('tells the model of each tool with its arguments', () => {
     TOOL_DEFINITIONS.map((tool) => tool.name),
     [
       'get_workout_history',
+      'get_workout_heart_rate',
       'get_meal_log',
       'get_week_summary',
       'get_records',
@@ -2216,5 +2217,69 @@ Deno.test('proposes archiving a workout, and says it comes with premium', async 
   const free = newCardsContext({ error: { code: 'BB054' } });
   assertEquals(await runTool('propose_workout_archive', { workoutId: 3 }, free.context), {
     error: 'Archiving workouts comes with premium.',
+  });
+});
+
+Deno.test("reads the workouts' heart rate and its zones, by the user's highest", async () => {
+  const builder = {
+    select: () => builder,
+    gte: () => builder,
+    lte: () => builder,
+    order: () => builder,
+    then: (resolve: (value: unknown) => void) =>
+      resolve({
+        data: [
+          {
+            name: 'Legs',
+            type: null,
+            started_on: '2026-10-29',
+            started_at: '2026-10-29T18:00:00Z',
+            finished_at: '2026-10-29T18:45:00Z',
+            heart_rate_avg: 131.4,
+            heart_rate_max: 171,
+            // 1 minute at 150, half a minute at 175, and 10 seconds unmeasured.
+            heart_rate_samples: [150, 150, 150, 150, 150, 150, 175, 175, 175, null],
+          },
+          {
+            name: null,
+            type: 'push',
+            started_on: '2026-10-30',
+            started_at: '2026-10-30T07:00:00Z',
+            finished_at: '2026-10-30T07:30:00Z',
+            heart_rate_avg: null,
+            heart_rate_max: null,
+            heart_rate_samples: null,
+          },
+        ],
+        error: null,
+      }),
+  };
+  const supabase = {
+    from: () => builder,
+    rpc: () => Promise.resolve({ data: [{ bpm: 190, measured: false }], error: null }),
+  };
+  const result = (await runTool(
+    'get_workout_heart_rate',
+    { from: '2026-10-29', to: '2026-10-30' },
+    { ...context, supabase } as unknown as ToolContext,
+  )) as { maxHeartRate: unknown; workouts: Record<string, unknown>[] };
+  assertEquals(result.maxHeartRate, { bpm: 190, measured: false });
+  assertEquals(result.workouts[0]?.heartRate, {
+    average: 131,
+    highest: 171,
+    zones: [
+      { zone: 5, fromBpm: 171, toBpm: null, minutes: 0.5 },
+      { zone: 4, fromBpm: 152, toBpm: 170, minutes: 0 },
+      { zone: 3, fromBpm: 133, toBpm: 151, minutes: 1 },
+      { zone: 2, fromBpm: 114, toBpm: 132, minutes: 0 },
+      { zone: 1, fromBpm: 95, toBpm: 113, minutes: 0 },
+    ],
+  });
+  assertEquals(result.workouts[1], {
+    day: '2026-10-30',
+    name: 'push',
+    startedAt: '2026-10-30T07:00:00Z',
+    minutes: 30,
+    heartRate: null,
   });
 });
