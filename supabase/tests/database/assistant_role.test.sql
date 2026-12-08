@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(15);
 
 select is(
   public.custom_access_token_hook(
@@ -69,7 +69,7 @@ select is(
    where attrelid = 'public.profiles'::regclass and attnum > 0 and not attisdropped
      and has_column_privilege('assistant', 'public.profiles', attname, 'select')),
   array['height_unit', 'user_id', 'weight_unit'],
-  'Of the profile it reads the units only'
+  'Of the profile it reads the units and its key only'
 );
 -- A policy for reading that a later migration replaces has to keep the role, or the connector
 -- sees nothing there and no other test fails.
@@ -82,6 +82,11 @@ select is(
     'workout_logs', 'workouts'
   ],
   'Each table it reads as the user keeps the role in its policy for reading'
+);
+select ok(
+  (select bool_and(roles && array['anon', 'assistant']::name[]) from pg_policies
+   where schemaname = 'public' and tablename = 'exercises' and cmd = 'SELECT'),
+  'The exercises, the library and the user''s own, reach it through anon (ADR 0208)'
 );
 select is(
   (select count(*)::int from pg_policies

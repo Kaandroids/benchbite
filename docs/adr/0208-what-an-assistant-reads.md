@@ -47,9 +47,10 @@ as the caller reads the whole profile: year of birth, sex, height, a pregnancy.
 ## Consequences
 
 - A read tool that needs another table or function needs its grant here, and its policy for reading
-  needs the role; the test names every function, so a new one fails it until it is listed.
+  needs the role; the test names every function and every table whose policy for reading takes the
+  role, so a new one fails it until it is listed.
 - A policy for reading that is replaced in a later migration has to keep `assistant`, or the
   connector stops seeing those rows.
 - If the policy for reading `exercises` ever leaves out `anon`, it has to name `assistant`, or the
-  connector loses the library and the user's own exercises.
+  connector loses the library and the user's own exercises; the test checks it.
 - Logging, which writes, comes with its own grants (#848).
