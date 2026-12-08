@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -110,6 +110,18 @@ select is(
   (select count(*)::int from public.workouts where name = 'Pull'),
   0,
   'deleted again'
+);
+-- One the user changed since it was applied is theirs: undoing it is refused, as for other kinds.
+insert into ids select 'edited', pg_temp.propose('new_workout', pg_temp.workout('Push'));
+select pg_temp.decide(pg_temp.id('edited'), 'apply');
+-- As the app's editor saves it, by another day.
+reset role;
+update public.workouts set weekdays = '{1}' where name = 'Push';
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select throws_ok(
+  $$ select pg_temp.decide(pg_temp.id('edited'), 'undo') $$,
+  'BB035', null,
+  'A new workout changed since it was applied is not deleted by undoing'
 );
 select throws_ok(
   $$ select pg_temp.propose('new_workout', '{"name": "Empty", "weekdays": [], "exercises": []}') $$,
@@ -233,6 +245,44 @@ select throws_ok(
   $$ select birth_year from public.profiles $$,
   '42501', null,
   'but not the age it is estimated from'
+);
+-- Never another user's: their workout, alternative or own food.
+reset role;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
+insert into ids select 'b workout', public.save_workout(pg_temp.workout('Theirs'), current_date);
+insert into ids select 'b alternative', public.add_workout_alternative(
+  pg_temp.id('b workout'), current_date, 'Away', '[{"exerciseId": "Plank", "sets": 3,
+    "target": {"seconds": 45}, "restSeconds": 60}]');
+reset role;
+insert into public.custom_foods (user_id, name, kcal, protein_g, carbs_g, fat_g) values
+  ('00000000-0000-0000-0000-00000000000b', 'Their stock', 10, 1, 1, 0);
+insert into ids select 'b food', max(id) from public.custom_foods;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant');
+select throws_ok(
+  $$ select public.apply_assistant_change('alternative', jsonb_build_object(
+       'workoutId', pg_temp.id('b workout'), 'name', 'Mine',
+       'edit', '{"remove": ["Plank"]}'::jsonb), current_date) $$,
+  'BB006', null,
+  'An assistant adds no alternative to another user''s workout'
+);
+select throws_ok(
+  $$ select public.apply_assistant_change('alternative_switch', jsonb_build_object(
+       'workoutId', pg_temp.id('b workout'), 'alternativeId', pg_temp.id('b alternative')),
+       current_date) $$,
+  'BB006', null,
+  'nor switches theirs'
+);
+select throws_ok(
+  $$ select public.apply_assistant_change('favourites',
+       jsonb_build_object('add', jsonb_build_array(jsonb_build_object('customFoodId', pg_temp.id('b food')))),
+       current_date) $$,
+  'BB070', null,
+  'nor makes their food a favourite'
+);
+select ok(
+  not has_function_privilege('anon', 'public.apply_assistant_change(public.coach_proposal_kind, jsonb, date)', 'execute')
+    and not has_function_privilege('authenticated', 'public.apply_assistant_change(public.coach_proposal_kind, jsonb, date)', 'execute'),
+  'Only an assistant applies its changes so'
 );
 select throws_ok(
   $$ select public.apply_assistant_change('weight', '{"weightKg": 80}', current_date) $$,
