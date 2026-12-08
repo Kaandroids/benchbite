@@ -55,6 +55,18 @@ export const SET_TARGETS = z
     "The user's own target for each set, in order, at most one a set: a weight and reps, or seconds. They come before the range, a set after the last taking the last one's.",
   );
 
+/**
+ * What a change does to an exercise a workout keeps (ADR 0211), as changed_workout() takes it: its
+ * sets, range, rest and the sets' own targets, each only when it changes.
+ */
+export const ADJUSTMENT = z.object({
+  exerciseId: z.string().min(1).describe('The id of an exercise in the workout.'),
+  sets: SETS.optional(),
+  target: TARGET.optional(),
+  restSeconds: REST_SECONDS.optional(),
+  setTargets: SET_TARGETS.optional(),
+});
+
 /** Sets' own targets as the database keeps them, their weights in kg as the app stores them (ADR 0188). */
 export function setTargetsInKg(targets: z.infer<typeof SET_TARGETS>, unit: WeightUnit) {
   return targets.map(({ weight, reps, seconds }) => ({

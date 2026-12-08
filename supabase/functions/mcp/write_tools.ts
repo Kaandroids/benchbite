@@ -16,10 +16,10 @@ import {
   TARGET_UNSUITED,
 } from '../_shared/coach/refusals.ts';
 import {
+  ADJUSTMENT,
   ALTERNATIVE_NAME,
   ALTERNATIVE_NAME_LENGTH,
   REST_SECONDS,
-  SET_TARGETS,
   SETS,
   setTargetsInKg,
   TARGET,
@@ -370,20 +370,12 @@ export const WRITE_TOOLS = [
           name: WORKOUT_NAME.optional(),
           weekdays: WEEKDAYS.optional(),
           adjust: z
-            .array(
-              z.object({
-                exerciseId: EXERCISE_ID,
-                sets: SETS.optional(),
-                target: TARGET.optional(),
-                restSeconds: REST_SECONDS.optional(),
-                setTargets: SET_TARGETS.optional().describe(
-                  "The user's own target for each set, in order, at most one a set: a weight in the unit given and reps, or seconds. They come before the range, a set after the last taking the last one's.",
-                ),
-              }),
-            )
+            .array(ADJUSTMENT)
             .max(10)
             .optional()
-            .describe('Exercises the workout keeps, with what of them changes.'),
+            .describe(
+              "Exercises the workout keeps, with what of them changes; the weights of the sets' own targets in the unit given.",
+            ),
           swaps: z
             .array(
               z.object({
