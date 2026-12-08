@@ -28,8 +28,6 @@ import {
   recipeCard,
 } from '../_shared/coach/own_foods.ts';
 import {
-  type CoachTool,
-  defineTool,
   ENTRY_FOOD,
   entryNames,
   exerciseNames,
@@ -39,6 +37,7 @@ import {
   type ReadContext,
   READ_TOOLS,
 } from '../_shared/coach/read_tools.ts';
+import { type CoachTool, defineTool } from '../_shared/coach/tool.ts';
 import { Constants } from '../_shared/database.types.ts';
 import {
   MAX_INGREDIENT_GRAMS,

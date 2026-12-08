@@ -9,9 +9,10 @@ import { FOOD_QUERY_LENGTH } from '../foods.ts';
 import type { FoundFood } from '../meal/match.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
-import type { CoachToolName, ProposalCard, ProposalTarget } from './chat.ts';
+import type { ProposalTarget } from './chat.ts';
 import { addDays, DAY, daysBetween } from './day.ts';
 import { favouriteFoods, isSameFood } from './own_foods.ts';
+import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
 import { alternativeName, workoutName } from './workout.ts';
 
@@ -25,31 +26,6 @@ export type ReadContext = {
   /** The user's today, YYYY-MM-DD, which tells a missed workout from one still to come. */
   today: string;
 };
-
-export type CoachTool<A extends z.ZodType, Context> = {
-  /** One of the names the app knows (`COACH_TOOLS`), which it says what Bite is doing by. */
-  name: CoachToolName;
-  /** The kind of proposal it makes, if it proposes a change, whose card the app must show. */
-  proposes?: ProposalCard['kind'];
-  description: string;
-  /** The arguments, which the model is told of and its calls are checked against. */
-  args: A;
-  run: (args: z.infer<A>, context: Context) => Promise<unknown>;
-};
-
-/**
- * A tool with a way to call it with arguments not checked yet, checked against its own schema,
- * so that a list of tools of different arguments calls each without a cast. Arguments that are
- * wrong say so in the result, for the model to correct.
- */
-export const defineTool = <A extends z.ZodType, Context>(definition: CoachTool<A, Context>) => ({
-  ...definition,
-  call: (args: unknown, context: Context): Promise<unknown> => {
-    const parsed = definition.args.safeParse(args);
-    if (!parsed.success) return Promise.resolve({ error: z.prettifyError(parsed.error) });
-    return definition.run(parsed.data, context);
-  },
-});
 
 const readTool = <A extends z.ZodType>(definition: CoachTool<A, ReadContext>) =>
   defineTool(definition);
