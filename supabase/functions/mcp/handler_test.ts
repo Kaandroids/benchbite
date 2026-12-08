@@ -91,6 +91,9 @@ Deno.test("lists Bite's read tools, then the writes, without reading the databas
     ['search_foods', true, false],
     ['search_exercises', true, false],
     ['get_workouts', true, false],
+    ['get_weight', true, false],
+    ['get_targets', true, false],
+    ['get_recipe', true, false],
     ['log_meal', false, false],
     ['update_meal_entry', false, true],
     ['delete_meal_entry', false, true],
@@ -101,6 +104,7 @@ Deno.test("lists Bite's read tools, then the writes, without reading the databas
     ['add_alternative', false, false],
     ['switch_alternative', false, false],
     ['save_recipe', false, false],
+    ['change_recipe', false, true],
     ['change_favourites', false, true],
     ['log_weight', false, false],
   ]);
