@@ -1,4 +1,5 @@
 ---
+import { SUPPORT_EMAIL } from '../../contact';
 import Layout from '../../layouts/Layout.astro';
 import { localeStaticPaths, messagesFor, type Locale } from '../../i18n';
 
@@ -15,7 +16,6 @@ const PROVIDER = {
   street: 'Geibelstraße 68',
   city: '30173 Hannover',
 };
-const EMAIL = 'support@benchbite.com';
 ---
 
 <Layout locale={locale} page="imprint" title={imprint.title}>
@@ -32,7 +32,7 @@ const EMAIL = 'support@benchbite.com';
       </section>
       <section>
         <h2 class="muted">{imprint.contact}</h2>
-        <p>{imprint.email}: <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+        <p>{imprint.email}: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
       </section>
       <section>
         <h2 class="muted">{imprint.dispute}</h2>
