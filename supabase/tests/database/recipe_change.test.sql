@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -136,6 +136,44 @@ select throws_ok(
        pg_temp.change('other', 'Porridge', 1, 60), current_date) $$,
   'P0002', null,
   'nor a deleted one'
+);
+-- A food the user deleted since stays in the recipe, as in the app: a change that keeps it is made,
+-- and one undone puts it back.
+reset role;
+insert into public.custom_foods (user_id, name, kcal, protein_g, carbs_g, fat_g)
+  values ('00000000-0000-0000-0000-00000000000a', 'My bar', 400, 10, 50, 15);
+insert into ids select 'bar', max(id) from public.custom_foods;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+insert into ids select 'bar bowl', public.save_recipe(null, 'Bar bowl', 1::smallint, 'bowl',
+  jsonb_build_array(jsonb_build_object('custom_food_id', pg_temp.id('bar'), 'grams', 60)));
+insert into ids select 'rename', public.propose_coach_change(pg_temp.id('thread'), 'recipe_change',
+  jsonb_build_object('id', pg_temp.id('bar bowl'), 'name', 'Bar bowl', 'servings', 2,
+    'servingUnit', 'bowl', 'ingredients', jsonb_build_array(
+      jsonb_build_object('foodId', 'C133000', 'grams', 50))), current_date);
+select public.decide_coach_proposal(pg_temp.id('rename'), 'apply', current_date);
+reset role;
+update public.custom_foods set archived_at = now() where id = pg_temp.id('bar');
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  public.decide_coach_proposal(pg_temp.id('rename'), 'undo', current_date),
+  'undone'::public.coach_proposal_status,
+  'A change is undone though a food it took out was deleted since'
+);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a', 'assistant');
+select lives_ok(
+  $$ select public.apply_assistant_change('recipe_change', jsonb_build_object(
+       'id', pg_temp.id('bar bowl'), 'name', 'Bar bowl 2', 'servings', 1, 'servingUnit', 'bowl',
+       'ingredients', jsonb_build_array(
+         jsonb_build_object('customFoodId', pg_temp.id('bar'), 'grams', 60))), current_date) $$,
+  'A recipe keeping a deleted food is renamed'
+);
+select throws_ok(
+  $$ select public.apply_assistant_change('recipe_change', jsonb_build_object(
+       'id', pg_temp.id('bowl'), 'name', 'Big oat bowl', 'servings', 1, 'servingUnit', 'bowl',
+       'ingredients', jsonb_build_array(
+         jsonb_build_object('customFoodId', pg_temp.id('bar'), 'grams', 60))), current_date) $$,
+  'BB070', null,
+  'but a deleted food is not put in another'
 );
 select throws_ok(
   $$ delete from public.recipes where id = pg_temp.id('bowl') $$,

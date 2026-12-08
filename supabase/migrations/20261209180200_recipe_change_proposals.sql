@@ -40,14 +40,24 @@ $$;
 revoke execute on function public.coach_recipe_of(bigint) from public, anon, authenticated;
 
 -- A recipe a change names, saved through save_recipe(): a new one without an id, else the one of
--- its id. Its foods are checked first, as Bite's and the assistant's are.
-create function public.save_coach_recipe(recipe_id bigint, change jsonb)
+-- its id. Its foods are checked first, as Bite's and the assistant's are, but for those `kept`
+-- names: the recipe has them already, and keeps them even when the user deleted one since, as the
+-- app does.
+create function public.save_coach_recipe(recipe_id bigint, change jsonb, kept jsonb)
 returns void
 language plpgsql
 set search_path = ''
 as $$
 begin
-  perform public.check_coach_foods(change -> 'ingredients');
+  perform public.check_coach_foods(coalesce((
+    select jsonb_agg(i)
+    from jsonb_array_elements(change -> 'ingredients') i
+    where not exists (
+      select 1 from jsonb_array_elements(coalesce(kept, '[]')) k
+      where k -> 'foodId' is not distinct from i -> 'foodId'
+        and k -> 'customFoodId' is not distinct from i -> 'customFoodId'
+    )
+  ), '[]'));
   perform public.save_recipe(
     save_coach_recipe.recipe_id,
     change ->> 'name',
@@ -69,7 +79,29 @@ begin
   );
 end;
 $$;
-revoke execute on function public.save_coach_recipe(bigint, jsonb) from public, anon, authenticated;
+revoke execute on function public.save_coach_recipe(bigint, jsonb, jsonb)
+  from public, anon, authenticated;
+
+-- Locks the user's recipes a change of a recipe touches, in the order of their ids: the one it
+-- changes, and any of the name it gives, which it may not take. As apply_assistant_change() and
+-- decide_coach_proposal() both take them, after the user's lock.
+create function public.lock_coach_recipes(user_id uuid, change jsonb)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform 1 from public.recipes r
+  where r.user_id = lock_coach_recipes.user_id
+    and (
+      public.food_name_key(r.name) = public.food_name_key(change ->> 'name')
+      or r.id::text = change ->> 'id'
+    )
+  order by r.id
+  for update;
+end;
+$$;
+revoke execute on function public.lock_coach_recipes(uuid, jsonb) from public, anon, authenticated;
 
 -- As before (20261209160200), and a recipe to change as it is now.
 create or replace function public.coach_proposal_state(
@@ -196,8 +228,13 @@ begin
       set archived_at = now(), archive_reason = change ->> 'reason'
       where n.id = (change ->> 'id')::bigint and n.user_id = (select auth.uid());
     -- Through save_recipe(), as the app saves one, with its checks and limits.
-    when 'recipe' then perform public.save_coach_recipe(null, change);
-    when 'recipe_change' then perform public.save_coach_recipe((change ->> 'id')::bigint, change);
+    when 'recipe' then perform public.save_coach_recipe(null, change, null);
+    when 'recipe_change' then
+      perform public.save_coach_recipe(
+        (change ->> 'id')::bigint,
+        change,
+        public.coach_recipe_of((change ->> 'id')::bigint) -> 'ingredients'
+      );
     when 'favourites' then
       perform public.check_coach_foods(change -> 'add');
       perform public.star_coach_foods(change -> 'add', true);
@@ -208,6 +245,81 @@ begin
     when 'new_workout' then perform public.save_workout(change, today);
     when 'workout_archive' then
       perform public.set_workout_active((change ->> 'workoutId')::bigint, false, today);
+  end case;
+end;
+$$;
+
+-- As before (20261209160200), and a change to a recipe undone to the recipe as it was.
+create or replace function public.undo_coach_change(
+  kind public.coach_proposal_kind,
+  change jsonb,
+  before jsonb,
+  after jsonb,
+  today date
+)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  previous_id bigint;
+begin
+  case kind
+    when 'food_log' then perform public.undo_food_log_change(change, before);
+    when 'alternative' then
+      previous_id := coalesce(
+        public.alternative_in_use(before),
+        (select (a ->> 'id')::bigint from jsonb_array_elements(after -> 'alternatives') a
+          where not (a ->> 'inUse')::boolean)
+      );
+      perform public.use_workout_alternative(previous_id, today);
+      if exists (
+        select 1 from jsonb_array_elements(before -> 'alternatives') a
+        where (a ->> 'id')::bigint = previous_id and a ->> 'name' is null
+      ) then
+        perform public.rename_workout_alternative(previous_id, '');
+      end if;
+      perform public.delete_workout_alternative(public.alternative_in_use(after));
+    when 'alternative_switch' then
+      perform public.use_workout_alternative(public.alternative_in_use(before), today);
+    -- Back in use, as the user restores a past note in the notebook.
+    when 'note_archive' then
+      update public.coach_notes n
+      set archived_at = null, archive_reason = null
+      where n.id = (change ->> 'id')::bigint and n.user_id = (select auth.uid());
+    when 'recipe' then
+      update public.recipes r
+      set archived_at = now()
+      where r.id = (after ->> 'id')::bigint and r.user_id = (select auth.uid());
+    when 'favourites' then
+      perform public.star_coach_foods(change -> 'add', false);
+      perform public.star_coach_foods(change -> 'remove', true);
+    -- The day's weight as it was, or none: the user deletes no weight in the app, so the entry goes
+    -- as the proposal put it there.
+    when 'weight' then
+      if before is null then
+        delete from public.weight_entries e
+        where e.user_id = (select auth.uid()) and e.measured_on = (change ->> 'day')::date;
+      else
+        update public.weight_entries e
+        set weight_kg = (before ->> 'weightKg')::numeric,
+          from_health = (before ->> 'fromHealth')::boolean,
+          source = before ->> 'source'
+        where e.user_id = (select auth.uid()) and e.measured_on = (change ->> 'day')::date;
+      end if;
+      perform public.refresh_day_nutrition_targets(today);
+    -- The workout it saved, deleted as the app deletes one: the ids its name has now and had not.
+    when 'new_workout' then
+      perform public.delete_workout(w::bigint, today)
+      from jsonb_object_keys(after) w
+      where not before ? w;
+    when 'workout_archive' then
+      perform public.set_workout_active((change ->> 'workoutId')::bigint, true, today);
+    -- The recipe as it was, its ingredients as they were even if a food was deleted since.
+    when 'recipe_change' then
+      perform public.save_coach_recipe((before ->> 'id')::bigint, before, before -> 'ingredients');
+    -- A note's change too: what it replaces names every field it may change.
+    else perform public.apply_coach_change(kind, before, today);
   end case;
 end;
 $$;
@@ -227,6 +339,7 @@ as $$
 declare
   before jsonb;
   names text[];
+  named jsonb;
 begin
   case kind
     when 'workout' then
@@ -377,8 +490,8 @@ begin
       raise exception 'Recipe not found' using errcode = 'P0002';
     end if;
     -- Renamed, it may not take the name of another recipe in use.
-    if public.coach_recipe_state(change) ->> 'id' is distinct from change ->> 'id'
-      and public.coach_recipe_state(change) is not null then
+    named := public.coach_recipe_state(change);
+    if named is not null and named ->> 'id' is distinct from change ->> 'id' then
       raise exception 'A recipe of that name exists' using errcode = 'BB068';
     end if;
   end if;
@@ -454,14 +567,7 @@ begin
       public.workout_to_propose((change ->> 'workoutId')::bigint), change -> 'edit'
     ));
   elsif kind in ('recipe', 'recipe_change') then
-    perform 1 from public.recipes r
-    where r.user_id = caller_id
-      and (
-        public.food_name_key(r.name) = public.food_name_key(change ->> 'name')
-        or r.id::text = change ->> 'id'
-      )
-    order by r.id
-    for update;
+    perform public.lock_coach_recipes(caller_id, change);
   end if;
   checked := public.checked_coach_change(kind, change, null, apply_assistant_change.today);
   perform public.apply_coach_change(kind, checked -> 'change', apply_assistant_change.today);
@@ -521,14 +627,7 @@ begin
       where e.id = any (public.food_log_entry_ids(proposal.change)) and e.user_id = proposal.user_id
       for update;
     when 'recipe', 'recipe_change' then
-      perform 1 from public.recipes r
-      where r.user_id = proposal.user_id
-        and (
-          public.food_name_key(r.name) = public.food_name_key(proposal.change ->> 'name')
-          or r.id::text = proposal.change ->> 'id'
-        )
-      order by r.id
-      for update;
+      perform public.lock_coach_recipes(proposal.user_id, proposal.change);
     else null;
   end case;
 
