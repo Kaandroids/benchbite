@@ -18,7 +18,7 @@ import type {
   ProposalCard,
 } from '../_shared/coach/chat.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
-import { favouriteFoods, foodIdOf, isSameFood } from '../_shared/coach/own_foods.ts';
+import { favouriteFoods, isSameFood } from '../_shared/coach/own_foods.ts';
 import {
   ENTRY_FOOD,
   entryNames,
@@ -49,7 +49,13 @@ import { matchItems } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { mealAt } from './meal_card.ts';
-import { favouriteOf, foodsNamed, type RecipeIngredient, recipeCard } from './own_foods.ts';
+import {
+  favouriteOf,
+  foodIdOf,
+  foodsNamed,
+  type RecipeIngredient,
+  recipeCard,
+} from './own_foods.ts';
 
 export type ToolContext = ReadContext & {
   /** The thread the answer goes on in, which a proposal or a meal card belongs to. */

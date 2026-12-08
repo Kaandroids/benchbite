@@ -1,15 +1,36 @@
 // What Bite's proposals of a recipe and of changes to the favourites (ADR 0172) need of the foods:
-// the food each name Bite gives is, as search_foods() names it, and the cards.
+// how a proposal names a food, the food each name Bite gives is, as search_foods() names it, and
+// the cards.
 import type {
   CardFavourite,
   CardIngredient,
   PortionUnit,
   ProposalCard,
 } from '../_shared/coach/chat.ts';
-import { nameKey, tenth } from '../_shared/foods.ts';
+import { nameKey, refOfRow, tenth } from '../_shared/foods.ts';
 import { type FoundFood, searchOnce } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import type { Client } from '../_shared/supabase.ts';
+
+/** A food as a proposal names it, as the database does: by exactly one of its ids. */
+export type FoodId =
+  | { foodId: string }
+  | { customFoodId: number }
+  | {
+      recipeId: number;
+    };
+
+export function foodIdOf(food: FoundFood): FoodId {
+  const ref = refOfRow(food);
+  switch (ref.kind) {
+    case 'recipe':
+      return { recipeId: ref.id };
+    case 'custom':
+      return { customFoodId: ref.id };
+    case 'library':
+      return { foodId: ref.id };
+  }
+}
 
 /**
  * The food each of `names` is, of those search_foods() finds for it, as the user: one whose name

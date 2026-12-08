@@ -5,26 +5,6 @@ import type { FoundFood } from '../meal/match.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
 
-/** A food as a proposal names it, as the database does: by exactly one of its ids. */
-export type FoodId =
-  | { foodId: string }
-  | { customFoodId: number }
-  | {
-      recipeId: number;
-    };
-
-export function foodIdOf(food: FoundFood): FoodId {
-  const ref = refOfRow(food);
-  switch (ref.kind) {
-    case 'recipe':
-      return { recipeId: ref.id };
-    case 'custom':
-      return { customFoodId: ref.id };
-    case 'library':
-      return { foodId: ref.id };
-  }
-}
-
 /** Whether two rows are the same food. */
 export function isSameFood(a: FoundFood, b: FoundFood): boolean {
   const [x, y] = [refOfRow(a), refOfRow(b)];
