@@ -88,12 +88,13 @@ begin
       workout, '{exercises}', public.edited_workout_exercises(workout, change)
     );
     -- An exercise swapped in or added takes the rest the change gives it; without one, none for a
-    -- distance, as the app's editor gives it, else the rest it has.
+    -- distance out of a superset, as the app's editor gives it, else the rest it has.
     workout := jsonb_set(workout, '{exercises}', (
       select jsonb_agg(
         case
           when incoming.rest is not null then e.value || jsonb_build_object('restSeconds', incoming.rest)
           when incoming.id is not null and public.target_kind(x) = 'distance'
+            and jsonb_typeof(e.value -> 'superset') is distinct from 'number'
             then e.value || '{"restSeconds": 0}'
           else e.value
         end
@@ -101,19 +102,42 @@ begin
       )
       from jsonb_array_elements(workout -> 'exercises') with ordinality e
       left join lateral (
-        select i ->> 'id' as id, nullif(i -> 'restSeconds', 'null') as rest
+        select items.id, nullif(items.rest, 'null') as rest
         from (
-          select jsonb_build_object('id', s ->> 'with', 'restSeconds', s -> 'restSeconds') i
+          select s ->> 'with' as id, s -> 'restSeconds' as rest
           from jsonb_array_elements(coalesce(change -> 'swaps', '[]')) s
           union all
-          select jsonb_build_object('id', a ->> 'exerciseId', 'restSeconds', a -> 'restSeconds')
+          select a ->> 'exerciseId', a -> 'restSeconds'
           from jsonb_array_elements(coalesce(change -> 'add', '[]')) a
         ) items
-        where i ->> 'id' = e.value ->> 'exerciseId'
+        where items.id = e.value ->> 'exerciseId'
       ) incoming on true
       left join public.exercises x on x.id = e.value ->> 'exerciseId'
     ));
   end if;
+  -- The exercises of a superset share one rest (check_supersets()): one the change gives an
+  -- exercise of it goes to all of them, as the app's editor does (src/workouts/supersets.ts). Two
+  -- different ones for the same superset are left to that check to refuse.
+  workout := jsonb_set(workout, '{exercises}', coalesce((
+    select jsonb_agg(
+      case when shared.rests = 1 then e.value || jsonb_build_object('restSeconds', shared.rest)
+        else e.value end
+      order by e.ordinality
+    )
+    from jsonb_array_elements(workout -> 'exercises') with ordinality e
+    left join lateral (
+      select count(distinct (m.value ->> 'restSeconds')::integer) as rests, min((m.value ->> 'restSeconds')::integer) as rest
+      from jsonb_array_elements(workout -> 'exercises') m
+      where jsonb_typeof(e.value -> 'superset') = 'number'
+        and m.value -> 'superset' = e.value -> 'superset'
+        and m.value ->> 'exerciseId' in (
+          select a ->> 'exerciseId' from jsonb_array_elements(adjust) a where a ? 'restSeconds'
+          union all
+          select s ->> 'with' from jsonb_array_elements(coalesce(change -> 'swaps', '[]')) s
+          where jsonb_typeof(s -> 'restSeconds') = 'number'
+        )
+    ) shared on true
+  ), '[]'));
   if change ? 'name' then
     workout := jsonb_set(workout, '{name}', change -> 'name');
   end if;

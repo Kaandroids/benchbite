@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -169,6 +169,39 @@ select is(
    where workout_id = current_setting('test.c')::bigint and position = 0),
   '[{"weightKg": 50, "reps": 6}]'::jsonb,
   'It sets the sets'' own targets it is given'
+);
+
+-- A superset's exercises share one rest (check_supersets()).
+select set_config('test.d', public.save_workout(jsonb_build_object('name', 'Pair',
+  'weekdays', '[]'::jsonb, 'exercises', '[
+    {"exerciseId": "Barbell_Bench_Press_-_Medium_Grip", "sets": 3,
+     "target": {"reps": {"min": 8, "max": 12}}, "restSeconds": 90, "superset": 1},
+    {"exerciseId": "Pullups", "sets": 3,
+     "target": {"reps": {"min": 5, "max": 8}}, "restSeconds": 90, "superset": 1}]'::jsonb
+  ), current_date)::text, true);
+select public.change_workout(current_setting('test.d')::bigint,
+  '{"adjust": [{"exerciseId": "Pullups", "restSeconds": 60}]}', current_date);
+select results_eq(
+  $$ select rest_seconds::integer from public.workout_exercises
+     where workout_id = current_setting('test.d')::bigint order by position $$,
+  $$ values (60), (60) $$,
+  'A rest given to an exercise of a superset goes to all of them'
+);
+select public.change_workout(current_setting('test.d')::bigint,
+  '{"swaps": [{"replace": "Pullups", "with": "Rowing_Stationary", "sets": 1,
+               "target": {"meters": 500}}]}', current_date);
+select results_eq(
+  $$ select exercise_id, rest_seconds::integer from public.workout_exercises
+     where workout_id = current_setting('test.d')::bigint order by position $$,
+  $$ values ('Barbell_Bench_Press_-_Medium_Grip', 60), ('Rowing_Stationary', 60) $$,
+  'A distance swapped into a superset keeps its rest'
+);
+select throws_ok(
+  $$ select public.change_workout(current_setting('test.d')::bigint,
+       '{"adjust": [{"exerciseId": "Barbell_Bench_Press_-_Medium_Grip", "restSeconds": 30},
+                    {"exerciseId": "Rowing_Stationary", "restSeconds": 50}]}', current_date) $$,
+  'BB057', null,
+  'Two rests for one superset are refused'
 );
 
 reset role;
