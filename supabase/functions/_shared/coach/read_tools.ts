@@ -65,7 +65,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workout_history',
     description:
-      "The user's training day by day, from one day to another: the workouts the plan had on each day, before any move to another day; each workout of the day with its status, done, missed, skipped (the user chose to), due (today or later, not done yet) or extra (done on a day it was not due), a moved one on the day it moved to with the day it was planned for; and how long and how much they lifted, extra workouts included, in the user's unit of workout weights as the field's name says.",
+      "The user's training day by day, from one day to another: the workouts the plan had on each day, before any move to another day; each workout of the day with its status, done, missed, skipped (the user chose to), due (today or later, not done yet) or extra (done on a day it was not due, or again on a day it was done), a moved one on the day it moved to with the day it was planned for; and how long and how much they lifted, extra workouts included, in the user's unit of workout weights as the field's name says.",
     args: z
       .object({
         from: DAY.describe('The first day, YYYY-MM-DD.'),
