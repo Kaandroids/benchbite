@@ -1386,6 +1386,7 @@ export type Database = {
       };
       meal_entries: {
         Row: {
+          assistant_client_id: string | null;
           carbs_g: number | null;
           carbs_per_100g: number;
           created_at: string;
@@ -1408,6 +1409,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assistant_client_id?: string | null;
           carbs_g?: never;
           carbs_per_100g?: number;
           created_at?: string;
@@ -1429,6 +1431,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          assistant_client_id?: string | null;
           carbs_g?: never;
           carbs_per_100g?: number;
           created_at?: string;
@@ -1525,6 +1528,7 @@ export type Database = {
       };
       own_nutrition_targets: {
         Row: {
+          assistant_client_id: string | null;
           calories: number;
           carbs_g: number;
           fat_g: number;
@@ -1535,6 +1539,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assistant_client_id?: string | null;
           calories: number;
           carbs_g: number;
           fat_g: number;
@@ -1544,6 +1549,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          assistant_client_id?: string | null;
           calories?: number;
           carbs_g?: number;
           fat_g?: number;
@@ -2111,6 +2117,7 @@ export type Database = {
       };
       weight_entries: {
         Row: {
+          assistant_client_id: string | null;
           created_at: string;
           from_health: boolean;
           id: number;
@@ -2121,6 +2128,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assistant_client_id?: string | null;
           created_at?: string;
           from_health?: boolean;
           id?: never;
@@ -2130,6 +2138,7 @@ export type Database = {
           weight_kg: number;
         };
         Update: {
+          assistant_client_id?: string | null;
           created_at?: string;
           from_health?: boolean;
           id?: never;
@@ -2257,6 +2266,7 @@ export type Database = {
           active_kcal: number | null;
           alternative_name: string | null;
           alternative_position: number | null;
+          assistant_client_id: string | null;
           client_id: string | null;
           estimated_kcal: number | null;
           finished_at: string;
@@ -2282,6 +2292,7 @@ export type Database = {
           active_kcal?: number | null;
           alternative_name?: string | null;
           alternative_position?: number | null;
+          assistant_client_id?: string | null;
           client_id?: string | null;
           estimated_kcal?: number | null;
           finished_at: string;
@@ -2306,6 +2317,7 @@ export type Database = {
           active_kcal?: number | null;
           alternative_name?: string | null;
           alternative_position?: number | null;
+          assistant_client_id?: string | null;
           client_id?: string | null;
           estimated_kcal?: number | null;
           finished_at?: string;
@@ -2370,6 +2382,7 @@ export type Database = {
       workouts: {
         Row: {
           active: boolean;
+          assistant_client_id: string | null;
           created_at: string;
           estimated_minutes: number;
           held: boolean;
@@ -2383,6 +2396,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           active?: boolean;
+          assistant_client_id?: string | null;
           created_at?: string;
           estimated_minutes: number;
           held?: boolean;
@@ -2395,6 +2409,7 @@ export type Database = {
         };
         Update: {
           active?: boolean;
+          assistant_client_id?: string | null;
           created_at?: string;
           estimated_minutes?: number;
           held?: boolean;
@@ -3318,6 +3333,13 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      max_heart_rate: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bpm: number;
+          measured: boolean;
+        }[];
       };
       metric_target_kind: {
         Args: { metrics: Database['public']['Enums']['exercise_metric'][] };
