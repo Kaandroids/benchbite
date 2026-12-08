@@ -232,9 +232,9 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workouts',
     description:
-      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets and targets, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
+      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets, targets and rest in seconds, the user's own target for each set where they set them (weight in the user's unit of workout weights, as its field's name says, and reps or seconds), which come before the range, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
     args: z.object({}),
-    run: async (_args, { supabase, language }) => {
+    run: async (_args, { supabase, language, workoutUnit }) => {
       const workouts = read(await planWorkouts(supabase));
       const names = await exerciseNames(supabase, language, [
         ...workouts.flatMap((w) => w.workout_exercises.map((e) => e.exercise_id)),
@@ -252,7 +252,12 @@ export const READ_TOOLS = [
           name: named(e.exercise_id),
           sets: e.sets,
           target: targetOf(e),
+          restSeconds: e.rest_seconds,
           ...(e.superset != null && { superset: e.superset }),
+          ...(Array.isArray(e.set_targets) &&
+            e.set_targets.length > 0 && {
+              setTargets: (e.set_targets as SetTarget[]).map((t) => setTargetIn(t, workoutUnit)),
+            }),
         })),
         ...(workout.workout_alternatives.length > 0 && {
           alternatives: workout.workout_alternatives.map((a) => ({
@@ -417,12 +422,24 @@ function planWorkouts(supabase: Client) {
   return supabase
     .from('workouts')
     .select(
-      'id, name, type, weekdays, workout_exercises (exercise_id, sets, target_reps_min, target_reps_max, target_seconds, target_meters, position, superset), workout_alternatives (id, name, position, in_use, exercises)',
+      'id, name, type, weekdays, workout_exercises (exercise_id, sets, target_reps_min, target_reps_max, target_seconds, target_meters, rest_seconds, set_targets, position, superset), workout_alternatives (id, name, position, in_use, exercises)',
     )
     .eq('active', true)
     .order('id')
     .order('position', { referencedTable: 'workout_exercises' })
     .order('position', { referencedTable: 'workout_alternatives' });
+}
+
+/** The user's own target for one set (ADR 0138), as workout_exercises keeps it. */
+type SetTarget = { weightKg?: number | null; reps?: number | null; seconds?: number | null };
+
+/** A set's own target, its weight in the user's unit, with only what it has. */
+function setTargetIn(target: SetTarget, unit: WeightUnit) {
+  return {
+    ...(target.weightKg != null && { [unitKey('weight', unit)]: weightIn(unit, target.weightKg) }),
+    ...(target.reps != null && { reps: target.reps }),
+    ...(target.seconds != null && { seconds: target.seconds }),
+  };
 }
 
 /** An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061). */
