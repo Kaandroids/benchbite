@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(21);
 
 select is(
   public.custom_access_token_hook(
@@ -58,9 +58,11 @@ select is(
   array[
     'check_app_version()', 'day_nutrition(date,date,date)', 'day_training(date,date,date)',
     'food_name_key(text)', 'food_name_pattern(text)', 'food_search_term(text)', 'has_premium()',
-    'list_favourite_foods(text)', 'loggable_foods(text)', 'one_rep_max(numeric,integer)',
+    'list_favourite_foods(text)', 'loggable_foods(text)',
+    'metric_target_kind(exercise_metric[])',
+    'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
-    'search_foods(text,text,boolean)'
+    'search_foods(text,text,boolean)', 'target_kind(exercises)'
   ],
   'The role calls only the read functions of the connector (ADR 0208)'
 );
@@ -123,6 +125,36 @@ select results_eq(
   'select r.user_id from public.recipe_ingredients i join public.recipes r on r.id = i.recipe_id',
   $$ values ('00000000-0000-0000-0000-00000000000a'::uuid) $$,
   'Its recipes'' ingredients too, which are the user''s through the recipe'
+);
+-- Each read the tools make runs as the role, with every function it calls inside: a grant missing
+-- there fails only when it is called, as metric_target_kind(), inside target_kind(), did (#847).
+select lives_ok(
+  $$ select public.planned_workouts(current_date - 7, current_date, current_date),
+       public.day_training(current_date - 7, current_date, current_date),
+       public.day_nutrition(current_date - 7, current_date, current_date) $$,
+  'It reads the days of the plan, of training and of eating'
+);
+select lives_ok('select * from public.record_history()', 'It reads the records');
+select lives_ok(
+  $$ select * from public.search_foods('en', 'oat', true) $$,
+  'It searches the foods, its own included'
+);
+select lives_ok('select * from public.list_favourite_foods(''en'')', 'It reads the favourites');
+select lives_ok(
+  'select e.id, public.target_kind(e) from public.exercises e limit 5',
+  'It reads the kind of target of the exercises'
+);
+select lives_ok(
+  $$ select w.id, we.exercise_id, wa.exercises from public.workouts w
+       left join public.workout_exercises we on we.workout_id = w.id
+       left join public.workout_alternatives wa on wa.workout_id = w.id;
+     select m.id, c.name, r.name from public.meal_entries m
+       left join public.custom_foods c on c.id = m.custom_food_id
+       left join public.recipes r on r.id = m.recipe_id;
+     select food_id, language, name from public.food_names limit 1;
+     select exercise_id, name from public.exercise_translations limit 1;
+     select weight_unit from public.profiles $$,
+  'It reads the tables the tools read'
 );
 select throws_ok(
   'delete from public.weight_entries',
