@@ -1,0 +1,580 @@
+-- A change to one of the user's recipes (#875, ADR 0212): its name, servings, their unit and its
+-- ingredients, each change naming the whole recipe, as a workout's does. Bite proposes it on a
+-- card the user applies, a connected assistant makes it at once; both through save_recipe(), as
+-- the app saves one, so meals logged with the recipe before keep their values. Undoing it saves the
+-- recipe as it was. Neither deletes a recipe, which stays the app's.
+
+-- One of the caller's recipes in use, by its id, as coach_recipe_state() gives one by its name;
+-- null when it is not theirs, or archived.
+create function public.coach_recipe_of(recipe_id bigint)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', r.id,
+    'name', r.name,
+    'servings', r.servings,
+    'servingUnit', r.serving_unit,
+    'ingredients', (
+      select jsonb_agg(
+        jsonb_strip_nulls(jsonb_build_object(
+          'foodId', i.food_id,
+          'customFoodId', i.custom_food_id,
+          'grams', i.grams,
+          'portionUnit', i.portion_unit,
+          'portionCount', i.portion_count
+        ))
+        order by i.position
+      )
+      from public.recipe_ingredients i
+      where i.recipe_id = r.id
+    )
+  )
+  from public.recipes r
+  where r.id = coach_recipe_of.recipe_id
+    and r.user_id = (select auth.uid())
+    and r.archived_at is null;
+$$;
+revoke execute on function public.coach_recipe_of(bigint) from public, anon, authenticated;
+
+-- A recipe a change names, saved through save_recipe(): a new one without an id, else the one of
+-- its id. Its foods are checked first, as Bite's and the assistant's are.
+create function public.save_coach_recipe(recipe_id bigint, change jsonb)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform public.check_coach_foods(change -> 'ingredients');
+  perform public.save_recipe(
+    save_coach_recipe.recipe_id,
+    change ->> 'name',
+    (change ->> 'servings')::smallint,
+    (change ->> 'servingUnit')::public.portion_unit,
+    (
+      select jsonb_agg(
+        jsonb_strip_nulls(jsonb_build_object(
+          'food_id', i -> 'foodId',
+          'custom_food_id', i -> 'customFoodId',
+          'grams', i -> 'grams',
+          'portion_unit', i -> 'portionUnit',
+          'portion_count', i -> 'portionCount'
+        ))
+        order by n
+      )
+      from jsonb_array_elements(change -> 'ingredients') with ordinality as x(i, n)
+    )
+  );
+end;
+$$;
+revoke execute on function public.save_coach_recipe(bigint, jsonb) from public, anon, authenticated;
+
+-- As before (20261209160200), and a recipe to change as it is now.
+create or replace function public.coach_proposal_state(
+  kind public.coach_proposal_kind,
+  change jsonb
+)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select case
+    when kind = 'workout' then public.saved_workout((change ->> 'id')::bigint)
+    when kind = 'targets' then (
+      select jsonb_build_object(
+        'calories', o.calories,
+        'proteinG', o.protein_g,
+        'carbsG', o.carbs_g,
+        'fatG', o.fat_g,
+        'inUse', o.in_use
+      )
+      from public.own_nutrition_targets o
+      where o.user_id = (select auth.uid())
+    )
+    when kind = 'food_log' then public.food_log_entries(public.food_log_entry_ids(change))
+    when kind = 'workouts' then (
+      select case when bool_and(saved is not null)
+        then jsonb_build_object('workouts', jsonb_agg(saved order by n)) end
+      from (
+        select public.saved_workout((w ->> 'id')::bigint) as saved, n
+        from jsonb_array_elements(change -> 'workouts') with ordinality as x(w, n)
+      ) s
+    )
+    when kind in ('alternative', 'alternative_switch') then
+      public.coach_alternatives_state((change ->> 'workoutId')::bigint)
+    -- Named as a `note` change names it, the day to ask again even when there is none, so that
+    -- undoing a change applies it as it was.
+    when kind in ('note', 'note_archive') then (
+      select jsonb_build_object(
+        'id', n.id,
+        'category', n.category,
+        'text', n.text,
+        'reviewOn', n.review_on,
+        'archived', n.archived_at is not null
+      )
+      from public.coach_notes n
+      where n.id = (change ->> 'id')::bigint and n.user_id = (select auth.uid()) and not n.asked
+    )
+    when kind = 'recipe' then public.coach_recipe_state(change)
+    when kind = 'recipe_change' then public.coach_recipe_of((change ->> 'id')::bigint)
+    when kind = 'favourites' then public.coach_favourites_state(change)
+    -- The day's weight as the user has it, from the health store or not; null without one.
+    when kind = 'weight' then (
+      select jsonb_build_object('weightKg', e.weight_kg, 'fromHealth', e.from_health, 'source', e.source)
+      from public.weight_entries e
+      where e.user_id = (select auth.uid()) and e.measured_on = (change ->> 'day')::date
+    )
+    -- The user's active workouts of its name, each as saved, so that one saved since tells the new
+    -- one apart, and a change to it since refuses undoing, as for the other kinds.
+    when kind = 'new_workout' then (
+      select coalesce(jsonb_object_agg(w.id, public.saved_workout(w.id)), '{}')
+      from public.workouts w
+      where w.user_id = (select auth.uid()) and w.active and w.name = change ->> 'name'
+    )
+    when kind = 'workout_archive' then (
+      select jsonb_build_object('active', w.active)
+      from public.workouts w
+      where w.id = (change ->> 'workoutId')::bigint and w.user_id = (select auth.uid())
+    )
+  end;
+$$;
+
+-- As before (20261209160200), a new recipe saved by save_coach_recipe(), and a changed one.
+create or replace function public.apply_coach_change(
+  kind public.coach_proposal_kind,
+  change jsonb,
+  today date
+)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  workout jsonb;
+  added_id bigint;
+begin
+  case kind
+    when 'workout' then perform public.save_workout(change, today);
+    when 'targets' then
+      if change is null then
+        perform public.clear_own_nutrition_targets(today);
+      else
+        perform public.save_own_nutrition_targets(change, today);
+      end if;
+    when 'food_log' then perform public.apply_food_log_change(change);
+    when 'workouts' then
+      for workout in select w from jsonb_array_elements(change -> 'workouts') w loop
+        perform public.save_workout(workout, today);
+      end loop;
+    when 'alternative' then
+      added_id := public.add_workout_alternative(
+        (change ->> 'workoutId')::bigint, today, change ->> 'name', change -> 'exercises'
+      );
+      if change ? 'currentName' then
+        perform public.rename_workout_alternative(
+          public.alternative_in_use(
+            public.coach_alternatives_state((change ->> 'workoutId')::bigint)
+          ),
+          change ->> 'currentName'
+        );
+      end if;
+      perform public.use_workout_alternative(added_id, today);
+    when 'alternative_switch' then
+      perform public.use_workout_alternative((change ->> 'alternativeId')::bigint, today);
+    -- Only what the change names: a day to ask again given as null clears it.
+    when 'note' then
+      update public.coach_notes n
+      set category = coalesce((change ->> 'category')::public.coach_note_category, n.category),
+        text = coalesce(change ->> 'text', n.text),
+        review_on = case when change ? 'reviewOn' then (change ->> 'reviewOn')::date else n.review_on end
+      where n.id = (change ->> 'id')::bigint and n.user_id = (select auth.uid());
+    when 'note_archive' then
+      update public.coach_notes n
+      set archived_at = now(), archive_reason = change ->> 'reason'
+      where n.id = (change ->> 'id')::bigint and n.user_id = (select auth.uid());
+    -- Through save_recipe(), as the app saves one, with its checks and limits.
+    when 'recipe' then perform public.save_coach_recipe(null, change);
+    when 'recipe_change' then perform public.save_coach_recipe((change ->> 'id')::bigint, change);
+    when 'favourites' then
+      perform public.check_coach_foods(change -> 'add');
+      perform public.star_coach_foods(change -> 'add', true);
+      perform public.star_coach_foods(change -> 'remove', false);
+    -- As the app logs the weight, with its checks: today, or a recent day the health store filled.
+    when 'weight' then
+      perform public.log_weight((change ->> 'weightKg')::numeric, today, (change ->> 'day')::date);
+    when 'new_workout' then perform public.save_workout(change, today);
+    when 'workout_archive' then
+      perform public.set_workout_active((change ->> 'workoutId')::bigint, false, today);
+  end case;
+end;
+$$;
+
+-- As before (20261209160200), and a change to a recipe: whole, of one of the user's, and named
+-- apart from their others.
+create or replace function public.checked_coach_change(
+  kind public.coach_proposal_kind,
+  change jsonb,
+  thread_id bigint,
+  today date
+)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  before jsonb;
+  names text[];
+begin
+  case kind
+    when 'workout' then
+      -- A change names every field, so that one left out never empties it.
+      if not public.is_whole_workout(change) then
+        raise exception 'A workout change needs its id, name, weekdays and exercises'
+          using errcode = '22023';
+      end if;
+    when 'targets' then
+      if not (change ? 'calories' and change ? 'proteinG' and change ? 'carbsG' and change ? 'fatG') then
+        raise exception 'A targets change needs calories, protein, carbs and fat'
+          using errcode = '22023';
+      end if;
+      change := change || '{"inUse": true}';
+      perform public.check_coach_targets(change);
+    when 'food_log' then
+      change := public.food_log_change(change);
+    when 'workouts' then
+      if not coalesce(
+        jsonb_typeof(change -> 'workouts') = 'array'
+          and jsonb_array_length(change -> 'workouts') between 1 and 3
+          and (
+            select bool_and(public.is_whole_workout(w)) and count(distinct w ->> 'id') = count(*)
+            from jsonb_array_elements(change -> 'workouts') w
+          ),
+        false
+      ) then
+        raise exception 'A change to workouts names 1 to 3 different ones, each whole'
+          using errcode = '22023';
+      end if;
+    when 'alternative' then
+      if not coalesce(
+        change ? 'workoutId' and jsonb_typeof(change -> 'name') = 'string'
+          and btrim(change ->> 'name') <> ''
+          and coalesce(jsonb_typeof(change -> 'currentName'), 'null') in ('string', 'null')
+          and jsonb_typeof(change -> 'exercises') = 'array'
+          and jsonb_array_length(change -> 'exercises') > 0,
+        false
+      ) then
+        raise exception 'An alternative needs its workout, name and exercises'
+          using errcode = '22023';
+      end if;
+      change := jsonb_strip_nulls(change || jsonb_build_object(
+        'name', btrim(change ->> 'name'),
+        'currentName', nullif(btrim(change ->> 'currentName'), '')
+      ));
+    when 'alternative_switch' then
+      if not (change ? 'workoutId' and change ? 'alternativeId') then
+        raise exception 'A switch needs its workout and alternative' using errcode = '22023';
+      end if;
+    when 'note' then
+      if not coalesce(
+        jsonb_typeof(change -> 'id') = 'number'
+          and (change ? 'category' or change ? 'text' or change ? 'reviewOn'),
+        false
+      ) then
+        raise exception 'A note change needs its id and what to change' using errcode = '22023';
+      end if;
+      -- Only the fields it may change, so that nothing else is set on the note.
+      change := jsonb_build_object('id', change -> 'id')
+        || jsonb_strip_nulls(jsonb_build_object(
+          'category', change -> 'category', 'text', change -> 'text'
+        ))
+        || case when change ? 'reviewOn'
+          then jsonb_build_object('reviewOn', change -> 'reviewOn') else '{}' end;
+      change := coalesce((
+        select p.change from public.coach_proposals p
+        where p.thread_id = checked_coach_change.thread_id
+          and p.user_id = (select auth.uid())
+          and p.kind = 'note'
+          and p.status = 'pending'
+          and p.expires_at > now()
+          and p.change -> 'id' = checked_coach_change.change -> 'id'
+          -- Only while the note is as it saw it, or it would undo what the user changed since.
+          and p.before = public.coach_proposal_state('note', checked_coach_change.change)
+        order by p.id desc
+        limit 1
+      ), '{}') || checked_coach_change.change;
+    when 'note_archive' then
+      if not coalesce(
+        jsonb_typeof(change -> 'id') = 'number' and jsonb_typeof(change -> 'reason') = 'string',
+        false
+      ) then
+        raise exception 'Archiving a note needs its id and why' using errcode = '22023';
+      end if;
+      change := jsonb_build_object('id', change -> 'id', 'reason', change -> 'reason');
+    when 'recipe' then
+      change := public.coach_recipe_change(change);
+    -- A whole recipe, as a new one is, and the id of the one it changes.
+    when 'recipe_change' then
+      if coalesce(jsonb_typeof(change -> 'id'), '') <> 'number' then
+        raise exception 'A recipe change needs its id' using errcode = '22023';
+      end if;
+      change := jsonb_build_object('id', change -> 'id') || public.coach_recipe_change(change);
+    when 'favourites' then
+      change := public.coach_favourites_change(change);
+    -- A weight in kg, on today unless a day is given; log_weight() checks both.
+    when 'weight' then
+      if coalesce(jsonb_typeof(change -> 'weightKg'), '') <> 'number'
+        or coalesce(jsonb_typeof(change -> 'day'), 'string') <> 'string' then
+        raise exception 'A weight needs its kilograms' using errcode = '22023';
+      end if;
+      change := jsonb_build_object(
+        'weightKg', change -> 'weightKg',
+        'day', coalesce(change -> 'day', to_jsonb(checked_coach_change.today))
+      );
+    -- A whole workout but its id, which saving it gives.
+    when 'new_workout' then
+      if not coalesce(
+        jsonb_typeof(change -> 'name') = 'string' and btrim(change ->> 'name') <> ''
+          and jsonb_typeof(change -> 'weekdays') = 'array'
+          and jsonb_typeof(change -> 'exercises') = 'array'
+          and jsonb_array_length(change -> 'exercises') > 0,
+        false
+      ) then
+        raise exception 'A new workout needs its name, weekdays and exercises'
+          using errcode = '22023';
+      end if;
+      change := jsonb_build_object(
+        'name', btrim(change ->> 'name'),
+        'weekdays', change -> 'weekdays',
+        'exercises', change -> 'exercises'
+      );
+    when 'workout_archive' then
+      if coalesce(jsonb_typeof(change -> 'workoutId'), '') <> 'number' then
+        raise exception 'Archiving needs the workout' using errcode = '22023';
+      end if;
+      change := jsonb_build_object('workoutId', change -> 'workoutId');
+  end case;
+
+  before := public.coach_proposal_state(kind, change);
+  if kind in ('workout', 'workouts', 'alternative', 'alternative_switch') and before is null then
+    raise exception 'Workout not found' using errcode = 'BB006';
+  end if;
+  -- One in the plan: an archived one is not there to archive.
+  if kind = 'workout_archive' and not coalesce((before ->> 'active')::boolean, false) then
+    raise exception 'Workout not found' using errcode = 'BB006';
+  end if;
+  -- A note in use only: neither archived nor waiting for the user's yes.
+  if kind in ('note', 'note_archive') and coalesce((before ->> 'archived')::boolean, true) then
+    raise exception 'Note not found' using errcode = 'P0002';
+  end if;
+  if kind = 'recipe' and before is not null then
+    raise exception 'A recipe of that name exists' using errcode = 'BB068';
+  end if;
+  if kind = 'recipe_change' then
+    if before is null then
+      raise exception 'Recipe not found' using errcode = 'P0002';
+    end if;
+    -- Renamed, it may not take the name of another recipe in use.
+    if public.coach_recipe_state(change) ->> 'id' is distinct from change ->> 'id'
+      and public.coach_recipe_state(change) is not null then
+      raise exception 'A recipe of that name exists' using errcode = 'BB068';
+    end if;
+  end if;
+  -- None of the foods to add is a favourite, and every one to remove is.
+  if kind = 'favourites' and before -> 'starred' <> change -> 'remove' then
+    raise exception 'A food to add is a favourite, or one to remove is not'
+      using errcode = 'BB069';
+  end if;
+
+  if kind = 'alternative' then
+    -- The one in use keeps a name it has.
+    if exists (
+      select 1 from jsonb_array_elements(before -> 'alternatives') a
+      where (a ->> 'inUse')::boolean and a ->> 'name' is not null
+    ) then
+      change := change - 'currentName';
+    end if;
+    names := array(
+      select lower(a ->> 'name') from jsonb_array_elements(before -> 'alternatives') a
+      where a ->> 'name' is not null
+    );
+    if lower(change ->> 'name') = any (names)
+      or lower(change ->> 'currentName') = any (names || lower(change ->> 'name')) then
+      raise exception 'An alternative of that name exists' using errcode = 'BB049';
+    end if;
+  elsif kind = 'alternative_switch' then
+    if not exists (
+      select 1 from jsonb_array_elements(before -> 'alternatives') a
+      where a -> 'id' = change -> 'alternativeId'
+    ) then
+      raise exception 'Alternative not found' using errcode = 'P0002';
+    end if;
+    if (change ->> 'alternativeId')::bigint = public.alternative_in_use(before) then
+      raise exception 'The alternative is in use already' using errcode = 'BB050';
+    end if;
+  end if;
+
+  return jsonb_build_object('change', change, 'before', before);
+end;
+$$;
+
+-- As before (20261209160200), and a change to one of the user's recipes.
+create or replace function public.apply_assistant_change(
+  kind public.coach_proposal_kind,
+  change jsonb,
+  today date
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller_id uuid := (select auth.uid());
+  checked jsonb;
+begin
+  if caller_id is null then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  if kind is null or kind not in ('alternative', 'alternative_switch', 'recipe', 'recipe_change', 'favourites') then
+    raise exception 'Not a change an assistant makes here' using errcode = '22023';
+  end if;
+  -- The user's lock, then the workout's and the recipe's rows, as decide_coach_proposal() takes them.
+  perform public.lock_user_limits(caller_id);
+  perform 1 from public.workouts w
+  where w.id = any (public.coach_proposal_workout_ids(kind, change)) and w.user_id = caller_id
+  for update;
+  if kind = 'alternative' then
+    if not (change ? 'edit') then
+      raise exception 'An alternative comes with its edit' using errcode = '22023';
+    end if;
+    change := (change - 'edit') || jsonb_build_object('exercises', public.edited_workout_exercises(
+      public.workout_to_propose((change ->> 'workoutId')::bigint), change -> 'edit'
+    ));
+  elsif kind in ('recipe', 'recipe_change') then
+    perform 1 from public.recipes r
+    where r.user_id = caller_id
+      and (
+        public.food_name_key(r.name) = public.food_name_key(change ->> 'name')
+        or r.id::text = change ->> 'id'
+      )
+    order by r.id
+    for update;
+  end if;
+  checked := public.checked_coach_change(kind, change, null, apply_assistant_change.today);
+  perform public.apply_coach_change(kind, checked -> 'change', apply_assistant_change.today);
+end;
+$$;
+
+-- As before (20261209160200), and a changed recipe's row locked as a new one's.
+create or replace function public.decide_coach_proposal(
+  proposal_id bigint,
+  decision public.coach_proposal_decision,
+  today date
+)
+returns public.coach_proposal_status
+language plpgsql
+-- Writes proposals, which callers may only read. The changes run as the owner, through
+-- save_workout(), save_own_nutrition_targets(), save_recipe(), the food log's and the
+-- alternatives' functions, which keep to the caller's own rows by auth.uid() themselves, past the
+-- tables' policies, and for a note, a recipe and the favourites as changes that keep to the
+-- caller's own by auth.uid() too.
+security definer
+set search_path = ''
+as $$
+declare
+  proposal public.coach_proposals;
+begin
+  -- A note's row before the user's lock, as propose_coach_change() takes them.
+  perform 1 from public.coach_notes n
+  where n.id = (
+      select (p.change ->> 'id')::bigint from public.coach_proposals p
+      where p.id = decide_coach_proposal.proposal_id
+        and p.user_id = (select auth.uid())
+        and p.kind in ('note', 'note_archive')
+    )
+    and n.user_id = (select auth.uid())
+  for update;
+  -- The user's lock first, as save_workout() takes it, then the workout's row, so that nothing
+  -- changes between the check and the change.
+  perform public.lock_user_limits((select auth.uid()));
+  select * into proposal from public.coach_proposals p
+  where p.id = decide_coach_proposal.proposal_id and p.user_id = (select auth.uid())
+  for update;
+  if not found then
+    raise exception 'Proposal not found' using errcode = 'P0002';
+  end if;
+  -- recalculate_nutrition_targets() changes the targets without the user's lock, and the app
+  -- changes entries and recipes without it, so their rows are locked too.
+  perform 1 from public.workouts w
+  where w.id = any (public.coach_proposal_workout_ids(proposal.kind, proposal.change))
+    and w.user_id = proposal.user_id
+  order by w.id
+  for update;
+  case proposal.kind
+    when 'targets' then
+      perform 1 from public.own_nutrition_targets o where o.user_id = proposal.user_id for update;
+    when 'food_log' then
+      perform 1 from public.meal_entries e
+      where e.id = any (public.food_log_entry_ids(proposal.change)) and e.user_id = proposal.user_id
+      for update;
+    when 'recipe', 'recipe_change' then
+      perform 1 from public.recipes r
+      where r.user_id = proposal.user_id
+        and (
+          public.food_name_key(r.name) = public.food_name_key(proposal.change ->> 'name')
+          or r.id::text = proposal.change ->> 'id'
+        )
+      order by r.id
+      for update;
+    else null;
+  end case;
+
+  case decision
+    when 'keep' then
+      if proposal.status <> 'pending' then
+        raise exception 'Proposal already decided' using errcode = 'BB036';
+      end if;
+      proposal.status := 'kept';
+    when 'apply' then
+      if proposal.status <> 'pending' or proposal.expires_at <= now() then
+        raise exception 'Proposal already decided or out of date' using errcode = 'BB036';
+      end if;
+      -- A weight is of the day it was proposed on, which the card calls today: on a later day it
+      -- is out of date, as log_weight() would refuse it (ADR 0211).
+      if proposal.kind = 'weight' and (proposal.change ->> 'day')::date <> decide_coach_proposal.today then
+        raise exception 'Proposal out of date' using errcode = 'BB036';
+      end if;
+      if public.coach_proposal_state(proposal.kind, proposal.change)
+        is distinct from proposal.before then
+        raise exception 'Changed since the proposal' using errcode = 'BB035';
+      end if;
+      -- The floor may have risen since, as with a sex set meanwhile.
+      if proposal.kind = 'targets' then
+        perform public.check_coach_targets(proposal.change);
+      end if;
+      perform public.apply_coach_change(proposal.kind, proposal.change, decide_coach_proposal.today);
+      proposal.after := public.coach_proposal_state(proposal.kind, proposal.change);
+      proposal.status := 'applied';
+    when 'undo' then
+      if proposal.status <> 'applied' then
+        raise exception 'Proposal not applied' using errcode = 'BB036';
+      end if;
+      if public.coach_proposal_state(proposal.kind, proposal.change)
+        is distinct from proposal.after then
+        raise exception 'Changed since the proposal was applied' using errcode = 'BB035';
+      end if;
+      perform public.undo_coach_change(
+        proposal.kind, proposal.change, proposal.before, proposal.after, decide_coach_proposal.today
+      );
+      proposal.status := 'undone';
+  end case;
+
+  update public.coach_proposals p
+  set status = proposal.status, after = proposal.after, decided_at = now()
+  where p.id = proposal.id;
+  return proposal.status;
+end;
+$$;
