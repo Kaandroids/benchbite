@@ -1894,3 +1894,52 @@ Deno.test('keeps a day without targets without them, not at 0', async () => {
     targetProteinG: null,
   });
 });
+
+Deno.test(
+  'names each workout of a day with what became of it, a moved one with its day',
+  async () => {
+    const rows: Record<string, unknown[]> = {
+      planned_workouts: [{ day: '2026-10-26', name: 'Push', type: 'push', workout_id: 1 }],
+      day_training: [
+        { day: '2026-10-26', done: 0, missed: 0, minutes: 0, lifted_kg: 0 },
+        { day: '2026-10-27', done: 1, missed: 0, minutes: 61, lifted_kg: 1120 },
+      ],
+      training_history: [
+        {
+          day: '2026-10-27',
+          workout_id: 1,
+          name: 'Push',
+          type: 'push',
+          status: 'done',
+          planned_for: '2026-10-26',
+        },
+        {
+          day: '2026-10-27',
+          workout_id: null,
+          name: null,
+          type: 'full_body',
+          status: 'extra',
+          planned_for: null,
+        },
+      ],
+    };
+    const history = await runTool('get_workout_history', { from: '2026-10-26', to: '2026-10-27' }, {
+      ...context,
+      workoutUnit: 'kg',
+      supabase: { rpc: (name: string) => Promise.resolve({ data: rows[name] ?? [], error: null }) },
+    } as unknown as ToolContext);
+    assertEquals(history, [
+      { day: '2026-10-26', planned: ['Push'], workouts: [], minutes: 0, liftedKg: 0 },
+      {
+        day: '2026-10-27',
+        planned: [],
+        workouts: [
+          { name: 'Push', status: 'done', plannedFor: '2026-10-26' },
+          { name: 'full body', status: 'extra' },
+        ],
+        minutes: 61,
+        liftedKg: 1120,
+      },
+    ]);
+  },
+);

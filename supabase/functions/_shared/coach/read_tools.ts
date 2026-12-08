@@ -65,7 +65,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workout_history',
     description:
-      "The user's training day by day, from one day to another: the workouts the plan had on each day, before any move to another day; how many workouts were done and missed, as they count on the day they were due, a moved one on the day it moved to; and how long and how much they lifted, extra workouts included, in the user's unit of workout weights as the field's name says.",
+      "The user's training day by day, from one day to another: the workouts the plan had on each day, before any move to another day; each workout of the day with its status, done, missed, skipped (the user chose to), due (today or later, not done yet) or extra (done on a day it was not due), a moved one on the day it moved to with the day it was planned for; and how long and how much they lifted, extra workouts included, in the user's unit of workout weights as the field's name says.",
     args: z
       .object({
         from: DAY.describe('The first day, YYYY-MM-DD.'),
@@ -76,16 +76,22 @@ export const READ_TOOLS = [
       }),
     run: async ({ from, to }, { supabase, today, workoutUnit }) => {
       const range = { from_day: from, to_day: to, today };
-      const [planned, training] = await Promise.all([
+      const [planned, training, history] = await Promise.all([
         supabase.rpc('planned_workouts', range),
         supabase.rpc('day_training', range),
+        supabase.rpc('training_history', range),
       ]);
       const plans = Map.groupBy(read(planned), (workout) => workout.day);
+      const workouts = Map.groupBy(read(history), (workout) => workout.day);
       return read(training).map((day) => ({
         day: day.day,
         planned: plans.get(day.day)?.map(workoutName) ?? [],
-        done: day.done,
-        missed: day.missed,
+        workouts:
+          workouts.get(day.day)?.map((workout) => ({
+            name: workoutName(workout),
+            status: workout.status,
+            ...(workout.planned_for && { plannedFor: workout.planned_for }),
+          })) ?? [],
         minutes: day.minutes,
         [unitKey('lifted', workoutUnit)]: weightIn(workoutUnit, day.lifted_kg, 0),
       }));
