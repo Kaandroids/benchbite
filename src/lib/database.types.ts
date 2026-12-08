@@ -3810,6 +3810,7 @@ export type Database = {
           name: string;
           planned_for: string;
           status: string;
+          type: Database['public']['Enums']['workout_type'];
           workout_id: number;
         }[];
       };

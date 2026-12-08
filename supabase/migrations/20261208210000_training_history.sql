@@ -8,6 +8,8 @@ returns table(
   day date,
   workout_id bigint,
   name text,
+  -- What names a workout without a name, as the app does.
+  type public.workout_type,
   -- done, missed, skipped, due (today or later, not done yet) or extra (done on a day it was not due)
   status text,
   -- The day a moved workout was planned for, when it counts on another.
@@ -32,14 +34,14 @@ begin
   -- Only from the day the streak starts, as day_training() counts: before it, the plan was not
   -- the user's yet.
   due as (
-    select w.day, w.workout_id, w.name, w.done, w.skipped, w.counts
+    select w.day, w.workout_id, w.name, w.type, w.done, w.skipped, w.counts
     from bounds b
     cross join lateral public.day_workouts(
       greatest(b.first_day, public.streak_start()), b.last_day, training_history.today
     ) w
   ),
   logs as (
-    select g.started_on as day, g.source_workout_id as workout_id, g.name
+    select g.started_on as day, g.source_workout_id as workout_id, g.name, g.type
     from bounds b
     join public.workout_logs g
       on g.user_id = (select auth.uid()) and g.started_on between b.first_day and b.last_day
@@ -48,6 +50,7 @@ begin
     d.day,
     d.workout_id,
     d.name,
+    d.type,
     case
       when d.counts then 'done'
       when d.skipped then 'skipped'
@@ -61,12 +64,12 @@ begin
   union all
   -- A log that no workout due that day counts: a workout not planned, or done on another day
   -- than the one it was due.
-  select g.day, g.workout_id, g.name, 'extra', null::date
+  select g.day, g.workout_id, g.name, g.type, 'extra', null::date
   from logs g
   where not exists (
     select 1 from due d where d.day = g.day and d.workout_id = g.workout_id and d.counts
   )
-  order by 1, 4, 3;
+  order by 1, 5, 3;
 end;
 $$;
 
