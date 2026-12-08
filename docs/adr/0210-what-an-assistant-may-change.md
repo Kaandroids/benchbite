@@ -32,10 +32,10 @@ stays the app's, where the user trains with the phone or the watch.
   anything, as Claude and ChatGPT do for a tool that is not read-only, so there is no proposal to
   accept in the app, as Bite's (ADR 0058).
 - **A row keeps which assistant last added or changed it,** in `assistant_client_id`: the
-  `client_id` of its token, written by a trigger on meals, weight, workouts, workout logs and own
-  targets. Only a change to what the row says moves it: a change from the app clears it, while the
-  database's own updates, as a workout held when premium ends or health data on a log, leave it.
-  The app is to show it (#849).
+  `client_id` of its token, written by a trigger on meals, weight, workouts and own targets. Only a
+  change to what the row says moves it: a change from the app clears it, while the database's own
+  updates, as a workout held when premium ends, leave it. A workout log keeps no mark, as an
+  assistant does not correct a workout done (dropped after #877). The app is to show it (#849).
 - **The role `assistant` gets each change by itself** (#848), as its reads (ADR 0208): through the
   functions the app uses where they hold the rules, granted and tested one by one.
 - **The consent page says it:** what the assistant can see and change, and that it cannot start or
