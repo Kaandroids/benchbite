@@ -14,8 +14,10 @@ import { useTheme } from '@/theme';
 import { hasWatch } from '@/watch/types';
 import { WatchSection } from '@/watch/watch-section';
 import { useWatchStatus } from '@/watch/watch-status';
+import { useIsAccount } from '@/providers/session-provider';
 
 import { AppearanceSection } from './appearance-section';
+import { ConnectedAssistantsSection } from './connected-assistants-section';
 import { LanguageSection } from './language-section';
 import { LegalSection } from './legal-section';
 import { PlanSection } from './plan-section';
@@ -27,6 +29,7 @@ import { WaterGoalSection } from './water-goal-section';
 export function SettingsScreen() {
   const { t } = useTranslation();
   const watch = hasWatch(useWatchStatus());
+  const isAccount = useIsAccount();
   return (
     <Screen onBack={() => router.back()} title={t('settings.title')}>
       <PlanSection />
@@ -61,6 +64,11 @@ export function SettingsScreen() {
       <Section title={t('settings.privacy.title')}>
         <PrivacySection />
       </Section>
+      {isAccount ? (
+        <Section title={t('settings.assistants.title')}>
+          <ConnectedAssistantsSection />
+        </Section>
+      ) : null}
       <Section title={t('settings.help.title')}>
         <HelpSection />
       </Section>
