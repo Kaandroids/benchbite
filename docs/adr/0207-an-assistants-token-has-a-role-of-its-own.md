@@ -1,6 +1,6 @@
 # 0207. An assistant's token has a role of its own
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0208
 - **Date:** 2026-12-08
 
 ## Context
