@@ -1,8 +1,8 @@
 -- Which assistant last added or changed a row (#848, ADR 0210): the connector may change the
 -- user's meals, weight, workouts, targets and past workouts, and the app will show what an
 -- assistant did (#849). Each row keeps the client_id of the assistant's token, which only Auth's
--- OAuth server gives (ADR 0207); a change from the app, or by the database itself, clears it, as
--- the row is then no longer as the assistant left it.
+-- OAuth server gives (ADR 0207); a change from the app to what the row says clears it, as the row
+-- is then no longer as the assistant left it.
 
 create function public.mark_assistant_change()
 returns trigger
@@ -32,15 +32,32 @@ comment on column public.workout_logs.assistant_client_id is
 comment on column public.own_nutrition_targets.assistant_client_id is
   'The assistant that last set the targets, by its OAuth client; null for the app.';
 
-create trigger mark_assistant_change before insert or update on public.meal_entries
+-- Only a change to what the row says moves the mark: the database's own updates, as a workout
+-- held while premium has ended, the health data on a log or the targets no longer in use, leave
+-- it as it was. assistant_client_id itself is listed, so that a function changing a row through
+-- another table can touch it (edit_workout_log() below).
+create trigger mark_assistant_change
+  before insert or update of day, meal, food_id, custom_food_id, recipe_id, grams, portion_unit,
+    portion_count, kcal_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g,
+    assistant_client_id
+  on public.meal_entries
   for each row execute function public.mark_assistant_change();
-create trigger mark_assistant_change before insert or update on public.weight_entries
+create trigger mark_assistant_change
+  before insert or update of weight_kg, measured_on, assistant_client_id on public.weight_entries
   for each row execute function public.mark_assistant_change();
-create trigger mark_assistant_change before insert or update on public.workouts
+-- save_workout() sets the name, weekdays and minutes on every edit, its exercises' too; archiving
+-- sets active. The hold of premium (held) is the database's.
+create trigger mark_assistant_change
+  before insert or update of name, type, weekdays, estimated_minutes, active, assistant_client_id
+  on public.workouts
   for each row execute function public.mark_assistant_change();
-create trigger mark_assistant_change before insert or update on public.workout_logs
+-- A log's own columns are the workout as it was done; a correction touches the mark only.
+create trigger mark_assistant_change
+  before insert or update of assistant_client_id on public.workout_logs
   for each row execute function public.mark_assistant_change();
-create trigger mark_assistant_change before insert or update on public.own_nutrition_targets
+create trigger mark_assistant_change
+  before insert or update of calories, protein_g, carbs_g, fat_g, assistant_client_id
+  on public.own_nutrition_targets
   for each row execute function public.mark_assistant_change();
 
 -- Correcting a past workout rewrites its sets only (edit_workout_log(), 20261115180000_supersets.sql),
