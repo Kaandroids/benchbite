@@ -12,6 +12,7 @@ export default {
   // to: export_my_data() reads as them. The service role only reads their files, which the export
   // lists. CORS is off, because only the native app calls the function.
   // Not refused for a build that is no longer supported (ADR 0157): a copy stays possible.
+  // An assistant's token is refused before anything else (ADR 0207).
   fetch: withSupabase<Database>(
     { auth: 'user', cors: 'disabled' },
     appUsersOnly((req, ctx) =>

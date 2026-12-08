@@ -15,6 +15,7 @@ export default {
   // token belongs to, a guest or an account as stored, whatever the token says (#528). Deleting a
   // user takes the service role. CORS is off, because only the native app calls the function.
   // Not refused for a build that is no longer supported (ADR 0157): deleting stays possible.
+  // An assistant's token is refused before anything else (ADR 0207).
   fetch: withSupabase<Database>(
     { auth: 'user', cors: 'disabled' },
     appUsersOnly((req, ctx) =>

@@ -11,6 +11,7 @@ import { handleContactSupport } from './handler.ts';
 export default {
   // Only signed-in users, anonymous ones included, can call it. Reading the user's address and
   // counting take the service role. CORS is off, because only the native app calls the function.
+  // An assistant's token is refused before anything else (ADR 0207).
   fetch: withSupabase<Database>(
     { auth: 'user', cors: 'disabled' },
     appUsersOnly((req, ctx) =>
