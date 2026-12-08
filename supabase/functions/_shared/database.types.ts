@@ -2761,6 +2761,10 @@ export type Database = {
       };
       can_upload_exercise_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
       card_alternative: { Args: { alternative: Json }; Returns: Json };
+      change_workout: {
+        Args: { change: Json; today: string; workout_id: number };
+        Returns: number;
+      };
       check_account_deletion_code: {
         Args: { p_code_hash: string; p_user: string };
         Returns: string;
