@@ -148,10 +148,6 @@ const ALTERNATIVE_NAME_LENGTH = 12;
 
 const ALTERNATIVE_NAME = z.string().trim().min(1).max(ALTERNATIVE_NAME_LENGTH);
 
-/**
- * What the database's refusals mean, by their code, for the model to correct what it sent; what
- * it is told of any other refusal; and what is logged then.
- */
 /** The database's refusals of a proposal. */
 const REFUSALS = {
   meanings: {
