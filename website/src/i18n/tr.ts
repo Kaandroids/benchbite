@@ -357,13 +357,13 @@ export const tr: Messages = {
     can: [
       'Antrenmanlarını, rekorlarını, nabzını ve geçmişini görmek',
       'Öğünlerini, hedeflerini ve kilonu görmek',
-      'Öğün eklemek, düzeltmek ve silmek; tarif ve favori kaydetmek; kilonu kaydetmek',
+      'Öğün eklemek, düzeltmek ve silmek; tarif kaydetmek ve değiştirmek, favori kaydetmek; kilonu kaydetmek',
       'Antrenmanları ve alternatiflerini oluşturmak, değiştirmek ve arşivlemek; hedeflerini değiştirmek',
     ],
     cannot:
-      'Antrenman başlatamaz, bitiremez veya yaptığın bir antrenmanı düzeltemez; antrenman silemez, aboneliğini değiştiremez.',
+      'Antrenman başlatamaz, bitiremez veya yaptığın bir antrenmanı düzeltemez; antrenman ya da tarif silemez, aboneliğini değiştiremez.',
     provider:
-      'Antrenmanların, öğünlerin ve kilon {client} hizmetini sunan şirkete gider ve onun koşullarına göre işlenir. Bağlantıyı istediğin zaman {client} içinden kesebilirsin.',
+      'Antrenmanların, öğünlerin ve kilon {client} hizmetini sunan şirkete gider ve onun koşullarına göre işlenir. Bağlantıyı istediğin zaman {client} içinden ya da Benchbite ayarlarından kesebilirsin.',
     allow: 'İzin ver',
     deny: 'İzin verme',
     privacy: 'Benchbite verilerini nasıl işler:',
