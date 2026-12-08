@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -191,6 +191,16 @@ select throws_ok(
 select lives_ok(
   $$ select public.apply_assistant_change('favourites', '{"add": [{"foodId": "C133000"}]}', current_date) $$,
   'An assistant adds a favourite'
+);
+-- The heart rate's zones by the highest heart rate, without the age it comes from.
+select lives_ok(
+  $$ select * from public.max_heart_rate() $$,
+  'An assistant reads the highest heart rate'
+);
+select throws_ok(
+  $$ select birth_year from public.profiles $$,
+  '42501', null,
+  'but not the age it is estimated from'
 );
 select throws_ok(
   $$ select public.apply_assistant_change('weight', '{"weightKg": 80}', current_date) $$,
