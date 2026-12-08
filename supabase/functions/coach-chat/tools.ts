@@ -1,15 +1,14 @@
-// What Bite may look up while it answers (#292, ADR 0052): the user's training, meals, weeks,
-// records and plan, and the food and exercise libraries; the changes it may propose, which the
-// user applies (ADR 0058), to the food log too (ADR 0068), and new recipes and changes to the
-// favourites (ADR 0172); the meals it estimates, as cards the user adds (ADR 0062); and the notes
-// it keeps about the user (ADR 0071). Each tool runs with the
-// user's token, so row level security and the database's functions decide what it sees and may
-// do, and returns little, to keep the answer cheap.
+// Bite's tools (#292, ADR 0052): what it looks up, the user's training, meals, weeks, records and
+// plan, and the food and exercise libraries, which the connector shares (_shared/coach/read_tools.ts,
+// ADR 0205); the changes it may propose, which the user applies (ADR 0058), to the food log too
+// (ADR 0068), and new recipes and changes to the favourites (ADR 0172); the meals it estimates, as
+// cards the user adds (ADR 0062); and the notes it keeps about the user (ADR 0071). Each tool runs
+// with the user's token, so row level security and the database's functions decide what it sees
+// and may do, and returns little, to keep the answer cheap.
 import { z } from 'zod';
 
 import type {
   CardNote,
-  CoachToolName,
   DayTargets,
   ExerciseChanges,
   FoodLogChange,
@@ -17,11 +16,31 @@ import type {
   MealCard,
   NoteCard,
   ProposalCard,
-  ProposalTarget,
 } from '../_shared/coach/chat.ts';
+import { addDays, DAY } from '../_shared/coach/day.ts';
+import {
+  favouriteFoods,
+  favouriteOf,
+  foodIdOf,
+  foodsNamed,
+  isSameFood,
+  type RecipeIngredient,
+  recipeCard,
+} from '../_shared/coach/own_foods.ts';
+import {
+  type CoachTool,
+  defineTool,
+  ENTRY_FOOD,
+  entryNames,
+  exerciseNames,
+  FOOD_QUERY,
+  kept,
+  read,
+  type ReadContext,
+  READ_TOOLS,
+} from '../_shared/coach/read_tools.ts';
 import { Constants } from '../_shared/database.types.ts';
 import {
-  FOOD_QUERY_LENGTH,
   MAX_INGREDIENT_GRAMS,
   MAX_INGREDIENTS,
   MAX_RECIPE_NAME,
@@ -35,29 +54,12 @@ import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { ModelItem } from '../_shared/meal/item.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 import { logItemOf } from '../_shared/meal/log.ts';
-import { type FoundFood, matchItems } from '../_shared/meal/match.ts';
+import { matchItems } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
-import { addDays, DAY, daysBetween } from '../_shared/coach/day.ts';
 import { mealAt } from './meal_card.ts';
-import {
-  favouriteFoods,
-  favouriteOf,
-  foodIdOf,
-  foodsNamed,
-  isSameFood,
-  type RecipeIngredient,
-  recipeCard,
-} from '../_shared/coach/own_foods.ts';
-import { alternativeName, workoutName } from '../_shared/coach/workout.ts';
-import { type WeightUnit, weightIn } from '../_shared/coach/units.ts';
 
-export type ToolContext = {
-  supabase: Client;
-  language: Language;
-  /** The unit the app shows workouts' weights in, which they are given to Bite in (ADR 0191). */
-  workoutUnit: WeightUnit;
-  today: string;
+export type ToolContext = ReadContext & {
   /** The thread the answer goes on in, which a proposal or a meal card belongs to. */
   threadId: number;
   /**
@@ -73,27 +75,6 @@ export type ToolContext = {
   /** Whether the user lets Bite save notes from chats, as the snapshot read it; unknown asks. */
   savesNotes?: boolean;
 };
-
-/** The most days one look at the history may cover. */
-const MAX_DAYS = 31;
-
-/** The shortest a search may be. */
-const QUERY_MIN = 2;
-
-const QUERY = z.string().trim().min(QUERY_MIN).max(80);
-
-/**
- * How many exercises a search gives, and how many of the library's it ranks them from: enough
- * for a common word, as "press" matches about a hundred.
- */
-const SEARCH_LIMIT = 10;
-const SEARCH_ROWS = 100;
-
-/** How many exercises one search may look for, as a change to several workouts needs several. */
-const SEARCH_QUERIES = 5;
-
-/** A food name, as long as search_foods() searches. */
-const FOOD_QUERY = z.string().trim().min(FOOD_QUERY_LENGTH.min).max(FOOD_QUERY_LENGTH.max);
 
 /** Why Bite proposes a change, in the user's language, as the card shows it. */
 const WHY = z.string().trim().min(1).max(120);
@@ -337,239 +318,10 @@ function reviewRefusal(day: string | null | undefined, today: string) {
 
 const NOTE_COLUMNS = 'id, category, text';
 
-type CoachTool<A extends z.ZodType> = {
-  /** One of the names the app knows (`COACH_TOOLS`), which it says what Bite is doing by. */
-  name: CoachToolName;
-  /** The kind of proposal it makes, if it proposes a change, whose card the app must show. */
-  proposes?: ProposalCard['kind'];
-  description: string;
-  /** The arguments, which the model is told of and its calls are checked against. */
-  args: A;
-  run: (args: z.infer<A>, context: ToolContext) => Promise<unknown>;
-};
-
-/**
- * A tool with a way to call it with arguments not checked yet, checked against its own schema,
- * so that a list of tools of different arguments calls each without a cast. Arguments that are
- * wrong say so in the result, for the model to correct.
- */
-const tool = <A extends z.ZodType>(definition: CoachTool<A>) => ({
-  ...definition,
-  call: (args: unknown, context: ToolContext): Promise<unknown> => {
-    const parsed = definition.args.safeParse(args);
-    if (!parsed.success) return Promise.resolve({ error: z.prettifyError(parsed.error) });
-    return definition.run(parsed.data, context);
-  },
-});
-
-/** The records whose value is a weight, or a weight times reps. */
-const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
-
-/** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
-const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
+const tool = <A extends z.ZodType>(definition: CoachTool<A, ToolContext>) => defineTool(definition);
 
 const TOOLS = [
-  tool({
-    name: 'get_workout_history',
-    description:
-      "The user's training day by day, from one day to another: the workouts planned, how many were done and missed, and how long and how much they lifted, in the user's unit of workout weights as the field's name says.",
-    args: z
-      .object({
-        from: DAY.describe('The first day, YYYY-MM-DD.'),
-        to: DAY.describe(`The last day, YYYY-MM-DD, at most ${MAX_DAYS} days after the first.`),
-      })
-      .refine(({ from, to }) => from <= to && daysBetween(from, to) < MAX_DAYS, {
-        message: `from must come before to, at most ${MAX_DAYS} days apart`,
-      }),
-    run: async ({ from, to }, { supabase, today, workoutUnit }) => {
-      const range = { from_day: from, to_day: to, today };
-      const [planned, training] = await Promise.all([
-        supabase.rpc('planned_workouts', range),
-        supabase.rpc('day_training', range),
-      ]);
-      const plans = Map.groupBy(read(planned), (workout) => workout.day);
-      return read(training).map((day) => ({
-        day: day.day,
-        planned: plans.get(day.day)?.map(workoutName) ?? [],
-        done: day.done,
-        missed: day.missed,
-        minutes: day.minutes,
-        [unitKey('lifted', workoutUnit)]: weightIn(workoutUnit, day.lifted_kg, 0),
-      }));
-    },
-  }),
-  tool({
-    name: 'get_meal_log',
-    description:
-      "What the user ate on one day, meal by meal, with each entry's id, its food's grams and macros.",
-    args: z.object({ day: DAY.describe('The day, YYYY-MM-DD.') }),
-    run: async ({ day }, { supabase, language }) => {
-      const entries = read(
-        await supabase
-          .from('meal_entries')
-          .select(`id, meal, grams, kcal, protein_g, carbs_g, fat_g, ${ENTRY_FOOD}`)
-          .eq('day', day)
-          .order('created_at'),
-      );
-      const name = await entryNames(supabase, language, entries);
-      return entries.map((entry) => ({
-        id: entry.id,
-        meal: entry.meal,
-        food: name(entry),
-        grams: entry.grams,
-        kcal: entry.kcal,
-        proteinG: entry.protein_g,
-        carbsG: entry.carbs_g,
-        fatG: entry.fat_g,
-      }));
-    },
-  }),
-  tool({
-    name: 'get_week_summary',
-    description:
-      "The user's eating and training on each day of a week: calories and protein against the targets, and the workouts done and missed.",
-    args: z.object({ week_start: DAY.describe('The Monday of the week, YYYY-MM-DD.') }),
-    run: async ({ week_start }, { supabase, today }) => {
-      const range = { from_day: week_start, to_day: addDays(week_start, 6), today };
-      const [nutrition, training] = await Promise.all([
-        supabase.rpc('day_nutrition', range),
-        supabase.rpc('day_training', range),
-      ]);
-      const trained = new Map(read(training).map((day) => [day.day, day]));
-      return read(nutrition).map((day) => ({
-        day: day.day,
-        kcal: day.kcal,
-        targetKcal: day.target_calories,
-        proteinG: day.protein_g,
-        targetProteinG: day.target_protein_g,
-        workoutsDone: trained.get(day.day)?.done ?? 0,
-        workoutsMissed: trained.get(day.day)?.missed ?? 0,
-      }));
-    },
-  }),
-  tool({
-    name: 'get_records',
-    description:
-      "The user's latest personal records, the newest first: each with the set it came from, its value in the units of its kind (the user's unit of workout weights, as the set's weight field names it, for weights, one-rep maxes and best sets, weight times reps; seconds, meters, seconds per km for pace), and the value it beat.",
-    args: z.object({}),
-    run: async (_args, { supabase, language, workoutUnit }) => {
-      const records = read(await supabase.rpc('record_history')).slice(0, 15);
-      // A weight's value, or one of weight times reps, in the unit; others as they are.
-      const valueOf = (kind: string, value: number | null) =>
-        value != null && WEIGHT_RECORDS.has(kind) ? weightIn(workoutUnit, value) : value;
-      const names = await exerciseNames(
-        supabase,
-        language,
-        records.map((r) => r.exercise_id),
-      );
-      return records.map((record) => ({
-        exercise: names.get(record.exercise_id) ?? record.exercise_id,
-        kind: record.kind,
-        on: record.achieved_on,
-        value: valueOf(record.kind, record.value),
-        previous: valueOf(record.kind, record.previous),
-        [unitKey('weight', workoutUnit)]:
-          record.weight_kg == null ? null : weightIn(workoutUnit, record.weight_kg),
-        reps: record.reps,
-        seconds: record.seconds,
-        meters: record.meters,
-      }));
-    },
-  }),
-  tool({
-    name: 'search_foods',
-    description:
-      "Foods in the library and the user's own foods and recipes that match a name, with their values per 100 g and their usual portion in grams, marking the user's recipes and favourites.",
-    args: z.object({ query: FOOD_QUERY.describe('A food name, such as "oat flakes".') }),
-    run: async ({ query }, { supabase, language }) => {
-      const [found, favourites] = await Promise.all([
-        supabase.rpc('search_foods', { language, query }),
-        favouriteFoods(supabase, language),
-      ]);
-      return (read(found) as FoundFood[]).slice(0, 10).map((food) => ({
-        name: food.name,
-        per100g: {
-          kcal: food.kcal,
-          proteinG: food.protein_g,
-          carbsG: food.carbs_g,
-          fatG: food.fat_g,
-        },
-        portion: { unit: food.portion_unit, grams: food.portion_grams },
-        ...(food.recipe_id !== null && { recipe: true }),
-        ...(favourites.some((favourite) => isSameFood(favourite, food)) && { favourite: true }),
-      }));
-    },
-  }),
-  tool({
-    name: 'search_exercises',
-    description: `Exercises in the library and the user's own whose name matches each query, up to ${SEARCH_QUERIES} queries at once, each with the target it takes: reps, seconds, or meters or seconds. Search for every exercise you need in one call.`,
-    args: z.object({
-      queries: z
-        .array(QUERY.describe('An exercise name, such as "squat".'))
-        .min(1)
-        .max(SEARCH_QUERIES),
-    }),
-    run: ({ queries }, { supabase, language }) =>
-      Promise.all(
-        distinctQueries(queries).map(async (query) => {
-          const found = await searchExercises(supabase, language, query);
-          // A plural finds nothing in names that are singular, as "Sissy Squat" for "sissy
-          // squats": it is searched once more without its last s.
-          const singular = query.length > QUERY_MIN && /s$/i.test(query);
-          return {
-            query,
-            exercises:
-              found.length || !singular
-                ? found
-                : await searchExercises(supabase, language, query.slice(0, -1)),
-          };
-        }),
-      ),
-  }),
-  tool({
-    name: 'get_workouts',
-    description:
-      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets and targets, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use.",
-    args: z.object({}),
-    run: async (_args, { supabase, language }) => {
-      const workouts = read(await planWorkouts(supabase));
-      const names = await exerciseNames(supabase, language, [
-        ...workouts.flatMap((w) => w.workout_exercises.map((e) => e.exercise_id)),
-        ...workouts.flatMap((w) =>
-          w.workout_alternatives.flatMap((a) => kept(a.exercises).map((e) => e.exerciseId)),
-        ),
-      ]);
-      const named = (id: string) => names.get(id) ?? id;
-      return workouts.map((workout) => ({
-        id: workout.id,
-        name: workoutName(workout),
-        weekdays: workout.weekdays,
-        exercises: workout.workout_exercises.map((e) => ({
-          id: e.exercise_id,
-          name: named(e.exercise_id),
-          sets: e.sets,
-          target: targetOf(e),
-          ...(e.superset != null && { superset: e.superset }),
-        })),
-        ...(workout.workout_alternatives.length > 0 && {
-          alternatives: workout.workout_alternatives.map((a) => ({
-            id: a.id,
-            name: alternativeName(a),
-            inUse: a.in_use,
-            ...(!a.in_use && {
-              exercises: kept(a.exercises).map((e) => ({
-                id: e.exerciseId,
-                name: named(e.exerciseId),
-                sets: e.sets,
-                target: e.target,
-                ...(e.superset != null && { superset: e.superset }),
-              })),
-            }),
-          })),
-        }),
-      }));
-    },
-  }),
+  ...READ_TOOLS,
   tool({
     name: 'propose_workout_change',
     proposes: 'workouts',
@@ -1216,55 +968,6 @@ export async function runTool(name: string, args: unknown, context: ToolContext)
   }
 }
 
-function read<T>({ data, error }: { data: T[] | null; error: unknown }): T[] {
-  if (error) throw error;
-  return data ?? [];
-}
-
-/** Each thing's name in `language`, or in English, which every library name has. */
-function inLanguage(
-  rows: { id: string; language: string; name: string }[],
-  language: string,
-): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const row of rows) {
-    if (row.language === language || !names.has(row.id)) names.set(row.id, row.name);
-  }
-  return names;
-}
-
-/** What names an entry's food: a food of the library by its id, or an own food's or recipe's name. */
-const ENTRY_FOOD = 'food_id, custom_foods (name), recipes (name)';
-
-type EntryFood = {
-  food_id: string | null;
-  custom_foods: { name: string } | null;
-  recipes: { name: string } | null;
-};
-
-/** How to name `entries`' foods: library foods in `language`, else in English, as the app does. */
-async function entryNames(supabase: Client, language: Language, entries: EntryFood[]) {
-  const ids = entries.flatMap((entry) => (entry.food_id ? [entry.food_id] : []));
-  const names = ids.length
-    ? inLanguage(
-        read(
-          await supabase
-            .from('food_names')
-            .select('food_id, language, name')
-            .in('language', [language, 'en'])
-            .in('food_id', ids),
-        ).map((row) => ({
-          id: row.food_id,
-          language: row.language,
-          name: row.name,
-        })),
-        language,
-      )
-    : new Map<string, string>();
-  return (entry: EntryFood) =>
-    (entry.food_id && names.get(entry.food_id)) ?? entry.custom_foods?.name ?? entry.recipes?.name;
-}
-
 /** A change as food_log_change() keeps it, everything filled in. */
 type StoredFoodLogChange =
   | { entryId: number; remove: true }
@@ -1293,60 +996,6 @@ function foodLogEntry(
     grams: at.grams,
     kcal: Math.round((at.grams * entry.kcal_per_100g) / 10) / 10,
   };
-}
-
-/**
- * Exercises' names in `language`, else their own, which is English, as the app names them
- * (`src/exercises/library.ts`).
- */
-async function exerciseNames(supabase: Client, language: Language, ids: string[]) {
-  return new Map((await exerciseRows(supabase, language, ids)).map((row) => [row.id, row.name]));
-}
-
-/** What Bite reads of an exercise's target kind (target_kind()). */
-const TARGET_WORDS: Record<string, string> = {
-  reps: 'reps',
-  distance: 'meters or seconds',
-  time: 'seconds',
-};
-
-/**
- * The exercises `ids`, each named in `language` where the library has a translation, else by its
- * own name, with the target it takes as Bite reads it.
- */
-async function exerciseRows(supabase: Client, language: Language, ids: string[]) {
-  if (!ids.length) return [];
-  const rows = read(
-    await supabase
-      .from('exercises')
-      .select('id, name, target_kind, exercise_translations (name)')
-      .in('id', ids)
-      .eq('exercise_translations.language', language),
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.exercise_translations[0]?.name ?? row.name,
-    target: row.target_kind ? TARGET_WORDS[row.target_kind] : undefined,
-  }));
-}
-
-/** `queries` each once, whatever its case, as the search ignores it, in their first spelling. */
-function distinctQueries(queries: string[]): string[] {
-  const seen = new Set<string>();
-  const distinct: string[] = [];
-  for (const query of queries) {
-    const key = query.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    distinct.push(query);
-  }
-  return distinct;
-}
-
-/** How close a name is to what was searched: the name itself, one starting with it, the rest. */
-function closeness(name: string, query: string): number {
-  const [a, b] = [name.toLowerCase(), query.trim().toLowerCase()];
-  return a === b ? 0 : a.startsWith(b) ? 1 : 2;
 }
 
 /** An edit as edited_workout_exercises() takes it. */
@@ -1415,67 +1064,6 @@ function changesOf(
   };
 }
 
-/** The exercises whose name matches `query`, the user's own first, named in `language`. */
-async function searchExercises(supabase: Client, language: Language, query: string) {
-  const pattern = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  // An exercise's own name is its English one; some of the library have a name in German or
-  // Turkish too, which the app shows instead. The user's own are searched apart, so that the
-  // library's many matches leave room for them. Translations are of the library only, whose
-  // exercises are never archived.
-  const exercises = () =>
-    supabase.from('exercises').select('id, name').is('archived_at', null).ilike('name', pattern);
-  const [own, translated, library] = await Promise.all([
-    exercises().not('owner_id', 'is', null).limit(SEARCH_LIMIT),
-    supabase
-      .from('exercise_translations')
-      .select('exercise_id, name')
-      .eq('language', language)
-      .ilike('name', pattern)
-      .limit(SEARCH_ROWS),
-    exercises().is('owner_id', null).limit(SEARCH_ROWS),
-  ]);
-  // The user's own first, then the library's by how close the name they matched by is.
-  const ranked = [
-    ...read(translated).map((row) => ({ id: row.exercise_id, name: row.name })),
-    ...read(library),
-  ].sort((a, b) => closeness(a.name, query) - closeness(b.name, query));
-  const ids = [
-    ...new Set([...read(own).map((row) => row.id), ...ranked.map((row) => row.id)]),
-  ].slice(0, SEARCH_LIMIT);
-  const found = new Map((await exerciseRows(supabase, language, ids)).map((row) => [row.id, row]));
-  return ids.flatMap((id) => {
-    const row = found.get(id);
-    return row ? [{ id, name: row.name, target: row.target }] : [];
-  });
-}
-
-/** The user's active workouts with their exercises in order, as row level security lets them. */
-function planWorkouts(supabase: Client) {
-  return supabase
-    .from('workouts')
-    .select(
-      'id, name, type, weekdays, workout_exercises (exercise_id, sets, target_reps_min, target_reps_max, target_seconds, target_meters, position, superset), workout_alternatives (id, name, position, in_use, exercises)',
-    )
-    .eq('active', true)
-    .order('id')
-    .order('position', { referencedTable: 'workout_exercises' })
-    .order('position', { referencedTable: 'workout_alternatives' });
-}
-
-/** An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061). */
-type Kept = {
-  exerciseId: string;
-  sets: number;
-  target: ProposalTarget;
-  /** As saved_workout() keeps it; missing on one on its own. */
-  superset?: number;
-};
-
-/** The exercises an alternative keeps, none for the one in use. */
-function kept(exercises: unknown) {
-  return Array.isArray(exercises) ? (exercises as Kept[]) : [];
-}
-
 type AlternativeCard = Extract<ProposalCard, { kind: 'alternative' }>;
 type SwitchCard = Extract<ProposalCard, { kind: 'alternative_switch' }>;
 
@@ -1487,28 +1075,6 @@ function workoutForCard(supabase: Client, id: number) {
     .eq('active', true)
     .eq('id', id)
     .maybeSingle();
-}
-
-/**
- * An exercise's target as save_workout() takes it. As saved_workout() reads it in the database
- * (20261030230000_coach_proposals.sql): change both together.
- */
-function targetOf(e: {
-  target_reps_min: number | null;
-  target_reps_max: number | null;
-  target_seconds: number | null;
-  target_meters: number | null;
-}): { reps?: { min: number; max?: number }; seconds?: number; meters?: number } {
-  return {
-    ...(e.target_reps_min !== null && {
-      reps: {
-        min: e.target_reps_min,
-        ...(e.target_reps_max !== null && { max: e.target_reps_max }),
-      },
-    }),
-    ...(e.target_seconds !== null && { seconds: e.target_seconds }),
-    ...(e.target_meters !== null && { meters: e.target_meters }),
-  };
 }
 
 /** What the database refused, said with `refusals` so that the model can correct it. */
