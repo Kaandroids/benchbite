@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 
+import i18n from '@/i18n';
 import { useIsAccount } from '@/providers/session-provider';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
@@ -151,4 +153,16 @@ it('offers to export the data first from a withdrawal', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Export your data first' }));
   expect(await screen.findByText('In the file')).toBeOnTheScreen();
   expect(screen.queryByText('Withdraw your OK for health data?')).toBeNull();
+});
+
+it('opens the privacy policy in the app’s language', async () => {
+  jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  await i18n.changeLanguage('tr');
+  try {
+    await render(<PrivacySection />);
+    await fireEvent.press(screen.getByRole('link', { name: 'Gizlilik politikası' }));
+    expect(Linking.openURL).toHaveBeenCalledWith('https://benchbite.com/tr/privacy');
+  } finally {
+    await i18n.changeLanguage('en');
+  }
 });

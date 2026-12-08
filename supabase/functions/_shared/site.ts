@@ -1,6 +1,9 @@
 // The website's pages that the Edge Functions send people to (ADR 0094).
 
-/** The site's languages, as `LOCALES` in website/src/i18n/index.ts: a new one goes in both. */
+/**
+ * The site's languages, as `LOCALES` in website/src/i18n/index.ts, which lists every place a new
+ * one goes.
+ */
 export const SITE_LOCALES = ['en', 'de', 'tr'] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
 

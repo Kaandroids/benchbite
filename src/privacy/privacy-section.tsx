@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { Card, listDivider } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
+import { LinkRow } from '@/components/ui/link-row';
 import { PillButton } from '@/components/ui/pill-button';
 import { closeThen } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useDateFormat } from '@/i18n/dates';
-import { PRIVACY_POLICY_URL } from '@/lib/links';
+import { inLanguage, PRIVACY_POLICY_URL } from '@/lib/links';
 import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
@@ -29,7 +29,7 @@ import { WithdrawSheet } from './withdraw-sheet';
  * only the health data consent, as the AI features need an account, and export as well.
  */
 export function PrivacySection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, spacing } = useTheme();
   const isAccount = useIsAccount();
   const consents = useConsents();
@@ -79,20 +79,11 @@ export function PrivacySection() {
             onPress={() => setExporting(true)}
           />
         </View>
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-          style={({ pressed }) => [
-            styles.row,
-            { gap: spacing.md, paddingVertical: spacing.md, opacity: pressed ? 0.6 : 1 },
-            listDivider(false, colors.border),
-          ]}
-        >
-          <Text variant="label" style={styles.flex}>
-            {t('settings.privacy.policy')}
-          </Text>
-          <Icon name="link" size={18} color="textMuted" />
-        </Pressable>
+        <LinkRow
+          label={t('settings.privacy.policy')}
+          icon="link"
+          onPress={() => void Linking.openURL(inLanguage(PRIVACY_POLICY_URL, i18n.language))}
+        />
       </Card>
       <Text variant="caption" color="textMuted">
         {t('settings.privacy.note')}
