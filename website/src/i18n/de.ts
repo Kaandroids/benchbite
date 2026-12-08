@@ -349,10 +349,9 @@ export const de: Messages = {
       'deine Mahlzeiten, Ziele und dein Gewicht sehen',
       'Mahlzeiten eintragen, korrigieren und löschen und dein Gewicht eintragen',
       'Workouts erstellen, ändern und archivieren und deine Ziele ändern',
-      'die Sätze erledigter Workouts korrigieren',
     ],
     cannot:
-      'Er kann kein Workout starten oder beenden, kein Workout löschen und dein Abo nicht ändern.',
+      'Er kann kein Workout starten, beenden oder nachträglich korrigieren, kein Workout löschen und dein Abo nicht ändern.',
     provider:
       'Deine Workouts, Mahlzeiten und dein Gewicht gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} trennen.',
     allow: 'Erlauben',
