@@ -34,8 +34,9 @@ Benchbite, which holds the health data they read (#849).
   one, so meals logged with the recipe before keep their values. Undoing saves the recipe as it was.
 - **Neither deletes a recipe** (decided on 2026-12-08), as neither deletes a workout (ADR 0210); the
   user does in the app.
-- **Settings list the connected assistants,** under Privacy, for accounts: each by its name and logo,
-  with the day it was connected, and a Disconnect that asks first and revokes its grant, its
+- **Settings list the connected assistants,** under Privacy, for accounts: each by its name and first
+  letter, not its logo, which any client registers at an address of its own that the app would load
+  as the user, with the day it was connected, and a Disconnect that asks first and revokes its grant, its
   sessions and its refresh tokens (`auth.oauth.listGrants()`, `revokeGrant()`). What it logged
   stays. Without one connected, the card links a page on the website on how to connect, or premium.
   The premium comparison names the assistants among premium's features.

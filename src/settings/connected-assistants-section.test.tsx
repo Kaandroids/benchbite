@@ -22,7 +22,6 @@ const CLAUDE = {
 const CHATGPT = {
   clientId: 'client-chatgpt',
   name: 'ChatGPT',
-  logoUri: 'https://chatgpt.com/logo.png',
   connectedAt: new Date('2026-12-02T10:00:00Z'),
 };
 
@@ -54,8 +53,8 @@ it('lists each assistant with the day it was connected and a way to disconnect i
   expect(screen.getByText('Claude')).toBeOnTheScreen();
   expect(screen.getByText('ChatGPT')).toBeOnTheScreen();
   expect(screen.getAllByText(/Connected on/)).toHaveLength(2);
-  // Claude has no logo, so its first letter stands in for it.
-  expect(screen.getByText('C')).toBeOnTheScreen();
+  // Each by its first letter, never a logo loaded from where its client says.
+  expect(screen.getAllByText('C')).toHaveLength(2);
   expect(screen.getByRole('button', { name: 'Disconnect Claude' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Disconnect ChatGPT' })).toBeOnTheScreen();
 });

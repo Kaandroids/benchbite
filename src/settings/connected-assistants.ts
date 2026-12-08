@@ -10,8 +10,6 @@ export const CONNECTED_ASSISTANTS_KEY = ['settings', 'connected-assistants'];
 export type ConnectedAssistant = {
   clientId: string;
   name: string;
-  /** Its logo's address, if its client gave one. */
-  logoUri?: string;
   connectedAt: Date;
 };
 
@@ -26,7 +24,6 @@ export function useConnectedAssistants() {
         .map((grant) => ({
           clientId: grant.client.id,
           name: grant.client.name,
-          logoUri: grant.client.logo_uri || undefined,
           connectedAt: new Date(grant.granted_at),
         }))
         .sort((a, b) => b.connectedAt.getTime() - a.connectedAt.getTime());

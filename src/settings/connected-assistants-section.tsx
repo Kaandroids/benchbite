@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Card, listDivider } from '@/components/ui/card';
 import { IconTile } from '@/components/ui/icon-tile';
@@ -95,12 +95,14 @@ type AssistantRowProps = {
   onDisconnect: () => void;
 };
 
-/** An assistant with its logo, or its first letter, the day it was connected, and Disconnect. */
+/**
+ * An assistant with its first letter, the day it was connected, and Disconnect. Not its logo: any
+ * client registers its own address for one, which the app would load as the user (ADR 0212).
+ */
 function AssistantRow({ assistant, first, onDisconnect }: AssistantRowProps) {
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const date = useDateFormat('medium');
-  const [logoFailed, setLogoFailed] = useState(false);
   const tile = { width: TILE_SIZE, height: TILE_SIZE, borderRadius: radii.md };
   return (
     <View
@@ -110,20 +112,11 @@ function AssistantRow({ assistant, first, onDisconnect }: AssistantRowProps) {
         listDivider(first, colors.border),
       ]}
     >
-      {assistant.logoUri && !logoFailed ? (
-        <Image
-          source={{ uri: assistant.logoUri }}
-          style={tile}
-          accessibilityIgnoresInvertColors
-          onError={() => setLogoFailed(true)}
-        />
-      ) : (
-        <View style={[tile, styles.letter, { backgroundColor: colors.iconBackground }]}>
-          <Text variant="headline" color="primary">
-            {assistant.name.trim().charAt(0).toUpperCase()}
-          </Text>
-        </View>
-      )}
+      <View style={[tile, styles.letter, { backgroundColor: colors.iconBackground }]}>
+        <Text variant="headline" color="primary">
+          {assistant.name.trim().charAt(0).toUpperCase()}
+        </Text>
+      </View>
       <View style={styles.flex}>
         <Text variant="label">{assistant.name}</Text>
         <Text variant="caption" color="textMuted">

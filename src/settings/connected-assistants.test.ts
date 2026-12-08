@@ -15,7 +15,7 @@ const grant = (id: string, name: string, grantedAt: string, logo = '') => ({
 
 beforeEach(() => jest.clearAllMocks());
 
-it('lists the grants as assistants, the latest first', async () => {
+it('lists the grants as assistants, the latest first, without their logos', async () => {
   jest.mocked(supabase.auth.oauth.listGrants).mockResolvedValue({
     data: [
       grant('a', 'ChatGPT', '2026-12-02T10:00:00Z'),
@@ -29,13 +29,11 @@ it('lists the grants as assistants, the latest first', async () => {
     {
       clientId: 'b',
       name: 'Claude',
-      logoUri: 'https://claude.ai/logo.png',
       connectedAt: new Date('2026-12-08T10:00:00Z'),
     },
     {
       clientId: 'a',
       name: 'ChatGPT',
-      logoUri: undefined,
       connectedAt: new Date('2026-12-02T10:00:00Z'),
     },
   ]);
