@@ -70,12 +70,17 @@ const MEAL_REFUSALS = {
   log: 'A meal of the connector could not be changed',
 } satisfies Refusals;
 
+/** The weights the database keeps. */
+const WEIGHT_RANGE = 'A weight is 30 to 300 kg.';
+
 /** The database's refusals of a weight. */
 const WEIGHT_REFUSALS = {
   meanings: {
     BB063: NO_CONSENT,
     '22023': "Give the user's own date as today.",
-    '23514': 'A weight is 30 to 300 kg.',
+    '23514': WEIGHT_RANGE,
+    // A weight of 1000 kg or more does not fit the column at all.
+    '22003': WEIGHT_RANGE,
   },
   otherwise: 'The weight could not be logged just now. Try again in a moment.',
   log: 'A weight of the connector could not be logged',

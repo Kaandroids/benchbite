@@ -188,3 +188,10 @@ Deno.test('says a weight out of range', async () => {
     error: 'A weight is 30 to 300 kg.',
   });
 });
+
+Deno.test('says a weight too large for the database at all, not to try again', async () => {
+  const { context } = database({ data: null, error: { code: '22003', message: 'overflow' } });
+  assertEquals(await tool('log_weight').call({ weight: 1200, unit: 'kg' }, context), {
+    error: 'A weight is 30 to 300 kg.',
+  });
+});
