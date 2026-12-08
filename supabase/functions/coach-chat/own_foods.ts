@@ -7,9 +7,10 @@ import type {
   PortionUnit,
   ProposalCard,
 } from '../_shared/coach/chat.ts';
-import { type FoodId, foodIdOfRef, nameKey, refOfRow, tenth } from '../_shared/foods.ts';
-import { type Per100g, servingOf, type StoredRecipe, valuesOf } from '../_shared/coach/recipes.ts';
-import { type FoundFood, searchOnce } from '../_shared/meal/match.ts';
+import { type FoodId, foodIdOfRef, nameKey, refOfRow } from '../_shared/foods.ts';
+import { servingOf, type StoredRecipe, valuesOf } from '../_shared/coach/recipes.ts';
+import type { Per100 } from '../_shared/meal/estimate.ts';
+import { type FoundFood, per100Of, searchOnce } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import type { Client } from '../_shared/supabase.ts';
 
@@ -52,9 +53,6 @@ export function recipeCard(
   recipe: { name: string; servings: number; servingUnit: PortionUnit },
   ingredients: RecipeIngredient[],
 ): Extract<ProposalCard, { kind: 'recipe' }> {
-  const total = (value: (food: FoundFood) => number) =>
-    ingredients.reduce((sum, { food, grams }) => sum + (grams * value(food)) / 100, 0);
-  const perServing = (value: number) => tenth(value / recipe.servings);
   return {
     kind: 'recipe',
     id,
@@ -64,16 +62,13 @@ export function recipeCard(
     ingredients: ingredients.map(({ food, grams, portion }): CardIngredient => ({
       name: food.name,
       grams,
-      kcal: tenth((grams * food.kcal) / 100),
+      kcal: valuesOf(grams, per100Of(food)).kcal,
       ...(portion && { portion }),
     })),
-    serving: {
-      grams: perServing(ingredients.reduce((sum, { grams }) => sum + grams, 0)),
-      kcal: perServing(total((food) => food.kcal)),
-      proteinG: perServing(total((food) => food.protein_g)),
-      carbsG: perServing(total((food) => food.carbs_g)),
-      fatG: perServing(total((food) => food.fat_g)),
-    },
+    serving: servingOf(
+      recipe.servings,
+      ingredients.map(({ food, grams }) => ({ grams, per100g: per100Of(food) })),
+    ),
   };
 }
 
@@ -96,7 +91,7 @@ export type CardRecipeIngredient = {
   name: string;
   grams: number;
   portion?: { unit: PortionUnit; count: number };
-  per100g: Per100g;
+  per100g: Per100;
 };
 
 /**

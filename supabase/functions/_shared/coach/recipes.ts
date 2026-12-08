@@ -3,15 +3,16 @@
 // connected assistant's change to it and for Bite's card of one. Read with the caller's token, so
 // that row level security keeps it to the user's own recipes.
 import type { Database } from '../database.types.ts';
-import { type FoodId, type FoodRef, refKey, tenth } from '../foods.ts';
+import { type FoodId, type FoodRef, refKey, refOfKey, tenth } from '../foods.ts';
+import type { Per100 } from '../meal/estimate.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
 import { inLanguage } from './names.ts';
 
 type PortionUnit = Database['public']['Enums']['portion_unit'];
 
-/** A food's values per 100 g. */
-export type Per100g = { kcal: number; proteinG: number; carbsG: number; fatG: number };
+/** What get_recipe and a change to a recipe answer for a ref that is not one of the user's. */
+export const NO_RECIPE = "There is no such recipe of the user's; take its ref from search_foods.";
 
 /** An ingredient of a recipe: its food, by its ids and ref, named, with its grams and values. */
 export type StoredIngredient = {
@@ -20,7 +21,7 @@ export type StoredIngredient = {
   name: string;
   grams: number;
   portion?: { unit: PortionUnit; count: number };
-  per100g: Per100g;
+  per100g: Per100;
 };
 
 export type StoredRecipe = {
@@ -83,7 +84,7 @@ export async function storedRecipe(
 }
 
 /** What `grams` of a food with these values add, to a tenth. */
-export function valuesOf(grams: number, per100g: Per100g): Per100g {
+export function valuesOf(grams: number, per100g: Per100): Per100 {
   const of = (value: number) => tenth((grams * value) / 100);
   return {
     kcal: of(per100g.kcal),
@@ -98,9 +99,9 @@ export function valuesOf(grams: number, per100g: Per100g): Per100g {
  */
 export function servingOf(
   servings: number,
-  ingredients: { grams: number; per100g: Per100g }[],
-): { grams: number } & Per100g {
-  const total = (value: (per100g: Per100g) => number) =>
+  ingredients: { grams: number; per100g: Per100 }[],
+): { grams: number } & Per100 {
+  const total = (value: (per100g: Per100) => number) =>
     ingredients.reduce((sum, { grams, per100g }) => sum + (grams * value(per100g)) / 100, 0);
   const perServing = (value: number) => tenth(value / servings);
   return {
@@ -124,4 +125,64 @@ async function foodNames(supabase: Client, language: Language, ids: string[]) {
     data.map((row) => ({ id: row.food_id, language: row.language, name: row.name })),
     language,
   );
+}
+
+/** What a change to a recipe may name, of which it names one at least. */
+export const RECIPE_FIELDS = ['name', 'servings', 'servingUnit', 'ingredients'] as const;
+
+/** Whether a change to a recipe names something to change, and what it is told when not. */
+export const NAMES_A_CHANGE = {
+  check: (change: object) => RECIPE_FIELDS.some((key) => key in change),
+  message: 'Name something to change',
+};
+
+/** An ingredient as a change to a recipe names it, by its food's ids. */
+export function ingredientChange({
+  food,
+  grams,
+  portion,
+}: {
+  food: FoodId;
+  grams: number;
+  portion?: { unit: PortionUnit; count: number };
+}) {
+  return {
+    ...food,
+    grams,
+    ...(portion && { portionUnit: portion.unit, portionCount: portion.count }),
+  };
+}
+
+/** The user's recipe a ref names, or null when it names none of theirs. */
+export function recipeOfRef(
+  supabase: Client,
+  language: Language,
+  ref: string,
+): Promise<StoredRecipe | null> {
+  const found = refOfKey(ref);
+  return found?.kind === 'recipe'
+    ? storedRecipe(supabase, language, found.id)
+    : Promise.resolve(null);
+}
+
+/**
+ * The whole recipe a change leaves: what it names, the rest as `recipe` has it, and `ingredients`
+ * in place of its own when given.
+ */
+export function recipeChangeOf(
+  recipe: StoredRecipe,
+  change: { name?: string; servings?: number; servingUnit?: PortionUnit },
+  ingredients: {
+    food: FoodId;
+    grams: number;
+    portion?: { unit: PortionUnit; count: number };
+  }[] = recipe.ingredients,
+) {
+  return {
+    id: recipe.id,
+    name: change.name ?? recipe.name,
+    servings: change.servings ?? recipe.servings,
+    servingUnit: change.servingUnit ?? recipe.servingUnit,
+    ingredients: ingredients.map(ingredientChange),
+  };
 }

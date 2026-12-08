@@ -9,7 +9,6 @@ import { z } from 'zod';
 
 import type {
   AdjustedExercise,
-  PortionUnit,
   CardFeature,
   CardNote,
   CardSetTarget,
@@ -29,7 +28,6 @@ import {
   exerciseNames,
   FOOD_QUERY,
   kept,
-  NO_RECIPE,
   read,
   type ReadContext,
   READ_TOOLS,
@@ -63,18 +61,22 @@ import {
   MAX_RECIPE_NAME,
   MAX_SERVING_GRAMS,
   MAX_SERVINGS,
-  type FoodId,
   nameKey,
-  refOfKey,
   tenth,
 } from '../_shared/foods.ts';
-import { storedRecipe } from '../_shared/coach/recipes.ts';
+import {
+  ingredientChange,
+  NAMES_A_CHANGE,
+  NO_RECIPE,
+  recipeChangeOf,
+  recipeOfRef,
+} from '../_shared/coach/recipes.ts';
 import type { Tool } from '../_shared/llm/mod.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { ModelItem } from '../_shared/meal/item.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 import { logItemOf } from '../_shared/meal/log.ts';
-import { type FoundFood, matchItems } from '../_shared/meal/match.ts';
+import { matchItems, per100Of } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { bodyWeightToKg, type WeightUnit } from '../_shared/units.ts';
@@ -317,23 +319,6 @@ async function recipeIngredients(
     }
   }
   return { ingredients };
-}
-
-/** An ingredient as a proposal of a recipe names it, by its food's ids. */
-function ingredientChange({
-  food,
-  grams,
-  portion,
-}: {
-  food: FoundFood | FoodId;
-  grams: number;
-  portion?: { unit: PortionUnit; count: number };
-}) {
-  return {
-    ...('food_id' in food ? foodIdOf(food) : food),
-    grams,
-    ...(portion && { portionUnit: portion.unit, portionCount: portion.count }),
-  };
 }
 
 /** The database's refusals of a change to the favourites. */
@@ -732,7 +717,9 @@ const TOOLS = [
           name: recipe.name,
           servings: recipe.servings,
           servingUnit: recipe.servingUnit,
-          ingredients: ingredients.map(ingredientChange),
+          ingredients: ingredients.map(({ food, ...rest }) =>
+            ingredientChange({ food: foodIdOf(food), ...rest }),
+          ),
         },
         today,
       });
@@ -1068,42 +1055,30 @@ const TOOLS = [
           .optional()
           .describe('Every ingredient the recipe will have, in order.'),
       })
-      .refine(
-        (change) => ['name', 'servings', 'servingUnit', 'ingredients'].some((key) => key in change),
-        { message: 'Name something to change' },
-      ),
-    run: async ({ recipe: ref, ...change }, { supabase, language, threadId, today, hasText }) => {
+      .refine(NAMES_A_CHANGE.check, { message: NAMES_A_CHANGE.message }),
+    run: async (
+      { recipe: ref, ingredients: given, ...change },
+      { supabase, language, threadId, today, hasText },
+    ) => {
       if (!hasText) return { error: NOT_ASKED };
-      const found = refOfKey(ref);
-      const recipe = found?.kind === 'recipe' && (await storedRecipe(supabase, language, found.id));
+      const recipe = await recipeOfRef(supabase, language, ref);
       if (!recipe) return { error: NO_RECIPE };
       let ingredients: CardRecipeIngredient[] = recipe.ingredients;
-      if (change.ingredients) {
-        const resolved = await recipeIngredients(supabase, language, change.ingredients);
+      if (given) {
+        const resolved = await recipeIngredients(supabase, language, given);
         if ('error' in resolved) return resolved;
         ingredients = resolved.ingredients.map(({ food, grams, portion }) => ({
           food: foodIdOf(food),
           name: food.name,
           grams,
           ...(portion && { portion }),
-          per100g: {
-            kcal: food.kcal,
-            proteinG: food.protein_g,
-            carbsG: food.carbs_g,
-            fatG: food.fat_g,
-          },
+          per100g: per100Of(food),
         }));
       }
       const proposed = await supabase.rpc('propose_coach_change', {
         thread_id: threadId,
         kind: 'recipe_change',
-        change: {
-          id: recipe.id,
-          name: change.name ?? recipe.name,
-          servings: change.servings ?? recipe.servings,
-          servingUnit: change.servingUnit ?? recipe.servingUnit,
-          ingredients: ingredients.map(ingredientChange),
-        },
+        change: recipeChangeOf(recipe, change, ingredients),
         today,
       });
       if (proposed.error) return refused(proposed.error, RECIPE_CHANGE_REFUSALS);

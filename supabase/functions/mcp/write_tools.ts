@@ -6,8 +6,13 @@
 // security decide; and each change is marked as the assistant's (assistant_client_id).
 import { z } from 'zod';
 
-import { NO_RECIPE, type ReadContext } from '../_shared/coach/read_tools.ts';
-import { storedRecipe } from '../_shared/coach/recipes.ts';
+import { type ReadContext } from '../_shared/coach/read_tools.ts';
+import {
+  NAMES_A_CHANGE,
+  NO_RECIPE,
+  recipeChangeOf,
+  recipeOfRef,
+} from '../_shared/coach/recipes.ts';
 import {
   CHANGED_ONCE,
   EXERCISE_COUNT,
@@ -626,38 +631,19 @@ export const WRITE_TOOLS = [
             .optional()
             .describe('Every ingredient the recipe will have, in order.'),
         })
-        .refine(
-          (change) =>
-            ['name', 'servings', 'servingUnit', 'ingredients'].some((key) => key in change),
-          { message: 'name something to change' },
-        ),
-      run: async ({ ref, ...change }, { supabase, language, today }) => {
-        const found = refOfKey(ref);
-        if (found?.kind !== 'recipe') return { error: NO_RECIPE };
-        const recipe = await storedRecipe(supabase, language, found.id);
+        .refine(NAMES_A_CHANGE.check, { message: NAMES_A_CHANGE.message }),
+      run: async ({ ref, ingredients: given, ...change }, { supabase, language, today }) => {
+        const recipe = await recipeOfRef(supabase, language, ref);
         if (!recipe) return { error: NO_RECIPE };
-        let ingredients: Record<string, string | number>[] = recipe.ingredients.map((i) => ({
-          ...i.food,
-          grams: i.grams,
-          ...(i.portion && { portionUnit: i.portion.unit, portionCount: i.portion.count }),
-        }));
-        if (change.ingredients) {
-          const foods = ingredientFoods(change.ingredients.map((i) => i.ref));
+        let ingredients;
+        if (given) {
+          const foods = ingredientFoods(given.map((i) => i.ref));
           if ('error' in foods) return foods;
-          ingredients = change.ingredients.map((i, index) => ({
-            ...foods.foods[index],
-            grams: i.grams,
-          }));
+          ingredients = given.map((i, index) => ({ food: foods.foods[index]!, grams: i.grams }));
         }
         const { error } = await supabase.rpc('apply_assistant_change', {
           kind: 'recipe_change',
-          change: {
-            id: recipe.id,
-            name: change.name ?? recipe.name,
-            servings: change.servings ?? recipe.servings,
-            servingUnit: change.servingUnit ?? recipe.servingUnit,
-            ingredients,
-          },
+          change: recipeChangeOf(recipe, change, ingredients),
           today,
         });
         if (error) return refusal(error, RECIPE_CHANGE_REFUSALS);

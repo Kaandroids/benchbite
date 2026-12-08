@@ -5,14 +5,14 @@
 // the answer cheap. Bite's other tools, which propose and keep, are in coach-chat/tools.ts.
 import { z } from 'zod';
 
-import { FOOD_QUERY_LENGTH, refKey, refOfKey, refOfRow, tenth } from '../foods.ts';
+import { FOOD_QUERY_LENGTH, refKey, refOfRow, tenth } from '../foods.ts';
 import type { FoundFood } from '../meal/match.ts';
 import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
 import type { ProposalTarget } from './chat.ts';
 import { addDays, DAY, daysBetween } from './day.ts';
 import { inLanguage } from './names.ts';
-import { servingOf, storedRecipe, valuesOf } from './recipes.ts';
+import { NO_RECIPE, recipeOfRef, servingOf, valuesOf } from './recipes.ts';
 import { favouriteFoods, isSameFood } from './own_foods.ts';
 import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
@@ -59,9 +59,6 @@ const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
 
 /** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
 const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
-
-/** What get_recipe and a change to a recipe answer for a ref that is not one of the user's. */
-export const NO_RECIPE = "There is no such recipe of the user's; take its ref from search_foods.";
 
 /** How many of the latest records get_records gives. */
 export const LATEST_RECORDS = 15;
@@ -351,19 +348,17 @@ export const READ_TOOLS = [
       if (days < 0 || days > MAX_DAYS) {
         return { error: `Give a range of at most ${MAX_DAYS} days, the first day first.` };
       }
-      const [entries, profile, basis] = await Promise.all([
+      const [entries, unit, basis] = await Promise.all([
         supabase
           .from('weight_entries')
           .select('measured_on, weight_kg')
           .gte('measured_on', from)
           .lte('measured_on', to)
           .order('measured_on'),
-        supabase.from('profiles').select('weight_unit').maybeSingle(),
+        bodyWeightUnit(supabase),
         supabase.rpc('nutrition_targets_basis').maybeSingle(),
       ]);
-      if (profile.error) throw profile.error;
       if (basis.error) throw basis.error;
-      const unit = profile.data?.weight_unit ?? 'kg';
       const goal = basis.data?.goal;
       return {
         weights: read(entries).map((entry) => ({
@@ -392,15 +387,13 @@ export const READ_TOOLS = [
       "The user's daily targets today, calories (kcal) and grams of protein, carbs and fat; whether they are the user's own or the ones the app calculates; and what the app calculates them from: the goal, the pace a week the user chose and how active they are. Not their age, height or sex, which the app keeps. Read it before set_targets, which replaces all four.",
     args: z.object({}),
     run: async (_args, { supabase }) => {
-      const [basis, profile] = await Promise.all([
+      const [basis, unit] = await Promise.all([
         supabase.rpc('nutrition_targets_basis').maybeSingle(),
-        supabase.from('profiles').select('weight_unit').maybeSingle(),
+        bodyWeightUnit(supabase),
       ]);
       if (basis.error) throw basis.error;
-      if (profile.error) throw profile.error;
       const b = basis.data;
       if (!b) return { targets: null };
-      const unit = profile.data?.weight_unit ?? 'kg';
       const pace = (kg: number | null) => (kg == null ? null : weightIn(unit, kg, 2));
       return {
         calories: b.calories,
@@ -424,9 +417,7 @@ export const READ_TOOLS = [
       ref: z.string().describe('The recipe\'s ref from search_foods, as "recipe:12".'),
     }),
     run: async ({ ref }, { supabase, language }) => {
-      const found = refOfKey(ref);
-      if (found?.kind !== 'recipe') return { error: NO_RECIPE };
-      const recipe = await storedRecipe(supabase, language, found.id);
+      const recipe = await recipeOfRef(supabase, language, ref);
       if (!recipe) return { error: NO_RECIPE };
       return {
         ref,
@@ -444,6 +435,13 @@ export const READ_TOOLS = [
     },
   }),
 ];
+
+/** The unit the user weighs themselves in, as the profile says; kilograms without one. */
+export async function bodyWeightUnit(supabase: Client): Promise<WeightUnit> {
+  const { data, error } = await supabase.from('profiles').select('weight_unit').maybeSingle();
+  if (error) throw error;
+  return data?.weight_unit ?? 'kg';
+}
 
 export function read<T>({ data, error }: { data: T[] | null; error: unknown }): T[] {
   if (error) throw error;

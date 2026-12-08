@@ -158,7 +158,8 @@ function foodOf(row: FoundFood): EstimateFood {
   return { ref: refOfRow(row), name: row.name };
 }
 
-function per100Of(row: FoundFood): Per100 {
+/** A found food's values per 100 g. */
+export function per100Of(row: FoundFood): Per100 {
   return { kcal: row.kcal, proteinG: row.protein_g, carbsG: row.carbs_g, fatG: row.fat_g };
 }
 
