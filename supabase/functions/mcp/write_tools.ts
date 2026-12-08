@@ -193,6 +193,26 @@ const writeTool = <A extends z.ZodType, Name extends string>(definition: {
   run: (args: z.infer<A>, context: ReadContext) => Promise<unknown>;
 }) => defineTool<A, ReadContext, Name>(definition);
 
+/** The database's refusals of a logged workout's corrected sets. */
+const LOG_REFUSALS = {
+  meanings: {
+    BB010: 'A logged workout needs at least one set.',
+    BB011: 'A set does not suit its exercise: give each the values get_workout_log shows for it.',
+    BB013: "There is no such logged workout of the user's; take its id from get_workout_log.",
+    '23514': 'A value is out of range.',
+  },
+  otherwise: 'The workout could not be corrected just now. Try again in a moment.',
+  log: 'A workout log of the connector could not be corrected',
+} satisfies Refusals;
+
+/** A set of a logged workout, as the user did it. */
+const LOGGED_SET = z.object({
+  weight: z.number().min(0).max(2000).optional(),
+  reps: z.number().int().min(1).max(999).optional(),
+  seconds: z.number().int().min(1).max(86400).optional(),
+  meters: z.number().min(1).max(1000000).optional(),
+});
+
 /** The tools that change the user's data, each with whether it can undo or remove something. */
 export const WRITE_TOOLS = [
   {
@@ -464,6 +484,91 @@ export const WRITE_TOOLS = [
         const { error } = await supabase.rpc('save_own_targets_within_floor', { targets, today });
         if (error) return refusal(error, TARGET_REFUSALS);
         return { ...targets, fromDay: today };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'correct_workout_log',
+      description:
+        "Corrects the sets of a workout the user logged, by its id and its exercises' places from get_workout_log: each exercise named gets the sets given, in order, in place of its own; the others stay as they are. A set has the values its exercise records, as get_workout_log shows them. It cannot log a workout, nor add an exercise to one.",
+      args: z
+        .object({
+          id: z
+            .number()
+            .int()
+            .positive()
+            .describe("The logged workout's id, from get_workout_log."),
+          exercises: z
+            .array(
+              z.object({
+                place: z
+                  .number()
+                  .int()
+                  .min(0)
+                  .describe("The exercise's place, from get_workout_log."),
+                sets: z.array(LOGGED_SET).max(20).describe('Its sets, none to drop them all.'),
+              }),
+            )
+            .min(1)
+            .max(20)
+            .refine((list) => new Set(list.map((e) => e.place)).size === list.length, {
+              message: 'name each place once',
+            }),
+          unit: z
+            .enum(['kg', 'lb'])
+            .optional()
+            .describe('The unit of the weights, needed when one is given.'),
+        })
+        .refine(
+          ({ exercises, unit }) =>
+            unit !== undefined ||
+            !exercises.some((e) => e.sets.some((set) => set.weight !== undefined)),
+          { message: 'give the unit of the weights' },
+        ),
+      run: async ({ id, exercises, unit }, { supabase }) => {
+        const { data: logged, error: readError } = await supabase
+          .from('logged_sets')
+          .select('exercise_position, set_position, exercise_id, weight_kg, reps, seconds, meters')
+          .eq('log_id', id)
+          .order('exercise_position')
+          .order('set_position');
+        if (readError) throw readError;
+        const places = Map.groupBy(logged, (set) => set.exercise_position);
+        if (places.size === 0) return refusal({ code: 'BB013' }, LOG_REFUSALS);
+        const missing = exercises.find((e) => !places.has(e.place));
+        if (missing) {
+          return {
+            error: `There is no exercise at place ${missing.place}; take the places from get_workout_log.`,
+          };
+        }
+        const corrected = new Map(exercises.map((e) => [e.place, e.sets]));
+        // Every place up to the last, as the app sends it: a gap keeps the others where they are.
+        const last = Math.max(...places.keys());
+        const log = {
+          exercises: Array.from({ length: last + 1 }, (_, place) => {
+            const own = places.get(place);
+            const sets = corrected.get(place);
+            return {
+              exerciseId: own?.[0]?.exercise_id ?? null,
+              sets: sets
+                ? sets.map(({ weight, ...values }) => ({
+                    ...values,
+                    ...(weight !== undefined && { weightKg: weightToKg(unit ?? 'kg', weight) }),
+                  }))
+                : (own ?? []).map((set) => ({
+                    ...(set.weight_kg != null && { weightKg: set.weight_kg }),
+                    ...(set.reps != null && { reps: set.reps }),
+                    ...(set.seconds != null && { seconds: set.seconds }),
+                    ...(set.meters != null && { meters: set.meters }),
+                  })),
+            };
+          }),
+        };
+        const { error } = await supabase.rpc('edit_workout_log', { log_id: id, log });
+        if (error) return refusal(error, LOG_REFUSALS);
+        return { corrected: id };
       },
     }),
   },

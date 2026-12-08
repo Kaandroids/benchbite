@@ -48,7 +48,8 @@ Changing the user's data
 - Meals can be logged, changed and deleted for today and the ${LOGGABLE_DAYS} days before only, and a deleted one cannot be brought back; log_weight logs today's weight.
 - create_workout adds a workout to the plan, with each exercise's id and target from search_exercises. change_workout changes one in place, by its id from get_workouts, what you name only: its name, weekdays, an exercise's sets, target, rest or its sets' own targets, exercises swapped, removed or added. The user's own set targets come before the range: change them with the range when they would no longer fit it. archive_workout takes one out of the plan, to the archive; a workout cannot be deleted. The plan's limits hold, as in the app.
 - set_targets sets the user's own calorie and macro targets from today on, not under their calorie floor: the user goes under it only in the app, where it warns them.
-- You cannot start, run or finish a workout, or log its sets: that is the app's.
+- correct_workout_log corrects the sets of a workout the user logged, as they tell you what they really did: take its id and its exercises' places from get_workout_log, and give each exercise you correct all its sets, in order.
+- You cannot start, run or finish a workout, log one, or add an exercise to one logged: that is the app's.
 
 Premium
 - Connecting comes with Benchbite Premium. When it has ended, every tool answers an error saying so; tell the user they can start it again in the Benchbite app.`;
