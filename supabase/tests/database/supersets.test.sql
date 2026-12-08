@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
@@ -260,6 +260,66 @@ select is(
        "target": {"reps": {"min": 6, "max": 10}}}]}')) e),
   '[1, 1, null]'::jsonb,
   'A superset of three keeps the two left, and an exercise added joins none'
+);
+
+-- The rest of an exercise put in, as the app's editor gives it: none for a distance.
+select is(
+  (select jsonb_agg(e -> 'restSeconds') from jsonb_array_elements(public.edited_workout_exercises(
+    jsonb_build_object('exercises', jsonb_build_array(
+      pg_temp.exercise('Barbell_Bench_Press_-_Medium_Grip', null))),
+    '{"add": [{"exerciseId": "Rowing_Stationary", "sets": 1, "target": {"meters": 2000}},
+              {"exerciseId": "Pullups", "sets": 3, "target": {"reps": {"min": 6, "max": 10}}}]}')) e),
+  jsonb_build_array(pg_temp.exercise('Barbell_Bench_Press_-_Medium_Grip', null) -> 'restSeconds', 0, 90),
+  'An exercise added rests 90 seconds, a distance none'
+);
+select is(
+  public.edited_workout_exercises(
+    jsonb_build_object('exercises', jsonb_build_array(
+      pg_temp.exercise('Barbell_Bench_Press_-_Medium_Grip', null))),
+    '{"swaps": [{"replace": "Barbell_Bench_Press_-_Medium_Grip", "with": "Rowing_Stationary",
+       "sets": 1, "target": {"meters": 2000}}]}'
+  ) -> 0 -> 'restSeconds',
+  '0'::jsonb,
+  'A distance swapped in out of a superset rests none'
+);
+select is(
+  public.edited_workout_exercises(
+    jsonb_build_object('exercises', jsonb_build_array(
+      pg_temp.exercise('Barbell_Bench_Press_-_Medium_Grip', 1),
+      pg_temp.exercise('Bent_Over_Barbell_Row', 1))),
+    '{"swaps": [{"replace": "Bent_Over_Barbell_Row", "with": "Rowing_Stationary",
+       "sets": 1, "target": {"meters": 500}}]}'
+  ) -> 1 -> 'restSeconds',
+  pg_temp.exercise('Bent_Over_Barbell_Row', 1) -> 'restSeconds',
+  'A distance swapped into a superset keeps its rest'
+);
+
+select is(
+  (select jsonb_agg(e -> 'restSeconds') from jsonb_array_elements(public.edited_workout_exercises(
+    jsonb_build_object('exercises', '[]'::jsonb),
+    '{"add": [{"exerciseId": "Rowing_Stationary", "sets": 1, "target": {"seconds": 1200}}]}')) e),
+  '[0]'::jsonb,
+  'A distance is told by its exercise, a timed target too'
+);
+select is(
+  public.edited_workout_exercises(
+    jsonb_build_object('exercises', jsonb_build_array(
+      pg_temp.exercise('Rowing_Stationary', null, 1, 0))),
+    '{"swaps": [{"replace": "Rowing_Stationary", "with": "Barbell_Squat", "sets": 3,
+       "target": {"reps": {"min": 6, "max": 8}}}]}'
+  ) -> 0 -> 'restSeconds',
+  '90'::jsonb,
+  'An exercise put in a distance''s place rests 90 seconds'
+);
+select is(
+  public.edited_workout_exercises(
+    jsonb_build_object('exercises', jsonb_build_array(
+      pg_temp.exercise('Barbell_Squat', 1), pg_temp.exercise('Pullups', 1))),
+    '{"swaps": [{"replace": "Barbell_Squat", "with": "Rowing_Stationary", "sets": 1,
+       "target": {"meters": 500}}], "remove": ["Pullups"]}'
+  ) -> 0,
+  '{"exerciseId": "Rowing_Stationary", "sets": 1, "target": {"meters": 500}, "restSeconds": 0}'::jsonb,
+  'A distance left out of a superset split up rests none'
 );
 
 select * from finish();
