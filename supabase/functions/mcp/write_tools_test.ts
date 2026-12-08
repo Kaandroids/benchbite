@@ -372,3 +372,89 @@ Deno.test('says a superset shares one rest', async () => {
     },
   );
 });
+
+/** A database with a logged workout's sets, and what the tool sent to edit_workout_log(). */
+function loggedWorkout(sets: unknown[], answer: Answer = { data: null, error: null }) {
+  const asked: unknown[] = [];
+  const chain = {
+    select: () => chain,
+    eq: (column: string, value: unknown) => (asked.push(['eq', column, value]), chain),
+    order: () => chain,
+    then: (resolve: (value: unknown) => void) => resolve({ data: sets, error: null }),
+  };
+  const supabase = {
+    from: () => chain,
+    rpc: (name: string, args: unknown) => (
+      asked.push(['rpc', name, args]),
+      Promise.resolve(answer)
+    ),
+  };
+  const context = { supabase, language: 'en', workoutUnit: 'kg', today: '2026-12-08' };
+  return { context: context as unknown as ReadContext, asked };
+}
+
+const BENCH = { exercise_id: 'Bench', seconds: null, meters: null };
+const LOGGED = [
+  { ...BENCH, exercise_position: 0, set_position: 0, weight_kg: 60, reps: 10 },
+  { ...BENCH, exercise_position: 0, set_position: 1, weight_kg: 60, reps: 9 },
+  {
+    exercise_id: 'Plank',
+    exercise_position: 2,
+    set_position: 0,
+    weight_kg: null,
+    reps: null,
+    seconds: 45,
+    meters: null,
+  },
+];
+
+Deno.test('corrects the sets named, keeping the others and their places', async () => {
+  const { context, asked } = loggedWorkout(LOGGED);
+  const corrected = await tool('correct_workout_log').call(
+    { id: 7, unit: 'lb', exercises: [{ place: 0, sets: [{ weight: 135, reps: 10 }] }] },
+    context,
+  );
+  assertEquals(corrected, { corrected: 7 });
+  assertEquals(asked, [
+    ['eq', 'log_id', 7],
+    [
+      'rpc',
+      'edit_workout_log',
+      {
+        log_id: 7,
+        log: {
+          exercises: [
+            { exerciseId: 'Bench', sets: [{ reps: 10, weightKg: 61.23 }] },
+            { exerciseId: null, sets: [] },
+            { exerciseId: 'Plank', sets: [{ seconds: 45 }] },
+          ],
+        },
+      },
+    ],
+  ]);
+});
+
+Deno.test("refuses a place the log has not, and another user's log, before editing", async () => {
+  const place = loggedWorkout(LOGGED);
+  assertEquals(
+    await tool('correct_workout_log').call(
+      { id: 7, exercises: [{ place: 1, sets: [{ reps: 5 }] }] },
+      place.context,
+    ),
+    { error: 'There is no exercise at place 1; take the places from get_workout_log.' },
+  );
+  const none = loggedWorkout([]);
+  assertEquals(
+    await tool('correct_workout_log').call(
+      { id: 8, exercises: [{ place: 0, sets: [{ reps: 5 }] }] },
+      none.context,
+    ),
+    { error: "There is no such logged workout of the user's; take its id from get_workout_log." },
+  );
+  for (const { asked } of [place, none]) {
+    assertEquals(
+      asked.some((call) => (call as unknown[])[0] === 'rpc'),
+      false,
+    );
+  }
+});
