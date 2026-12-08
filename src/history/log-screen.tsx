@@ -112,6 +112,9 @@ export function LogScreen({ id }: { id: number }) {
   ];
 
   const exercises = byExercise(sets.data ?? []);
+  // How an exercise's sets are written, the same on its card and in the heart rate chart.
+  const kindOf = (exerciseId: string) =>
+    setKindOf(findExercise(library.data, exerciseId)?.metrics, { reps: { min: 1, max: 1 } });
 
   const onDelete = () =>
     Alert.alert(t('history.deleteTitle'), t('history.deleteMessage'), [
@@ -210,7 +213,7 @@ export function LogScreen({ id }: { id: number }) {
 
       {exercises.map((exercise, index) => {
         const info = findExercise(library.data, exercise.exerciseId);
-        const kind = setKindOf(info?.metrics, { reps: { min: 1, max: 1 } });
+        const kind = kindOf(exercise.exerciseId);
         const { best, total } = summarizeSets(exercise.sets, kind);
         const describe = (set: SetValues) => describeSet(set, kind, words);
         return (
@@ -256,10 +259,7 @@ export function LogScreen({ id }: { id: number }) {
           finishedAt={log.finishedAt}
           sets={sets.data ?? []}
           nameOf={(exerciseId) => findExercise(library.data, exerciseId)?.name ?? ''}
-          valuesOf={(set) => {
-            const info = findExercise(library.data, set.exerciseId);
-            return shortSet(set, setKindOf(info?.metrics, { reps: { min: 1, max: 1 } }), words);
-          }}
+          valuesOf={(set) => shortSet(set, kindOf(set.exerciseId), words)}
         />
       ) : null}
 
