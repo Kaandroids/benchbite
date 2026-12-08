@@ -62,13 +62,14 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('assistant', p.oid, 'execute')),
   array[
-    'apply_assistant_change(coach_proposal_kind,jsonb,date)', 'change_workout(bigint,jsonb,date)', 'check_app_version()', 'day_nutrition(date,date,date)',
+    'age_in_years(integer)', 'apply_assistant_change(coach_proposal_kind,jsonb,date)',
+    'change_workout(bigint,jsonb,date)', 'check_app_version()', 'day_nutrition(date,date,date)',
     'day_training(date,date,date)',
     'fitted_food_values(numeric,numeric,numeric,numeric)', 'food_name_key(text)',
     'food_name_pattern(text)', 'food_search_term(text)', 'has_premium()',
     'is_loggable_day(date)', 'last_day_closed_to_logging()', 'list_favourite_foods(text)',
     'log_meal_estimate(date,meal,jsonb)', 'log_weight(numeric,date,date)', 'loggable_foods(text)',
-    'metric_target_kind(exercise_metric[])',
+    'max_heart_rate()', 'metric_target_kind(exercise_metric[])',
     'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
     'save_own_targets_within_floor(jsonb,date)', 'save_workout(jsonb,date)',
@@ -76,7 +77,7 @@ select is(
     'target_kind(exercises)',
     'training_history(date,date,date)'
   ],
-  'The role calls only the functions of the connector (ADR 0208, ADR 0210)'
+  'The role calls only the functions of the connector (ADR 0208, ADR 0210, ADR 0211)'
 );
 select is(
   (select array_agg(attname::text order by attname) from pg_attribute
