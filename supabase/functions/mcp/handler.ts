@@ -4,13 +4,11 @@
 // token, so row level security keeps it to the user's own rows.
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 
+import { type Claims, isAssistantToken } from '../_shared/app_user.ts';
 import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
 import { LANGUAGES, type Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
-
-/** The claims of the token, as withSupabase verified them. */
-export type Claims = { role?: string; [claim: string]: unknown } | null;
 
 export type McpDeps = {
   /** The client acting with the assistant's token. */
@@ -23,10 +21,6 @@ export type McpDeps = {
 /** What a tool answers when the user has no premium (anymore). */
 export const NO_PREMIUM =
   "The user's Benchbite Premium has ended, and connecting an assistant comes with it. They can start it again in the Benchbite app.";
-
-/** Whether a token is an assistant's: given by Auth's OAuth server to a client (ADR 0207). */
-export const isAssistantToken = (claims: Claims): boolean =>
-  claims?.role === 'assistant' && typeof claims.client_id === 'string';
 
 /** The language the user chose in the app, which the libraries' names are given in. */
 function languageOf(claims: Claims): Language {

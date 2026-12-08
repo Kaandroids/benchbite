@@ -1,7 +1,8 @@
 import { assertEquals, assertStringIncludes } from '@std/assert';
 
 import type { Client } from '../_shared/supabase.ts';
-import { type Claims, handleMcpRequest, isAssistantToken, NO_PREMIUM } from './handler.ts';
+import type { Claims } from '../_shared/app_user.ts';
+import { handleMcpRequest, NO_PREMIUM } from './handler.ts';
 
 const ASSISTANT: Claims = {
   sub: 'c3f20e39-d6fc-408c-b1f8-536215eea3bb',
@@ -54,13 +55,6 @@ async function resultOf(response: Response) {
         .slice(6);
   return JSON.parse(json).result;
 }
-
-Deno.test("takes an assistant's token only", () => {
-  assertEquals(isAssistantToken(ASSISTANT), true);
-  assertEquals(isAssistantToken({ ...ASSISTANT, role: 'authenticated' }), false);
-  assertEquals(isAssistantToken({ ...ASSISTANT, client_id: undefined }), false);
-  assertEquals(isAssistantToken(null), false);
-});
 
 Deno.test("refuses the app's own token", async () => {
   const { supabase, asked } = database(true);

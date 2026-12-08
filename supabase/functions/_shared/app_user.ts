@@ -3,12 +3,16 @@
 // `assistant`, and withSupabase's user mode checks only that a token is signed: so each function
 // for the app refuses such a token itself, before it does anything as the user or the service role.
 
-/** The claims this needs, as withSupabase hands them on. */
-type Claims = { role?: string; [claim: string]: unknown } | null;
+/** The claims a token's kind is told by, as withSupabase hands them on. */
+export type Claims = { role?: string; [claim: string]: unknown } | null;
 
 /** Whether a token is one the app signed in with: a user's, guests' included, not an assistant's. */
 export const isAppToken = (claims: Claims): boolean =>
   claims?.role === 'authenticated' && claims.client_id === undefined;
+
+/** Whether a token is an assistant's: given by Auth's OAuth server to a client (ADR 0207). */
+export const isAssistantToken = (claims: Claims): boolean =>
+  claims?.role === 'assistant' && typeof claims.client_id === 'string';
 
 /** A handler that only runs for the app's own tokens, and answers 403 to any other. */
 export function appUsersOnly<Context extends { jwtClaims: Claims }>(
