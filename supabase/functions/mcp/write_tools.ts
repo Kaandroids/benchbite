@@ -23,7 +23,7 @@ import { MAX_SERVING_GRAMS, refOfKey } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
-import { KG_PER_LB, toTenth } from '../_shared/units.ts';
+import { KG_PER_LB, toTenth, type WeightUnit, weightToKg } from '../_shared/units.ts';
 
 /** How many grams a meal entry holds, as the database allows. */
 const GRAMS = z.number().gt(0).max(MAX_SERVING_GRAMS);
@@ -116,6 +116,8 @@ const WORKOUT_REFUSALS = {
     BB040: CHANGED_ONCE,
     BB051: 'That workout waits for premium; the user can get premium to use it again.',
     BB054: 'Archiving workouts comes with premium.',
+    BB057:
+      'The exercises of a superset share one rest: give them the same one, or leave it as it is.',
     BB058: "A set's own target does not suit its exercise, or there are more of them than sets.",
     '22023': 'A change must change something, with the weekdays as numbers from 1 to 7.',
     '23514': 'A value is out of range.',
@@ -160,12 +162,10 @@ const SET_TARGETS = z
     "The user's own target for each set, in order, at most one a set: a weight in the unit given and reps, or seconds. They come before the range, a set after the last taking the last one's.",
   );
 
-/** Sets' own targets as the database keeps them, their weights in kg (ADR 0138). */
-function setTargetsInKg(targets: z.infer<typeof SET_TARGETS>, unit: 'kg' | 'lb') {
+/** Sets' own targets as the database keeps them, their weights in kg as the app stores them (ADR 0138, ADR 0188). */
+function setTargetsInKg(targets: z.infer<typeof SET_TARGETS>, unit: WeightUnit) {
   return targets.map(({ weight, reps, seconds }) => ({
-    ...(weight !== undefined && {
-      weightKg: Math.round((unit === 'lb' ? weight * KG_PER_LB : weight) * 100) / 100,
-    }),
+    ...(weight !== undefined && { weightKg: weightToKg(unit, weight) }),
     ...(reps !== undefined && { reps }),
     ...(seconds !== undefined && { seconds }),
   }));

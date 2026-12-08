@@ -358,3 +358,17 @@ Deno.test("gives the sets' own target weights in kg, and asks for their unit", a
   assertEquals('error' in refused, true);
   assertEquals(unitless.asked, []);
 });
+
+Deno.test('says a superset shares one rest', async () => {
+  const { context } = database({ data: null, error: { code: 'BB057', message: 'superset' } });
+  assertEquals(
+    await tool('change_workout').call(
+      { id: 31, adjust: [{ exerciseId: 'Plank', restSeconds: 30 }] },
+      context,
+    ),
+    {
+      error:
+        'The exercises of a superset share one rest: give them the same one, or leave it as it is.',
+    },
+  );
+});
