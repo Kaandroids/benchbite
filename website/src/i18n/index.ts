@@ -33,7 +33,8 @@ export type Page =
   | 'export-data'
   | 'export-data/sent'
   | 'export-data/expired'
-  | 'oauth/consent';
+  | 'oauth/consent'
+  | 'connect';
 
 /** What the sent and expired pages of a link say, as every kind of link has them. */
 type LinkCopy = Messages['deleteLink'] & Messages['withdrawLink'] & Messages['exportLink'];

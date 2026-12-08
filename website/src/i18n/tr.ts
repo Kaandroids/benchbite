@@ -93,6 +93,27 @@ export const tr: Messages = {
     disputeText:
       'Bir tüketici hakem kurulu önündeki uyuşmazlık çözüm süreçlerine katılmaya ne istekliyiz ne de yükümlüyüz.',
   },
+  connectHelp: {
+    title: 'Benchbite’ı Claude ya da ChatGPT’de kullan',
+    text: 'Benchbite’ı kullandığın asistana bağla; ona antrenmanını ve beslenmeni sor ya da bir öğün kaydettir. Bunun için premium gerekir.',
+    address: 'Ona vereceğin adres',
+    copy: 'Kopyala',
+    copied: 'Kopyalandı',
+    claude: 'Claude’da',
+    claudeSteps: [
+      'Ayarlar’ı, sonra Bağlayıcılar’ı aç.',
+      '“Özel bağlayıcı ekle”yi seç, adını Benchbite koy ve adresi yapıştır.',
+      '“Bağlan”ı seç, Benchbite hesabınla giriş yap ve erişime izin ver.',
+    ],
+    chatgpt: 'ChatGPT’de',
+    chatgptSteps: [
+      'Ayarlar’ı, sonra “Uygulamalar ve bağlayıcılar”ı aç ve Gelişmiş’ten geliştirici modunu aç.',
+      '“Oluştur”u seç, adını Benchbite koy, adresi yapıştır ve OAuth’u seç.',
+      'Benchbite hesabınla giriş yap ve erişime izin ver.',
+    ],
+    after:
+      'Asistan bundan sonra sen istediğinde verilerini okur ve değiştirir. Onu uygulamada Ayarlar’da, Bağlı asistanlar altında görürsün ve istediğin zaman bağlantısını kesebilirsin.',
+  },
   support: {
     title: 'Nasıl yardımcı olabiliriz?',
     text: 'Bize yaz; bir şey çalışmıyorsa cihazını ve uygulama sürümünü de belirt.',

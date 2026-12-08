@@ -93,6 +93,27 @@ export const de: Messages = {
     disputeText:
       'Wir sind weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.',
   },
+  connectHelp: {
+    title: 'Benchbite in Claude oder ChatGPT nutzen',
+    text: 'Verbinde Benchbite mit dem Assistenten, den du nutzt, und frag ihn nach deinem Training und deiner Ernährung oder lass ihn eine Mahlzeit eintragen. Dafür brauchst du Premium.',
+    address: 'Die Adresse, die du ihm gibst',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    claude: 'In Claude',
+    claudeSteps: [
+      'Öffne die Einstellungen, dann Konnektoren.',
+      'Wähle „Benutzerdefinierten Konnektor hinzufügen“, nenne ihn Benchbite und füge die Adresse ein.',
+      'Wähle „Verbinden“, melde dich mit deinem Benchbite-Konto an und erlaube den Zugriff.',
+    ],
+    chatgpt: 'In ChatGPT',
+    chatgptSteps: [
+      'Öffne die Einstellungen, dann „Apps und Konnektoren“, und schalte unter „Erweitert“ den Entwicklermodus ein.',
+      'Wähle „Erstellen“, nenne ihn Benchbite, füge die Adresse ein und wähle OAuth.',
+      'Melde dich mit deinem Benchbite-Konto an und erlaube den Zugriff.',
+    ],
+    after:
+      'Der Assistent liest und ändert dann deine Daten, wenn du ihn darum bittest. Du siehst ihn in der App unter Einstellungen, Verbundene Assistenten, wo du ihn jederzeit trennen kannst.',
+  },
   support: {
     title: 'Wie können wir helfen?',
     text: 'Schreib uns und nenne dein Gerät und die App-Version, falls etwas nicht funktioniert.',
