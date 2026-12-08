@@ -11,12 +11,18 @@ const ASSISTANT: Claims = {
   user_metadata: { locale: 'de' },
 };
 
-/** A database with the user's premium, and what each call asked, kept in `asked`. */
-function database(premium: boolean) {
+/**
+ * A database with the user's premium, or one failing to say it, and what each call asked, kept in
+ * `asked`.
+ */
+function database(premium: boolean | 'fails') {
   const asked: unknown[] = [];
   const supabase = {
     rpc: (name: string, args?: unknown) => {
       asked.push(['rpc', name, args]);
+      if (name === 'has_premium' && premium === 'fails') {
+        return Promise.resolve({ data: null, error: { code: '08006', message: 'down' } });
+      }
       const data = name === 'has_premium' ? premium : [];
       return Promise.resolve({ data, error: null });
     },
@@ -122,5 +128,33 @@ Deno.test("a tool runs with premium, in the user's language and unit", async () 
   assertEquals(asked.slice(2), [
     ['rpc', 'search_foods', { language: 'de', query: 'oat' }],
     ['rpc', 'list_favourite_foods', { language: 'de' }],
+  ]);
+});
+
+Deno.test(
+  'a tool says it could not read when premium cannot be checked, and reads nothing else',
+  async () => {
+    const { supabase, asked } = database('fails');
+    const result = await resultOf(
+      await handleMcpRequest(rpc('tools/call', { name: 'get_records', arguments: {} }), {
+        supabase,
+        claims: ASSISTANT,
+      }),
+    );
+    assertEquals(result.isError, true);
+    assertStringIncludes(result.content[0].text, 'The data could not be read just now.');
+    assertEquals(asked, [['rpc', 'has_premium', undefined]]);
+  },
+);
+
+Deno.test('names foods in English for an account made without a locale', async () => {
+  const { supabase, asked } = database(true);
+  await handleMcpRequest(rpc('tools/call', { name: 'search_foods', arguments: { query: 'oat' } }), {
+    supabase,
+    claims: { ...ASSISTANT, user_metadata: {} },
+  });
+  assertEquals(asked.slice(2), [
+    ['rpc', 'search_foods', { language: 'en', query: 'oat' }],
+    ['rpc', 'list_favourite_foods', { language: 'en' }],
   ]);
 });
