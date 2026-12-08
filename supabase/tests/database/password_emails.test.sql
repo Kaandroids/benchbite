@@ -76,8 +76,10 @@ insert into auth.identities (provider_id, user_id, identity_data, provider) valu
   ('google-e', '00000000-0000-0000-0000-00000000000e', '{"sub": "google-e"}', 'google');
 update auth.users set encrypted_password = 'added'
   where id in ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e');
+-- By user: one update emails both, in the order it finds their rows, which the tests before
+-- can change by where the rows they rolled back left room.
 select results_eq(
-  $$ select * from pg_temp.asked() offset 3 $$,
+  $$ select * from (select * from pg_temp.asked() offset 3) added order by user_id $$,
   $$ values ('00000000-0000-0000-0000-00000000000d'::uuid, 'added'),
             ('00000000-0000-0000-0000-00000000000e'::uuid, 'added') $$,
   'The first password of an account made with Apple or Google says it was added'
