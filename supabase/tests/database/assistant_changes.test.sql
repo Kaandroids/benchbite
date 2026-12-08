@@ -47,7 +47,6 @@ select hasnt_column('public', 'workout_logs', 'assistant_client_id',
   'A workout log keeps no assistant''s mark');
 
 -- The database's own updates leave the mark: a workout held while premium has ended.
-reset role;
 insert into public.workouts (id, user_id, name, type, estimated_minutes)
   overriding system value values (900, '00000000-0000-0000-0000-00000000000a', null, 'push', 45);
 select pg_temp.sign_in('55555555-5555-5555-5555-555555555555');
