@@ -97,6 +97,10 @@ Deno.test("lists Bite's read tools, then the writes, without reading the databas
     ['change_workout', false, true],
     ['archive_workout', false, true],
     ['set_targets', false, false],
+    ['add_alternative', false, false],
+    ['switch_alternative', false, false],
+    ['save_recipe', false, false],
+    ['change_favourites', false, true],
     ['log_weight', false, false],
   ]);
   assertEquals(asked, []);
