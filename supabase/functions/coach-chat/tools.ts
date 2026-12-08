@@ -1312,8 +1312,10 @@ function adjustedOf(
     return [
       {
         name: names.get(a.exerciseId) ?? a.exerciseId,
-        ...(a.sets !== undefined &&
-          a.sets !== own.sets && { sets: { from: own.sets, to: a.sets } }),
+        // The sets with a new range, which reads with them, or when they change alone.
+        ...(((a.sets !== undefined && a.sets !== own.sets) || a.target) && {
+          sets: { from: own.sets, to: a.sets ?? own.sets },
+        }),
         ...(a.target && { target: { from: target, to: a.target } }),
         ...(a.restSeconds !== undefined &&
           a.restSeconds !== own.rest_seconds && {

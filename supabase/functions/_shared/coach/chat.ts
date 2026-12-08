@@ -229,7 +229,8 @@ export type CardSetTarget = {
 
 /**
  * An exercise a workout keeps, changed (ADR 0211): each of its sets, range and rest only when it
- * changes, as it was and will be, and the user's own targets for its sets as they will be.
+ * changes, as it was and will be, the sets also with a new range, which reads with them, and the
+ * user's own targets for its sets as they will be.
  */
 export type AdjustedExercise = {
   name: string;
