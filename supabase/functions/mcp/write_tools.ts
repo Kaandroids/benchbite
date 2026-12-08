@@ -1,13 +1,21 @@
-// What a connected assistant may change of the user's eating and weight (#848, ADR 0210): meals,
-// a food found with search_foods or one it estimated itself, which becomes the user's own food as
-// Bite's estimates do; corrections and deletions of meals by their id from get_meal_log; and the
-// weight. Each tool goes through the functions and rows the app uses, with the assistant's token,
-// so the database's rules and row level security decide; and each change is marked as the
-// assistant's (assistant_client_id).
+// What a connected assistant may change of the user's data (#848, ADR 0210): meals, a food found
+// with search_foods or one it estimated itself, which becomes the user's own food as Bite's
+// estimates do, corrected and deleted by their id from get_meal_log; the weight; workouts, created,
+// changed in place and archived; and the calorie and macro targets. Each tool goes through the
+// functions and rows the app uses, with the assistant's token, so the database's rules and row level
+// security decide; and each change is marked as the assistant's (assistant_client_id).
 import { z } from 'zod';
 
 import { type ReadContext } from '../_shared/coach/read_tools.ts';
-import { NO_MORE_OWN_FOODS, type Refusals, refused } from '../_shared/coach/refusals.ts';
+import {
+  CHANGED_ONCE,
+  EXERCISE_COUNT,
+  NO_MORE_OWN_FOODS,
+  type Refusals,
+  refused,
+  TARGET_UNSUITED,
+} from '../_shared/coach/refusals.ts';
+import { SETS, TARGET } from '../_shared/coach/workout_args.ts';
 import { defineTool } from '../_shared/coach/tool.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import { Constants } from '../_shared/database.types.ts';
@@ -100,14 +108,12 @@ function refusal(error: { code?: string; message?: string }, refusals: Refusals)
 const WORKOUT_REFUSALS = {
   meanings: {
     BB006: "There is no such workout of the user's; take its id from get_workouts.",
-    BB007:
-      'A target does not suit its exercise: give each exercise the target search_exercises names for it.',
-    BB008: 'A workout needs at least one exercise, and may have only so many.',
+    BB007: TARGET_UNSUITED,
+    BB008: EXERCISE_COUNT,
     BB009: 'The user has as many workouts as they may have; they can archive one in the app first.',
     BB039:
       'An exercise to change, replace or remove is not in the workout; take it from get_workouts.',
-    BB040:
-      'An exercise may be changed once, and one put in may not be in the workout already, nor be one taken out.',
+    BB040: CHANGED_ONCE,
     BB051: 'That workout waits for premium; the user can get premium to use it again.',
     BB054: 'Archiving workouts comes with premium.',
     '22023': 'A change must change something, with the weekdays as numbers from 1 to 7.',
@@ -126,20 +132,6 @@ const TARGET_REFUSALS = {
   otherwise: 'The targets could not be saved just now. Try again in a moment.',
   log: 'Targets of the connector could not be saved',
 } satisfies Refusals;
-
-/** An exercise's target, of the kind search_exercises names for it. */
-const TARGET = z
-  .object({
-    reps: z.object({ min: z.number().int().min(1), max: z.number().int().min(1) }),
-    seconds: z.number().int().min(1),
-    meters: z.number().int().min(1),
-  })
-  .partial()
-  .describe(
-    'Reps for an exercise counted in reps, seconds for a timed one, meters for a distance.',
-  );
-
-const SETS = z.number().int().min(1).max(10);
 
 const EXERCISE_ID = z.string().min(1);
 
@@ -399,7 +391,7 @@ export const WRITE_TOOLS = [
     tool: writeTool({
       name: 'set_targets',
       description:
-        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates.",
+        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories.",
       args: z.object({
         calories: z.number().int().min(800).max(6000),
         proteinG: z.number().int().min(0).max(500),
