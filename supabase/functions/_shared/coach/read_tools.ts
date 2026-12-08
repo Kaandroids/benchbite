@@ -101,7 +101,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workout_heart_rate',
     description:
-      "The heart rate of the workouts the user did from one day to another, as their watch or health app measured it, to read only: each workout's name, when it started, how long it took, its average and highest heart rate, and the minutes in each of five zones, from 50 % to 90 % of the highest heart rate, which is estimated from the user's age or the highest a workout measured, as `maxHeartRate` says. A workout without a heart rate has none. Benchbite keeps no resting heart rate, heart rate variability or sleep.",
+      "The heart rate of the workouts the user did from one day to another, as their watch or health app measured it, to read only: each workout's name, when it started, how long it took, its average and highest heart rate, and the minutes in each of five zones, from 50 % to 90 % of the highest heart rate, which is the highest a workout measured or, for Bite, an estimate from the user's age, as `maxHeartRate` says; without one there are no zones. A workout without a heart rate has none. Benchbite keeps no resting heart rate, heart rate variability or sleep.",
     args: z
       .object({
         from: DAY.describe('The first day, YYYY-MM-DD.'),
