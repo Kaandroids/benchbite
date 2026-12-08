@@ -85,6 +85,12 @@ const Photo = z.object({
   data: Base64Data,
 });
 
+/**
+ * The most card names a build may list: more than this function knows, to allow for the cards
+ * newer builds add, which it leaves out (ADR 0211).
+ */
+const MAX_CARDS = 20;
+
 const Voice = z.object({
   mimeType: z.literal('audio/mp4'),
   data: Base64Data,
@@ -115,7 +121,7 @@ const ChatRequest = z
     // A name this function does not know yet, from a newer build, is left out rather than refused.
     cards: z
       .array(z.string())
-      .max(20)
+      .max(MAX_CARDS)
       .default([])
       .transform((cards) =>
         cards.filter((card): card is CardFeature =>
