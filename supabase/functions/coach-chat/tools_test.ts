@@ -2277,3 +2277,20 @@ Deno.test("reads the workouts' heart rate and its zones, by the user's highest",
     heartRate: null,
   });
 });
+
+Deno.test('shows on the card the rest a superset shares, for each of its exercises', async () => {
+  const superset = {
+    ...LEGS,
+    workout_exercises: LEGS.workout_exercises.map((e) => ({ ...e, superset: 1 })),
+  };
+  const { context } = planContext({ propose_coach_workouts: { data: 43 } }, superset);
+  const result = (await runTool(
+    'propose_workout_change',
+    { workouts: [{ workoutId: 3, adjust: [{ exerciseId: 'Barbell_Squat', restSeconds: 90 }] }] },
+    { ...context, cards: ALL_CARDS },
+  )) as { proposal: { workouts: { adjusted: unknown }[] } };
+  assertEquals(result.proposal.workouts[0]?.adjusted, [
+    { name: 'Back squat', restSeconds: { from: 120, to: 90 } },
+    { name: 'Plank', restSeconds: { from: 60, to: 90 } },
+  ]);
+});
