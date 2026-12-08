@@ -35,12 +35,14 @@ type HeartRateChartProps = {
 
 /**
  * The x of each sample, from 0 to `width` over the workout's real length in milliseconds, as the set
- * marks are placed, and its y, the highest at TOP.
+ * marks are placed, and its y, the highest at `top` and the floor at `height`: the card's unless
+ * given.
  */
 export function heartRateScale(
   samples: readonly (number | null)[],
   width: number,
   duration: number,
+  { height = HEIGHT, top = TOP }: { height?: number; top?: number } = {},
 ) {
   const values = samples.filter((sample): sample is number => sample !== null);
   const min = Math.min(...values);
@@ -49,8 +51,8 @@ export function heartRateScale(
   const span = Math.max(1, high - low);
   const x = (index: number) =>
     Math.min(width, ((index * SAMPLE_SECONDS * 1000) / Math.max(1, duration)) * width);
-  const y = (bpm: number) => TOP + (1 - (bpm - low) / span) * (HEIGHT - TOP);
-  return { min, high, x, y };
+  const y = (bpm: number) => top + (1 - (bpm - low) / span) * (height - top);
+  return { min, high, x, y, height };
 }
 
 /**
@@ -59,7 +61,7 @@ export function heartRateScale(
  */
 export function heartRatePaths(
   samples: readonly (number | null)[],
-  { x, y }: ReturnType<typeof heartRateScale>,
+  { x, y, height }: ReturnType<typeof heartRateScale>,
 ) {
   const runs: number[][] = [];
   let previous = -Infinity;
@@ -79,7 +81,7 @@ export function heartRatePaths(
     }
     const points = run.map((index) => `${x(index).toFixed(1)},${y(samples[index]!).toFixed(1)}`);
     line += `M${points.join('L')}`;
-    area += `M${points.join('L')}L${x(run[run.length - 1]!)},${HEIGHT}L${x(run[0]!)},${HEIGHT}Z`;
+    area += `M${points.join('L')}L${x(run[run.length - 1]!)},${height}L${x(run[0]!)},${height}Z`;
   }
   return { line, area, dots };
 }
