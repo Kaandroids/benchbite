@@ -136,3 +136,23 @@ describe('exerciseHeartRates', () => {
     expect(rate).toMatchObject({ average: null, highest: null });
   });
 });
+
+it('gives sets ticked in the same second spans of their own', () => {
+  const lanes = exerciseLanes(
+    setBands(
+      [
+        set(0, '2026-12-07T17:05:00Z'),
+        set(1, '2026-12-07T17:05:00Z'),
+        set(0, '2026-12-07T17:05:00Z'),
+      ],
+      STARTED,
+    ),
+  );
+
+  // The chart keys them by their place, as two of them start at 300.
+  expect(lanes.map(({ exercisePosition, start }) => [exercisePosition, start])).toEqual([
+    [0, 255],
+    [1, 300],
+    [0, 300],
+  ]);
+});

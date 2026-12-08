@@ -160,11 +160,12 @@ export function HeartRateTimeline({
                 ]}
               />
             ))}
-            {bands.map((one) => {
+            {bands.map((one, index) => {
               const on = band === one;
               return (
                 <View
-                  key={one.start}
+                  // Two sets ticked in the same second share a start.
+                  key={index}
                   style={[
                     styles.band,
                     {
@@ -227,9 +228,9 @@ export function HeartRateTimeline({
                 {format(Math.round(max))}
               </Text>
             ) : null}
-            {lanes.map((lane) => (
+            {lanes.map((lane, index) => (
               <View
-                key={lane.start}
+                key={index}
                 style={[
                   styles.lane,
                   {
