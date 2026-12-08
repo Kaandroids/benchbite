@@ -389,7 +389,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_targets',
     description:
-      "The user's daily targets today, calories (kcal) and grams of protein, carbs and fat; whether they are the user's own or the ones the app calculates; the calorie floor no target may go under; and what the app calculates them from: the goal, the pace a week the user chose and the one the app holds them to when that is too fast, and how active they are. Not their age, height or sex, which the app keeps. Read it before set_targets, which replaces all four.",
+      "The user's daily targets today, calories (kcal) and grams of protein, carbs and fat; whether they are the user's own or the ones the app calculates; and what the app calculates them from: the goal, the pace a week the user chose and how active they are. Not their age, height or sex, which the app keeps. Read it before set_targets, which replaces all four.",
     args: z.object({}),
     run: async (_args, { supabase }) => {
       const [basis, profile] = await Promise.all([
@@ -408,11 +408,9 @@ export const READ_TOOLS = [
         carbsG: b.carbs_g,
         fatG: b.fat_g,
         own: b.own,
-        calorieFloor: b.calorie_floor,
         basis: {
           goal: b.goal ?? null,
           [unitKey('weeklyPace', unit)]: pace(b.weekly_pace_kg),
-          [unitKey('heldToWeeklyPace', unit)]: pace(b.achievable_weekly_pace_kg),
           activity: b.activity_level ?? null,
         },
       };

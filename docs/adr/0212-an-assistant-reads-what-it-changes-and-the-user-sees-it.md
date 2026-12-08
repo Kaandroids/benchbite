@@ -18,12 +18,13 @@ Benchbite, which holds the health data they read (#849).
 - **Three shared read tools,** for Bite and an assistant alike (ADR 0211):
   - `get_weight`: the weights of up to 31 days, in the unit the user weighs in, and the goal with its
     target weight and pace.
-  - `get_targets`: today's four targets, whether they are the user's own, the calorie floor, and what
-    the app calculates them from: the goal, the pace chosen and the one the targets are held to, and
-    the activity level. Not the year of birth, height or sex, which the calculation takes too: the
-    assistant explains the targets by the goal, and the app keeps the arithmetic (decided on
-    2026-12-08). `nutrition_targets_basis()` gives them as definer, as the profile is not the
-    assistant's to read (ADR 0208).
+  - `get_targets`: today's four targets, whether they are the user's own, and what the app
+    calculates them from: the goal, the pace chosen and the activity level. Not the year of birth,
+    height or sex, which the calculation takes too, nor what gives them away: the calorie floor is
+    the sex's, and the pace the targets are held to drops to none with a pregnancy. The assistant
+    explains the targets by the goal, and the app keeps the arithmetic (decided on 2026-12-08); a
+    target under the floor is refused with its reason, as before. `nutrition_targets_basis()` gives
+    them as definer, as the profile is not the assistant's to read (ADR 0208).
   - `get_recipe`: a recipe by its ref, its ingredients with their grams and calories, and a serving.
 - **A recipe the user has can be changed:** its name, servings, their unit and its ingredients, a
   change naming the whole recipe, as a workout's does. A new kind of proposal, `recipe_change`,

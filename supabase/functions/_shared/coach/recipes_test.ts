@@ -99,10 +99,8 @@ const BASIS = {
   carbs_g: 180,
   fat_g: 60,
   own: false,
-  calorie_floor: 1500,
   goal: 'lose_fat',
   weekly_pace_kg: 0.5,
-  achievable_weekly_pace_kg: 0.4,
   target_weight_kg: 72,
   activity_level: 'light',
 };
@@ -139,8 +137,7 @@ Deno.test('gives the targets, whose they are and what they rest on, without the 
     carbsG: 180,
     fatG: 60,
     own: false,
-    calorieFloor: 1500,
-    basis: { goal: 'lose_fat', weeklyPaceKg: 0.5, heldToWeeklyPaceKg: 0.4, activity: 'light' },
+    basis: { goal: 'lose_fat', weeklyPaceKg: 0.5, activity: 'light' },
   });
   const none = bodyClient('kg', null);
   assertEquals(await tool('get_targets').call({}, context(none.supabase)), { targets: null });

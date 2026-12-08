@@ -3242,6 +3242,7 @@ export type Database = {
         }[];
       };
       lock_ai_consent: { Args: { user_id: string }; Returns: undefined };
+      lock_coach_recipes: { Args: { change: Json; user_id: string }; Returns: undefined };
       lock_health_consent: { Args: { user_id: string }; Returns: undefined };
       lock_own_alternative: {
         Args: { alternative_id: number };
@@ -3435,9 +3436,7 @@ export type Database = {
       nutrition_targets_basis: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          achievable_weekly_pace_kg: number;
           activity_level: Database['public']['Enums']['activity_level'];
-          calorie_floor: number;
           calories: number;
           carbs_g: number;
           fat_g: number;
@@ -3656,7 +3655,10 @@ export type Database = {
       request_data_exports_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_inactive_guest_removal: { Args: Record<PropertyKey, never>; Returns: number };
       restore_meal_entry: { Args: { entry_id: number }; Returns: undefined };
-      save_coach_recipe: { Args: { change: Json; recipe_id: number }; Returns: undefined };
+      save_coach_recipe: {
+        Args: { change: Json; kept: Json; recipe_id: number };
+        Returns: undefined;
+      };
       save_move: {
         Args: {
           from_on: string;

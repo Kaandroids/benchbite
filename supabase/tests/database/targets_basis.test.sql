@@ -1,5 +1,6 @@
 -- The daily targets and what they rest on (#887, ADR 0212): the user's own or the calculated
--- ones, the floor, and the goal, pace and activity; for the user and a connected assistant, each
+-- ones, and the goal, pace and activity, not the floor nor the pace held to, which tell the sex and
+-- a pregnancy; for the user and a connected assistant, each
 -- of the caller's own; not for anyone signed out.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -31,13 +32,13 @@ grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 select is(
-  (select to_jsonb(b) - 'achievable_weekly_pace_kg' from public.nutrition_targets_basis() b),
+  (select to_jsonb(b) from public.nutrition_targets_basis() b),
   (select jsonb_build_object('calories', t.calories, 'protein_g', t.protein_g,
-     'carbs_g', t.carbs_g, 'fat_g', t.fat_g, 'own', false, 'calorie_floor', 1200,
+     'carbs_g', t.carbs_g, 'fat_g', t.fat_g, 'own', false,
      'goal', 'lose_fat', 'weekly_pace_kg', 0.5, 'target_weight_kg', 60,
      'activity_level', 'light')
    from public.my_nutrition_targets() t),
-  'The calculated targets, with the floor, the goal, the pace and the activity'
+  'The calculated targets, with the goal, the pace and the activity, and nothing that tells the sex or a pregnancy'
 );
 select public.save_own_nutrition_targets(
   '{"calories": 1800, "proteinG": 130, "carbsG": 180, "fatG": 60, "inUse": true}', current_date);
