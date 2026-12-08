@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { ageIn } from '@/body/body';
-import { LOGS_KEY } from '@/history/history';
+import { MAX_HEART_RATE_KEY } from '@/history/history';
 import { supabase } from '@/lib/supabase';
 
 import { estimatedMaxHeartRate, maxHeartRate } from './zones';
@@ -15,7 +15,7 @@ export type MaxHeartRate = { bpm: number; measured: boolean };
  */
 export function useMaxHeartRate() {
   return useQuery({
-    queryKey: [...LOGS_KEY, 'max-heart-rate'],
+    queryKey: MAX_HEART_RATE_KEY,
     queryFn: async (): Promise<MaxHeartRate | null> => {
       const [profile, highest] = await Promise.all([
         supabase.from('profiles').select('birth_year').maybeSingle(),
