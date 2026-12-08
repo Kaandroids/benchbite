@@ -57,12 +57,15 @@ const WEIGHT_RECORDS = new Set(['heaviest', 'one_rep_max', 'best_set']);
 /** A field named with its unit, as "liftedKg" or "liftedLb", so that Bite reads the unit with it. */
 const unitKey = (name: string, unit: WeightUnit) => `${name}${unit === 'lb' ? 'Lb' : 'Kg'}`;
 
+/** How many of the latest records get_records gives. */
+export const LATEST_RECORDS = 15;
+
 /** The tools that only read. */
 export const READ_TOOLS = [
   readTool({
     name: 'get_workout_history',
     description:
-      "The user's training day by day, from one day to another: the workouts planned, how many were done and missed, and how long and how much they lifted, in the user's unit of workout weights as the field's name says.",
+      "The user's training day by day, from one day to another: the workouts the plan had on each day, before any move to another day; how many workouts were done and missed, as they count on the day they were due, a moved one on the day it moved to; and how long and how much they lifted, extra workouts included, in the user's unit of workout weights as the field's name says.",
     args: z
       .object({
         from: DAY.describe('The first day, YYYY-MM-DD.'),
@@ -139,11 +142,10 @@ export const READ_TOOLS = [
   }),
   readTool({
     name: 'get_records',
-    description:
-      "The user's latest personal records, the newest first: each with the set it came from, its value in the units of its kind (the user's unit of workout weights, as the set's weight field names it, for weights, one-rep maxes and best sets, weight times reps; seconds, meters, seconds per km for pace), and the value it beat.",
+    description: `The user's ${LATEST_RECORDS} latest personal records, the newest first, not all of them: each with the set it came from, its value in the units of its kind (the user's unit of workout weights, as the set's weight field names it, for weights, one-rep maxes and best sets, weight times reps; seconds, meters, seconds per km for pace), and the value it beat.`,
     args: z.object({}),
     run: async (_args, { supabase, language, workoutUnit }) => {
-      const records = read(await supabase.rpc('record_history')).slice(0, 15);
+      const records = read(await supabase.rpc('record_history')).slice(0, LATEST_RECORDS);
       // A weight's value, or one of weight times reps, in the unit; others as they are.
       const valueOf = (kind: string, value: number | null) =>
         value != null && WEIGHT_RECORDS.has(kind) ? weightIn(workoutUnit, value) : value;
@@ -219,7 +221,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workouts',
     description:
-      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets and targets, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use.",
+      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets and targets, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
     args: z.object({}),
     run: async (_args, { supabase, language }) => {
       const workouts = read(await planWorkouts(supabase));

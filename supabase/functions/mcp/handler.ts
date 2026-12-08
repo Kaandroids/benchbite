@@ -11,6 +11,7 @@ import { READ_TOOLS, type ReadContext } from '../_shared/coach/read_tools.ts';
 import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
+import { INSTRUCTIONS } from './instructions.ts';
 
 export type McpDeps = {
   /** The client acting with the assistant's token. */
@@ -85,7 +86,10 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
     }));
 
   const handler = createMcpHandler(() => {
-    const server = new McpServer({ name: 'benchbite', version: '1.0.0' });
+    const server = new McpServer(
+      { name: 'benchbite', version: '1.0.0' },
+      { instructions: INSTRUCTIONS },
+    );
     for (const tool of READ_TOOLS) {
       server.registerTool(
         tool.name,
