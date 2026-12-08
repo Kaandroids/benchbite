@@ -63,7 +63,7 @@ select is(
    where n.nspname = 'public' and has_function_privilege('assistant', p.oid, 'execute')),
   array[
     'change_workout(bigint,jsonb,date)', 'check_app_version()', 'day_nutrition(date,date,date)',
-    'day_training(date,date,date)',
+    'day_training(date,date,date)', 'edit_workout_log(bigint,jsonb)',
     'fitted_food_values(numeric,numeric,numeric,numeric)', 'food_name_key(text)',
     'food_name_pattern(text)', 'food_search_term(text)', 'has_premium()',
     'is_loggable_day(date)', 'last_day_closed_to_logging()', 'list_favourite_foods(text)',
