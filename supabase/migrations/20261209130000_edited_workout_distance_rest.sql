@@ -1,8 +1,7 @@
--- Bite's proposals give an exercise added or swapped in the rest the app's editor gives one, by
--- its exercise's kind (src/workouts/draft.ts): none for a distance, as a run or a row needs none
--- between sets; 90 seconds for another added, or put in a distance's place; else, as before, the
--- rest of the one it replaces. In a superset it keeps the superset's (check_supersets()). The
--- function now reads the library, so it is stable, no longer immutable.
+-- Bite's proposals give an exercise they put in the rest the app's editor gives one (the rule is
+-- beside the code below): told by its exercise's kind, read from the library, not by its target, so
+-- a timed run rests as one in meters. Reading the library makes the function stable, no longer
+-- immutable.
 --
 -- The connector's change_workout() (ADR 0210) had the rule for a distance itself; it now takes
 -- edited_workout_exercises()'s, and only puts in a rest the change gives.
@@ -93,7 +92,6 @@ begin
         jsonb_build_object(
           'exerciseId', a.value ->> 'exerciseId',
           'sets', a.value -> 'sets',
-          'restSeconds', 90,
           'added', true,
           'target', a.value -> 'target'
         ),
