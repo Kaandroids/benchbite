@@ -3,15 +3,15 @@ import { estimatedMaxHeartRate, heartRateZones, maxHeartRate } from './zones';
 describe('maxHeartRate', () => {
   it('estimates it from the age', () => {
     expect(estimatedMaxHeartRate(30)).toBe(187);
-    expect(maxHeartRate(30, null)).toBe(187);
+    expect(maxHeartRate(30, null)).toEqual({ bpm: 187, measured: false });
   });
 
   it('keeps the estimate while no workout went above it', () => {
-    expect(maxHeartRate(30, 171)).toBe(187);
+    expect(maxHeartRate(30, 171)).toEqual({ bpm: 187, measured: false });
   });
 
   it('takes the highest measured once a workout went above the estimate', () => {
-    expect(maxHeartRate(30, 193)).toBe(193);
+    expect(maxHeartRate(30, 193)).toEqual({ bpm: 193, measured: true });
   });
 });
 

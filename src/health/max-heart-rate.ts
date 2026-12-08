@@ -4,10 +4,7 @@ import { ageIn } from '@/body/body';
 import { MAX_HEART_RATE_KEY } from '@/history/history';
 import { supabase } from '@/lib/supabase';
 
-import { estimatedMaxHeartRate, maxHeartRate } from './zones';
-
-/** The highest heart rate, and whether a workout measured it rather than the age estimating it. */
-export type MaxHeartRate = { bpm: number; measured: boolean };
+import { maxHeartRate, type MaxHeartRate } from './zones';
 
 /**
  * The highest heart rate the user's zones are counted from: estimated from the age, or the highest
@@ -36,9 +33,10 @@ export function useMaxHeartRate() {
       if (!profile.data) {
         return null;
       }
-      const age = ageIn(new Date().getFullYear(), profile.data.birth_year);
-      const bpm = maxHeartRate(age, highest.data?.heart_rate_max ?? null);
-      return { bpm, measured: bpm !== estimatedMaxHeartRate(age) };
+      return maxHeartRate(
+        ageIn(new Date().getFullYear(), profile.data.birth_year),
+        highest.data?.heart_rate_max ?? null,
+      );
     },
   });
 }

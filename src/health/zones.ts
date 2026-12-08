@@ -14,15 +14,18 @@ export function estimatedMaxHeartRate(age: number): number {
   return Math.round(208 - 0.7 * age);
 }
 
+/** The highest heart rate, and whether a workout measured it rather than the age estimating it. */
+export type MaxHeartRate = { bpm: number; measured: boolean };
+
 /**
  * The highest heart rate the zones are counted from: the estimate from the age, or the highest a
  * workout measured once one went above it, as no estimate fits every heart.
  */
-export function maxHeartRate(age: number, highestMeasured: number | null): number {
+export function maxHeartRate(age: number, highestMeasured: number | null): MaxHeartRate {
   const estimate = estimatedMaxHeartRate(age);
   return highestMeasured !== null && highestMeasured > estimate
-    ? Math.round(highestMeasured)
-    : estimate;
+    ? { bpm: Math.round(highestMeasured), measured: true }
+    : { bpm: estimate, measured: false };
 }
 
 /** The five zones of a highest heart rate, from zone 5 down, each with the time spent in it. */
