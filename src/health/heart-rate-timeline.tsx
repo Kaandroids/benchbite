@@ -118,7 +118,10 @@ export function HeartRateTimeline({
       : (bands.find((one) => reading.seconds >= one.start && reading.seconds <= one.end) ?? null);
 
   return (
-    <View style={styles.row} onLayout={(event) => setViewport(event.nativeEvent.layout.width - AXIS_WIDTH)}>
+    <View
+      style={styles.row}
+      onLayout={(event) => setViewport(event.nativeEvent.layout.width - AXIS_WIDTH)}
+    >
       <View style={{ width: AXIS_WIDTH, height }} importantForAccessibility="no-hide-descendants">
         {ticks.map((bpm) => (
           <Text
@@ -215,7 +218,10 @@ export function HeartRateTimeline({
                 color="snack"
                 style={[
                   styles.peak,
-                  { left: Math.min(Math.max(0, scale.x(peak) - 20), width - 40), top: scale.y(scale.high) - 24 },
+                  {
+                    left: Math.min(Math.max(0, scale.x(peak) - 20), width - 40),
+                    top: scale.y(scale.high) - 24,
+                  },
                 ]}
               >
                 {format(Math.round(max))}
@@ -280,7 +286,10 @@ export function HeartRateTimeline({
                   style={[
                     styles.tip,
                     {
-                      left: Math.max(2, Math.min(width - TIP_WIDTH - 2, xOf(reading.seconds) - TIP_WIDTH / 2)),
+                      left: Math.max(
+                        2,
+                        Math.min(width - TIP_WIDTH - 2, xOf(reading.seconds) - TIP_WIDTH / 2),
+                      ),
                       borderRadius: radii.md,
                       paddingHorizontal: spacing.md - 2,
                       paddingVertical: spacing.xs + 2,
