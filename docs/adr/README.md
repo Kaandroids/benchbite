@@ -221,3 +221,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0203](0203-buy-and-restore-premium-in-the-app.md)                        | Buy and restore premium in the app                                                      | Accepted                                             |
 | [0204](0204-remove-the-revenuecat-customer-with-the-user.md)              | Remove the RevenueCat customer with the user                                            | Accepted                                             |
 | [0205](0205-connect-assistants-through-an-mcp-server.md)                  | Connect assistants through an MCP server                                                | Accepted                                             |
+| [0206](0206-publish-the-legal-texts-as-markdown-on-the-website.md)        | Publish the legal texts as Markdown on the website                                      | Accepted                                             |

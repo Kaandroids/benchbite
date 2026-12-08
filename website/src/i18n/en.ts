@@ -74,87 +74,22 @@ export const en = {
     exportData: 'Export your data',
   },
   legal: {
-    draft: 'Placeholder. The legal text is not written yet.',
-    version: 'Version',
-    versionPlaceholder: '[VERSION DATE]',
+    asOf: 'As of',
     onThisPage: 'On this page',
+    translated: 'This is a translation. The German version prevails.',
+    readGerman: 'Read the German version',
   },
-  privacy: {
-    title: 'Privacy policy',
-    sections: [
-      {
-        id: 'controller',
-        title: 'Who is responsible',
-        placeholder: '[PRIVACY TEXT: CONTROLLER, NAME AND ADDRESS]',
-      },
-      {
-        id: 'data',
-        title: 'Data we process',
-        placeholder: '[PRIVACY TEXT: DATA, PURPOSES, LEGAL BASES, RETENTION]',
-      },
-      {
-        id: 'health',
-        title: 'Health data',
-        placeholder: '[PRIVACY TEXT: CONSENT AND WITHDRAWAL]',
-      },
-      {
-        id: 'ai',
-        title: 'AI coach',
-        placeholder: '[PRIVACY TEXT: WHAT BITE SENDS, TO WHOM, WITHDRAWAL]',
-      },
-      {
-        id: 'processors',
-        title: 'Service providers',
-        placeholder: '[PRIVACY TEXT: PROVIDERS AND DATA LOCATIONS]',
-      },
-      {
-        id: 'rights',
-        title: 'Your rights',
-        placeholder: '[PRIVACY TEXT: RIGHTS, CONTACT, COMPLAINTS]',
-      },
-    ],
-  },
-  terms: {
-    title: 'Terms',
-    sections: [
-      { id: 'scope', title: 'Scope', placeholder: '[TERMS TEXT: PROVIDER AND SCOPE]' },
-      {
-        id: 'eligibility',
-        title: 'Who can use Benchbite',
-        placeholder: '[TERMS TEXT: AGE AND ACCOUNTS]',
-      },
-      {
-        id: 'health',
-        title: 'Health notice',
-        placeholder: '[TERMS TEXT: NOT MEDICAL ADVICE, LIMITS OF USE]',
-      },
-      {
-        id: 'premium',
-        title: 'Premium',
-        placeholder: '[TERMS TEXT: PLANS, PAYMENT, CANCELLATION]',
-      },
-      {
-        id: 'ending',
-        title: 'Ending your use',
-        placeholder: '[TERMS TEXT: DELETION, TERMINATION, GOVERNING LAW]',
-      },
-    ],
-  },
+  privacy: { title: 'Privacy policy' },
+  terms: { title: 'Terms of use' },
   imprint: {
     title: 'Imprint',
-    draft: 'Placeholder. The name, address, email and legal wording are filled in before release.',
-    provider: 'Provider',
-    name: '[FULL NAME]',
-    street: '[STREET AND NUMBER]',
-    city: '[POSTAL CODE AND CITY]',
-    country: '[COUNTRY]',
+    provider: 'Information under § 5 DDG',
+    country: 'Germany',
     contact: 'Contact',
     email: 'Email',
-    emailAddress: '[EMAIL ADDRESS]',
-    fastContact: '[PHONE OR OTHER FAST CONTACT, IF REQUIRED]',
-    further: 'Further details',
-    register: '[VAT ID OR OTHER REGISTER DETAILS, IF ANY]',
-    notes: '[REMAINING LEGAL NOTES]',
+    dispute: 'Consumer dispute resolution',
+    disputeText:
+      'We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.',
   },
   support: {
     title: 'How can we help?',

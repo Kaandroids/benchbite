@@ -1,40 +1,50 @@
 ---
 import Layout from './Layout.astro';
-import { messagesFor, type Locale } from '../i18n';
+import { localePath, messagesFor, type Locale } from '../i18n';
+import { AS_OF, BINDING_LOCALE, legalText, type LegalText } from '../legal';
 
 type Props = {
   locale: Locale;
-  page: 'privacy' | 'terms';
+  page: LegalText;
 };
 
 const { locale, page } = Astro.props;
 const messages = messagesFor(locale);
 const { legal } = messages;
-const { title, sections } = messages[page];
+const { title } = messages[page];
+const { Content, getHeadings } = legalText(locale, page);
+const sections = getHeadings().filter((heading) => heading.depth === 2);
+const asOf = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
+  new Date(AS_OF[page]),
+);
 ---
 
 <Layout locale={locale} page={page} title={title}>
   <main>
     <nav aria-label={legal.onThisPage}>
       <strong>{legal.onThisPage}</strong>
-      {sections.map((section) => <a href={`#${section.id}`}>{section.title}</a>)}
+      {sections.map((section) => <a href={`#${section.slug}`}>{section.text}</a>)}
     </nav>
     <article>
       <div>
         <h1>{title}</h1>
-        <p class="muted version">
-          {legal.version} <span>{legal.versionPlaceholder}</span>
+        <p class="muted as-of">
+          {legal.asOf}: <time datetime={AS_OF[page]}>{asOf}</time>
         </p>
       </div>
-      <p class="note">{legal.draft}</p>
       {
-        sections.map((section) => (
-          <section id={section.id}>
-            <h2 class="section-title">{section.title}</h2>
-            <p class="placeholder">{section.placeholder}</p>
-          </section>
-        ))
+        locale !== BINDING_LOCALE && (
+          <p class="note">
+            {legal.translated}{' '}
+            <a href={localePath(BINDING_LOCALE, page)} lang={BINDING_LOCALE}>
+              {legal.readGerman}
+            </a>
+          </p>
+        )
       }
+      <div class="text">
+        <Content />
+      </div>
     </article>
   </main>
 </Layout>
@@ -83,18 +93,54 @@ const { title, sections } = messages[page];
     gap: 28px;
   }
 
-  .version {
+  .as-of {
     margin-top: 8px;
   }
 
-  .version span {
-    padding: 2px 8px;
-    border-radius: 8px;
-    background: var(--warning-background);
-    color: var(--text);
+  /* The text comes from Markdown, so its elements are reached through :global. */
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
-  section {
+  .text :global(h2) {
+    margin-top: 20px;
+    font-size: 22px;
+    font-weight: 900;
     scroll-margin-top: 16px;
+  }
+
+  .text :global(ul) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 24px;
+  }
+
+  .text :global(a) {
+    color: var(--primary-text);
+    overflow-wrap: anywhere;
+  }
+
+  /* A wide table scrolls on its own, so the page never does. */
+  .text :global(table) {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  .text :global(th),
+  .text :global(td) {
+    min-width: 140px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .text :global(th) {
+    font-weight: 800;
   }
 </style>

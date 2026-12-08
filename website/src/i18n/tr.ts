@@ -76,83 +76,22 @@ export const tr: Messages = {
     exportData: 'Verileri dışa aktar',
   },
   legal: {
-    draft: 'Yer tutucu. Yasal metin henüz yazılmadı.',
-    version: 'Sürüm',
-    versionPlaceholder: '[SÜRÜM TARİHİ]',
+    asOf: 'Güncelleme',
     onThisPage: 'Bu sayfada',
+    translated: 'Bu bir çeviridir. Esas alınan, Almanca metindir.',
+    readGerman: 'Almanca metni oku',
   },
-  privacy: {
-    title: 'Gizlilik politikası',
-    sections: [
-      {
-        id: 'controller',
-        title: 'Sorumlu kim',
-        placeholder: '[GİZLİLİK METNİ: VERİ SORUMLUSU, AD VE ADRES]',
-      },
-      {
-        id: 'data',
-        title: 'İşlediğimiz veriler',
-        placeholder: '[GİZLİLİK METNİ: VERİLER, AMAÇLAR, HUKUKİ DAYANAKLAR, SAKLAMA]',
-      },
-      {
-        id: 'health',
-        title: 'Sağlık verileri',
-        placeholder: '[GİZLİLİK METNİ: ONAY VE GERİ ÇEKME]',
-      },
-      {
-        id: 'ai',
-        title: 'Yapay zeka koçu',
-        placeholder: '[GİZLİLİK METNİ: BITE NEYİ, KİME GÖNDERİR, GERİ ÇEKME]',
-      },
-      {
-        id: 'processors',
-        title: 'Hizmet sağlayıcılar',
-        placeholder: '[GİZLİLİK METNİ: SAĞLAYICILAR VE VERİ KONUMLARI]',
-      },
-      {
-        id: 'rights',
-        title: 'Hakların',
-        placeholder: '[GİZLİLİK METNİ: HAKLAR, İLETİŞİM, ŞİKAYET]',
-      },
-    ],
-  },
-  terms: {
-    title: 'Kullanım koşulları',
-    sections: [
-      { id: 'scope', title: 'Kapsam', placeholder: '[KOŞUL METNİ: SAĞLAYICI VE KAPSAM]' },
-      {
-        id: 'eligibility',
-        title: 'Benchbite’ı kimler kullanabilir',
-        placeholder: '[KOŞUL METNİ: YAŞ VE HESAPLAR]',
-      },
-      {
-        id: 'health',
-        title: 'Sağlık uyarısı',
-        placeholder: '[KOŞUL METNİ: TIBBİ TAVSİYE DEĞİLDİR, KULLANIM SINIRLARI]',
-      },
-      { id: 'premium', title: 'Premium', placeholder: '[KOŞUL METNİ: PLANLAR, ÖDEME, İPTAL]' },
-      {
-        id: 'ending',
-        title: 'Kullanımın sona ermesi',
-        placeholder: '[KOŞUL METNİ: SİLME, FESİH, UYGULANACAK HUKUK]',
-      },
-    ],
-  },
+  privacy: { title: 'Gizlilik politikası' },
+  terms: { title: 'Kullanım koşulları' },
   imprint: {
     title: 'Künye',
-    draft: 'Yer tutucu. Ad, adres, e-posta ve yasal metin yayından önce eklenecek.',
-    provider: 'Sağlayıcı',
-    name: '[AD SOYAD]',
-    street: '[SOKAK VE NUMARA]',
-    city: '[POSTA KODU VE ŞEHİR]',
-    country: '[ÜLKE]',
+    provider: '§ 5 DDG uyarınca bilgiler',
+    country: 'Almanya',
     contact: 'İletişim',
     email: 'E-posta',
-    emailAddress: '[E-POSTA ADRESİ]',
-    fastContact: '[TELEFON VEYA DİĞER HIZLI İLETİŞİM, GEREKİYORSA]',
-    further: 'Diğer bilgiler',
-    register: '[VERGİ NO VEYA SİCİL BİLGİLERİ, VARSA]',
-    notes: '[DİĞER YASAL NOTLAR]',
+    dispute: 'Tüketici uyuşmazlıklarının çözümü',
+    disputeText:
+      'Bir tüketici hakem kurulu önündeki uyuşmazlık çözüm süreçlerine katılmaya ne istekliyiz ne de yükümlüyüz.',
   },
   support: {
     title: 'Nasıl yardımcı olabiliriz?',
