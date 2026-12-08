@@ -29,6 +29,19 @@ begin
   workout := public.workout_to_propose(change_workout.workout_id);
 
   present := array(select e ->> 'exerciseId' from jsonb_array_elements(workout -> 'exercises') e);
+  -- An exercise is changed once, as edited_workout_exercises() asks of swaps and removals: adjusted
+  -- once, and not swapped or removed as well.
+  if (select count(*) <> count(distinct a ->> 'exerciseId') from jsonb_array_elements(adjust) a)
+    or exists (
+      select 1 from jsonb_array_elements(adjust) a
+      where a ->> 'exerciseId' in (
+        select s ->> 'replace' from jsonb_array_elements(coalesce(change -> 'swaps', '[]')) s
+        union all
+        select r from jsonb_array_elements_text(coalesce(change -> 'remove', '[]')) r
+      )
+    ) then
+    raise exception 'Changes overlap' using errcode = 'BB040';
+  end if;
   if exists (
     select 1 from jsonb_array_elements(adjust) a
     where not (a ->> 'exerciseId' = any (present))
@@ -51,7 +64,6 @@ begin
     left join lateral (
       select x.value from jsonb_array_elements(adjust) x
       where x.value ->> 'exerciseId' = e.value ->> 'exerciseId'
-      limit 1
     ) a on true
   ), '[]'));
 
@@ -72,8 +84,9 @@ begin
 end;
 $$;
 
-revoke execute on function public.change_workout(bigint, jsonb, date) from public, anon;
-grant execute on function public.change_workout(bigint, jsonb, date) to authenticated, assistant;
+-- The connector's only: the app edits a whole workout in its editor (save_workout()).
+revoke execute on function public.change_workout(bigint, jsonb, date) from public, anon, authenticated;
+grant execute on function public.change_workout(bigint, jsonb, date) to assistant;
 
 -- A new workout, archiving one, and the user's own targets, as the app saves them.
 grant execute on function public.save_workout(jsonb, date) to assistant;
