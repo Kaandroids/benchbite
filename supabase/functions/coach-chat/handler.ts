@@ -58,11 +58,11 @@ import { removeMedia } from './media.ts';
 import { type CheckedPhoto, checkPhotos, storePhotos } from './photos.ts';
 import { audioPart, type CheckedVoice, checkVoice, storeVoice, transcribe } from './voice.ts';
 import { loadSnapshot } from './snapshot.ts';
-import { DAY, TIME } from './day.ts';
+import { DAY, TIME } from '../_shared/coach/day.ts';
 import { mealCardOf, type MealCardState, mealCardStates, mealCardText } from './meal_card.ts';
 import { noteOf, noteText } from './notes.ts';
 import { CARD_TOOLS, runTool, TOOL_DEFINITIONS } from './tools.ts';
-import { alternativeName, workoutName } from './workout.ts';
+import { alternativeName, workoutName } from '../_shared/coach/workout.ts';
 
 export type ChatContext = {
   /** A client with the user's token. */

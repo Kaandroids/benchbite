@@ -1,5 +1,6 @@
 // What Bite's proposals of a recipe and of changes to the favourites (ADR 0172) need of the foods:
-// the food each name Bite gives is, as search_foods() names it, the favourites, and the cards.
+// how a proposal names a food, the food each name Bite gives is, as search_foods() names it, and
+// the cards.
 import type {
   CardFavourite,
   CardIngredient,
@@ -31,12 +32,6 @@ export function foodIdOf(food: FoundFood): FoodId {
   }
 }
 
-/** Whether two rows are the same food. */
-export function isSameFood(a: FoundFood, b: FoundFood): boolean {
-  const [x, y] = [refOfRow(a), refOfRow(b)];
-  return x.kind === y.kind && x.id === y.id;
-}
-
 /**
  * The food each of `names` is, of those search_foods() finds for it, as the user: one whose name
  * is that name, compared as the search compares names, that `takes`; none when there is no such
@@ -54,15 +49,6 @@ export async function foodsNamed(
   return names.map((name, index) =>
     found[index]!.find((food) => takes(food) && nameKey(food.name) === nameKey(name)),
   );
-}
-
-/** The user's favourites that can still be logged, newest first. */
-export async function favouriteFoods(supabase: Client, language: Language): Promise<FoundFood[]> {
-  const { data, error } = await supabase.rpc('list_favourite_foods', {
-    language,
-  });
-  if (error) throw error;
-  return data as FoundFood[];
 }
 
 /** An ingredient of a recipe Bite proposes: its food, its grams, and the portion picked, if one. */
