@@ -205,9 +205,9 @@ function ProposalBody({ card }: { card: Proposal }) {
     case 'note_archive':
       return <NoteArchive card={card} />;
     case 'recipe':
-      return <RecipeChange card={card} />;
+      return <NewRecipe card={card} />;
     case 'recipe_change':
-      return <RecipeEdit card={card} />;
+      return <RecipeChange card={card} />;
     case 'favourites':
       return <FavouritesChange card={card} />;
     case 'weight':
@@ -1088,7 +1088,7 @@ function FoodLogChanges({ card }: { card: FoodLogProposal }) {
  * A new recipe (ADR 0172): its name, each ingredient with the portion picked, its grams and
  * calories, and what one serving weighs and adds.
  */
-function RecipeChange({ card }: { card: Extract<Proposal, { kind: 'recipe' }> }) {
+function NewRecipe({ card }: { card: Extract<Proposal, { kind: 'recipe' }> }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const { format } = useNumberFormat();
@@ -1153,7 +1153,7 @@ function RecipeChange({ card }: { card: Extract<Proposal, { kind: 'recipe' }> })
  * added marked and those left out struck through; one serving as it will be; and that meals logged
  * with it before keep their values.
  */
-function RecipeEdit({ card }: { card: Extract<Proposal, { kind: 'recipe_change' }> }) {
+function RecipeChange({ card }: { card: Extract<Proposal, { kind: 'recipe_change' }> }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const { format } = useNumberFormat();
