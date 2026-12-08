@@ -8,6 +8,13 @@ import { z } from 'zod';
 
 import { type ReadContext } from '../_shared/coach/read_tools.ts';
 import {
+  NAME_A_RECIPE_CHANGE,
+  namesARecipeChange,
+  NO_RECIPE,
+  recipeChangeOf,
+  recipeOfRef,
+} from '../_shared/coach/recipes.ts';
+import {
   CHANGED_ONCE,
   EXERCISE_COUNT,
   NO_MORE_OWN_FOODS,
@@ -204,10 +211,34 @@ const PARITY_REFUSALS = {
   log: 'A change of the connector could not be made',
 } satisfies Refusals;
 
+/** As PARITY_REFUSALS, a recipe not found being the one to change. */
+const RECIPE_CHANGE_REFUSALS = {
+  ...PARITY_REFUSALS,
+  meanings: { ...PARITY_REFUSALS.meanings, P0002: NO_RECIPE },
+} satisfies Refusals;
+
 /** What the assistant is told of a ref search_foods cannot have given. */
 const noFood = (ref: string) => ({
   error: `There is no food ${ref}; take its ref from search_foods.`,
 });
+
+/** An ingredient of a recipe: a library or own food by its ref, with its grams. */
+const INGREDIENT = z.object({
+  ref: z
+    .string()
+    .describe('The ref search_foods gave the food, a library or own food, as "food:C352032".'),
+  grams: z.number().positive().max(MAX_INGREDIENT_GRAMS),
+});
+
+/** The foods of a recipe's ingredients' refs, none a recipe, or what the assistant is told. */
+function ingredientFoods(keys: string[]): { foods: FoodId[] } | { error: string } {
+  const found = foodsOfKeys(keys);
+  if ('bad' in found) return noFood(found.bad);
+  if (found.foods.some((f) => 'recipeId' in f)) {
+    return { error: 'A recipe cannot be an ingredient; give the foods it is made of.' };
+  }
+  return found;
+}
 
 /** The refs of `keys` as foods, or the first key that is none. */
 function foodsOfKeys(keys: string[]): { foods: FoodId[] } | { bad: string } {
@@ -562,26 +593,11 @@ export const WRITE_TOOLS = [
         servingUnit: z
           .enum(Constants.public.Enums.portion_unit)
           .describe('What a serving is, as a bowl or a slice.'),
-        ingredients: z
-          .array(
-            z.object({
-              ref: z
-                .string()
-                .describe(
-                  'The ref search_foods gave the food, a library or own food, as "food:C352032".',
-                ),
-              grams: z.number().positive().max(MAX_INGREDIENT_GRAMS),
-            }),
-          )
-          .min(1)
-          .max(MAX_INGREDIENTS),
+        ingredients: z.array(INGREDIENT).min(1).max(MAX_INGREDIENTS),
       }),
       run: async ({ name, servings, servingUnit, ingredients }, { supabase, today }) => {
-        const found = foodsOfKeys(ingredients.map((i) => i.ref));
-        if ('bad' in found) return noFood(found.bad);
-        if (found.foods.some((f) => 'recipeId' in f)) {
-          return { error: 'A recipe cannot be an ingredient; give the foods it is made of.' };
-        }
+        const found = ingredientFoods(ingredients.map((i) => i.ref));
+        if ('error' in found) return found;
         const { error } = await supabase.rpc('apply_assistant_change', {
           kind: 'recipe',
           change: {
@@ -594,6 +610,45 @@ export const WRITE_TOOLS = [
         });
         if (error) return refusal(error, PARITY_REFUSALS);
         return { saved: name };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'change_recipe',
+      description:
+        "Changes one of the user's recipes, by the ref search_foods gave it: its name, its servings and what a serving is, and its ingredients, given whole in place of the ones it has, each by its ref with its grams. What the change does not name stays as it is. Read the recipe with get_recipe first. Meals logged with it before keep their values. A recipe cannot be deleted from here.",
+      args: z
+        .object({
+          ref: z.string().describe('The recipe\'s ref, as "recipe:12".'),
+          name: z.string().trim().min(1).max(MAX_RECIPE_NAME).optional(),
+          servings: z.number().int().min(1).max(MAX_SERVINGS).optional(),
+          servingUnit: z.enum(Constants.public.Enums.portion_unit).optional(),
+          ingredients: z
+            .array(INGREDIENT)
+            .min(1)
+            .max(MAX_INGREDIENTS)
+            .optional()
+            .describe('Every ingredient the recipe will have, in order.'),
+        })
+        .refine(namesARecipeChange, { message: NAME_A_RECIPE_CHANGE }),
+      run: async ({ ref, ingredients: given, ...change }, { supabase, language, today }) => {
+        const recipe = await recipeOfRef(supabase, language, ref);
+        if (!recipe) return { error: NO_RECIPE };
+        let ingredients: { food: FoodId; grams: number }[] = recipe.ingredients;
+        if (given) {
+          const foods = ingredientFoods(given.map((i) => i.ref));
+          if ('error' in foods) return foods;
+          ingredients = given.map((i, index) => ({ food: foods.foods[index]!, grams: i.grams }));
+        }
+        const { error } = await supabase.rpc('apply_assistant_change', {
+          kind: 'recipe_change',
+          change: recipeChangeOf(recipe, change, ingredients),
+          today,
+        });
+        if (error) return refusal(error, RECIPE_CHANGE_REFUSALS);
+        return { changed: ref };
       },
     }),
   },

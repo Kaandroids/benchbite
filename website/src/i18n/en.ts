@@ -91,6 +91,27 @@ export const en = {
     disputeText:
       'We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.',
   },
+  connectHelp: {
+    title: 'Use Benchbite in Claude or ChatGPT',
+    text: 'Connect Benchbite to the assistant you use, and ask it about your training and eating, or have it log a meal. It needs premium.',
+    address: 'The address to give it',
+    copy: 'Copy',
+    copied: 'Copied',
+    claude: 'In Claude',
+    claudeSteps: [
+      'Open Settings, then Connectors.',
+      'Choose Add custom connector, name it Benchbite and paste the address.',
+      'Choose Connect, sign in with your Benchbite account and allow the access.',
+    ],
+    chatgpt: 'In ChatGPT',
+    chatgptSteps: [
+      'Open Settings, then Apps and connectors, and turn on developer mode under Advanced.',
+      'Choose Create, name it Benchbite, paste the address and pick OAuth.',
+      'Sign in with your Benchbite account and allow the access.',
+    ],
+    after:
+      'The assistant then reads and changes your data when you ask it to. You see it in the app under Settings, Connected assistants, where you can disconnect it at any time.',
+  },
   support: {
     title: 'How can we help?',
     text: 'Write to us and tell us your device and app version if something is not working.',
@@ -332,13 +353,13 @@ export const en = {
     can: [
       'See your workouts, records, heart rate and history',
       'See your meals, targets and weight',
-      'Add, correct and delete meals, save recipes and favourites, and log your weight',
+      'Add, correct and delete meals, save and change recipes, save favourites, and log your weight',
       'Create, change and archive workouts and their alternatives, and change your targets',
     ],
     cannot:
-      'It cannot start, finish or correct a workout, delete a workout, or change your subscription.',
+      'It cannot start, finish or correct a workout, delete a workout or a recipe, or change your subscription.',
     provider:
-      'Your workouts, meals and weight go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}.',
+      'Your workouts, meals and weight go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}, or in Benchbite’s settings.',
     allow: 'Allow',
     deny: "Don't allow",
     privacy: 'How Benchbite handles your data:',

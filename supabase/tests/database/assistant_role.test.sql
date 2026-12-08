@@ -70,14 +70,14 @@ select is(
     'is_loggable_day(date)', 'last_day_closed_to_logging()', 'list_favourite_foods(text)',
     'log_meal_estimate(date,meal,jsonb)', 'log_weight(numeric,date,date)', 'loggable_foods(text)',
     'max_heart_rate()', 'metric_target_kind(exercise_metric[])',
-    'one_rep_max(numeric,integer)',
+    'nutrition_targets_basis()', 'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
     'save_own_targets_within_floor(jsonb,date)', 'save_workout(jsonb,date)',
     'search_foods(text,text,boolean)', 'set_workout_active(bigint,boolean,date)',
     'target_kind(exercises)',
     'training_history(date,date,date)'
   ],
-  'The role calls only the functions of the connector (ADR 0208, ADR 0210, ADR 0211)'
+  'The role calls only the functions of the connector (ADR 0208, ADR 0210, ADR 0211, ADR 0212)'
 );
 select is(
   (select array_agg(attname::text order by attname) from pg_attribute

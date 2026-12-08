@@ -690,6 +690,53 @@ describe('a recipe', () => {
   });
 });
 
+describe('a change to a recipe', () => {
+  const CHANGE: Card = {
+    kind: 'recipe_change',
+    id: 16,
+    name: 'Big oat bowl',
+    servings: 3,
+    servingUnit: 'bowl',
+    was: { name: 'Oat bowl', servings: 2 },
+    ingredients: [
+      { name: 'Oat flakes', grams: 80, kcal: 278.4, wasGrams: 100 },
+      { name: 'Banana', grams: 120, kcal: 108, added: true },
+    ],
+    removed: ['Apple mash'],
+    serving: { grams: 66.7, kcal: 128.8, proteinG: 4, carbsG: 22, fatG: 2 },
+  };
+
+  it('shows each change as it was and will be, to change it', async () => {
+    await render(<ProposalCard card={CHANGE} state={pending} />);
+
+    // The title, and the button that applies it.
+    expect(screen.getAllByText('Change recipe')).toHaveLength(2);
+    expect(screen.getByText('3 bowls')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Oat bowl → Big oat bowl')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Oat flakes, 100 g → 80 g · 278 kcal')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Banana, Added · 120 g · 108 kcal')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Apple mash, Left out')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Servings, 2 bowls → 3 bowls')).toBeOnTheScreen();
+    expect(screen.getByText('Meals logged with it before keep their values.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Change recipe' })).toBeOnTheScreen();
+  });
+
+  it('changes it and folds into a line with Undo', async () => {
+    decides('applied');
+    await render(<ProposalCard card={CHANGE} state={pending} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Change recipe' }));
+
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      'decide_coach_proposal',
+      expect.objectContaining({ proposal_id: 16, decision: 'apply' }),
+    );
+    expect(await screen.findByText('Recipe changed')).toBeOnTheScreen();
+    expect(screen.getByText('Big oat bowl · 3 bowls · 129 kcal each')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
+  });
+});
+
 describe('a change to the favourites', () => {
   const FAVOURITES: Card = {
     kind: 'favourites',

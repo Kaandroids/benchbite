@@ -1,0 +1,107 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { FUNCTIONS_URL } from '../../functions';
+import { localeStaticPaths, messagesFor, type Locale } from '../../i18n';
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = Astro.props.locale as Locale;
+const { connectHelp: connect } = messagesFor(locale);
+
+// The connector's MCP server, the Edge Function `mcp` (#847), beside the forms' functions.
+const MCP_URL = `${FUNCTIONS_URL}/mcp`;
+---
+
+<Layout locale={locale} page="connect" title={connect.title}>
+  <main class="page">
+    <div>
+      <h1>{connect.title}</h1>
+      <p class="muted lead">{connect.text}</p>
+    </div>
+    <section class="card address">
+      <h2 class="muted">{connect.address}</h2>
+      <div class="field">
+        <code id="mcp-url">{MCP_URL}</code>
+        <button type="button" class="copy" data-copied={connect.copied}>{connect.copy}</button>
+      </div>
+    </section>
+    <section class="card steps">
+      <h2>{connect.claude}</h2>
+      <ol>{connect.claudeSteps.map((step) => <li>{step}</li>)}</ol>
+    </section>
+    <section class="card steps">
+      <h2>{connect.chatgpt}</h2>
+      <ol>{connect.chatgptSteps.map((step) => <li>{step}</li>)}</ol>
+    </section>
+    <p class="muted">{connect.after}</p>
+  </main>
+</Layout>
+
+<script>
+  // Copies the address, and says so on the button for a moment.
+  const button = document.querySelector<HTMLButtonElement>('.copy');
+  const url = document.getElementById('mcp-url')?.textContent ?? '';
+  button?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return;
+    }
+    const label = button.textContent;
+    button.textContent = button.dataset.copied ?? label;
+    setTimeout(() => (button.textContent = label), 2000);
+  });
+</script>
+
+<style>
+  .address,
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .address h2 {
+    font-size: 15px;
+  }
+
+  .field {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  code {
+    flex: 1 1 240px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .copy {
+    font: inherit;
+    font-weight: 800;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 16px;
+    cursor: pointer;
+    background: var(--track);
+    color: inherit;
+  }
+
+  ol {
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    line-height: 1.5;
+  }
+</style>

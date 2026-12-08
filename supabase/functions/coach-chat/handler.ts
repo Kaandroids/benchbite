@@ -959,6 +959,15 @@ function proposalText(proposal: ProposalCard): string {
   if (proposal.kind === 'workout_archive') {
     return `(Proposed archiving ${workoutName(proposal.workout)}.)`;
   }
+  if (proposal.kind === 'recipe_change') {
+    const { was } = proposal;
+    const ingredients = proposal.ingredients
+      .map((i) => `${i.added ? 'add ' : ''}${i.name} ${i.grams} g`)
+      .concat(proposal.removed.map((name) => `remove ${name}`))
+      .join(', ');
+    const renamed = was.name ? ` renamed from "${was.name}"` : '';
+    return `(Proposed changing the recipe "${proposal.name}"${renamed}, ${proposal.servings} ${proposal.servingUnit} servings: ${ingredients}.)`;
+  }
   const swaps = changesText({ swaps: proposal.swaps, removed: [], added: [] });
   return `(Proposed for ${workoutName(proposal.workout)}: ${swaps}.)`;
 }

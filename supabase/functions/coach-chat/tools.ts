@@ -64,12 +64,20 @@ import {
   nameKey,
   tenth,
 } from '../_shared/foods.ts';
+import {
+  ingredientChange,
+  NAME_A_RECIPE_CHANGE,
+  namesARecipeChange,
+  NO_RECIPE,
+  recipeChangeOf,
+  recipeOfRef,
+} from '../_shared/coach/recipes.ts';
 import type { Tool } from '../_shared/llm/mod.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { ModelItem } from '../_shared/meal/item.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 import { logItemOf } from '../_shared/meal/log.ts';
-import { matchItems } from '../_shared/meal/match.ts';
+import { matchItems, per100Of } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { bodyWeightToKg, type WeightUnit } from '../_shared/units.ts';
@@ -78,8 +86,10 @@ import {
   favouriteOf,
   foodIdOf,
   foodsNamed,
+  type CardRecipeIngredient,
   type RecipeIngredient,
   recipeCard,
+  recipeChangeCard,
 } from './own_foods.ts';
 
 export type ToolContext = ReadContext & {
@@ -251,6 +261,66 @@ const RECIPE_REFUSALS = {
   otherwise: 'The recipe could not be proposed just now.',
   log: 'A recipe could not be proposed',
 } satisfies Refusals;
+
+/** As RECIPE_REFUSALS, of a change to a recipe the user has. */
+const RECIPE_CHANGE_REFUSALS = {
+  meanings: { ...RECIPE_REFUSALS.meanings, P0002: NO_RECIPE },
+  otherwise: 'The change to the recipe could not be proposed just now.',
+  log: 'A change to a recipe could not be proposed',
+} satisfies Refusals;
+
+/** An ingredient Bite gives: a food by the name search_foods gave, with its grams or portions. */
+const RECIPE_INGREDIENT = z
+  .object({
+    name: FOOD_QUERY.describe('The food, exactly as search_foods named it.'),
+    grams: z.number().positive().max(MAX_INGREDIENT_GRAMS).optional(),
+    portions: z
+      .number()
+      .positive()
+      .max(100)
+      .optional()
+      .describe("How many of the food's portion, as search_foods gave it."),
+  })
+  .refine(({ grams, portions }) => (grams === undefined) !== (portions === undefined), {
+    message: 'Each ingredient gives grams or portions, not both',
+  });
+
+/**
+ * The foods of the ingredients Bite gave, each with its grams and the portion picked, or what it
+ * is told: not a recipe, as an ingredient is a food of the library or one of the user's own.
+ */
+async function recipeIngredients(
+  supabase: Client,
+  language: Language,
+  given: z.infer<typeof RECIPE_INGREDIENT>[],
+): Promise<{ ingredients: RecipeIngredient[] } | { error: string }> {
+  const foods = await foodsNamed(
+    supabase,
+    language,
+    given.map((i) => i.name),
+    (food) => food.recipe_id === null,
+  );
+  const missing = given.filter((_, index) => !foods[index]).map((i) => i.name);
+  if (missing.length) return { error: notFound(missing) };
+  const ingredients: RecipeIngredient[] = [];
+  for (const [index, { grams, portions }] of given.entries()) {
+    const food = foods[index]!;
+    if (portions === undefined) {
+      ingredients.push({ food, grams: tenth(grams!) });
+    } else if (food.portion_unit && food.portion_grams) {
+      // The count as it is kept, and the grams of that count, so that the two agree.
+      const count = tenth(portions);
+      ingredients.push({
+        food,
+        grams: tenth(count * food.portion_grams),
+        portion: { unit: food.portion_unit, count },
+      });
+    } else {
+      return { error: `${food.name} has no portion: give its grams.` };
+    }
+  }
+  return { ingredients };
+}
 
 /** The database's refusals of a change to the favourites. */
 const FAVOURITE_REFUSALS = {
@@ -634,54 +704,13 @@ const TOOLS = [
         .describe("The dish's name, in the user's language."),
       servings: z.number().int().min(1).max(MAX_SERVINGS).describe('How many servings it makes.'),
       servingUnit: PORTION_UNIT.describe('What a serving is, such as a bowl or a plate.'),
-      ingredients: z
-        .array(
-          z
-            .object({
-              name: FOOD_QUERY.describe('The food, exactly as search_foods named it.'),
-              grams: z.number().positive().max(MAX_INGREDIENT_GRAMS).optional(),
-              portions: z
-                .number()
-                .positive()
-                .max(100)
-                .optional()
-                .describe("How many of the food's portion, as search_foods gave it."),
-            })
-            .refine(({ grams, portions }) => (grams === undefined) !== (portions === undefined), {
-              message: 'Each ingredient gives grams or portions, not both',
-            }),
-        )
-        .min(1)
-        .max(MAX_INGREDIENTS),
+      ingredients: z.array(RECIPE_INGREDIENT).min(1).max(MAX_INGREDIENTS),
     }),
     run: async (recipe, { supabase, language, threadId, today, hasText }) => {
       if (!hasText) return { error: NOT_ASKED };
-      // Not a recipe: an ingredient is a food of the library or one of the user's own.
-      const foods = await foodsNamed(
-        supabase,
-        language,
-        recipe.ingredients.map((i) => i.name),
-        (food) => food.recipe_id === null,
-      );
-      const missing = recipe.ingredients.filter((_, index) => !foods[index]).map((i) => i.name);
-      if (missing.length) return { error: notFound(missing) };
-      const ingredients: RecipeIngredient[] = [];
-      for (const [index, { grams, portions }] of recipe.ingredients.entries()) {
-        const food = foods[index]!;
-        if (portions === undefined) {
-          ingredients.push({ food, grams: tenth(grams!) });
-        } else if (food.portion_unit && food.portion_grams) {
-          // The count as it is kept, and the grams of that count, so that the two agree.
-          const count = tenth(portions);
-          ingredients.push({
-            food,
-            grams: tenth(count * food.portion_grams),
-            portion: { unit: food.portion_unit, count },
-          });
-        } else {
-          return { error: `${food.name} has no portion: give its grams.` };
-        }
-      }
+      const resolved = await recipeIngredients(supabase, language, recipe.ingredients);
+      if ('error' in resolved) return resolved;
+      const { ingredients } = resolved;
       const proposed = await supabase.rpc('propose_coach_change', {
         thread_id: threadId,
         kind: 'recipe',
@@ -689,11 +718,9 @@ const TOOLS = [
           name: recipe.name,
           servings: recipe.servings,
           servingUnit: recipe.servingUnit,
-          ingredients: ingredients.map(({ food, grams, portion }) => ({
-            ...foodIdOf(food),
-            grams,
-            ...(portion && { portionUnit: portion.unit, portionCount: portion.count }),
-          })),
+          ingredients: ingredients.map(({ food, ...rest }) =>
+            ingredientChange({ food: foodIdOf(food), ...rest }),
+          ),
         },
         today,
       });
@@ -1008,6 +1035,77 @@ const TOOLS = [
         workout: { name: workout.name, type: workout.type },
       };
       return { proposal };
+    },
+  }),
+  tool({
+    name: 'propose_recipe_change',
+    proposes: 'recipe_change',
+    needs: 'recipe_change',
+    description:
+      "Proposes changing one of the user's recipes, by the ref search_foods gave it, which the user applies; it changes nothing itself. Read it with get_recipe first. Give only what changes: its name, its servings and what a serving is, or its ingredients, given whole in place of the ones it has, each by the name search_foods gave for it, with its grams or a number of its portions. Meals logged with it before keep their values. A recipe is never deleted.",
+    args: z
+      .object({
+        recipe: z.string().describe('The recipe\'s ref from search_foods, as "recipe:12".'),
+        name: z.string().trim().min(1).max(MAX_RECIPE_NAME).optional(),
+        servings: z.number().int().min(1).max(MAX_SERVINGS).optional(),
+        servingUnit: PORTION_UNIT.optional(),
+        ingredients: z
+          .array(RECIPE_INGREDIENT)
+          .min(1)
+          .max(MAX_INGREDIENTS)
+          .optional()
+          .describe('Every ingredient the recipe will have, in order.'),
+      })
+      .refine(namesARecipeChange, { message: NAME_A_RECIPE_CHANGE }),
+    run: async (
+      { recipe: ref, ingredients: given, ...change },
+      { supabase, language, threadId, today, hasText },
+    ) => {
+      if (!hasText) return { error: NOT_ASKED };
+      const recipe = await recipeOfRef(supabase, language, ref);
+      if (!recipe) return { error: NO_RECIPE };
+      let ingredients: CardRecipeIngredient[] = recipe.ingredients;
+      if (given) {
+        // One the recipe has keeps its food, found by its name there, as a food the user deleted
+        // since is found by no search.
+        const had = new Map(recipe.ingredients.map((i) => [nameKey(i.name), i]));
+        const keptOf = (i: (typeof given)[number]) => {
+          const stored = had.get(nameKey(i.name));
+          if (!stored) return undefined;
+          if (i.grams !== undefined)
+            return { ...stored, grams: tenth(i.grams), portion: undefined };
+          if (!stored.portion) return undefined;
+          const count = tenth(i.portions!);
+          return {
+            ...stored,
+            grams: tenth((count * stored.grams) / stored.portion.count),
+            portion: { unit: stored.portion.unit, count },
+          };
+        };
+        const kept = given.map(keptOf);
+        const resolved = await recipeIngredients(
+          supabase,
+          language,
+          given.filter((_, index) => !kept[index]),
+        );
+        if ('error' in resolved) return resolved;
+        const found = resolved.ingredients.map(({ food, grams, portion }) => ({
+          food: foodIdOf(food),
+          name: food.name,
+          grams,
+          ...(portion && { portion }),
+          per100g: per100Of(food),
+        }));
+        ingredients = kept.map((stored) => stored ?? found.shift()!);
+      }
+      const proposed = await supabase.rpc('propose_coach_change', {
+        thread_id: threadId,
+        kind: 'recipe_change',
+        change: recipeChangeOf(recipe, change, ingredients),
+        today,
+      });
+      if (proposed.error) return refused(proposed.error, RECIPE_CHANGE_REFUSALS);
+      return { proposal: recipeChangeCard(proposed.data, recipe, change, ingredients) };
     },
   }),
 ];

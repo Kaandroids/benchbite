@@ -11,6 +11,8 @@ import type { Language } from '../prompt.ts';
 import type { Client } from '../supabase.ts';
 import type { ProposalTarget } from './chat.ts';
 import { addDays, DAY, daysBetween } from './day.ts';
+import { inLanguage } from './names.ts';
+import { NO_RECIPE, recipeOfRef, servingOf, valuesOf } from './recipes.ts';
 import { favouriteFoods, isSameFood } from './own_foods.ts';
 import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
@@ -333,23 +335,117 @@ export const READ_TOOLS = [
       }));
     },
   }),
+  readTool({
+    name: 'get_weight',
+    description:
+      "The user's body weight on each day they logged one, from one day to another, in the unit they weigh themselves in, as its field's name says, with their goal: what it is, the weight it aims at, if any, and the pace a week they chose. Read it before log_weight, which replaces today's.",
+    args: z.object({
+      from: DAY.describe('The first day, YYYY-MM-DD.'),
+      to: DAY.describe(`The last day, YYYY-MM-DD, at most ${MAX_DAYS} days after the first.`),
+    }),
+    run: async ({ from, to }, { supabase }) => {
+      const days = daysBetween(from, to);
+      if (days < 0 || days > MAX_DAYS) {
+        return { error: `Give a range of at most ${MAX_DAYS} days, the first day first.` };
+      }
+      const [entries, unit, basis] = await Promise.all([
+        supabase
+          .from('weight_entries')
+          .select('measured_on, weight_kg')
+          .gte('measured_on', from)
+          .lte('measured_on', to)
+          .order('measured_on'),
+        bodyWeightUnit(supabase),
+        supabase.rpc('nutrition_targets_basis').maybeSingle(),
+      ]);
+      if (basis.error) throw basis.error;
+      const goal = basis.data?.goal;
+      return {
+        weights: read(entries).map((entry) => ({
+          day: entry.measured_on,
+          [unitKey('weight', unit)]: weightIn(unit, entry.weight_kg),
+        })),
+        goal: goal
+          ? {
+              kind: goal,
+              [unitKey('targetWeight', unit)]:
+                basis.data?.target_weight_kg == null
+                  ? null
+                  : weightIn(unit, basis.data.target_weight_kg),
+              [unitKey('weeklyPace', unit)]:
+                basis.data?.weekly_pace_kg == null
+                  ? null
+                  : weightIn(unit, basis.data.weekly_pace_kg, 2),
+            }
+          : null,
+      };
+    },
+  }),
+  readTool({
+    name: 'get_targets',
+    description:
+      "The user's daily targets today, calories (kcal) and grams of protein, carbs and fat; whether they are the user's own or the ones the app calculates; and what the app calculates them from: the goal, the pace a week the user chose and how active they are. Not their age, height or sex, which the app keeps. Read it before set_targets, which replaces all four.",
+    args: z.object({}),
+    run: async (_args, { supabase }) => {
+      const [basis, unit] = await Promise.all([
+        supabase.rpc('nutrition_targets_basis').maybeSingle(),
+        bodyWeightUnit(supabase),
+      ]);
+      if (basis.error) throw basis.error;
+      const b = basis.data;
+      if (!b) return { targets: null };
+      const pace = (kg: number | null) => (kg == null ? null : weightIn(unit, kg, 2));
+      return {
+        calories: b.calories,
+        proteinG: b.protein_g,
+        carbsG: b.carbs_g,
+        fatG: b.fat_g,
+        own: b.own,
+        basis: {
+          goal: b.goal ?? null,
+          [unitKey('weeklyPace', unit)]: pace(b.weekly_pace_kg),
+          activity: b.activity_level ?? null,
+        },
+      };
+    },
+  }),
+  readTool({
+    name: 'get_recipe',
+    description:
+      "One of the user's recipes, by the ref search_foods gave it: its name, how many servings it makes and what a serving is, each ingredient with its ref, grams and calories, and what one serving weighs and adds. Read it before changing a recipe.",
+    args: z.object({
+      ref: z.string().describe('The recipe\'s ref from search_foods, as "recipe:12".'),
+    }),
+    run: async ({ ref }, { supabase, language }) => {
+      const recipe = await recipeOfRef(supabase, language, ref);
+      if (!recipe) return { error: NO_RECIPE };
+      return {
+        ref,
+        name: recipe.name,
+        servings: recipe.servings,
+        servingUnit: recipe.servingUnit,
+        ingredients: recipe.ingredients.map((i) => ({
+          ref: i.ref,
+          name: i.name,
+          grams: i.grams,
+          kcal: valuesOf(i.grams, i.per100g).kcal,
+        })),
+        serving: servingOf(recipe.servings, recipe.ingredients),
+      };
+    },
+  }),
 ];
+
+/** The unit the user weighs themselves in, as the profile says; kilograms without one. */
+export async function bodyWeightUnit(supabase: Client): Promise<WeightUnit> {
+  const { data, error } = await supabase.from('profiles').select('weight_unit').maybeSingle();
+  if (error) throw error;
+  return data?.weight_unit ?? 'kg';
+}
 
 export function read<T>({ data, error }: { data: T[] | null; error: unknown }): T[] {
   if (error) throw error;
   return data ?? [];
-}
-
-/** Each thing's name in `language`, or in English, which every library name has. */
-function inLanguage(
-  rows: { id: string; language: string; name: string }[],
-  language: string,
-): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const row of rows) {
-    if (row.language === language || !names.has(row.id)) names.set(row.id, row.name);
-  }
-  return names;
 }
 
 /** What names an entry's food: a food of the library by its id, or an own food's or recipe's name. */

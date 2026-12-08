@@ -1,6 +1,7 @@
 import { assertEquals } from '@std/assert';
 
-import { SHOWN_PROPOSAL_KINDS } from '../_shared/coach/chat.ts';
+import { type CardFeature, SHOWN_PROPOSAL_KINDS } from '../_shared/coach/chat.ts';
+import { recipeClient } from '../_shared/coach/test-recipes.ts';
 import { FOOD_QUERY_LENGTH } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type Food, food } from '../_shared/meal/test-foods.ts';
@@ -28,6 +29,9 @@ Deno.test('tells the model of each tool with its arguments', () => {
       'search_foods',
       'search_exercises',
       'get_workouts',
+      'get_weight',
+      'get_targets',
+      'get_recipe',
       'propose_workout_change',
       'propose_alternative',
       'propose_alternative_switch',
@@ -1101,6 +1105,7 @@ Deno.test('offers Bite no tool that proposes a change the app has no card for', 
     'weight',
     'new_workout',
     'workout_archive',
+    'recipe_change',
   ]);
   for (const kind of PROPOSAL_KINDS) {
     assertEquals((SHOWN_PROPOSAL_KINDS as readonly string[]).includes(kind), true, kind);
@@ -1975,16 +1980,18 @@ const ALL_CARDS = new Set([
   'new_workout',
   'workout_archive',
   'workout_settings',
+  'recipe_change',
 ] as const);
 
 Deno.test("offers the newer cards' tools only to builds that show them", async () => {
-  const names = (cards?: Set<'weight' | 'new_workout' | 'workout_archive' | 'workout_settings'>) =>
-    toolDefinitions(cards).map((t) => t.name);
+  const names = (cards?: Set<CardFeature>) => toolDefinitions(cards).map((t) => t.name);
   assertEquals(names().includes('propose_weight_log'), false);
-  assertEquals(names(ALL_CARDS).slice(-3), [
+  assertEquals(names().includes('propose_recipe_change'), false);
+  assertEquals(names(ALL_CARDS).slice(-4), [
     'propose_weight_log',
     'propose_new_workout',
     'propose_workout_archive',
+    'propose_recipe_change',
   ]);
   // One tool of a name, with the workout's settings only for a build that shows them.
   const change = (cards?: Set<'workout_settings'>) =>
@@ -2292,5 +2299,135 @@ Deno.test('shows on the card the rest a superset shares, for each of its exercis
   assertEquals(result.proposal.workouts[0]?.adjusted, [
     { name: 'Back squat', restSeconds: { from: 120, to: 90 } },
     { name: 'Plank', restSeconds: { from: 60, to: 90 } },
+  ]);
+});
+
+/** A context in which the user has OAT_BOWL, search_foods finds `found`, and proposing gives 41. */
+function recipeContext(found: Food[] = []) {
+  const { supabase, asked } = recipeClient();
+  const rpc = supabase.rpc;
+  supabase.rpc = (name: string, args: unknown) =>
+    name === 'search_foods' ? Promise.resolve({ data: found, error: null }) : rpc(name, args);
+  return { context: { ...context, supabase, cards: ALL_CARDS } as unknown as ToolContext, asked };
+}
+
+Deno.test('proposes a change to a recipe, its card showing what it was', async () => {
+  const { context, asked } = recipeContext();
+  const result = await runTool(
+    'propose_recipe_change',
+    { recipe: 'recipe:12', servings: 3 },
+    context,
+  );
+  assertEquals(asked.at(-1), [
+    'rpc',
+    'propose_coach_change',
+    {
+      thread_id: 7,
+      kind: 'recipe_change',
+      change: {
+        id: 12,
+        name: 'Oat bowl',
+        servings: 3,
+        servingUnit: 'bowl',
+        ingredients: [
+          { foodId: 'C133000', grams: 100, portionUnit: 'bowl', portionCount: 2 },
+          { customFoodId: 9, grams: 150 },
+        ],
+      },
+      today: '2026-10-30',
+    },
+  ]);
+  assertEquals(result, {
+    proposal: {
+      kind: 'recipe_change',
+      id: 41,
+      name: 'Oat bowl',
+      servings: 3,
+      servingUnit: 'bowl',
+      was: { servings: 2 },
+      ingredients: [
+        { name: 'Oat flakes', grams: 100, kcal: 348, portion: { unit: 'bowl', count: 2 } },
+        { name: 'Apple mash', grams: 150, kcal: 90 },
+      ],
+      removed: [],
+      serving: { grams: 83.3, kcal: 146, proteinG: 4.6, carbsG: 24.7, fatG: 2.3 },
+    },
+  });
+});
+
+Deno.test('shows an ingredient changed, added and left out on the card', async () => {
+  const { context } = recipeContext([
+    food({ food_id: 'C133000', name: 'Oat flakes' }, 348),
+    food({ food_id: 'F120100', name: 'Banana' }, 90),
+  ]);
+  const result = (await runTool(
+    'propose_recipe_change',
+    {
+      recipe: 'recipe:12',
+      ingredients: [
+        { name: 'Oat flakes', grams: 80 },
+        { name: 'Banana', grams: 120 },
+      ],
+    },
+    context,
+  )) as { proposal: { was: unknown; ingredients: unknown; removed: unknown } };
+  assertEquals(result.proposal.was, {});
+  assertEquals(result.proposal.ingredients, [
+    { name: 'Oat flakes', grams: 80, kcal: 278.4, wasGrams: 100 },
+    { name: 'Banana', grams: 120, kcal: 108, added: true },
+  ]);
+  assertEquals(result.proposal.removed, ['Apple mash']);
+});
+
+Deno.test(
+  "proposes no change to a recipe that is not the user's, nor one not asked for",
+  async () => {
+    const { context } = recipeContext();
+    const none = { ...context, supabase: recipeClient(null).supabase } as unknown as ToolContext;
+    assertEquals(
+      await runTool('propose_recipe_change', { recipe: 'recipe:13', servings: 1 }, none),
+      {
+        error: "There is no such recipe of the user's; take its ref from search_foods.",
+      },
+    );
+    const unasked = await runTool(
+      'propose_recipe_change',
+      { recipe: 'recipe:12', servings: 1 },
+      { ...context, hasText: false },
+    );
+    assertEquals(typeof (unasked as { error: string }).error, 'string');
+  },
+);
+
+Deno.test('keeps an ingredient a recipe has by its name, though no search finds it', async () => {
+  // The own food "Apple mash" was deleted since: search_foods finds nothing.
+  const { context, asked } = recipeContext([]);
+  const result = (await runTool(
+    'propose_recipe_change',
+    {
+      recipe: 'recipe:12',
+      ingredients: [
+        { name: 'Oat flakes', portions: 1 },
+        { name: 'Apple mash', grams: 120 },
+      ],
+    },
+    context,
+  )) as { proposal: { ingredients: unknown } };
+  assertEquals(
+    (asked.at(-1) as [string, string, { change: { ingredients: unknown } }])[2].change.ingredients,
+    [
+      { foodId: 'C133000', grams: 50, portionUnit: 'bowl', portionCount: 1 },
+      { customFoodId: 9, grams: 120 },
+    ],
+  );
+  assertEquals(result.proposal.ingredients, [
+    {
+      name: 'Oat flakes',
+      grams: 50,
+      kcal: 174,
+      portion: { unit: 'bowl', count: 1 },
+      wasGrams: 100,
+    },
+    { name: 'Apple mash', grams: 120, kcal: 72, wasGrams: 150 },
   ]);
 });

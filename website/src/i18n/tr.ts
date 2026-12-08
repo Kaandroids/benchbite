@@ -93,6 +93,27 @@ export const tr: Messages = {
     disputeText:
       'Bir tüketici hakem kurulu önündeki uyuşmazlık çözüm süreçlerine katılmaya ne istekliyiz ne de yükümlüyüz.',
   },
+  connectHelp: {
+    title: 'Benchbite’ı Claude ya da ChatGPT’de kullan',
+    text: 'Benchbite’ı kullandığın asistana bağla; ona antrenmanını ve beslenmeni sor ya da bir öğün kaydettir. Bunun için premium gerekir.',
+    address: 'Ona vereceğin adres',
+    copy: 'Kopyala',
+    copied: 'Kopyalandı',
+    claude: 'Claude’da',
+    claudeSteps: [
+      'Ayarlar’ı, sonra Bağlayıcılar’ı aç.',
+      '“Özel bağlayıcı ekle”yi seç, adını Benchbite koy ve adresi yapıştır.',
+      '“Bağlan”ı seç, Benchbite hesabınla giriş yap ve erişime izin ver.',
+    ],
+    chatgpt: 'ChatGPT’de',
+    chatgptSteps: [
+      'Ayarlar’ı, sonra “Uygulamalar ve bağlayıcılar”ı aç ve Gelişmiş’ten geliştirici modunu aç.',
+      '“Oluştur”u seç, adını Benchbite koy, adresi yapıştır ve OAuth’u seç.',
+      'Benchbite hesabınla giriş yap ve erişime izin ver.',
+    ],
+    after:
+      'Asistan bundan sonra sen istediğinde verilerini okur ve değiştirir. Onu uygulamada Ayarlar’da, Bağlı asistanlar altında görürsün ve istediğin zaman bağlantısını kesebilirsin.',
+  },
   support: {
     title: 'Nasıl yardımcı olabiliriz?',
     text: 'Bize yaz; bir şey çalışmıyorsa cihazını ve uygulama sürümünü de belirt.',
@@ -336,13 +357,13 @@ export const tr: Messages = {
     can: [
       'Antrenmanlarını, rekorlarını, nabzını ve geçmişini görmek',
       'Öğünlerini, hedeflerini ve kilonu görmek',
-      'Öğün eklemek, düzeltmek ve silmek; tarif ve favori kaydetmek; kilonu kaydetmek',
+      'Öğün eklemek, düzeltmek ve silmek; tarif kaydetmek ve değiştirmek, favori kaydetmek; kilonu kaydetmek',
       'Antrenmanları ve alternatiflerini oluşturmak, değiştirmek ve arşivlemek; hedeflerini değiştirmek',
     ],
     cannot:
-      'Antrenman başlatamaz, bitiremez veya yaptığın bir antrenmanı düzeltemez; antrenman silemez, aboneliğini değiştiremez.',
+      'Antrenman başlatamaz, bitiremez veya yaptığın bir antrenmanı düzeltemez; antrenman ya da tarif silemez, aboneliğini değiştiremez.',
     provider:
-      'Antrenmanların, öğünlerin ve kilon {client} hizmetini sunan şirkete gider ve onun koşullarına göre işlenir. Bağlantıyı istediğin zaman {client} içinden kesebilirsin.',
+      'Antrenmanların, öğünlerin ve kilon {client} hizmetini sunan şirkete gider ve onun koşullarına göre işlenir. Bağlantıyı istediğin zaman {client} içinden ya da Benchbite ayarlarından kesebilirsin.',
     allow: 'İzin ver',
     deny: 'İzin verme',
     privacy: 'Benchbite verilerini nasıl işler:',

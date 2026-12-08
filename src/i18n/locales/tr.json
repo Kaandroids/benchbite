@@ -321,6 +321,24 @@
         "first": "Önce verilerini dışa aktar"
       }
     },
+    "assistants": {
+      "title": "Bağlı asistanlar",
+      "connectedOn": "{{date}} tarihinde bağlandı",
+      "disconnect": "Bağlantıyı kes",
+      "disconnectLabel": "{{name}} bağlantısını kes",
+      "note": "Sen istediğinde öğünlerini, kilonu, antrenmanlarını ve hedeflerini okuyup değiştirirler.",
+      "disconnectTitle": "{{name}} bağlantısı kesilsin mi?",
+      "disconnectBody": "{{name}} en geç bir saat içinde Benchbite verilerine erişimini kaybeder. Yeniden kullanmak için {{name}} içinde tekrar bağla.",
+      "stays": "Kaydettikleri ve değiştirdikleri Benchbite’ta kalır.",
+      "chats": "Sohbetlerin {{name}} içinde kalır; onları orada sil.",
+      "failed": "Bağlantı kesilemedi. Tekrar dene.",
+      "error": "Bağlı asistanların yüklenemedi.",
+      "none": "Bağlı asistan yok",
+      "howTo": "Benchbite’ı Claude ya da ChatGPT’de kullan: antrenmanını sor, öğünlerini orada kaydet.",
+      "connect": "Nasıl bağlanır",
+      "withPremium": "Premium ile Benchbite’ı Claude ya da ChatGPT’de kullan.",
+      "seePremium": "Premium’a bak"
+    },
     "licences": {
       "hint": "Lisansları ve teşekkürleri açar"
     },
@@ -2282,7 +2300,11 @@
       "get_workout_heart_rate": "Nabzına bakıyorum…",
       "propose_weight_log": "Kilonu hazırlıyorum…",
       "propose_new_workout": "Yeni bir antrenman hazırlıyorum…",
-      "propose_workout_archive": "Bir antrenmanı arşivlemeyi hazırlıyorum…"
+      "propose_workout_archive": "Bir antrenmanı arşivlemeyi hazırlıyorum…",
+      "get_weight": "Kilona bakıyorum…",
+      "get_targets": "Hedeflerine bakıyorum…",
+      "get_recipe": "Tarifine bakıyorum…",
+      "propose_recipe_change": "Tarifindeki değişikliği hazırlıyorum…"
     },
     "failures": {
       "unavailable": "Bite şu an cevap veremedi. Tekrar dene.",
@@ -2568,6 +2590,13 @@
       "detail": "{{name}} · {{servings}} · her biri {{calories}} kcal",
       "serving": "{{serving}} · {{grams}} g"
     },
+    "recipeChange": {
+      "title": "Tarifi değiştir",
+      "apply": "Tarifi değiştir",
+      "changed": "Tarif değiştirildi",
+      "servings": "Porsiyon",
+      "kept": "Bu tarifle daha önce kaydedilen öğünler değerlerini korur."
+    },
     "favourites": {
       "title": "Favoriler",
       "add": "Ekle · {{values}}",
@@ -2647,6 +2676,7 @@
       "premium": "Premium",
       "chat": "Bite ile yazışma ve sesli konuşma",
       "reviews": "Analiz ve değerlendirme",
+      "assistants": "Claude ve ChatGPT’de Benchbite",
       "photos": "Fotoğraftan öğün",
       "perWeek_one": "Haftada {{count}}",
       "perWeek_other": "Haftada {{count}}",

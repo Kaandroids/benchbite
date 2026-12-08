@@ -321,6 +321,24 @@
         "first": "Erst deine Daten exportieren"
       }
     },
+    "assistants": {
+      "title": "Verbundene Assistenten",
+      "connectedOn": "Verbunden am {{date}}",
+      "disconnect": "Trennen",
+      "disconnectLabel": "{{name}} trennen",
+      "note": "Sie lesen und ändern deine Mahlzeiten, dein Gewicht, deine Workouts und Ziele, wenn du sie darum bittest.",
+      "disconnectTitle": "{{name}} trennen?",
+      "disconnectBody": "{{name}} verliert spätestens innerhalb einer Stunde den Zugriff auf deine Benchbite-Daten. Um es wieder zu nutzen, verbinde es in {{name}} erneut.",
+      "stays": "Was es eingetragen oder geändert hat, bleibt in Benchbite.",
+      "chats": "Deine Chats bleiben in {{name}}; lösche sie dort.",
+      "failed": "Trennen hat nicht geklappt. Versuch es noch mal.",
+      "error": "Deine verbundenen Assistenten konnten nicht geladen werden.",
+      "none": "Kein Assistent verbunden",
+      "howTo": "Nutze Benchbite in Claude oder ChatGPT: frag nach deinem Training und trag dort Mahlzeiten ein.",
+      "connect": "So verbindest du",
+      "withPremium": "Mit Premium nutzt du Benchbite in Claude oder ChatGPT.",
+      "seePremium": "Premium ansehen"
+    },
     "licences": {
       "hint": "Öffnet die Lizenzen und Danksagungen"
     },
@@ -2282,7 +2300,11 @@
       "get_workout_heart_rate": "Schaue mir deinen Puls an…",
       "propose_weight_log": "Bereite dein Gewicht vor…",
       "propose_new_workout": "Bereite ein neues Workout vor…",
-      "propose_workout_archive": "Bereite das Archivieren eines Workouts vor…"
+      "propose_workout_archive": "Bereite das Archivieren eines Workouts vor…",
+      "get_weight": "Schaue mir dein Gewicht an…",
+      "get_targets": "Schaue mir deine Ziele an…",
+      "get_recipe": "Schaue mir dein Rezept an…",
+      "propose_recipe_change": "Bereite eine Änderung deines Rezepts vor…"
     },
     "failures": {
       "unavailable": "Bite konnte gerade nicht antworten. Versuch es noch mal.",
@@ -2568,6 +2590,13 @@
       "detail": "{{name}} · {{servings}} · je {{calories}} kcal",
       "serving": "{{serving}} · {{grams}} g"
     },
+    "recipeChange": {
+      "title": "Rezept ändern",
+      "apply": "Rezept ändern",
+      "changed": "Rezept geändert",
+      "servings": "Portionen",
+      "kept": "Mahlzeiten, die du damit schon eingetragen hast, behalten ihre Werte."
+    },
     "favourites": {
       "title": "Favoriten",
       "add": "Hinzufügen · {{values}}",
@@ -2647,6 +2676,7 @@
       "premium": "Premium",
       "chat": "Chat und Sprache mit Bite",
       "reviews": "Analysen & Rückblicke",
+      "assistants": "Benchbite in Claude und ChatGPT",
       "photos": "Mahlzeiten per Foto",
       "perWeek_one": "{{count}} pro Woche",
       "perWeek_other": "{{count}} pro Woche",

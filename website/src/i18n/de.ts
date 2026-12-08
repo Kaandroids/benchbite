@@ -93,6 +93,27 @@ export const de: Messages = {
     disputeText:
       'Wir sind weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.',
   },
+  connectHelp: {
+    title: 'Benchbite in Claude oder ChatGPT nutzen',
+    text: 'Verbinde Benchbite mit dem Assistenten, den du nutzt, und frag ihn nach deinem Training und deiner Ernährung oder lass ihn eine Mahlzeit eintragen. Dafür brauchst du Premium.',
+    address: 'Die Adresse, die du ihm gibst',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    claude: 'In Claude',
+    claudeSteps: [
+      'Öffne die Einstellungen, dann Konnektoren.',
+      'Wähle „Benutzerdefinierten Konnektor hinzufügen“, nenne ihn Benchbite und füge die Adresse ein.',
+      'Wähle „Verbinden“, melde dich mit deinem Benchbite-Konto an und erlaube den Zugriff.',
+    ],
+    chatgpt: 'In ChatGPT',
+    chatgptSteps: [
+      'Öffne die Einstellungen, dann „Apps und Konnektoren“, und schalte unter „Erweitert“ den Entwicklermodus ein.',
+      'Wähle „Erstellen“, nenne ihn Benchbite, füge die Adresse ein und wähle OAuth.',
+      'Melde dich mit deinem Benchbite-Konto an und erlaube den Zugriff.',
+    ],
+    after:
+      'Der Assistent liest und ändert dann deine Daten, wenn du ihn darum bittest. Du siehst ihn in der App unter Einstellungen, Verbundene Assistenten, wo du ihn jederzeit trennen kannst.',
+  },
   support: {
     title: 'Wie können wir helfen?',
     text: 'Schreib uns und nenne dein Gerät und die App-Version, falls etwas nicht funktioniert.',
@@ -347,13 +368,13 @@ export const de: Messages = {
     can: [
       'deine Workouts, Rekorde, deinen Puls und deinen Verlauf sehen',
       'deine Mahlzeiten, Ziele und dein Gewicht sehen',
-      'Mahlzeiten eintragen, korrigieren und löschen, Rezepte und Favoriten speichern und dein Gewicht eintragen',
+      'Mahlzeiten eintragen, korrigieren und löschen, Rezepte speichern und ändern, Favoriten speichern und dein Gewicht eintragen',
       'Workouts und ihre Alternativen erstellen, ändern und archivieren und deine Ziele ändern',
     ],
     cannot:
-      'Er kann kein Workout starten, beenden oder nachträglich korrigieren, kein Workout löschen und dein Abo nicht ändern.',
+      'Er kann kein Workout starten, beenden oder nachträglich korrigieren, kein Workout und kein Rezept löschen und dein Abo nicht ändern.',
     provider:
-      'Deine Workouts, Mahlzeiten und dein Gewicht gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} trennen.',
+      'Deine Workouts, Mahlzeiten und dein Gewicht gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} oder in den Einstellungen von Benchbite trennen.',
     allow: 'Erlauben',
     deny: 'Nicht erlauben',
     privacy: 'Wie Benchbite mit deinen Daten umgeht:',

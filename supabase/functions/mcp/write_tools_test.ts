@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from '@std/assert';
 
 import type { ReadContext } from '../_shared/coach/read_tools.ts';
+import { recipeClient } from '../_shared/coach/test-recipes.ts';
 import { WRITE_TOOLS } from './write_tools.ts';
 
 /** A write tool by its name. */
@@ -502,3 +503,74 @@ Deno.test(
     assertEquals(bad.asked, []);
   },
 );
+
+Deno.test('changes what a recipe change names, and keeps the rest as it is', async () => {
+  const { supabase, asked } = recipeClient();
+  const context = { supabase, language: 'en', today: '2026-12-08' } as unknown as ReadContext;
+  assertEquals(await tool('change_recipe').call({ ref: 'recipe:12', servings: 3 }, context), {
+    changed: 'recipe:12',
+  });
+  assertEquals(asked.at(-1), [
+    'rpc',
+    'apply_assistant_change',
+    {
+      kind: 'recipe_change',
+      change: {
+        id: 12,
+        name: 'Oat bowl',
+        servings: 3,
+        servingUnit: 'bowl',
+        ingredients: [
+          { foodId: 'C133000', grams: 100, portionUnit: 'bowl', portionCount: 2 },
+          { customFoodId: 9, grams: 150 },
+        ],
+      },
+      today: '2026-12-08',
+    },
+  ]);
+  await tool('change_recipe').call(
+    { ref: 'recipe:12', name: 'Big bowl', ingredients: [{ ref: 'food:C133000', grams: 120 }] },
+    context,
+  );
+  assertEquals((asked.at(-1) as [string, string, { change: unknown }])[2].change, {
+    id: 12,
+    name: 'Big bowl',
+    servings: 2,
+    servingUnit: 'bowl',
+    ingredients: [{ foodId: 'C133000', grams: 120 }],
+  });
+});
+
+Deno.test("changes no recipe that is not the user's, nor puts a recipe in one", async () => {
+  const noRecipe = {
+    error: "There is no such recipe of the user's; take its ref from search_foods.",
+  };
+  const none = recipeClient(null);
+  const noneContext = { supabase: none.supabase, language: 'en' } as unknown as ReadContext;
+  assertEquals(
+    await tool('change_recipe').call({ ref: 'recipe:13', servings: 1 }, noneContext),
+    noRecipe,
+  );
+  assertEquals(
+    await tool('change_recipe').call({ ref: 'own:9', servings: 1 }, noneContext),
+    noRecipe,
+  );
+  const nested = recipeClient();
+  const context = { supabase: nested.supabase, language: 'en' } as unknown as ReadContext;
+  assertEquals(
+    await tool('change_recipe').call(
+      { ref: 'recipe:12', ingredients: [{ ref: 'recipe:4', grams: 100 }] },
+      context,
+    ),
+    { error: 'A recipe cannot be an ingredient; give the foods it is made of.' },
+  );
+  // Gone since it was read: the database's P0002 is the recipe's.
+  const gone = recipeClient(undefined, { data: null, error: { code: 'P0002' } });
+  const goneContext = { supabase: gone.supabase, language: 'en' } as unknown as ReadContext;
+  assertEquals(
+    await tool('change_recipe').call({ ref: 'recipe:12', servings: 1 }, goneContext),
+    noRecipe,
+  );
+  const nothing = await tool('change_recipe').call({ ref: 'recipe:12' }, context);
+  assertEquals(typeof (nothing as { error: string }).error, 'string');
+});

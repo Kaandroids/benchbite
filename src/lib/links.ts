@@ -7,6 +7,9 @@ export const TERMS_URL = 'https://benchbite.com/terms';
 /** The imprint (§ 5 DDG), which has to be easy to reach from the app too (#679). */
 export const IMPRINT_URL = 'https://benchbite.com/imprint';
 
+/** How to connect Benchbite to Claude or ChatGPT, which the settings link to without one (#849). */
+export const CONNECT_ASSISTANT_URL = 'https://benchbite.com/connect';
+
 /** The website's languages besides English, as its `LOCALES` (website/src/i18n/index.ts). */
 const WEBSITE_LANGUAGES: readonly string[] = ['de', 'tr'];
 

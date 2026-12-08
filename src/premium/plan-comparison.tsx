@@ -29,6 +29,7 @@ export function PlanComparison({ free, premium }: { free: PlanNumbers; premium: 
   const rows: { label: string; free: Cell; premium: Cell }[] = [
     { label: t('premium.compare.chat'), free: false, premium: true },
     { label: t('premium.compare.reviews'), free: false, premium: true },
+    { label: t('premium.compare.assistants'), free: false, premium: true },
     {
       label: t('premium.compare.photos'),
       free: count(free.weeklyPhotos, (n) => t('premium.compare.perWeek', { count: n })),

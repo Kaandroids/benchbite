@@ -2827,6 +2827,7 @@ export type Database = {
         Returns: number[];
       };
       coach_recipe_change: { Args: { change: Json }; Returns: Json };
+      coach_recipe_of: { Args: { recipe_id: number }; Returns: Json };
       coach_recipe_state: { Args: { change: Json }; Returns: Json };
       coach_thread_title: { Args: { message: string }; Returns: string };
       complete_onboarding: { Args: { answers: Json; plan: Json }; Returns: undefined };
@@ -3241,6 +3242,7 @@ export type Database = {
         }[];
       };
       lock_ai_consent: { Args: { user_id: string }; Returns: undefined };
+      lock_coach_recipes: { Args: { change: Json; user_id: string }; Returns: undefined };
       lock_health_consent: { Args: { user_id: string }; Returns: undefined };
       lock_own_alternative: {
         Args: { alternative_id: number };
@@ -3430,6 +3432,20 @@ export type Database = {
       new_account_deletion_code: {
         Args: { p_code_hash: string; p_email: string; p_user: string };
         Returns: string;
+      };
+      nutrition_targets_basis: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          activity_level: Database['public']['Enums']['activity_level'];
+          calories: number;
+          carbs_g: number;
+          fat_g: number;
+          goal: Database['public']['Enums']['goal_kind'];
+          own: boolean;
+          protein_g: number;
+          target_weight_kg: number;
+          weekly_pace_kg: number;
+        }[];
       };
       one_rep_max: { Args: { reps: number; weight_kg: number }; Returns: number };
       outside_workout_limit: { Args: Record<PropertyKey, never>; Returns: number };
@@ -3639,6 +3655,10 @@ export type Database = {
       request_data_exports_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_inactive_guest_removal: { Args: Record<PropertyKey, never>; Returns: number };
       restore_meal_entry: { Args: { entry_id: number }; Returns: undefined };
+      save_coach_recipe: {
+        Args: { change: Json; kept: Json; recipe_id: number };
+        Returns: undefined;
+      };
       save_move: {
         Args: {
           from_on: string;
@@ -3994,7 +4014,8 @@ export type Database = {
         | 'favourites'
         | 'weight'
         | 'new_workout'
-        | 'workout_archive';
+        | 'workout_archive'
+        | 'recipe_change';
       coach_proposal_status: 'pending' | 'applied' | 'kept' | 'undone' | 'replaced';
       coach_role: 'user' | 'bite';
       equipment:
@@ -4307,6 +4328,7 @@ export const Constants = {
         'weight',
         'new_workout',
         'workout_archive',
+        'recipe_change',
       ],
       coach_proposal_status: ['pending', 'applied', 'kept', 'undone', 'replaced'],
       coach_role: ['user', 'bite'],
