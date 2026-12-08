@@ -376,7 +376,9 @@ export const WRITE_TOOLS = [
                 sets: SETS.optional(),
                 target: TARGET.optional(),
                 restSeconds: REST_SECONDS.optional(),
-                setTargets: SET_TARGETS.optional(),
+                setTargets: SET_TARGETS.optional().describe(
+                  "The user's own target for each set, in order, at most one a set: a weight in the unit given and reps, or seconds. They come before the range, a set after the last taking the last one's.",
+                ),
               }),
             )
             .max(10)
