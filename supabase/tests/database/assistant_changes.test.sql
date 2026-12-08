@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(6);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
 
@@ -42,68 +42,29 @@ select is(
   'A row an assistant changes keeps which one'
 );
 
--- A past workout corrected through edit_workout_log(), which rewrites its sets only: the log's
--- row follows who corrected it.
+-- A workout done keeps no mark: an assistant does not correct one (ADR 0210).
 reset role;
 insert into public.workouts (id, user_id, name, type, estimated_minutes)
   overriding system value values (900, '00000000-0000-0000-0000-00000000000a', null, 'push', 45);
-create function pg_temp.bench(weight numeric) returns jsonb language sql as $$
-  select jsonb_build_object('exercises', jsonb_build_array(jsonb_build_object(
-    'exerciseId', 'Barbell_Bench_Press_-_Medium_Grip',
-    'sets', jsonb_build_array(jsonb_build_object('weightKg', weight, 'reps', 8)))));
-$$;
-grant execute on all functions in schema pg_temp to public;
-select pg_temp.sign_in();
-select set_config('role', 'authenticated', true);
-select set_config('test.log', public.log_workout(
-  pg_temp.bench(80) || jsonb_build_object('workoutId', 900,
-    'startedAt', now() - interval '1 hour', 'finishedAt', now() - interval '10 minutes')
-)::text, true);
-select pg_temp.sign_in('44444444-4444-4444-4444-444444444444');
-select public.edit_workout_log(current_setting('test.log')::bigint, pg_temp.bench(85));
-reset role;
-select is(
-  (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
-  '44444444-4444-4444-4444-444444444444'::uuid,
-  'A past workout an assistant corrects keeps which one'
-);
-select pg_temp.sign_in();
-select set_config('role', 'authenticated', true);
-select public.edit_workout_log(current_setting('test.log')::bigint, pg_temp.bench(82.5));
-reset role;
-select is(
-  (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
-  null,
-  'Corrected again from the app, it loses the mark'
-);
+select hasnt_column('public', 'workout_logs', 'assistant_client_id',
+  'A workout log keeps no assistant''s mark');
 
--- The database's own updates leave the mark: a workout held while premium has ended, and the
--- health data put on a log.
+-- The database's own updates leave the mark: a workout held while premium has ended.
 select pg_temp.sign_in('55555555-5555-5555-5555-555555555555');
 update public.workouts set name = 'Push day' where id = 900;
 select pg_temp.sign_in();
 update public.workouts set held = true, held_at = now() where id = 900;
--- Even with an assistant's token, which would mark the log if the trigger ran.
-select pg_temp.sign_in('66666666-6666-6666-6666-666666666666');
-update public.workout_logs set heart_rate_avg = 120
-  where id = current_setting('test.log')::bigint;
 select is(
   (select assistant_client_id from public.workouts where id = 900),
   '55555555-5555-5555-5555-555555555555'::uuid,
   'A workout held when premium ends keeps who changed it'
 );
-select is(
-  (select assistant_client_id from public.workout_logs where id = current_setting('test.log')::bigint),
-  null,
-  'Health data on a log leaves its mark as it was'
-);
 
 select is(
   (select count(*)::int from pg_trigger t join pg_class c on c.oid = t.tgrelid
    where t.tgname = 'mark_assistant_change'
-     and c.relname in ('meal_entries', 'weight_entries', 'workouts', 'workout_logs',
-       'own_nutrition_targets')),
-  5,
+     and c.relname in ('meal_entries', 'weight_entries', 'workouts', 'own_nutrition_targets')),
+  4,
   'Each table an assistant may change keeps it'
 );
 
