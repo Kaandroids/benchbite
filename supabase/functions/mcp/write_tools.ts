@@ -96,6 +96,61 @@ function refusal(error: { code?: string; message?: string }, refusals: Refusals)
   return error.code && error.code in refusals.meanings ? said : { ...said, reason: 'unavailable' };
 }
 
+/** The database's refusals of a workout created, changed or archived. */
+const WORKOUT_REFUSALS = {
+  meanings: {
+    BB006: "There is no such workout of the user's; take its id from get_workouts.",
+    BB007:
+      'A target does not suit its exercise: give each exercise the target search_exercises names for it.',
+    BB008: 'A workout needs at least one exercise, and may have only so many.',
+    BB009: 'The user has as many workouts as they may have; they can archive one in the app first.',
+    BB039:
+      'An exercise to change, replace or remove is not in the workout; take it from get_workouts.',
+    BB040:
+      'An exercise may be changed once, and one put in may not be in the workout already, nor be one taken out.',
+    BB051: 'That workout waits for premium; the user can get premium to use it again.',
+    BB054: 'Archiving workouts comes with premium.',
+    '22023': 'A change must change something, with the weekdays as numbers from 1 to 7.',
+    '23514': 'A value is out of range.',
+  },
+  otherwise: 'The workout could not be saved just now. Try again in a moment.',
+  log: 'A workout of the connector could not be saved',
+} satisfies Refusals;
+
+/** The database's refusals of the user's targets. */
+const TARGET_REFUSALS = {
+  meanings: {
+    BB037: "The calories are under the user's calorie floor.",
+    '23514': 'The values are out of range, or the macros add up to more than the calories.',
+  },
+  otherwise: 'The targets could not be saved just now. Try again in a moment.',
+  log: 'Targets of the connector could not be saved',
+} satisfies Refusals;
+
+/** An exercise's target, of the kind search_exercises names for it. */
+const TARGET = z
+  .object({
+    reps: z.object({ min: z.number().int().min(1), max: z.number().int().min(1) }),
+    seconds: z.number().int().min(1),
+    meters: z.number().int().min(1),
+  })
+  .partial()
+  .describe(
+    'Reps for an exercise counted in reps, seconds for a timed one, meters for a distance.',
+  );
+
+const SETS = z.number().int().min(1).max(10);
+
+const EXERCISE_ID = z.string().min(1);
+
+const WEEKDAYS = z
+  .array(z.number().int().min(1).max(7))
+  .max(7)
+  .refine((days) => new Set(days).size === days.length, { message: 'name each weekday once' })
+  .describe('The weekdays it is planned on, 1 Monday to 7 Sunday; none keeps it unplanned.');
+
+const WORKOUT_NAME = z.string().trim().min(1).max(60);
+
 /** The first day a meal may still be changed on, as far back as the app's day switcher goes. */
 const firstOpenDay = (today: string) => addDays(today, -LOGGABLE_DAYS);
 
@@ -213,6 +268,151 @@ export const WRITE_TOOLS = [
         if (error) return refusal(error, MEAL_REFUSALS);
         if (!data?.length) return { error: noEntry(id) };
         return { deleted: id };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'create_workout',
+      description:
+        "Adds a workout to the user's plan: its name, weekdays and exercises in order, each with its id from search_exercises, its sets and the target search_exercises names for it. The plan's limits hold.",
+      args: z.object({
+        name: WORKOUT_NAME,
+        weekdays: WEEKDAYS,
+        exercises: z
+          .array(
+            z.object({
+              exerciseId: EXERCISE_ID.describe("The exercise's id, from search_exercises."),
+              sets: SETS,
+              target: TARGET,
+              restSeconds: z
+                .number()
+                .int()
+                .min(0)
+                .max(600)
+                .optional()
+                .describe('The rest after each set, 90 seconds without it.'),
+            }),
+          )
+          .min(1),
+      }),
+      run: async ({ name, weekdays, exercises }, { supabase, today }) => {
+        const { data, error } = await supabase.rpc('save_workout', {
+          workout: {
+            name,
+            weekdays,
+            exercises: exercises.map((e) => ({ ...e, restSeconds: e.restSeconds ?? 90 })),
+          },
+          today,
+        });
+        if (error) return refusal(error, WORKOUT_REFUSALS);
+        return { id: data };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'change_workout',
+      description:
+        "Changes one of the user's workouts in place, by its id from get_workouts: its name, its weekdays, the sets and target of an exercise it has, and exercises swapped in place, removed, or added at the end. What the change does not name stays as it is. It changes the alternative in use, from today on.",
+      args: z
+        .object({
+          id: z.number().int().positive().describe("The workout's id, from get_workouts."),
+          name: WORKOUT_NAME.optional(),
+          weekdays: WEEKDAYS.optional(),
+          adjust: z
+            .array(
+              z.object({
+                exerciseId: EXERCISE_ID,
+                sets: SETS.optional(),
+                target: TARGET.optional(),
+              }),
+            )
+            .max(10)
+            .optional()
+            .describe('Exercises the workout keeps, with their new sets or target.'),
+          swaps: z
+            .array(
+              z.object({
+                replace: EXERCISE_ID.describe('The id of the exercise in the workout.'),
+                with: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
+                sets: SETS,
+                target: TARGET,
+              }),
+            )
+            .max(5)
+            .optional(),
+          remove: z
+            .array(EXERCISE_ID.describe('The id of an exercise in the workout.'))
+            .max(5)
+            .optional(),
+          add: z
+            .array(
+              z.object({
+                exerciseId: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
+                sets: SETS,
+                target: TARGET,
+              }),
+            )
+            .max(5)
+            .optional(),
+        })
+        .refine(
+          ({ id: _, ...change }) => Object.values(change).some((value) => value !== undefined),
+          { message: 'give something to change' },
+        ),
+      run: async ({ id, ...change }, { supabase, today }) => {
+        const { error } = await supabase.rpc('change_workout', {
+          workout_id: id,
+          change,
+          today,
+        });
+        if (error) return refusal(error, WORKOUT_REFUSALS);
+        return { changed: id };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'archive_workout',
+      description:
+        "Takes a workout out of the user's plan, by its id from get_workouts, keeping it and its history in the archive, where the user can bring it back in the app. A workout cannot be deleted from here.",
+      args: z.object({
+        id: z.number().int().positive().describe("The workout's id, from get_workouts."),
+      }),
+      run: async ({ id }, { supabase, today }) => {
+        const { error } = await supabase.rpc('set_workout_active', {
+          workout_id: id,
+          active: false,
+          today,
+        });
+        if (error) return refusal(error, WORKOUT_REFUSALS);
+        return { archived: id };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'set_targets',
+      description:
+        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates.",
+      args: z.object({
+        calories: z.number().int().min(800).max(6000),
+        proteinG: z.number().int().min(0).max(500),
+        carbsG: z.number().int().min(0).max(1000),
+        fatG: z.number().int().min(0).max(400),
+      }),
+      run: async (targets, { supabase, today }) => {
+        const { error } = await supabase.rpc('save_own_nutrition_targets', {
+          targets: { ...targets, inUse: true },
+          today,
+        });
+        if (error) return refusal(error, TARGET_REFUSALS);
+        return { ...targets, fromDay: today };
       },
     }),
   },
