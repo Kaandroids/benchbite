@@ -71,7 +71,7 @@ select is(
     'metric_target_kind(exercise_metric[])',
     'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
-    'save_own_nutrition_targets(jsonb,date)', 'save_workout(jsonb,date)',
+    'save_own_targets_within_floor(jsonb,date)', 'save_workout(jsonb,date)',
     'search_foods(text,text,boolean)', 'set_workout_active(bigint,boolean,date)',
     'target_kind(exercises)',
     'training_history(date,date,date)'

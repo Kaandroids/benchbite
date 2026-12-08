@@ -196,7 +196,7 @@ Deno.test('says a weight too large for the database at all, not to try again', a
   });
 });
 
-Deno.test('creates a workout, with 90 seconds of rest where none is given', async () => {
+Deno.test('creates a workout, with the rest the app gives where none is given', async () => {
   const { context, asked } = database({ data: 31, error: null });
   const created = await tool('create_workout').call(
     {
@@ -205,6 +205,7 @@ Deno.test('creates a workout, with 90 seconds of rest where none is given', asyn
       exercises: [
         { exerciseId: 'Pullups', sets: 3, target: { reps: { min: 5, max: 10 } } },
         { exerciseId: 'Plank', sets: 3, target: { seconds: 45 }, restSeconds: 60 },
+        { exerciseId: 'Rowing_Stationary', sets: 1, target: { meters: 2000 } },
       ],
     },
     context,
@@ -226,6 +227,7 @@ Deno.test('creates a workout, with 90 seconds of rest where none is given', asyn
               restSeconds: 90,
             },
             { exerciseId: 'Plank', sets: 3, target: { seconds: 45 }, restSeconds: 60 },
+            { exerciseId: 'Rowing_Stationary', sets: 1, target: { meters: 2000 }, restSeconds: 0 },
           ],
         },
         today: '2026-12-08',
@@ -292,11 +294,7 @@ Deno.test("sets the user's targets from today, and says the plan's limit", async
     fromDay: '2026-12-08',
   });
   assertEquals(set.asked, [
-    [
-      'rpc',
-      'save_own_nutrition_targets',
-      { targets: { ...targets, inUse: true }, today: '2026-12-08' },
-    ],
+    ['rpc', 'save_own_targets_within_floor', { targets, today: '2026-12-08' }],
   ]);
   const full = database({ data: null, error: { code: 'BB009', message: 'limit' } });
   assertEquals(
@@ -325,4 +323,38 @@ Deno.test('refuses a target the database cannot keep, before asking it', async (
     assertEquals('error' in refused, true);
   }
   assertEquals(asked, []);
+});
+
+Deno.test("gives the sets' own target weights in kg, and asks for their unit", async () => {
+  const { context, asked } = database({ data: 31, error: null });
+  await tool('change_workout').call(
+    {
+      id: 31,
+      unit: 'lb',
+      adjust: [{ exerciseId: 'Bench', restSeconds: 150, setTargets: [{ weight: 135, reps: 8 }] }],
+    },
+    context,
+  );
+  assertEquals(asked, [
+    [
+      'rpc',
+      'change_workout',
+      {
+        workout_id: 31,
+        change: {
+          adjust: [
+            { exerciseId: 'Bench', restSeconds: 150, setTargets: [{ weightKg: 61.23, reps: 8 }] },
+          ],
+        },
+        today: '2026-12-08',
+      },
+    ],
+  ]);
+  const unitless = database({ data: null, error: null });
+  const refused = (await tool('change_workout').call(
+    { id: 31, adjust: [{ exerciseId: 'Bench', setTargets: [{ weight: 60, reps: 8 }] }] },
+    unitless.context,
+  )) as object;
+  assertEquals('error' in refused, true);
+  assertEquals(unitless.asked, []);
 });

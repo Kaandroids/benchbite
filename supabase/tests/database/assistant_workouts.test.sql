@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -110,10 +110,65 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ select public.save_own_nutrition_targets(
-       '{"calories": 2200, "proteinG": 150, "carbsG": 220, "fatG": 70, "inUse": true}',
-       current_date) $$,
+  $$ select public.save_own_targets_within_floor(
+       '{"calories": 2200, "proteinG": 150, "carbsG": 220, "fatG": 70}', current_date) $$,
   'It sets the user''s targets'
+);
+select throws_ok(
+  $$ select public.save_own_targets_within_floor(
+       '{"calories": 900, "proteinG": 50, "carbsG": 80, "fatG": 20}', current_date) $$,
+  'BB037', null,
+  'It cannot set them under the calorie floor, as Bite cannot (ADR 0053)'
+);
+select throws_ok(
+  $$ select public.save_own_nutrition_targets(
+       '{"calories": 900, "proteinG": 50, "carbsG": 80, "fatG": 20, "inUse": true}', current_date) $$,
+  '42501', null,
+  'Nor around it, as the app does with a warning'
+);
+
+-- The sets' own targets (ADR 0138) and the rest, as the app's editor keeps them.
+select set_config('test.c', public.save_workout(jsonb_build_object('name', 'Push',
+  'weekdays', '[]'::jsonb, 'exercises', jsonb_build_array(jsonb_build_object(
+    'exerciseId', 'Barbell_Bench_Press_-_Medium_Grip', 'sets', 3,
+    'target', jsonb_build_object('reps', jsonb_build_object('min', 8, 'max', 12)),
+    'restSeconds', 120, 'setTargets', '[{"weightKg": 60, "reps": 10}, {"weightKg": 65, "reps": 9}]'::jsonb
+  ))), current_date)::text, true);
+select public.change_workout(current_setting('test.c')::bigint,
+  '{"adjust": [{"exerciseId": "Barbell_Bench_Press_-_Medium_Grip", "sets": 4, "restSeconds": 150}],
+    "add": [{"exerciseId": "Rowing_Stationary", "sets": 1, "target": {"meters": 2000}},
+            {"exerciseId": "Plank", "sets": 3, "target": {"seconds": 45}, "restSeconds": 40},
+            {"exerciseId": "Pullups", "sets": 3, "target": {"reps": {"min": 5, "max": 8}}}]}',
+  current_date);
+select results_eq(
+  $$ select exercise_id, sets::integer, rest_seconds::integer, set_targets
+     from public.workout_exercises where workout_id = current_setting('test.c')::bigint
+     order by position $$,
+  $$ values
+    ('Barbell_Bench_Press_-_Medium_Grip', 4, 150,
+     '[{"weightKg": 60, "reps": 10}, {"weightKg": 65, "reps": 9}, {"weightKg": 65, "reps": 9}, {"weightKg": 65, "reps": 9}]'::jsonb),
+    ('Rowing_Stationary', 1, 0, null::jsonb),
+    ('Plank', 3, 40, null::jsonb),
+    ('Pullups', 3, 90, null::jsonb) $$,
+  'More sets keep the sets'' own targets, the last one''s for a set added; the rest given, else none for a distance'
+);
+select public.change_workout(current_setting('test.c')::bigint,
+  '{"adjust": [{"exerciseId": "Barbell_Bench_Press_-_Medium_Grip", "sets": 2,
+                "target": {"reps": {"min": 4, "max": 6}}}]}', current_date);
+select is(
+  (select set_targets from public.workout_exercises
+   where workout_id = current_setting('test.c')::bigint and position = 0),
+  '[{"weightKg": 60, "reps": 10}, {"weightKg": 65, "reps": 9}]'::jsonb,
+  'Fewer sets keep as many of them, and a new range leaves them'
+);
+select public.change_workout(current_setting('test.c')::bigint,
+  '{"adjust": [{"exerciseId": "Barbell_Bench_Press_-_Medium_Grip",
+                "setTargets": [{"weightKg": 50, "reps": 6}]}]}', current_date);
+select is(
+  (select set_targets from public.workout_exercises
+   where workout_id = current_setting('test.c')::bigint and position = 0),
+  '[{"weightKg": 50, "reps": 6}]'::jsonb,
+  'It sets the sets'' own targets it is given'
 );
 
 reset role;
