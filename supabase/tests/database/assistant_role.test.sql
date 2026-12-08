@@ -62,7 +62,8 @@ select is(
     'metric_target_kind(exercise_metric[])',
     'one_rep_max(numeric,integer)',
     'planned_workouts(date,date,date)', 'record_candidates(text)', 'record_history()',
-    'search_foods(text,text,boolean)', 'target_kind(exercises)'
+    'search_foods(text,text,boolean)', 'target_kind(exercises)',
+    'training_history(date,date,date)'
   ],
   'The role calls only the read functions of the connector (ADR 0208)'
 );
@@ -131,7 +132,8 @@ select results_eq(
 select lives_ok(
   $$ select public.planned_workouts(current_date - 7, current_date, current_date),
        public.day_training(current_date - 7, current_date, current_date),
-       public.day_nutrition(current_date - 7, current_date, current_date) $$,
+       public.day_nutrition(current_date - 7, current_date, current_date),
+       (select count(*) from public.training_history(current_date - 7, current_date, current_date)) $$,
   'It reads the days of the plan, of training and of eating'
 );
 select lives_ok('select * from public.record_history()', 'It reads the records');

@@ -3810,6 +3810,17 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      training_history: {
+        Args: { from_day: string; to_day: string; today: string };
+        Returns: {
+          day: string;
+          name: string;
+          planned_for: string;
+          status: string;
+          type: Database['public']['Enums']['workout_type'];
+          workout_id: number;
+        }[];
+      };
       undo_coach_change: {
         Args: {
           after: Json;
