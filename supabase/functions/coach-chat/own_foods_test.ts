@@ -1,7 +1,7 @@
 import { assertEquals } from '@std/assert';
 
 import type { FoundFood } from '../_shared/meal/match.ts';
-import { recipeCard } from './own_foods.ts';
+import { recipeCard } from '../_shared/coach/own_foods.ts';
 import type { ToolContext } from './tools.ts';
 import { runTool } from './tools.ts';
 

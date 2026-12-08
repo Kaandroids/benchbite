@@ -5,9 +5,9 @@
 import type { NoteCategory } from '../_shared/coach/chat.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
-import { addDays } from './day.ts';
-import type { HeightUnit, WeightUnit } from './units.ts';
-import { alternativeName, workoutName } from './workout.ts';
+import { addDays } from '../_shared/coach/day.ts';
+import type { HeightUnit, WeightUnit } from '../_shared/coach/units.ts';
+import { alternativeName, workoutName } from '../_shared/coach/workout.ts';
 
 type GoalKind = Database['public']['Enums']['goal_kind'];
 

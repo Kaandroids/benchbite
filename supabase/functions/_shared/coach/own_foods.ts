@@ -1,15 +1,10 @@
 // What Bite's proposals of a recipe and of changes to the favourites (ADR 0172) need of the foods:
 // the food each name Bite gives is, as search_foods() names it, the favourites, and the cards.
-import type {
-  CardFavourite,
-  CardIngredient,
-  PortionUnit,
-  ProposalCard,
-} from '../_shared/coach/chat.ts';
-import { nameKey, refOfRow, tenth } from '../_shared/foods.ts';
-import { type FoundFood, searchOnce } from '../_shared/meal/match.ts';
-import type { Language } from '../_shared/prompt.ts';
-import type { Client } from '../_shared/supabase.ts';
+import type { CardFavourite, CardIngredient, PortionUnit, ProposalCard } from './chat.ts';
+import { nameKey, refOfRow, tenth } from '../foods.ts';
+import { type FoundFood, searchOnce } from '../meal/match.ts';
+import type { Language } from '../prompt.ts';
+import type { Client } from '../supabase.ts';
 
 /** A food as a proposal names it, as the database does: by exactly one of its ids. */
 export type FoodId =

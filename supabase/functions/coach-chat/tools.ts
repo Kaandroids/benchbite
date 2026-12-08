@@ -38,7 +38,7 @@ import { logItemOf } from '../_shared/meal/log.ts';
 import { type FoundFood, matchItems } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
-import { addDays, DAY, daysBetween } from './day.ts';
+import { addDays, DAY, daysBetween } from '../_shared/coach/day.ts';
 import { mealAt } from './meal_card.ts';
 import {
   favouriteFoods,
@@ -48,9 +48,9 @@ import {
   isSameFood,
   type RecipeIngredient,
   recipeCard,
-} from './own_foods.ts';
-import { alternativeName, workoutName } from './workout.ts';
-import { type WeightUnit, weightIn } from './units.ts';
+} from '../_shared/coach/own_foods.ts';
+import { alternativeName, workoutName } from '../_shared/coach/workout.ts';
+import { type WeightUnit, weightIn } from '../_shared/coach/units.ts';
 
 export type ToolContext = {
   supabase: Client;

@@ -1,8 +1,8 @@
 // The user's units, in which Bite is given every weight and height (#794, ADR 0191), so that it
 // never converts one itself: the body's in the profile's units, a workout's in the unit the app
 // shows workouts in.
-import type { Database } from '../_shared/database.types.ts';
-import { heightToFeetAndInches, weightInUnit } from '../_shared/units.ts';
+import type { Database } from '../database.types.ts';
+import { heightToFeetAndInches, weightInUnit } from '../units.ts';
 
 // The database's units, which the shared conversions, importing nothing, take as their own: a
 // unit added to the database fails to compile there.
