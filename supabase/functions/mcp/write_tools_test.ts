@@ -314,3 +314,15 @@ Deno.test("sets the user's targets from today, and says the plan's limit", async
     },
   );
 });
+
+Deno.test('refuses a target the database cannot keep, before asking it', async () => {
+  const { context, asked } = database({ data: null, error: null });
+  for (const target of [{ seconds: 40000 }, { reps: { min: 12, max: 8 } }]) {
+    const refused = (await tool('change_workout').call(
+      { id: 31, add: [{ exerciseId: 'Plank', sets: 3, target }] },
+      context,
+    )) as object;
+    assertEquals('error' in refused, true);
+  }
+  assertEquals(asked, []);
+});

@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -80,6 +80,19 @@ select throws_ok(
   'An exercise to adjust has to be in the workout'
 );
 select throws_ok(
+  $$ select public.change_workout(current_setting('test.a')::bigint,
+       '{"adjust": [{"exerciseId": "Plank", "sets": 2}, {"exerciseId": "Plank", "sets": 5}]}',
+       current_date) $$,
+  'BB040', null,
+  'An exercise is adjusted once'
+);
+select throws_ok(
+  $$ select public.change_workout(current_setting('test.a')::bigint,
+       '{"adjust": [{"exerciseId": "Plank", "sets": 4}], "remove": ["Plank"]}', current_date) $$,
+  'BB040', null,
+  'An exercise is not adjusted and removed at once'
+);
+select throws_ok(
   $$ select public.change_workout(current_setting('test.b')::bigint,
        '{"name": "Mine"}', current_date) $$,
   'BB006', null,
@@ -101,6 +114,12 @@ select lives_ok(
        '{"calories": 2200, "proteinG": 150, "carbsG": 220, "fatG": 70, "inUse": true}',
        current_date) $$,
   'It sets the user''s targets'
+);
+
+reset role;
+select ok(
+  not has_function_privilege('authenticated', 'public.change_workout(bigint, jsonb, date)', 'execute'),
+  'change_workout() is the connector''s only'
 );
 
 select * from finish();
