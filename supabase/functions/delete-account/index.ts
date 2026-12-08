@@ -4,6 +4,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
+import { appUsersOnly } from '../_shared/app_user.ts';
 import { appleKey } from '../_shared/apple.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { customerRemover } from '../_shared/revenuecat_customer.ts';
@@ -14,13 +15,16 @@ export default {
   // token belongs to, a guest or an account as stored, whatever the token says (#528). Deleting a
   // user takes the service role. CORS is off, because only the native app calls the function.
   // Not refused for a build that is no longer supported (ADR 0157): deleting stays possible.
-  fetch: withSupabase<Database>({ auth: 'user', cors: 'disabled' }, (req, ctx) =>
-    handleDeleteRequest(req, {
-      admin: ctx.supabaseAdmin,
-      userId: ctx.userClaims!.id,
-      passwordSignInAt: passwordSignInFromClaims(ctx.jwtClaims),
-      appleKey: appleKey(),
-      removeCustomer: customerRemover(Deno.env.get('REVENUECAT_SECRET_KEY')),
-    }),
+  fetch: withSupabase<Database>(
+    { auth: 'user', cors: 'disabled' },
+    appUsersOnly((req, ctx) =>
+      handleDeleteRequest(req, {
+        admin: ctx.supabaseAdmin,
+        userId: ctx.userClaims!.id,
+        passwordSignInAt: passwordSignInFromClaims(ctx.jwtClaims),
+        appleKey: appleKey(),
+        removeCustomer: customerRemover(Deno.env.get('REVENUECAT_SECRET_KEY')),
+      }),
+    ),
   ),
 };

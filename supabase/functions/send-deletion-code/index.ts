@@ -2,6 +2,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
+import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
 import { handleSendCode } from './handler.ts';
@@ -11,11 +12,14 @@ export default {
   // token belongs to (#528). Keeping codes takes the service role. CORS is off, because only the
   // native app calls the function.
   // Not refused for a build that is no longer supported (ADR 0157): deleting stays possible.
-  fetch: withSupabase<Database>({ auth: 'user', cors: 'disabled' }, (req, ctx) =>
-    handleSendCode(req, {
-      admin: ctx.supabaseAdmin,
-      send: emailSender(),
-      userId: ctx.userClaims!.id,
-    }),
+  fetch: withSupabase<Database>(
+    { auth: 'user', cors: 'disabled' },
+    appUsersOnly((req, ctx) =>
+      handleSendCode(req, {
+        admin: ctx.supabaseAdmin,
+        send: emailSender(),
+        userId: ctx.userClaims!.id,
+      }),
+    ),
   ),
 };

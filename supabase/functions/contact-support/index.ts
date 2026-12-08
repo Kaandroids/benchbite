@@ -3,6 +3,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
+import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
 import { handleContactSupport } from './handler.ts';
@@ -10,11 +11,14 @@ import { handleContactSupport } from './handler.ts';
 export default {
   // Only signed-in users, anonymous ones included, can call it. Reading the user's address and
   // counting take the service role. CORS is off, because only the native app calls the function.
-  fetch: withSupabase<Database>({ auth: 'user', cors: 'disabled' }, (req, ctx) =>
-    handleContactSupport(req, {
-      admin: ctx.supabaseAdmin,
-      send: emailSender(),
-      userId: ctx.userClaims!.id,
-    }),
+  fetch: withSupabase<Database>(
+    { auth: 'user', cors: 'disabled' },
+    appUsersOnly((req, ctx) =>
+      handleContactSupport(req, {
+        admin: ctx.supabaseAdmin,
+        send: emailSender(),
+        userId: ctx.userClaims!.id,
+      }),
+    ),
   ),
 };

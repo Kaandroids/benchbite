@@ -3,6 +3,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
+import { appUsersOnly } from '../_shared/app_user.ts';
 import { supportedOnly } from '../_shared/app_version.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { handlePlanRequest } from './handler.ts';
@@ -14,6 +15,6 @@ export default {
   // A build of the app that is no longer supported is refused first (ADR 0157).
   fetch: withSupabase<Database>(
     { auth: 'user', cors: 'disabled' },
-    supportedOnly((req, ctx) => handlePlanRequest(req, ctx.supabase)),
+    appUsersOnly(supportedOnly((req, ctx) => handlePlanRequest(req, ctx.supabase))),
   ),
 };
