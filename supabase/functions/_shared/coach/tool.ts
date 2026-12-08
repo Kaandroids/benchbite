@@ -2,7 +2,7 @@
 // model is told, its arguments as a schema the calls are checked against, and what it does.
 import { z } from 'zod';
 
-import type { CoachToolName, ProposalCard } from './chat.ts';
+import type { CardFeature, CoachToolName, ProposalCard } from './chat.ts';
 
 export type CoachTool<A extends z.ZodType, Context, Name extends string = CoachToolName> = {
   /**
@@ -12,6 +12,11 @@ export type CoachTool<A extends z.ZodType, Context, Name extends string = CoachT
   name: Name;
   /** The kind of proposal it makes, if it proposes a change, whose card the app must show. */
   proposes?: ProposalCard['kind'];
+  /**
+   * Bite's: the card it makes, which only builds that list it show (ADR 0211); a tool of the same
+   * name without it is offered to the others.
+   */
+  needs?: CardFeature;
   description: string;
   /** The arguments, which the model is told of and its calls are checked against. */
   args: A;
