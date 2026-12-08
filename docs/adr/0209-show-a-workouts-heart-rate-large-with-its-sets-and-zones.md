@@ -25,7 +25,9 @@ measured.
 - **Five zones** from 50 %, 60 %, 70 %, 80 % and 90 % of the highest heart rate, with the time spent
   in each. The highest heart rate is estimated from the age, `208 − 0.7 × age` (Tanaka et al., 2001),
   and raised to the highest any workout measured once one goes above the estimate. The screen says
-  which of the two it is.
+  which of the two it is. The rule is a Postgres function, `max_heart_rate()`, read as the user
+  through row level security, so that the connector (ADR 0205) gives the same zones and the rule can
+  change without a new build (ADR 0157). The app only counts the time in each zone.
 - **Each exercise's heart rate**, its average and highest from the start of its first set to a
   minute after its last, so that the rise that follows a set counts with it.
 
@@ -40,11 +42,14 @@ measured.
   older people.
 - **Only the highest measured:** a new user, or one who never trained hard with a watch, would get
   zones counted from too low a maximum.
+- **The rule in the app:** one read fewer to build, but the connector would need a copy of it, and
+  changing it would wait for every old build to go.
 
 ## Consequences
 
 - The heart rate of each set can be read on the phone, without making the card heavier.
 - A band's start is an estimate for sets that are not timed; its end is exact.
-- Zones read the profile's birth year and the logs' highest heart rate, with no new data kept.
+- Zones read the profile's birth year and the logs' highest heart rate, with no new data kept. The
+  connector's role gets `max_heart_rate()` with the tool that reports zones.
 - Workouts from other apps keep no heart rate over their time, so they have no chart to open.
   Following the chart live during a workout needs the watch to send its samples (#867).
