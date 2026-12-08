@@ -46,12 +46,12 @@ create trigger mark_assistant_change before insert or update on public.own_nutri
 -- Correcting a past workout rewrites its sets only (edit_workout_log(), 20261115180000_supersets.sql),
 -- so the log's row is touched too, and its trigger marks who corrected it. As it was otherwise:
 -- the app calls it unchanged (ADR 0157).
-CREATE OR REPLACE FUNCTION public.edit_workout_log(log_id bigint, log jsonb)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.edit_workout_log(log_id bigint, log jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
   caller_id uuid := (select auth.uid());
   started timestamptz;
@@ -114,9 +114,10 @@ begin
   left join old o using (exercise_position, exercise_id, set_position)
   left join old_supersets u using (exercise_position, exercise_id);
 
-  -- The log's own row, so that its mark follows who corrected it, an assistant or the app.
+  -- The log's own row, so that its mark follows who corrected it, an assistant or the app: the
+  -- mark_assistant_change trigger writes the value, and null here only touches the row.
   update public.workout_logs l
   set assistant_client_id = null
   where l.id = edit_workout_log.log_id;
 end;
-$function$;
+$$;
