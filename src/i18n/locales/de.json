@@ -2278,7 +2278,11 @@
       "update_note": "Bereite eine Änderung meiner Notizen vor…",
       "archive_note": "Bereite eine Änderung meiner Notizen vor…",
       "propose_recipe": "Bereite dein Rezept vor…",
-      "propose_favourites": "Bereite eine Änderung deiner Favoriten vor…"
+      "propose_favourites": "Bereite eine Änderung deiner Favoriten vor…",
+      "get_workout_heart_rate": "Schaue mir deinen Puls an…",
+      "propose_weight_log": "Bereite dein Gewicht vor…",
+      "propose_new_workout": "Bereite ein neues Workout vor…",
+      "propose_workout_archive": "Bereite das Archivieren eines Workouts vor…"
     },
     "failures": {
       "unavailable": "Bite konnte gerade nicht antworten. Versuch es noch mal.",
@@ -2446,7 +2450,10 @@
         "workout": "Änderungen an {{workout}}",
         "workouts_one": "Änderungen an {{count}} Workout",
         "workouts_other": "Änderungen an {{count}} Workouts",
-        "alternative": "{{workout}} verwendet jetzt {{name}}"
+        "alternative": "{{workout}} verwendet jetzt {{name}}",
+        "weight": "{{weight}} heute eingetragen",
+        "newWorkout": "{{workout}} zu deinem Plan hinzugefügt",
+        "archive": "{{workout}} archiviert"
       },
       "refusals": {
         "changed": "Das hat sich inzwischen geändert – frag Bite noch einmal",
@@ -2455,7 +2462,22 @@
         "failed": "Das hat nicht geklappt. Versuch es noch einmal.",
         "closedDay": "Dieser Tag kann nicht mehr geändert werden",
         "notebookFull": "Dein Notizbuch hat 50 Notizen in Gebrauch. Entferne eine, um diese zurückzuholen."
-      }
+      },
+      "logIt": "Eintragen",
+      "addToPlan": "Zum Plan hinzufügen",
+      "archive": "Archivieren",
+      "today": "Heute",
+      "weightTitle": "Gewicht",
+      "lastWeight": "{{weight}} am {{day}}",
+      "newWorkout": "Neues Workout",
+      "noDays": "Keine festen Tage",
+      "name": "Name",
+      "days": "Tage",
+      "sets_one": "{{count}} Satz",
+      "sets_other": "{{count}} Sätze",
+      "ownSets": "Deine Sätze: {{sets}}",
+      "workoutArchiveTitle": "{{workout}} archivieren?",
+      "workoutArchiveText": "{{workout}} verlässt deinen Plan, seine Workouts und Rekorde bleiben. Du kannst es im Archiv unter Workouts zurückholen."
     },
     "mealCard": {
       "add": "Hinzufügen",

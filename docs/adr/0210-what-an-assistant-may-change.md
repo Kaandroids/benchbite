@@ -1,6 +1,6 @@
 # 0210. What an assistant may change
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0211
 - **Date:** 2026-12-08
 
 ## Context

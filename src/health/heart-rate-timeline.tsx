@@ -11,7 +11,7 @@ import { useNumberFormat } from '@/i18n/units';
 import { useTheme } from '@/theme';
 
 import { heartRatePaths, heartRateScale } from './heart-rate-chart';
-import { SAMPLE_SECONDS } from './samples';
+import { SAMPLE_SECONDS } from '@shared/heart_rate';
 
 /** Points for each second of the workout: a minute takes 60, so that a set's band holds its name. */
 const POINTS_PER_SECOND = 1;

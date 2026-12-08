@@ -1,4 +1,9 @@
-import { SAMPLE_SECONDS } from './samples';
+// A workout's heart rate zones (ADR 0209), for the app's chart and for Bite and the connector, which
+// read them alike (#874): five zones from shares of the highest heart rate, max_heart_rate() in
+// Postgres, and the time spent in each from the samples kept every 10 seconds (ADR 0104).
+
+/** How many seconds one kept value stands for, as heart_rate_samples_of() keeps them. */
+export const SAMPLE_SECONDS = 10;
 
 /** Where each zone starts, as a share of the highest heart rate: zone 1 from 50 %, zone 5 from 90 %. */
 export const ZONE_STARTS = [0.5, 0.6, 0.7, 0.8, 0.9] as const;

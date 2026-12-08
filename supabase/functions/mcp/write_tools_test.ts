@@ -19,6 +19,22 @@ function database(answer: Answer) {
       gte: (column: string, value: unknown) => (asked.push(['gte', column, value]), chain),
       select: () => Promise.resolve(answer),
     };
+    // The library's exercises with what they record, which tell a distance's rest.
+    if (table === 'exercises') {
+      return {
+        select: () => ({
+          in: () =>
+            Promise.resolve({
+              data: [
+                { id: 'Pullups', metrics: ['reps'] },
+                { id: 'Plank', metrics: ['duration'] },
+                { id: 'Rowing_Stationary', metrics: ['distance', 'duration'] },
+              ],
+              error: null,
+            }),
+        }),
+      };
+    }
     return chain;
   };
   const supabase = {
@@ -372,3 +388,117 @@ Deno.test('says a superset shares one rest', async () => {
     },
   );
 });
+
+Deno.test("adds an alternative from the one in use, as Bite's are made", async () => {
+  const { context, asked } = database({ data: null, error: null });
+  assertEquals(
+    await tool('add_alternative').call(
+      { workoutId: 3, name: 'Home', currentName: 'Gym', remove: ['Plank'] },
+      context,
+    ),
+    { added: 'Home', workoutId: 3 },
+  );
+  assertEquals(asked, [
+    [
+      'rpc',
+      'apply_assistant_change',
+      {
+        kind: 'alternative',
+        change: {
+          workoutId: 3,
+          name: 'Home',
+          currentName: 'Gym',
+          edit: { swaps: [], remove: ['Plank'], add: [] },
+        },
+        today: '2026-12-08',
+      },
+    ],
+  ]);
+  const taken = database({ data: null, error: { code: 'BB049', message: 'name' } });
+  assertEquals(
+    await tool('add_alternative').call(
+      { workoutId: 3, name: 'Gym', remove: ['Plank'] },
+      taken.context,
+    ),
+    {
+      error:
+        'The workout has an alternative of that name already; switch to it with switch_alternative, or pick another name.',
+    },
+  );
+});
+
+Deno.test('saves a recipe of found foods, and refuses one made of a recipe', async () => {
+  const { context, asked } = database({ data: null, error: null });
+  assertEquals(
+    await tool('save_recipe').call(
+      {
+        name: 'Porridge',
+        servings: 2,
+        servingUnit: 'bowl',
+        ingredients: [
+          { ref: 'food:C133000', grams: 100 },
+          { ref: 'own:9', grams: 300 },
+        ],
+      },
+      context,
+    ),
+    { saved: 'Porridge' },
+  );
+  assertEquals(asked, [
+    [
+      'rpc',
+      'apply_assistant_change',
+      {
+        kind: 'recipe',
+        change: {
+          name: 'Porridge',
+          servings: 2,
+          servingUnit: 'bowl',
+          ingredients: [
+            { foodId: 'C133000', grams: 100 },
+            { customFoodId: 9, grams: 300 },
+          ],
+        },
+        today: '2026-12-08',
+      },
+    ],
+  ]);
+  const nested = database({ data: null, error: null });
+  assertEquals(
+    await tool('save_recipe').call(
+      {
+        name: 'Bowl',
+        servings: 1,
+        servingUnit: 'bowl',
+        ingredients: [{ ref: 'recipe:4', grams: 100 }],
+      },
+      nested.context,
+    ),
+    { error: 'A recipe cannot be an ingredient; give the foods it is made of.' },
+  );
+  assertEquals(nested.asked, []);
+});
+
+Deno.test(
+  'changes the favourites by refs, and refuses a ref search_foods never gives',
+  async () => {
+    const { context, asked } = database({ data: null, error: null });
+    await tool('change_favourites').call({ add: ['recipe:4'], remove: ['food:B101000'] }, context);
+    assertEquals(asked, [
+      [
+        'rpc',
+        'apply_assistant_change',
+        {
+          kind: 'favourites',
+          change: { add: [{ recipeId: 4 }], remove: [{ foodId: 'B101000' }] },
+          today: '2026-12-08',
+        },
+      ],
+    ]);
+    const bad = database({ data: null, error: null });
+    assertEquals(await tool('change_favourites').call({ add: ['milk'] }, bad.context), {
+      error: 'There is no food milk; take its ref from search_foods.',
+    });
+    assertEquals(bad.asked, []);
+  },
+);

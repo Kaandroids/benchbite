@@ -12,6 +12,7 @@ export const MAX_MESSAGE_LENGTH = 4000;
  */
 export const COACH_TOOLS = [
   'get_workout_history',
+  'get_workout_heart_rate',
   'get_meal_log',
   'get_week_summary',
   'get_records',
@@ -29,6 +30,9 @@ export const COACH_TOOLS = [
   'archive_note',
   'propose_recipe',
   'propose_favourites',
+  'propose_weight_log',
+  'propose_new_workout',
+  'propose_workout_archive',
 ] as const;
 
 export type CoachToolName = (typeof COACH_TOOLS)[number];
@@ -110,7 +114,22 @@ export type ChatRequest = {
    * the thread kept gets that answer back, without the model being asked again (#829, ADR 0198).
    */
   messageKey?: string;
+  /**
+   * The cards added since a build that sends none, which this build shows (ADR 0211): Bite is
+   * offered what makes them only then, as an older build would show none of them (ADR 0157).
+   */
+  cards?: CardFeature[];
 };
+
+/** Cards a build shows since ADR 0211, which it lists in `ChatRequest.cards`. */
+export const CARD_FEATURES = [
+  'weight',
+  'new_workout',
+  'workout_archive',
+  'workout_settings',
+] as const;
+
+export type CardFeature = (typeof CARD_FEATURES)[number];
 
 /**
  * Why a message's photos are refused before Bite is asked: too large together, or one of them is
@@ -201,6 +220,34 @@ export type ExerciseChanges = {
   added: { name: string; sets: number; target: ProposalTarget; why?: string }[];
 };
 
+/** The user's own target for one set (ADR 0138), its weight in kg. */
+export type CardSetTarget = {
+  weightKg: number | null;
+  reps: number | null;
+  seconds: number | null;
+};
+
+/**
+ * An exercise a workout keeps, changed (ADR 0211): each of its sets, range and rest only when it
+ * changes, as it was and will be, the sets also with a new range, which reads with them, and the
+ * user's own targets for its sets as they will be.
+ */
+export type AdjustedExercise = {
+  name: string;
+  sets?: { from: number; to: number };
+  target?: { from: ProposalTarget; to: ProposalTarget };
+  restSeconds?: { from: number; to: number };
+  setTargets?: CardSetTarget[];
+};
+
+/** An exercise of a new workout as its card shows it, named in the user's language. */
+export type CardExercise = {
+  name: string;
+  sets: number;
+  target: ProposalTarget;
+  restSeconds: number;
+};
+
 /** A workout as a card names it: by its name, or its type for one without, which the app names. */
 export type CardWorkout = { name: string | null; type: string | null };
 
@@ -238,7 +285,16 @@ export type ProposalCard =
       /** Lasting changes to 1 to 3 workouts, applied together (ADR 0075). */
       kind: 'workouts';
       id: number;
-      workouts: ({ workout: CardWorkout; weekdays: number[] } & ExerciseChanges)[];
+      workouts: ({
+        workout: CardWorkout;
+        weekdays: number[];
+        /** Its new name, when it changes (ADR 0211). */
+        rename?: string;
+        /** Its new weekdays, when they change. */
+        toWeekdays?: number[];
+        /** The exercises it keeps whose sets, range, rest or own set targets change. */
+        adjusted?: AdjustedExercise[];
+      } & ExerciseChanges)[];
     }
   | ({
       /** A new alternative of a workout, made from the one in use (`from`) and put in use. */
@@ -294,6 +350,28 @@ export type ProposalCard =
       kind: 'favourites';
       id: number;
       foods: CardFavourite[];
+    }
+  | {
+      /** The user's weight of a day (ADR 0211), with the last one before it, if any. */
+      kind: 'weight';
+      id: number;
+      weightKg: number;
+      day: string;
+      last: { weightKg: number; day: string } | null;
+    }
+  | {
+      /** A new workout for the plan (ADR 0211). */
+      kind: 'new_workout';
+      id: number;
+      name: string;
+      weekdays: number[];
+      exercises: CardExercise[];
+    }
+  | {
+      /** A workout taken out of the plan to the archive (ADR 0211). */
+      kind: 'workout_archive';
+      id: number;
+      workout: CardWorkout;
     };
 
 /** A unit of a portion, such as a bowl, as the database names it. */
@@ -331,6 +409,9 @@ export const SHOWN_PROPOSAL_KINDS = [
   'note_archive',
   'recipe',
   'favourites',
+  'weight',
+  'new_workout',
+  'workout_archive',
 ] as const satisfies readonly ProposalCard['kind'][];
 
 /**

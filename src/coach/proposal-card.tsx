@@ -1,4 +1,5 @@
 import type {
+  AdjustedExercise,
   CardNote,
   CardWorkout,
   DayTargets,
@@ -17,14 +18,16 @@ import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { Was } from '@/components/ui/was';
 import { daysBetween, fromIsoDate, useShortDateFormat, useWeekdayFormat } from '@/i18n/dates';
-import { useNumberFormat } from '@/i18n/units';
+import { useNumberFormat, useWeightLabel } from '@/i18n/units';
+import { useWeightUnit } from '@/profile/units';
+import { useWorkoutUnit } from '@/sets/workout-unit';
 import { useDayName } from '@/nutrition/day-name';
 import { MacroTotals } from '@/nutrition/estimate-card';
 import { Star } from '@/nutrition/favourite-star';
 import { usePortionLabel } from '@/nutrition/portion-label';
 import { spacing, useTheme, type ColorTokens } from '@/theme';
 import { useAlternativeName } from '@/workouts/alternatives';
-import { useTargetFormat, useWorkoutName } from '@/workouts/format';
+import { useRestFormat, useTargetFormat, useWorkoutName } from '@/workouts/format';
 import type { Workout, WorkoutTarget } from '@/workouts/workouts';
 
 import { canUndo, cardFailure, refusalOf } from './cards';
@@ -164,6 +167,12 @@ function applyLabel(card: Proposal) {
       return 'bite.proposal.move';
     case 'recipe':
       return 'bite.recipe.save';
+    case 'weight':
+      return 'bite.proposal.logIt';
+    case 'new_workout':
+      return 'bite.proposal.addToPlan';
+    case 'workout_archive':
+      return 'bite.proposal.archive';
     default:
       return 'bite.proposal.apply';
   }
@@ -197,6 +206,12 @@ function ProposalBody({ card }: { card: Proposal }) {
       return <RecipeChange card={card} />;
     case 'favourites':
       return <FavouritesChange card={card} />;
+    case 'weight':
+      return <WeightLog card={card} />;
+    case 'new_workout':
+      return <NewWorkout card={card} />;
+    case 'workout_archive':
+      return <WorkoutArchive card={card} />;
   }
 }
 
@@ -363,6 +378,7 @@ function WorkoutsChange({ card }: { card: WorkoutsProposal }) {
     return (
       <>
         <Header title={workoutName(proposedWorkout(only.workout))} />
+        <SettingRows changed={only} />
         <ExerciseRows changes={only} />
       </>
     );
@@ -383,9 +399,220 @@ function WorkoutsChange({ card }: { card: WorkoutsProposal }) {
               {changed.weekdays.map(weekday).join(', ')}
             </Text>
           </View>
+          <SettingRows changed={changed} />
           <ExerciseRows changes={changed} />
         </View>
       ))}
+    </>
+  );
+}
+
+/**
+ * What a proposal changes of a workout beyond its exercises (ADR 0211): its name and days, and
+ * the sets, range, rest and own set targets of exercises it keeps, each as it was and will be.
+ */
+function SettingRows({ changed }: { changed: WorkoutsProposal['workouts'][number] }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const workoutName = useWorkoutName();
+  const weekday = useWeekdayFormat('short');
+  const days = (list: number[]) => list.map(weekday).join(', ') || t('bite.proposal.noDays');
+  const rows: {
+    label: string;
+    title: string;
+    lines: { was?: string; now: string }[];
+    note?: string;
+  }[] = [];
+  if (changed.rename) {
+    const was = workoutName(proposedWorkout(changed.workout));
+    rows.push({
+      label: t('bite.proposal.changed', { from: was, to: changed.rename }),
+      title: t('bite.proposal.name'),
+      lines: [{ was, now: changed.rename }],
+    });
+  }
+  if (changed.toWeekdays) {
+    const was = days(changed.weekdays);
+    const now = days(changed.toWeekdays);
+    rows.push({
+      label: `${t('bite.proposal.days')}: ${t('bite.proposal.changed', { from: was, to: now })}`,
+      title: t('bite.proposal.days'),
+      lines: [{ was, now }],
+    });
+  }
+  const adjusted = useAdjustedLines();
+  for (const exercise of changed.adjusted ?? []) {
+    const { lines, note } = adjusted(exercise);
+    rows.push({
+      label: [
+        exercise.name,
+        ...lines.map((line) =>
+          line.was ? t('bite.proposal.changed', { from: line.was, to: line.now }) : line.now,
+        ),
+        note,
+      ]
+        .filter(Boolean)
+        .join(', '),
+      title: exercise.name,
+      lines,
+      note,
+    });
+  }
+  return (
+    <View>
+      {rows.map((row, index) => (
+        <View
+          key={index}
+          accessible
+          accessibilityLabel={row.label}
+          style={[styles.row, listDivider(index === 0, colors.border)]}
+        >
+          <Text variant="captionStrong" color="textMuted">
+            {row.title}
+          </Text>
+          {row.lines.map((line, place) => (
+            <Text key={place} variant="bodyStrong">
+              {line.was ? <Was value={line.was} variant="body" /> : null}
+              {line.now}
+            </Text>
+          ))}
+          {row.note ? (
+            <Text variant="caption" color="textMuted">
+              {row.note}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The lines of an exercise a workout keeps, changed: its sets and range, its rest, and its own sets. */
+function useAdjustedLines() {
+  const { t } = useTranslation();
+  const targetFormat = useTargetFormat();
+  const restFormat = useRestFormat();
+  const unit = useWorkoutUnit();
+  const weightLabel = useWeightLabel();
+  return ({ sets, target, restSeconds, setTargets }: AdjustedExercise) => {
+    const lines: { was?: string; now: string }[] = [];
+    if (target) {
+      const from = sets?.from ?? 0;
+      lines.push({
+        was: targetFormat(from, workoutTarget(target.from)),
+        now: targetFormat(sets?.to ?? from, workoutTarget(target.to)),
+      });
+    } else if (sets && sets.from !== sets.to) {
+      lines.push({
+        was: t('bite.proposal.sets', { count: sets.from }),
+        now: t('bite.proposal.sets', { count: sets.to }),
+      });
+    }
+    if (restSeconds) {
+      lines.push({ was: restFormat(restSeconds.from), now: restFormat(restSeconds.to) });
+    }
+    const note = setTargets
+      ? t('bite.proposal.ownSets', {
+          sets: setTargets
+            .map((set) =>
+              [
+                set.weightKg !== null ? weightLabel(set.weightKg, unit) : null,
+                set.reps !== null ? `× ${set.reps}` : null,
+                set.seconds !== null ? t('workout.target.seconds', { seconds: set.seconds }) : null,
+              ]
+                .filter(Boolean)
+                .join(' '),
+            )
+            .join(', '),
+        })
+      : undefined;
+    return { lines, note };
+  };
+}
+
+type WeightProposal = Extract<Proposal, { kind: 'weight' }>;
+
+/** The user's weight of today, with the last one before it (ADR 0211). */
+function WeightLog({ card }: { card: WeightProposal }) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const unit = useWeightUnit().data ?? 'kg';
+  const weightLabel = useWeightLabel();
+  const date = useShortDateFormat(new Date());
+  return (
+    <>
+      <Header title={t('bite.proposal.weightTitle')} tag={t('bite.proposal.today')} />
+      <View style={[styles.header, { gap: spacing.sm }]}>
+        <Text variant="title">{weightLabel(card.weightKg, unit)}</Text>
+        {card.last ? (
+          <Text variant="caption" color="textMuted" style={styles.flex}>
+            {t('bite.proposal.lastWeight', {
+              weight: weightLabel(card.last.weightKg, unit),
+              day: date(fromIsoDate(card.last.day)),
+            })}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+type NewWorkoutProposal = Extract<Proposal, { kind: 'new_workout' }>;
+
+/** A new workout for the plan, with its days and exercises (ADR 0211). */
+function NewWorkout({ card }: { card: NewWorkoutProposal }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const weekday = useWeekdayFormat('short');
+  const targetFormat = useTargetFormat();
+  const restFormat = useRestFormat();
+  return (
+    <>
+      <Header title={t('bite.proposal.newWorkout')} />
+      <View>
+        <Text variant="headline">{card.name}</Text>
+        <Text variant="caption" color="textMuted">
+          {card.weekdays.map(weekday).join(', ') || t('bite.proposal.noDays')}
+        </Text>
+      </View>
+      <View>
+        {card.exercises.map((exercise, index) => {
+          const about = [
+            targetFormat(exercise.sets, workoutTarget(exercise.target)),
+            restFormat(exercise.restSeconds),
+          ].join(' · ');
+          return (
+            <View
+              key={index}
+              accessible
+              accessibilityLabel={`${exercise.name}, ${about}`}
+              style={[styles.row, listDivider(index === 0, colors.border)]}
+            >
+              <Text variant="bodyStrong">{exercise.name}</Text>
+              <Text variant="caption" color="textMuted">
+                {about}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </>
+  );
+}
+
+type ArchiveProposal = Extract<Proposal, { kind: 'workout_archive' }>;
+
+/** A workout taken out of the plan to the archive, its history kept (ADR 0211). */
+function WorkoutArchive({ card }: { card: ArchiveProposal }) {
+  const { t } = useTranslation();
+  const workoutName = useWorkoutName();
+  const name = workoutName(proposedWorkout(card.workout));
+  return (
+    <>
+      <Header title={t('bite.proposal.workoutArchiveTitle', { workout: name })} />
+      <Text variant="body" color="textMuted">
+        {t('bite.proposal.workoutArchiveText', { workout: name })}
+      </Text>
     </>
   );
 }
@@ -685,8 +912,18 @@ function useSummary() {
   const { format } = useNumberFormat();
   const workoutName = useWorkoutName();
   const alternativeName = useAlternativeName();
+  const weightLabel = useWeightLabel();
+  const unit = useWeightUnit().data ?? 'kg';
   return (card: Exclude<Proposal, { kind: 'note' | 'note_archive' | 'recipe' | 'favourites' }>) => {
     switch (card.kind) {
+      case 'weight':
+        return t('bite.proposal.summary.weight', { weight: weightLabel(card.weightKg, unit) });
+      case 'new_workout':
+        return t('bite.proposal.summary.newWorkout', { workout: card.name });
+      case 'workout_archive':
+        return t('bite.proposal.summary.archive', {
+          workout: workoutName(proposedWorkout(card.workout)),
+        });
       case 'workouts': {
         const only = onlyWorkout(card);
         return only

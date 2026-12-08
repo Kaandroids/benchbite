@@ -2663,6 +2663,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      apply_assistant_change: {
+        Args: {
+          change: Json;
+          kind: Database['public']['Enums']['coach_proposal_kind'];
+          today: string;
+        };
+        Returns: undefined;
+      };
       apply_changed_plan_limits: { Args: Record<PropertyKey, never>; Returns: undefined };
       apply_coach_change: {
         Args: {
@@ -2762,6 +2770,7 @@ export type Database = {
         Args: { change: Json; today: string; workout_id: number };
         Returns: number;
       };
+      changed_workout: { Args: { change: Json; workout: Json }; Returns: Json };
       check_account_deletion_code: {
         Args: { p_code_hash: string; p_user: string };
         Returns: string;
@@ -2774,6 +2783,15 @@ export type Database = {
       check_sets: { Args: { log: Json }; Returns: undefined };
       check_superset_numbers: { Args: { exercises: Json }; Returns: undefined };
       check_supersets: { Args: { exercises: Json }; Returns: undefined };
+      checked_coach_change: {
+        Args: {
+          change: Json;
+          kind: Database['public']['Enums']['coach_proposal_kind'];
+          thread_id: number;
+          today: string;
+        };
+        Returns: Json;
+      };
       choose_what_stays: {
         Args: { alternatives: number[]; today: string; workouts: number[] };
         Returns: undefined;
@@ -3973,7 +3991,10 @@ export type Database = {
         | 'note'
         | 'note_archive'
         | 'recipe'
-        | 'favourites';
+        | 'favourites'
+        | 'weight'
+        | 'new_workout'
+        | 'workout_archive';
       coach_proposal_status: 'pending' | 'applied' | 'kept' | 'undone' | 'replaced';
       coach_role: 'user' | 'bite';
       equipment:
@@ -4283,6 +4304,9 @@ export const Constants = {
         'note_archive',
         'recipe',
         'favourites',
+        'weight',
+        'new_workout',
+        'workout_archive',
       ],
       coach_proposal_status: ['pending', 'applied', 'kept', 'undone', 'replaced'],
       coach_role: ['user', 'bite'],

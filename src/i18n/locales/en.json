@@ -2278,7 +2278,11 @@
       "update_note": "Preparing a change to my notes…",
       "archive_note": "Preparing a change to my notes…",
       "propose_recipe": "Preparing your recipe…",
-      "propose_favourites": "Preparing a change to your favourites…"
+      "propose_favourites": "Preparing a change to your favourites…",
+      "get_workout_heart_rate": "Looking at your heart rate…",
+      "propose_weight_log": "Preparing your weight…",
+      "propose_new_workout": "Preparing a new workout…",
+      "propose_workout_archive": "Preparing to archive a workout…"
     },
     "failures": {
       "unavailable": "Bite couldn't answer just now. Try again.",
@@ -2446,7 +2450,10 @@
         "workout": "changes to {{workout}}",
         "workouts_one": "changes to {{count}} workout",
         "workouts_other": "changes to {{count}} workouts",
-        "alternative": "{{workout}} now uses {{name}}"
+        "alternative": "{{workout}} now uses {{name}}",
+        "weight": "{{weight}} logged today",
+        "newWorkout": "{{workout}} added to your plan",
+        "archive": "{{workout}} archived"
       },
       "refusals": {
         "changed": "This changed since — ask Bite again",
@@ -2455,7 +2462,22 @@
         "failed": "That didn't work. Try again.",
         "closedDay": "That day can no longer be changed",
         "notebookFull": "Your notebook has 50 notes in use. Remove one to bring this back."
-      }
+      },
+      "logIt": "Log it",
+      "addToPlan": "Add to plan",
+      "archive": "Archive",
+      "today": "Today",
+      "weightTitle": "Weight",
+      "lastWeight": "{{weight}} on {{day}}",
+      "newWorkout": "New workout",
+      "noDays": "No set days",
+      "name": "Name",
+      "days": "Days",
+      "sets_one": "{{count}} set",
+      "sets_other": "{{count}} sets",
+      "ownSets": "Your sets: {{sets}}",
+      "workoutArchiveTitle": "Archive {{workout}}?",
+      "workoutArchiveText": "{{workout}} leaves your plan, and its workouts and records stay. You can bring it back from the archive in Workouts."
     },
     "mealCard": {
       "add": "Add",

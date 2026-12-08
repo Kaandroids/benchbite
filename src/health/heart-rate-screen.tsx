@@ -16,7 +16,7 @@ import { HeartRateTimeline, type TimelineBand, type TimelineLane } from './heart
 import { useMaxHeartRate } from './max-heart-rate';
 import { exerciseHeartRates } from './exercise-heart-rates';
 import { exerciseLanes, setBands } from './set-bands';
-import { heartRateZones, type ZoneNumber } from './zones';
+import { heartRateZones, type ZoneNumber } from '@shared/heart_rate';
 
 /** Each zone's colour: calm blue to red, apart in lightness too, as the app's other tokens are. */
 const ZONE_COLORS: Record<ZoneNumber, keyof ColorTokens> = {

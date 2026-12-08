@@ -84,6 +84,7 @@ Deno.test("lists Bite's read tools, then the writes, without reading the databas
   }) => [tool.name, tool.annotations.readOnlyHint, tool.annotations.destructiveHint];
   assertEquals(tools.map(annotated), [
     ['get_workout_history', true, false],
+    ['get_workout_heart_rate', true, false],
     ['get_meal_log', true, false],
     ['get_week_summary', true, false],
     ['get_records', true, false],
@@ -97,6 +98,10 @@ Deno.test("lists Bite's read tools, then the writes, without reading the databas
     ['change_workout', false, true],
     ['archive_workout', false, true],
     ['set_targets', false, false],
+    ['add_alternative', false, false],
+    ['switch_alternative', false, false],
+    ['save_recipe', false, false],
+    ['change_favourites', false, true],
     ['log_weight', false, false],
   ]);
   assertEquals(asked, []);

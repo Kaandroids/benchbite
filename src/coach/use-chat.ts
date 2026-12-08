@@ -1,4 +1,4 @@
-import { PHOTO_REFUSALS, VOICE_REFUSALS } from '@shared/coach/chat';
+import { CARD_FEATURES, PHOTO_REFUSALS, VOICE_REFUSALS } from '@shared/coach/chat';
 import { useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -315,6 +315,8 @@ export function useChat(
         language: i18n.language,
         workoutUnit,
         today: deviceToday(),
+        // The newer cards this build shows, which Bite may make only then (ADR 0211).
+        cards: [...CARD_FEATURES],
         localTime: localTime(),
         messageKey,
       };

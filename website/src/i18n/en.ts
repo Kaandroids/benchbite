@@ -330,10 +330,10 @@ export const en = {
     otherAccount: 'Use another account',
     canTitle: '{client} will be able to',
     can: [
-      'See your workouts, records and history',
+      'See your workouts, records, heart rate and history',
       'See your meals, targets and weight',
-      'Add, correct and delete meals, and log your weight',
-      'Create, change and archive workouts, and change your targets',
+      'Add, correct and delete meals, save recipes and favourites, and log your weight',
+      'Create, change and archive workouts and their alternatives, and change your targets',
     ],
     cannot:
       'It cannot start, finish or correct a workout, delete a workout, or change your subscription.',

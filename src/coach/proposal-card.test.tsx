@@ -721,3 +721,116 @@ describe('a change to the favourites', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
   });
 });
+
+describe('what Bite proposes as an assistant changes it (ADR 0211)', () => {
+  const SETTINGS: Card = {
+    kind: 'workouts',
+    id: 31,
+    workouts: [
+      {
+        workout: { name: 'Upper', type: null },
+        weekdays: [2, 5],
+        rename: 'Upper B',
+        toWeekdays: [3, 6],
+        adjusted: [
+          {
+            name: 'Bench press',
+            sets: { from: 4, to: 4 },
+            target: { from: { reps: { min: 6, max: 8 } }, to: { reps: { min: 4, max: 6 } } },
+            restSeconds: { from: 120, to: 150 },
+            setTargets: [
+              { weightKg: 70, reps: 6, seconds: null },
+              { weightKg: 72.5, reps: 5, seconds: null },
+            ],
+          },
+        ],
+        swaps: [],
+        removed: [],
+        added: [],
+      },
+    ],
+  };
+
+  it("shows a workout's new name, days, range, rest and own sets, as they were and will be", async () => {
+    await render(<ProposalCard card={SETTINGS} state={pending} />);
+
+    expect(screen.getByLabelText('Upper → Upper B')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Days: Tue, Fri → Wed, Sat')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Bench press, 4 × 6–8 reps → 4 × 4–6 reps, Rest 2:00 → Rest 2:30, Your sets: 70 kg × 6, 72.5 kg × 5',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the weight of today with the last one, to log', async () => {
+    await render(
+      <ProposalCard
+        card={{
+          kind: 'weight',
+          id: 32,
+          weightKg: 82.4,
+          day: TODAY,
+          last: { weightKg: 83.1, day: YESTERDAY },
+        }}
+        state={pending}
+      />,
+    );
+
+    expect(screen.getByText('Weight')).toBeOnTheScreen();
+    expect(screen.getByText('Today')).toBeOnTheScreen();
+    expect(screen.getByText('82.4 kg')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log it' })).toBeOnTheScreen();
+  });
+
+  it('sums up a logged weight', async () => {
+    await render(
+      <ProposalCard
+        card={{ kind: 'weight', id: 32, weightKg: 82.4, day: TODAY, last: null }}
+        state={{ ...pending, status: 'applied' }}
+      />,
+    );
+
+    expect(screen.getByText('Applied: 82.4 kg logged today')).toBeOnTheScreen();
+  });
+
+  it('shows a new workout with its days, sets and rest, to add', async () => {
+    await render(
+      <ProposalCard
+        card={{
+          kind: 'new_workout',
+          id: 33,
+          name: 'Upper',
+          weekdays: [2, 5],
+          exercises: [
+            {
+              name: 'Bench press',
+              sets: 4,
+              target: { reps: { min: 6, max: 8 } },
+              restSeconds: 120,
+            },
+            { name: 'Rowing', sets: 1, target: { meters: 2000 }, restSeconds: 0 },
+          ],
+        }}
+        state={pending}
+      />,
+    );
+
+    expect(screen.getByText('New workout')).toBeOnTheScreen();
+    expect(screen.getByText('Tue, Fri')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench press, 4 × 6–8 reps · Rest 2:00')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add to plan' })).toBeOnTheScreen();
+  });
+
+  it('asks to archive a workout, saying its history stays', async () => {
+    await render(
+      <ProposalCard
+        card={{ kind: 'workout_archive', id: 34, workout: { name: 'Legs', type: null } }}
+        state={pending}
+      />,
+    );
+
+    expect(screen.getByText('Archive Legs?')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeOnTheScreen();
+  });
+});

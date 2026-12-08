@@ -7,29 +7,13 @@ import type {
   PortionUnit,
   ProposalCard,
 } from '../_shared/coach/chat.ts';
-import { nameKey, refOfRow, tenth } from '../_shared/foods.ts';
+import { type FoodId, foodIdOfRef, nameKey, refOfRow, tenth } from '../_shared/foods.ts';
 import { type FoundFood, searchOnce } from '../_shared/meal/match.ts';
 import type { Language } from '../_shared/prompt.ts';
 import type { Client } from '../_shared/supabase.ts';
 
-/** A food as a proposal names it, as the database does: by exactly one of its ids. */
-export type FoodId =
-  | { foodId: string }
-  | { customFoodId: number }
-  | {
-      recipeId: number;
-    };
-
 export function foodIdOf(food: FoundFood): FoodId {
-  const ref = refOfRow(food);
-  switch (ref.kind) {
-    case 'recipe':
-      return { recipeId: ref.id };
-    case 'custom':
-      return { customFoodId: ref.id };
-    case 'library':
-      return { foodId: ref.id };
-  }
+  return foodIdOfRef(refOfRow(food));
 }
 
 /**

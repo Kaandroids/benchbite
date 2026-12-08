@@ -5,7 +5,7 @@ import { FOOD_QUERY_LENGTH } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type Food, food } from '../_shared/meal/test-foods.ts';
 import type { ToolContext } from './tools.ts';
-import { MAX_FOOD_LOG_CHANGES, PROPOSAL_KINDS, runTool, TOOL_DEFINITIONS } from './tools.ts';
+import { MAX_FOOD_LOG_CHANGES, PROPOSAL_KINDS, runTool, toolDefinitions } from './tools.ts';
 
 const context = {
   supabase: { rpc: () => Promise.resolve({ data: [], error: null }) },
@@ -18,9 +18,10 @@ const context = {
 
 Deno.test('tells the model of each tool with its arguments', () => {
   assertEquals(
-    TOOL_DEFINITIONS.map((tool) => tool.name),
+    toolDefinitions().map((tool) => tool.name),
     [
       'get_workout_history',
+      'get_workout_heart_rate',
       'get_meal_log',
       'get_week_summary',
       'get_records',
@@ -43,11 +44,11 @@ Deno.test('tells the model of each tool with its arguments', () => {
 });
 
 Deno.test("tells the model each tool's arguments as JSON Schema, from their checks", () => {
-  const history = TOOL_DEFINITIONS.find((tool) => tool.name === 'get_workout_history')!;
+  const history = toolDefinitions().find((tool) => tool.name === 'get_workout_history')!;
   assertEquals(history.parameters.type, 'object');
   assertEquals(history.parameters.required, ['from', 'to']);
   assertEquals('$schema' in history.parameters, false);
-  const search = TOOL_DEFINITIONS.find((tool) => tool.name === 'search_foods')!;
+  const search = toolDefinitions().find((tool) => tool.name === 'search_foods')!;
   const query = (search.parameters.properties as Record<string, { maxLength?: number }>).query;
   // As long as search_foods() searches.
   assertEquals(query.maxLength, FOOD_QUERY_LENGTH.max);
@@ -439,7 +440,7 @@ Deno.test(
 
 Deno.test('tells Bite how a change keeps supersets, for every tool that changes exercises', () => {
   // The tools that take EDIT, by its swaps, wherever their arguments hold it.
-  const editing = TOOL_DEFINITIONS.filter((tool) =>
+  const editing = toolDefinitions().filter((tool) =>
     JSON.stringify(tool.parameters).includes('"swaps"'),
   );
   assertEquals(
@@ -1097,6 +1098,9 @@ Deno.test('offers Bite no tool that proposes a change the app has no card for', 
     'favourites',
     'note',
     'note_archive',
+    'weight',
+    'new_workout',
+    'workout_archive',
   ]);
   for (const kind of PROPOSAL_KINDS) {
     assertEquals((SHOWN_PROPOSAL_KINDS as readonly string[]).includes(kind), true, kind);
@@ -1964,3 +1968,329 @@ Deno.test(
     ]);
   },
 );
+
+/** Every newer card a build may show (ADR 0211). */
+const ALL_CARDS = new Set([
+  'weight',
+  'new_workout',
+  'workout_archive',
+  'workout_settings',
+] as const);
+
+Deno.test("offers the newer cards' tools only to builds that show them", async () => {
+  const names = (cards?: Set<'weight' | 'new_workout' | 'workout_archive' | 'workout_settings'>) =>
+    toolDefinitions(cards).map((t) => t.name);
+  assertEquals(names().includes('propose_weight_log'), false);
+  assertEquals(names(ALL_CARDS).slice(-3), [
+    'propose_weight_log',
+    'propose_new_workout',
+    'propose_workout_archive',
+  ]);
+  // One tool of a name, with the workout's settings only for a build that shows them.
+  const change = (cards?: Set<'workout_settings'>) =>
+    toolDefinitions(cards).filter((t) => t.name === 'propose_workout_change');
+  assertEquals(change().length, 1);
+  assertEquals(JSON.stringify(change().at(0)?.parameters).includes('"adjust"'), false);
+  assertEquals(change(new Set(['workout_settings'])).length, 1);
+  assertEquals(
+    JSON.stringify(change(new Set(['workout_settings'])).at(0)?.parameters).includes('"adjust"'),
+    true,
+  );
+  // A call to one not offered is refused before it runs.
+  const { context, calls } = planContext();
+  assertEquals(await runTool('propose_weight_log', { weight: 80, unit: 'kg' }, context), {
+    error: 'There is no tool propose_weight_log.',
+  });
+  assertEquals(calls, []);
+});
+
+Deno.test("proposes a workout's name, days and an exercise it keeps, as data", async () => {
+  const { context, calls } = planContext({ propose_coach_workouts: { data: 42 } });
+  const result = await runTool(
+    'propose_workout_change',
+    {
+      workouts: [
+        {
+          workoutId: 3,
+          name: 'Legs B',
+          weekdays: [3, 6],
+          adjust: [
+            {
+              exerciseId: 'Barbell_Squat',
+              sets: 5,
+              restSeconds: 150,
+              setTargets: [{ weight: 225, reps: 5 }],
+            },
+          ],
+        },
+      ],
+    },
+    { ...context, cards: ALL_CARDS, workoutUnit: 'lb' },
+  );
+  assertEquals(calls, [
+    {
+      name: 'propose_coach_workouts',
+      args: {
+        thread_id: 7,
+        edits: [
+          {
+            workoutId: 3,
+            swaps: [],
+            remove: [],
+            add: [],
+            name: 'Legs B',
+            weekdays: [3, 6],
+            adjust: [
+              {
+                exerciseId: 'Barbell_Squat',
+                sets: 5,
+                restSeconds: 150,
+                setTargets: [{ weightKg: 102.06, reps: 5 }],
+              },
+            ],
+          },
+        ],
+        today: '2026-10-30',
+      },
+    },
+  ]);
+  assertEquals(result, {
+    proposal: {
+      kind: 'workouts',
+      id: 42,
+      workouts: [
+        {
+          workout: { name: 'Legs', type: null },
+          weekdays: [1, 4],
+          rename: 'Legs B',
+          toWeekdays: [3, 6],
+          adjusted: [
+            {
+              name: 'Back squat',
+              sets: { from: 4, to: 5 },
+              restSeconds: { from: 120, to: 150 },
+              setTargets: [{ weightKg: 102.06, reps: 5, seconds: null }],
+            },
+          ],
+          swaps: [],
+          removed: [],
+          added: [],
+        },
+      ],
+    },
+  });
+});
+
+/** A database with the library's exercises, the user's last weight, and what `rpc` answers. */
+function newCardsContext(answer: { data?: unknown; error?: unknown }) {
+  const calls: { name: string; args: unknown }[] = [];
+  const rows: Record<string, Row[]> = {
+    exercises: [
+      {
+        id: 'Barbell_Squat',
+        name: 'Back squat',
+        metrics: ['weight', 'reps'],
+        exercise_translations: [],
+      },
+      {
+        id: 'Rowing_Stationary',
+        name: 'Rowing',
+        metrics: ['distance', 'duration'],
+        exercise_translations: [],
+      },
+    ],
+    weight_entries: [{ weight_kg: 83.1, measured_on: '2026-10-29' }],
+    workouts: [LEGS],
+  };
+  const query = (table: string) => {
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: () => builder,
+      in: () => builder,
+      lt: () => builder,
+      order: () => builder,
+      limit: () => builder,
+      maybeSingle: () => Promise.resolve({ data: rows[table]?.[0] ?? null, error: null }),
+      then: (resolve: (value: unknown) => void) =>
+        resolve({ data: rows[table] ?? [], error: null }),
+    };
+    return builder;
+  };
+  const supabase = {
+    from: query,
+    rpc: (name: string, args: unknown) => {
+      calls.push({ name, args });
+      return Promise.resolve({ data: null, error: null, ...answer });
+    },
+  };
+  return {
+    context: { ...context, supabase, cards: ALL_CARDS } as unknown as ToolContext,
+    calls,
+  };
+}
+
+Deno.test("proposes the user's weight in kg, with the last one", async () => {
+  const { context, calls } = newCardsContext({ data: 51 });
+  const result = await runTool('propose_weight_log', { weight: 180, unit: 'lb' }, context);
+  assertEquals(calls, [
+    {
+      name: 'propose_coach_change',
+      args: { thread_id: 7, kind: 'weight', change: { weightKg: 81.6 }, today: '2026-10-30' },
+    },
+  ]);
+  assertEquals(result, {
+    proposal: {
+      kind: 'weight',
+      id: 51,
+      weightKg: 81.6,
+      day: '2026-10-30',
+      last: { weightKg: 83.1, day: '2026-10-29' },
+    },
+  });
+});
+
+Deno.test('proposes a new workout, with no rest for a distance where none is given', async () => {
+  const { context, calls } = newCardsContext({ data: 52 });
+  const result = await runTool(
+    'propose_new_workout',
+    {
+      name: 'Legs and row',
+      weekdays: [2],
+      exercises: [
+        { exerciseId: 'Barbell_Squat', sets: 4, target: { reps: { min: 6, max: 8 } } },
+        { exerciseId: 'Rowing_Stationary', sets: 1, target: { meters: 2000 } },
+      ],
+    },
+    context,
+  );
+  const exercises = [
+    { exerciseId: 'Barbell_Squat', sets: 4, target: { reps: { min: 6, max: 8 } }, restSeconds: 90 },
+    { exerciseId: 'Rowing_Stationary', sets: 1, target: { meters: 2000 }, restSeconds: 0 },
+  ];
+  assertEquals(calls, [
+    {
+      name: 'propose_coach_change',
+      args: {
+        thread_id: 7,
+        kind: 'new_workout',
+        change: { name: 'Legs and row', weekdays: [2], exercises },
+        today: '2026-10-30',
+      },
+    },
+  ]);
+  assertEquals(result, {
+    proposal: {
+      kind: 'new_workout',
+      id: 52,
+      name: 'Legs and row',
+      weekdays: [2],
+      exercises: [
+        { name: 'Back squat', sets: 4, target: { reps: { min: 6, max: 8 } }, restSeconds: 90 },
+        { name: 'Rowing', sets: 1, target: { meters: 2000 }, restSeconds: 0 },
+      ],
+    },
+  });
+});
+
+Deno.test('proposes archiving a workout, and says it comes with premium', async () => {
+  const { context, calls } = newCardsContext({ data: 53 });
+  assertEquals(await runTool('propose_workout_archive', { workoutId: 3 }, context), {
+    proposal: { kind: 'workout_archive', id: 53, workout: { name: 'Legs', type: null } },
+  });
+  assertEquals(calls, [
+    {
+      name: 'propose_coach_change',
+      args: {
+        thread_id: 7,
+        kind: 'workout_archive',
+        change: { workoutId: 3 },
+        today: '2026-10-30',
+      },
+    },
+  ]);
+  const free = newCardsContext({ error: { code: 'BB054' } });
+  assertEquals(await runTool('propose_workout_archive', { workoutId: 3 }, free.context), {
+    error: 'Archiving workouts comes with premium.',
+  });
+});
+
+Deno.test("reads the workouts' heart rate and its zones, by the user's highest", async () => {
+  const builder = {
+    select: () => builder,
+    gte: () => builder,
+    lte: () => builder,
+    order: () => builder,
+    then: (resolve: (value: unknown) => void) =>
+      resolve({
+        data: [
+          {
+            name: 'Legs',
+            type: null,
+            started_on: '2026-10-29',
+            started_at: '2026-10-29T18:00:00Z',
+            finished_at: '2026-10-29T18:45:00Z',
+            heart_rate_avg: 131.4,
+            heart_rate_max: 171,
+            // 1 minute at 150, half a minute at 175, and 10 seconds unmeasured.
+            heart_rate_samples: [150, 150, 150, 150, 150, 150, 175, 175, 175, null],
+          },
+          {
+            name: null,
+            type: 'push',
+            started_on: '2026-10-30',
+            started_at: '2026-10-30T07:00:00Z',
+            finished_at: '2026-10-30T07:30:00Z',
+            heart_rate_avg: null,
+            heart_rate_max: null,
+            heart_rate_samples: null,
+          },
+        ],
+        error: null,
+      }),
+  };
+  const supabase = {
+    from: () => builder,
+    rpc: () => Promise.resolve({ data: [{ bpm: 190, measured: false }], error: null }),
+  };
+  const result = (await runTool(
+    'get_workout_heart_rate',
+    { from: '2026-10-29', to: '2026-10-30' },
+    { ...context, supabase } as unknown as ToolContext,
+  )) as { maxHeartRate: unknown; workouts: Record<string, unknown>[] };
+  assertEquals(result.maxHeartRate, { bpm: 190, measured: false });
+  assertEquals(result.workouts[0]?.heartRate, {
+    average: 131,
+    highest: 171,
+    zones: [
+      { zone: 5, fromBpm: 171, toBpm: null, minutes: 0.5 },
+      { zone: 4, fromBpm: 152, toBpm: 170, minutes: 0 },
+      { zone: 3, fromBpm: 133, toBpm: 151, minutes: 1 },
+      { zone: 2, fromBpm: 114, toBpm: 132, minutes: 0 },
+      { zone: 1, fromBpm: 95, toBpm: 113, minutes: 0 },
+    ],
+  });
+  assertEquals(result.workouts[1], {
+    day: '2026-10-30',
+    name: 'push',
+    startedAt: '2026-10-30T07:00:00Z',
+    minutes: 30,
+    heartRate: null,
+  });
+});
+
+Deno.test('shows on the card the rest a superset shares, for each of its exercises', async () => {
+  const superset = {
+    ...LEGS,
+    workout_exercises: LEGS.workout_exercises.map((e) => ({ ...e, superset: 1 })),
+  };
+  const { context } = planContext({ propose_coach_workouts: { data: 43 } }, superset);
+  const result = (await runTool(
+    'propose_workout_change',
+    { workouts: [{ workoutId: 3, adjust: [{ exerciseId: 'Barbell_Squat', restSeconds: 90 }] }] },
+    { ...context, cards: ALL_CARDS },
+  )) as { proposal: { workouts: { adjusted: unknown }[] } };
+  assertEquals(result.proposal.workouts[0]?.adjusted, [
+    { name: 'Back squat', restSeconds: { from: 120, to: 90 } },
+    { name: 'Plank', restSeconds: { from: 60, to: 90 } },
+  ]);
+});

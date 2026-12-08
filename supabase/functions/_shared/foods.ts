@@ -52,6 +52,21 @@ export function refKey(ref: FoodRef): string {
   return `${ref.kind === 'library' ? 'food' : ref.kind === 'custom' ? 'own' : 'recipe'}:${ref.id}`;
 }
 
+/** A food as a proposal and an assistant's change name it, as the database does: by one of its ids. */
+export type FoodId = { foodId: string } | { customFoodId: number } | { recipeId: number };
+
+/** The ids a ref names a food by, as apply_coach_change() reads them. */
+export function foodIdOfRef(ref: FoodRef): FoodId {
+  switch (ref.kind) {
+    case 'recipe':
+      return { recipeId: ref.id };
+    case 'custom':
+      return { customFoodId: ref.id };
+    case 'library':
+      return { foodId: ref.id };
+  }
+}
+
 /** The food a key of refKey() names, or undefined for one it cannot have given. */
 export function refOfKey(key: string): FoodRef | undefined {
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
