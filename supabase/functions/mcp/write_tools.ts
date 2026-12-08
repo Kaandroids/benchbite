@@ -7,13 +7,15 @@
 import { z } from 'zod';
 
 import { type ReadContext } from '../_shared/coach/read_tools.ts';
+import { NO_MORE_OWN_FOODS, type Refusals, refused } from '../_shared/coach/refusals.ts';
 import { defineTool } from '../_shared/coach/tool.ts';
-import { DAY } from '../_shared/coach/day.ts';
+import { addDays, DAY } from '../_shared/coach/day.ts';
 import { Constants } from '../_shared/database.types.ts';
 import { MAX_SERVING_GRAMS, refOfKey } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
+import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
-import { logError } from '../_shared/supabase.ts';
+import { KG_PER_LB, toTenth } from '../_shared/units.ts';
 
 /** How many grams a meal entry holds, as the database allows. */
 const GRAMS = z.number().gt(0).max(MAX_SERVING_GRAMS);
@@ -45,20 +47,56 @@ const ESTIMATED_ITEM = z.object({
     .describe('Its values per 100 g, which you estimated.'),
 });
 
-/** What the database refused, said so that the assistant can correct it. */
-function refusal(error: { code?: string; message?: string }, what: string) {
-  switch (error.code) {
-    case 'BB020':
-      return { error: `Only today and the ${LOGGABLE_DAYS} days before can be logged.` };
-    case '23514':
-      return { error: `The values are out of range: ${what}.` };
-    case '42501':
-      return { error: 'Benchbite does not let the connector do this.', reason: 'not_allowed' };
-    default:
-      logError(`Could not ${what}`, error);
-      return { error: `Could not ${what} just now. Try again in a moment.`, reason: 'unavailable' };
-  }
+/** When a meal is logged or changed for a day the app no longer opens. */
+const CLOSED_DAY = `Only today and the ${LOGGABLE_DAYS} days before can be logged or changed.`;
+
+/** When the user withdrew their consent to their health data, which meals and weight are. */
+const NO_CONSENT =
+  'The user withdrew their consent to their health data in the app, so nothing can be logged; tell them.';
+
+/** The database's refusals of a meal logged, corrected or deleted. */
+const MEAL_REFUSALS = {
+  meanings: {
+    BB020: CLOSED_DAY,
+    BB021: 'That day has as many meal entries as it may have.',
+    BB022: 'That food was deleted or is no longer in the library; search for it again.',
+    BB024: NO_MORE_OWN_FOODS,
+    BB026: NO_MORE_OWN_FOODS,
+    BB063: NO_CONSENT,
+    '23503': 'There is no such food; take its ref from search_foods.',
+    '23514': 'A value is out of range.',
+  },
+  otherwise: 'The meal could not be changed just now. Try again in a moment.',
+  log: 'A meal of the connector could not be changed',
+} satisfies Refusals;
+
+/** The database's refusals of a weight. */
+const WEIGHT_REFUSALS = {
+  meanings: {
+    BB063: NO_CONSENT,
+    '22023': "Give the user's own date as today.",
+    '23514': 'A weight is 30 to 300 kg.',
+  },
+  otherwise: 'The weight could not be logged just now. Try again in a moment.',
+  log: 'A weight of the connector could not be logged',
+} satisfies Refusals;
+
+/**
+ * What the database refused, said so that the assistant can correct it; one that is no refusal of
+ * the change, as a right the role lacks, is thrown for the server to answer as every tool's.
+ */
+function refusal(error: { code?: string; message?: string }, refusals: Refusals) {
+  if (error.code === '42501') throw error;
+  const said = refused(error, refusals);
+  return error.code && error.code in refusals.meanings ? said : { ...said, reason: 'unavailable' };
 }
+
+/** The first day a meal may still be changed on, as far back as the app's day switcher goes. */
+const firstOpenDay = (today: string) => addDays(today, -LOGGABLE_DAYS);
+
+/** When no entry of that id is open to change. */
+const noEntry = (id: number) =>
+  `There is no meal entry ${id} of today or the ${LOGGABLE_DAYS} days before; take its id from get_meal_log.`;
 
 const writeTool = <A extends z.ZodType, Name extends string>(definition: {
   name: Name;
@@ -84,18 +122,14 @@ export const WRITE_TOOLS = [
           .describe('What was eaten, each food once.'),
       }),
       run: async ({ day, meal, items }, { supabase, today }) => {
-        const logged = [];
+        const logged: LogItem[] = [];
         for (const item of items) {
           if ('ref' in item) {
             const ref = refOfKey(item.ref);
-            if (!ref)
+            if (!ref) {
               return { error: `There is no food ${item.ref}; take its ref from search_foods.` };
-            logged.push({
-              ...(ref.kind === 'library' && { food_id: ref.id }),
-              ...(ref.kind === 'custom' && { custom_food_id: ref.id }),
-              ...(ref.kind === 'recipe' && { recipe_id: ref.id }),
-              grams: item.grams,
-            });
+            }
+            logged.push(logItemOfRef(ref, item.grams));
           } else {
             const { kcal, proteinG, carbsG, fatG } = item.per100g;
             logged.push({
@@ -113,7 +147,7 @@ export const WRITE_TOOLS = [
           meal,
           items: logged,
         });
-        if (error) return refusal(error, 'log the meal');
+        if (error) return refusal(error, MEAL_REFUSALS);
         return (data ?? []).map((entry) => ({
           id: entry.entry_id,
           kcal: Math.round(entry.kcal),
@@ -137,7 +171,7 @@ export const WRITE_TOOLS = [
         .refine(({ grams, meal, day }) => grams !== undefined || meal || day, {
           message: 'give grams, meal or day to change',
         }),
-      run: async ({ id, grams, meal, day }, { supabase }) => {
+      run: async ({ id, grams, meal, day }, { supabase, today }) => {
         const { data, error } = await supabase
           .from('meal_entries')
           .update({
@@ -146,11 +180,12 @@ export const WRITE_TOOLS = [
             ...(day && { day }),
           })
           .eq('id', id)
+          // A day the app no longer opens is not changed either, whatever its entry's id.
+          .gte('day', firstOpenDay(today))
           .select('id, day, meal, grams, kcal');
-        if (error) return refusal(error, 'change the meal entry');
+        if (error) return refusal(error, MEAL_REFUSALS);
         const [entry] = data ?? [];
-        if (!entry)
-          return { error: `There is no meal entry ${id}; take its id from get_meal_log.` };
+        if (!entry) return { error: noEntry(id) };
         return { ...entry, kcal: Math.round(entry.kcal ?? 0) };
       },
     }),
@@ -159,21 +194,19 @@ export const WRITE_TOOLS = [
     destructive: true,
     tool: writeTool({
       name: 'delete_meal_entry',
-      description:
-        'Deletes a meal entry, by the id get_meal_log gave. The user can bring it back in the app.',
+      description: `Deletes a meal entry, by the id get_meal_log gave, of today or the ${LOGGABLE_DAYS} days before. It cannot be undone.`,
       args: z.object({
         id: z.number().int().positive().describe("The entry's id, from get_meal_log."),
       }),
-      run: async ({ id }, { supabase }) => {
+      run: async ({ id }, { supabase, today }) => {
         const { data, error } = await supabase
           .from('meal_entries')
           .delete()
           .eq('id', id)
+          .gte('day', firstOpenDay(today))
           .select('id');
-        if (error) return refusal(error, 'delete the meal entry');
-        if (!data?.length) {
-          return { error: `There is no meal entry ${id}; take its id from get_meal_log.` };
-        }
+        if (error) return refusal(error, MEAL_REFUSALS);
+        if (!data?.length) return { error: noEntry(id) };
         return { deleted: id };
       },
     }),
@@ -189,9 +222,9 @@ export const WRITE_TOOLS = [
         unit: z.enum(['kg', 'lb']).describe('The unit the weight is in.'),
       }),
       run: async ({ weight, unit }, { supabase, today }) => {
-        const kg = Math.round((unit === 'lb' ? weight * 0.45359237 : weight) * 10) / 10;
+        const kg = toTenth(unit === 'lb' ? weight * KG_PER_LB : weight);
         const { error } = await supabase.rpc('log_weight', { weight_kg: kg, today });
-        if (error) return refusal(error, 'log the weight (30 to 300 kg)');
+        if (error) return refusal(error, WEIGHT_REFUSALS);
         return { day: today, weightKg: kg };
       },
     }),

@@ -67,7 +67,7 @@ export function failure(error: unknown): ToolFailure {
   const code = (error as { code?: unknown } | null)?.code;
   return code === '42501'
     ? {
-        error: "Benchbite does not let the connector read this. It is Benchbite's to fix.",
+        error: "Benchbite does not let the connector do this. It is Benchbite's to fix.",
         reason: 'not_allowed',
       }
     : {
