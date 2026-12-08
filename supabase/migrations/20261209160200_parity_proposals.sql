@@ -61,9 +61,10 @@ as $$
       from public.weight_entries e
       where e.user_id = (select auth.uid()) and e.measured_on = (change ->> 'day')::date
     )
-    -- The user's active workouts of its name, so that one saved since tells the new one apart.
+    -- The user's active workouts of its name, each as saved, so that one saved since tells the new
+    -- one apart, and a change to it since refuses undoing, as for the other kinds.
     when kind = 'new_workout' then (
-      select coalesce(jsonb_agg(w.id order by w.id), '[]')
+      select coalesce(jsonb_object_agg(w.id, public.saved_workout(w.id)), '{}')
       from public.workouts w
       where w.user_id = (select auth.uid()) and w.active and w.name = change ->> 'name'
     )
@@ -226,8 +227,8 @@ begin
     -- The workout it saved, deleted as the app deletes one: the ids its name has now and had not.
     when 'new_workout' then
       perform public.delete_workout(w::bigint, today)
-      from jsonb_array_elements_text(after) w
-      where not before @> to_jsonb(w::bigint);
+      from jsonb_object_keys(after) w
+      where not before ? w;
     when 'workout_archive' then
       perform public.set_workout_active((change ->> 'workoutId')::bigint, true, today);
     -- A note's change too: what it replaces names every field it may change.
