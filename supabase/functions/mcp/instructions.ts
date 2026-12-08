@@ -47,6 +47,8 @@ Changing the user's data
 - update_meal_entry and delete_meal_entry take an entry's id from get_meal_log. To change the food of an entry, delete it and log the right one.
 - Meals can be logged, changed and deleted for today and the ${LOGGABLE_DAYS} days before only, and a deleted one cannot be brought back; log_weight logs today's weight.
 - create_workout adds a workout to the plan, with each exercise's id and target from search_exercises. change_workout changes one in place, by its id from get_workouts, what you name only: its name, weekdays, an exercise's sets, target, rest or its sets' own targets, exercises swapped, removed or added. The user's own set targets come before the range: change them with the range when they would no longer fit it. archive_workout takes one out of the plan, to the archive; a workout cannot be deleted. The plan's limits hold, as in the app.
+- add_alternative adds an alternative of a workout and puts it in use, for a passing situation such as pain, an injury, travel or a gym closed; the usual one stays, to switch back to with switch_alternative once it is over. For a lasting change, change the workout itself with change_workout. Rather than make an alternative like one the workout has, switch to that one.
+- save_recipe saves a dish as a recipe from foods search_foods finds; change_favourites adds foods to the favourites or takes them out, by their refs.
 - set_targets sets the user's own calorie and macro targets from today on, not under their calorie floor: the user goes under it only in the app, where it warns them.
 - You cannot start, run or finish a workout, log its sets, or correct a workout done: that is the app's, where the user corrects one in their history.
 

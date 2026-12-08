@@ -15,11 +15,19 @@ import {
   refused,
   TARGET_UNSUITED,
 } from '../_shared/coach/refusals.ts';
-import { SETS, TARGET } from '../_shared/coach/workout_args.ts';
+import { defaultRests, SETS, TARGET } from '../_shared/coach/workout_args.ts';
 import { defineTool } from '../_shared/coach/tool.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import { Constants } from '../_shared/database.types.ts';
-import { MAX_SERVING_GRAMS, refOfKey } from '../_shared/foods.ts';
+import {
+  type FoodRef,
+  MAX_INGREDIENT_GRAMS,
+  MAX_INGREDIENTS,
+  MAX_RECIPE_NAME,
+  MAX_SERVING_GRAMS,
+  MAX_SERVINGS,
+  refOfKey,
+} from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
@@ -145,9 +153,6 @@ const REST_SECONDS = z
   .max(600)
   .describe('The rest after each set, in seconds.');
 
-/** The rest an exercise gets without one given, as the app's editor gives it: none for a distance. */
-const restFor = (target: z.infer<typeof TARGET>) => (target.meters != null ? 0 : 90);
-
 const SET_TARGETS = z
   .array(
     z.object({
@@ -192,6 +197,66 @@ const writeTool = <A extends z.ZodType, Name extends string>(definition: {
   args: A;
   run: (args: z.infer<A>, context: ReadContext) => Promise<unknown>;
 }) => defineTool<A, ReadContext, Name>(definition);
+
+/** The database's refusals of an alternative, a recipe or the favourites (ADR 0211). */
+const PARITY_REFUSALS = {
+  meanings: {
+    BB006: "There is no such workout of the user's; take its id from get_workouts.",
+    BB007: TARGET_UNSUITED,
+    BB008: EXERCISE_COUNT,
+    BB027: 'The user has as many favourites as they may; they can take some out first.',
+    BB028: 'The user has as many recipes as they may; they can delete one in Nutrition.',
+    BB029: 'The user has added as many recipes as they may, deleted ones included.',
+    BB039: 'An exercise to replace or remove is not in the workout; take it from get_workouts.',
+    BB040: CHANGED_ONCE,
+    BB041:
+      'The workout has as many alternatives as it may have; switch to one with switch_alternative, or change the workout.',
+    BB049:
+      'The workout has an alternative of that name already; switch to it with switch_alternative, or pick another name.',
+    BB050: 'That alternative is in use already.',
+    BB051:
+      'That workout or alternative waits for premium: the user can get premium to use it again.',
+    BB052:
+      'The user has added as many alternatives as their plan allows; they can delete one, or get premium for more.',
+    BB068:
+      'The user has a recipe of that name already: pick another name, or log the one they have.',
+    BB069: 'A food to add is a favourite already, or one to take out is not one; search again.',
+    BB070: 'A food is not one the user can log; search for it again with search_foods.',
+    P0002: 'There is no such alternative; take its id from get_workouts.',
+    '22023': `A change must change something, and leave a new alternative at least one exercise; a recipe's serving weighs at most ${MAX_SERVING_GRAMS} g.`,
+    '23514': `A value is out of range: a recipe name of up to ${MAX_RECIPE_NAME} characters, 1 to ${MAX_SERVINGS} servings, up to ${MAX_INGREDIENT_GRAMS} g an ingredient.`,
+  },
+  otherwise: 'The change could not be made just now. Try again in a moment.',
+  log: 'A change of the connector could not be made',
+} satisfies Refusals;
+
+/** The longest alternative name, as workout_alternatives' check allows and the app's chips show. */
+const ALTERNATIVE_NAME = z.string().trim().min(1).max(12);
+
+/** A food as apply_assistant_change() takes one: its library code, own food or recipe. */
+function foodOfRef(ref: FoodRef) {
+  return ref.kind === 'library'
+    ? { foodId: ref.id }
+    : ref.kind === 'custom'
+      ? { customFoodId: ref.id }
+      : { recipeId: ref.id };
+}
+
+/** What the assistant is told of a ref search_foods cannot have given. */
+const noFood = (ref: string) => ({
+  error: `There is no food ${ref}; take its ref from search_foods.`,
+});
+
+/** The refs of `keys` as foods, or the first key that is none. */
+function foodsOfKeys(keys: string[]): { foods: ReturnType<typeof foodOfRef>[] } | { bad: string } {
+  const foods = [];
+  for (const key of keys) {
+    const ref = refOfKey(key);
+    if (!ref) return { bad: key };
+    foods.push(foodOfRef(ref));
+  }
+  return { foods };
+}
 
 /** The tools that change the user's data, each with whether it can undo or remove something. */
 export const WRITE_TOOLS = [
@@ -322,13 +387,17 @@ export const WRITE_TOOLS = [
           .min(1),
       }),
       run: async ({ name, weekdays, exercises }, { supabase, today }) => {
+        const rests = await defaultRests(
+          supabase,
+          exercises.map((e) => e.exerciseId),
+        );
         const { data, error } = await supabase.rpc('save_workout', {
           workout: {
             name,
             weekdays,
             exercises: exercises.map((e) => ({
               ...e,
-              restSeconds: e.restSeconds ?? restFor(e.target),
+              restSeconds: e.restSeconds ?? rests.get(e.exerciseId) ?? 90,
             })),
           },
           today,
@@ -464,6 +533,152 @@ export const WRITE_TOOLS = [
         const { error } = await supabase.rpc('save_own_targets_within_floor', { targets, today });
         if (error) return refusal(error, TARGET_REFUSALS);
         return { ...targets, fromDay: today };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'add_alternative',
+      description:
+        "Adds an alternative of one of the user's workouts and puts it in use, as for pain, an injury, travel or a gym closed: the version in use with exercises swapped, removed or added at the end. The other alternatives stay, to switch back to with switch_alternative. Name it in the user's language, in at most 12 characters, as none of the workout's is named; when the workout has no alternatives yet, name the version in use too (currentName), as Gym. Take the ids from get_workouts and search_exercises.",
+      args: z.object({
+        workoutId: z.number().int().positive().describe("The workout's id, from get_workouts."),
+        name: ALTERNATIVE_NAME.describe("The new alternative's name, as Knee-safe or Hotel."),
+        currentName: ALTERNATIVE_NAME.optional().describe(
+          'A name for the version in use now, when it has none.',
+        ),
+        swaps: z
+          .array(
+            z.object({
+              replace: EXERCISE_ID.describe('The id of the exercise in the workout.'),
+              with: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
+              sets: SETS,
+              target: TARGET,
+            }),
+          )
+          .max(5)
+          .optional(),
+        remove: z.array(EXERCISE_ID).max(5).optional(),
+        add: z
+          .array(z.object({ exerciseId: EXERCISE_ID, sets: SETS, target: TARGET }))
+          .max(5)
+          .optional(),
+      }),
+      run: async ({ workoutId, name, currentName, swaps = [], remove = [], add = [] }, context) => {
+        const { error } = await context.supabase.rpc('apply_assistant_change', {
+          kind: 'alternative',
+          change: {
+            workoutId,
+            name,
+            ...(currentName && { currentName }),
+            edit: { swaps, remove, add },
+          },
+          today: context.today,
+        });
+        if (error) return refusal(error, PARITY_REFUSALS);
+        return { added: name, workoutId };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'switch_alternative',
+      description:
+        "Puts another alternative of one of the user's workouts in use, as the usual one again once the user is better; the one in use now is kept, to switch to again. Take the alternative's id from get_workouts.",
+      args: z.object({
+        workoutId: z.number().int().positive().describe("The workout's id, from get_workouts."),
+        alternativeId: z
+          .number()
+          .int()
+          .positive()
+          .describe("The alternative's id, from get_workouts."),
+      }),
+      run: async ({ workoutId, alternativeId }, { supabase, today }) => {
+        const { error } = await supabase.rpc('apply_assistant_change', {
+          kind: 'alternative_switch',
+          change: { workoutId, alternativeId },
+          today,
+        });
+        if (error) return refusal(error, PARITY_REFUSALS);
+        return { inUse: alternativeId };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'save_recipe',
+      description:
+        "Saves a dish as one of the user's recipes: its name, how many servings it makes and what a serving is, and each ingredient by the ref search_foods gave it, with its grams. Search for each first; a food it does not find can be estimated and logged with log_meal instead, not made an ingredient.",
+      args: z.object({
+        name: z.string().trim().min(1).max(MAX_RECIPE_NAME),
+        servings: z.number().int().min(1).max(MAX_SERVINGS),
+        servingUnit: z
+          .enum(Constants.public.Enums.portion_unit)
+          .describe('What a serving is, as a bowl or a slice.'),
+        ingredients: z
+          .array(
+            z.object({
+              ref: z
+                .string()
+                .describe(
+                  'The ref search_foods gave the food, a library or own food, as "food:C352032".',
+                ),
+              grams: z.number().positive().max(MAX_INGREDIENT_GRAMS),
+            }),
+          )
+          .min(1)
+          .max(MAX_INGREDIENTS),
+      }),
+      run: async ({ name, servings, servingUnit, ingredients }, { supabase, today }) => {
+        const found = foodsOfKeys(ingredients.map((i) => i.ref));
+        if ('bad' in found) return noFood(found.bad);
+        if (found.foods.some((f) => 'recipeId' in f)) {
+          return { error: 'A recipe cannot be an ingredient; give the foods it is made of.' };
+        }
+        const { error } = await supabase.rpc('apply_assistant_change', {
+          kind: 'recipe',
+          change: {
+            name,
+            servings,
+            servingUnit,
+            ingredients: ingredients.map((i, index) => ({ ...found.foods[index], grams: i.grams })),
+          },
+          today,
+        });
+        if (error) return refusal(error, PARITY_REFUSALS);
+        return { saved: name };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'change_favourites',
+      description:
+        "Adds foods and recipes to the user's favourites and takes some out, by the refs search_foods gave them, which marks the favourites: up to 10 in all, each once.",
+      args: z
+        .object({
+          add: z.array(z.string()).max(10).optional().describe('Refs to add, from search_foods.'),
+          remove: z.array(z.string()).max(10).optional().describe('Refs to take out.'),
+        })
+        .refine(({ add = [], remove = [] }) => add.length + remove.length > 0, {
+          message: 'name a food to add or take out',
+        }),
+      run: async ({ add = [], remove = [] }, { supabase, today }) => {
+        const adding = foodsOfKeys(add);
+        if ('bad' in adding) return noFood(adding.bad);
+        const removing = foodsOfKeys(remove);
+        if ('bad' in removing) return noFood(removing.bad);
+        const { error } = await supabase.rpc('apply_assistant_change', {
+          kind: 'favourites',
+          change: { add: adding.foods, remove: removing.foods },
+          today,
+        });
+        if (error) return refusal(error, PARITY_REFUSALS);
+        return { added: add, removed: remove };
       },
     }),
   },
