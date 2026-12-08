@@ -2761,6 +2761,10 @@ export type Database = {
       };
       can_upload_exercise_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
       card_alternative: { Args: { alternative: Json }; Returns: Json };
+      change_workout: {
+        Args: { change: Json; today: string; workout_id: number };
+        Returns: number;
+      };
       check_account_deletion_code: {
         Args: { p_code_hash: string; p_user: string };
         Returns: string;
@@ -3633,6 +3637,7 @@ export type Database = {
         Returns: boolean;
       };
       save_own_nutrition_targets: { Args: { targets: Json; today: string }; Returns: undefined };
+      save_own_targets_within_floor: { Args: { targets: Json; today: string }; Returns: undefined };
       save_recipe: {
         Args: {
           ingredients: Json;

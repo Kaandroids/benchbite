@@ -17,9 +17,12 @@ stays the app's, where the user trains with the phone or the watch.
   - meals: add, correct and delete entries, a meal it estimated itself from a photo or a
     description included, with its own values, without Bite's AI and its budget;
   - weight: log it;
-  - workouts: create one; add and remove exercises; change sets, rep targets, weekdays and name;
-    archive one;
-  - targets: the calories and macros;
+  - workouts: create one; add and remove exercises; change sets, rep targets, rest, the sets' own
+    targets, weekdays and name; archive one. As in the app's editor, a new number of sets keeps
+    the sets' own targets for as many sets (ADR 0138), and an exercise put in without a rest gets
+    none for a distance, else 90 seconds;
+  - targets: the calories and macros, not under the user's calorie floor, as Bite's (ADR 0053):
+    the app lets the user go under it with a warning, which an assistant would not show;
   - past workouts: correct a logged workout's sets.
 - **It may not:** change the user's subscription, start or finish a workout or log the sets of one
   in progress, or delete a workout. The plan's limits, free or premium, hold as in the app.

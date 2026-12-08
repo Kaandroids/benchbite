@@ -1,13 +1,21 @@
-// What a connected assistant may change of the user's eating and weight (#848, ADR 0210): meals,
-// a food found with search_foods or one it estimated itself, which becomes the user's own food as
-// Bite's estimates do; corrections and deletions of meals by their id from get_meal_log; and the
-// weight. Each tool goes through the functions and rows the app uses, with the assistant's token,
-// so the database's rules and row level security decide; and each change is marked as the
-// assistant's (assistant_client_id).
+// What a connected assistant may change of the user's data (#848, ADR 0210): meals, a food found
+// with search_foods or one it estimated itself, which becomes the user's own food as Bite's
+// estimates do, corrected and deleted by their id from get_meal_log; the weight; workouts, created,
+// changed in place and archived; and the calorie and macro targets. Each tool goes through the
+// functions and rows the app uses, with the assistant's token, so the database's rules and row level
+// security decide; and each change is marked as the assistant's (assistant_client_id).
 import { z } from 'zod';
 
 import { type ReadContext } from '../_shared/coach/read_tools.ts';
-import { NO_MORE_OWN_FOODS, type Refusals, refused } from '../_shared/coach/refusals.ts';
+import {
+  CHANGED_ONCE,
+  EXERCISE_COUNT,
+  NO_MORE_OWN_FOODS,
+  type Refusals,
+  refused,
+  TARGET_UNSUITED,
+} from '../_shared/coach/refusals.ts';
+import { SETS, TARGET } from '../_shared/coach/workout_args.ts';
 import { defineTool } from '../_shared/coach/tool.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import { Constants } from '../_shared/database.types.ts';
@@ -15,7 +23,7 @@ import { MAX_SERVING_GRAMS, refOfKey } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
-import { KG_PER_LB, toTenth } from '../_shared/units.ts';
+import { KG_PER_LB, toTenth, type WeightUnit, weightToKg } from '../_shared/units.ts';
 
 /** How many grams a meal entry holds, as the database allows. */
 const GRAMS = z.number().gt(0).max(MAX_SERVING_GRAMS);
@@ -95,6 +103,81 @@ function refusal(error: { code?: string; message?: string }, refusals: Refusals)
   const said = refused(error, refusals);
   return error.code && error.code in refusals.meanings ? said : { ...said, reason: 'unavailable' };
 }
+
+/** The database's refusals of a workout created, changed or archived. */
+const WORKOUT_REFUSALS = {
+  meanings: {
+    BB006: "There is no such workout of the user's; take its id from get_workouts.",
+    BB007: TARGET_UNSUITED,
+    BB008: EXERCISE_COUNT,
+    BB009: 'The user has as many workouts as they may have; they can archive one in the app first.',
+    BB039:
+      'An exercise to change, replace or remove is not in the workout; take it from get_workouts.',
+    BB040: CHANGED_ONCE,
+    BB051: 'That workout waits for premium; the user can get premium to use it again.',
+    BB054: 'Archiving workouts comes with premium.',
+    BB057:
+      'The exercises of a superset share one rest: give them the same one, or leave it as it is.',
+    BB058: "A set's own target does not suit its exercise, or there are more of them than sets.",
+    '22023': 'A change must change something, with the weekdays as numbers from 1 to 7.',
+    '23514': 'A value is out of range.',
+  },
+  otherwise: 'The workout could not be saved just now. Try again in a moment.',
+  log: 'A workout of the connector could not be saved',
+} satisfies Refusals;
+
+/** The database's refusals of the user's targets. */
+const TARGET_REFUSALS = {
+  meanings: {
+    BB037: "The calories are under the user's calorie floor.",
+    '23514': 'The values are out of range, or the macros add up to more than the calories.',
+  },
+  otherwise: 'The targets could not be saved just now. Try again in a moment.',
+  log: 'Targets of the connector could not be saved',
+} satisfies Refusals;
+
+const EXERCISE_ID = z.string().min(1);
+
+const REST_SECONDS = z
+  .number()
+  .int()
+  .min(0)
+  .max(600)
+  .describe('The rest after each set, in seconds.');
+
+/** The rest an exercise gets without one given, as the app's editor gives it: none for a distance. */
+const restFor = (target: z.infer<typeof TARGET>) => (target.meters != null ? 0 : 90);
+
+const SET_TARGETS = z
+  .array(
+    z.object({
+      weight: z.number().min(0).max(2000).optional(),
+      reps: z.number().int().min(1).max(999).optional(),
+      seconds: z.number().int().min(1).max(86400).optional(),
+    }),
+  )
+  .min(1)
+  .max(10)
+  .describe(
+    "The user's own target for each set, in order, at most one a set: a weight in the unit given and reps, or seconds. They come before the range, a set after the last taking the last one's.",
+  );
+
+/** Sets' own targets as the database keeps them, their weights in kg as the app stores them (ADR 0138, ADR 0188). */
+function setTargetsInKg(targets: z.infer<typeof SET_TARGETS>, unit: WeightUnit) {
+  return targets.map(({ weight, reps, seconds }) => ({
+    ...(weight !== undefined && { weightKg: weightToKg(unit, weight) }),
+    ...(reps !== undefined && { reps }),
+    ...(seconds !== undefined && { seconds }),
+  }));
+}
+
+const WEEKDAYS = z
+  .array(z.number().int().min(1).max(7))
+  .max(7)
+  .refine((days) => new Set(days).size === days.length, { message: 'name each weekday once' })
+  .describe('The weekdays it is planned on, 1 Monday to 7 Sunday; none keeps it unplanned.');
+
+const WORKOUT_NAME = z.string().trim().min(1).max(60);
 
 /** The first day a meal may still be changed on, as far back as the app's day switcher goes. */
 const firstOpenDay = (today: string) => addDays(today, -LOGGABLE_DAYS);
@@ -213,6 +296,174 @@ export const WRITE_TOOLS = [
         if (error) return refusal(error, MEAL_REFUSALS);
         if (!data?.length) return { error: noEntry(id) };
         return { deleted: id };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'create_workout',
+      description:
+        "Adds a workout to the user's plan: its name, weekdays and exercises in order, each with its id from search_exercises, its sets and the target search_exercises names for it. The plan's limits hold.",
+      args: z.object({
+        name: WORKOUT_NAME,
+        weekdays: WEEKDAYS,
+        exercises: z
+          .array(
+            z.object({
+              exerciseId: EXERCISE_ID.describe("The exercise's id, from search_exercises."),
+              sets: SETS,
+              target: TARGET,
+              restSeconds: REST_SECONDS.optional().describe(
+                'The rest after each set, in seconds: without it, none for a distance, else 90.',
+              ),
+            }),
+          )
+          .min(1),
+      }),
+      run: async ({ name, weekdays, exercises }, { supabase, today }) => {
+        const { data, error } = await supabase.rpc('save_workout', {
+          workout: {
+            name,
+            weekdays,
+            exercises: exercises.map((e) => ({
+              ...e,
+              restSeconds: e.restSeconds ?? restFor(e.target),
+            })),
+          },
+          today,
+        });
+        if (error) return refusal(error, WORKOUT_REFUSALS);
+        return { id: data };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'change_workout',
+      description:
+        "Changes one of the user's workouts in place, by its id from get_workouts: its name, its weekdays, the sets, target, rest and the sets' own targets of an exercise it has, and exercises swapped in place, removed, or added at the end. What the change does not name stays as it is: an exercise given a new number of sets keeps its own set targets for as many sets, a set added taking the last one's. It changes the alternative in use, from today on.",
+      args: z
+        .object({
+          id: z.number().int().positive().describe("The workout's id, from get_workouts."),
+          name: WORKOUT_NAME.optional(),
+          weekdays: WEEKDAYS.optional(),
+          adjust: z
+            .array(
+              z.object({
+                exerciseId: EXERCISE_ID,
+                sets: SETS.optional(),
+                target: TARGET.optional(),
+                restSeconds: REST_SECONDS.optional(),
+                setTargets: SET_TARGETS.optional(),
+              }),
+            )
+            .max(10)
+            .optional()
+            .describe('Exercises the workout keeps, with what of them changes.'),
+          swaps: z
+            .array(
+              z.object({
+                replace: EXERCISE_ID.describe('The id of the exercise in the workout.'),
+                with: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
+                sets: SETS,
+                target: TARGET,
+                restSeconds: REST_SECONDS.optional().describe(
+                  'The rest after each set, in seconds: without it, none for a distance, else the one it replaces.',
+                ),
+              }),
+            )
+            .max(5)
+            .optional(),
+          remove: z
+            .array(EXERCISE_ID.describe('The id of an exercise in the workout.'))
+            .max(5)
+            .optional(),
+          add: z
+            .array(
+              z.object({
+                exerciseId: EXERCISE_ID.describe("The new exercise's id, from search_exercises."),
+                sets: SETS,
+                target: TARGET,
+                restSeconds: REST_SECONDS.optional().describe(
+                  'The rest after each set, in seconds: without it, none for a distance, else 90.',
+                ),
+              }),
+            )
+            .max(5)
+            .optional(),
+          unit: z
+            .enum(['kg', 'lb'])
+            .optional()
+            .describe("The unit of the sets' own target weights, needed when one is given."),
+        })
+        .refine(
+          ({ id: _, unit: __, ...change }) =>
+            Object.values(change).some((value) => value !== undefined),
+          { message: 'give something to change' },
+        )
+        .refine(
+          ({ adjust, unit }) =>
+            unit !== undefined ||
+            !adjust?.some((a) => a.setTargets?.some((t) => t.weight !== undefined)),
+          { message: 'give the unit of the weights' },
+        ),
+      run: async ({ id, unit, ...change }, { supabase, today }) => {
+        const { error } = await supabase.rpc('change_workout', {
+          workout_id: id,
+          change: {
+            ...change,
+            ...(change.adjust && {
+              adjust: change.adjust.map(({ setTargets, ...a }) => ({
+                ...a,
+                ...(setTargets && { setTargets: setTargetsInKg(setTargets, unit ?? 'kg') }),
+              })),
+            }),
+          },
+          today,
+        });
+        if (error) return refusal(error, WORKOUT_REFUSALS);
+        return { changed: id };
+      },
+    }),
+  },
+  {
+    destructive: true,
+    tool: writeTool({
+      name: 'archive_workout',
+      description:
+        "Takes a workout out of the user's plan, by its id from get_workouts, keeping it and its history in the archive, where the user can bring it back in the app. A workout cannot be deleted from here.",
+      args: z.object({
+        id: z.number().int().positive().describe("The workout's id, from get_workouts."),
+      }),
+      run: async ({ id }, { supabase, today }) => {
+        const { error } = await supabase.rpc('set_workout_active', {
+          workout_id: id,
+          active: false,
+          today,
+        });
+        if (error) return refusal(error, WORKOUT_REFUSALS);
+        return { archived: id };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'set_targets',
+      description:
+        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories; and the calories may not be under the user's calorie floor, which the user can only go under in the app.",
+      args: z.object({
+        calories: z.number().int().min(800).max(6000),
+        proteinG: z.number().int().min(0).max(500),
+        carbsG: z.number().int().min(0).max(1000),
+        fatG: z.number().int().min(0).max(400),
+      }),
+      run: async (targets, { supabase, today }) => {
+        const { error } = await supabase.rpc('save_own_targets_within_floor', { targets, today });
+        if (error) return refusal(error, TARGET_REFUSALS);
+        return { ...targets, fromDay: today };
       },
     }),
   },

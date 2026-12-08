@@ -13,6 +13,7 @@ const context = {
   today: '2026-10-30',
   threadId: 7,
   hasText: true,
+  workoutUnit: 'kg',
 } as unknown as ToolContext;
 
 Deno.test('tells the model of each tool with its arguments', () => {
@@ -88,6 +89,11 @@ const LEGS = {
       target_reps_max: 8,
       target_seconds: null,
       target_meters: null,
+      rest_seconds: 120,
+      set_targets: [
+        { weightKg: 100, reps: 6 },
+        { weightKg: 102.5, reps: 6 },
+      ],
       position: 0,
       superset: null,
     },
@@ -97,6 +103,8 @@ const LEGS = {
       target_reps_min: null,
       target_reps_max: null,
       target_seconds: 45,
+      rest_seconds: 60,
+      set_targets: null,
       target_meters: null,
       position: 1,
       superset: null,
@@ -401,20 +409,33 @@ Deno.test('ranks the exercise named as searched first, then names starting so', 
   );
 });
 
-Deno.test('reads the plan with its exercises and their targets', async () => {
-  const { context } = planContext();
-  assertEquals(await runTool('get_workouts', {}, context), [
-    {
-      id: 3,
-      name: 'Legs',
-      weekdays: [1, 4],
-      exercises: [
-        { id: 'Barbell_Squat', name: 'Back squat', sets: 4, target: { reps: { min: 6, max: 8 } } },
-        { id: 'Plank', name: 'Plank', sets: 3, target: { seconds: 45 } },
-      ],
-    },
-  ]);
-});
+Deno.test(
+  "reads the plan with its exercises, their targets, rest and the sets' own targets",
+  async () => {
+    const { context } = planContext();
+    assertEquals(await runTool('get_workouts', {}, context), [
+      {
+        id: 3,
+        name: 'Legs',
+        weekdays: [1, 4],
+        exercises: [
+          {
+            id: 'Barbell_Squat',
+            name: 'Back squat',
+            sets: 4,
+            target: { reps: { min: 6, max: 8 } },
+            restSeconds: 120,
+            setTargets: [
+              { weightKg: 100, reps: 6 },
+              { weightKg: 102.5, reps: 6 },
+            ],
+          },
+          { id: 'Plank', name: 'Plank', sets: 3, target: { seconds: 45 }, restSeconds: 60 },
+        ],
+      },
+    ]);
+  },
+);
 
 Deno.test('tells Bite how a change keeps supersets, for every tool that changes exercises', () => {
   // The tools that take EDIT, by its swaps, wherever their arguments hold it.
