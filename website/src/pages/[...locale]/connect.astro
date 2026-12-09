@@ -32,7 +32,7 @@ const { connectHelp: connect } = messagesFor(locale);
       <ol>{connect.chatgptSteps.map((step) => <li>{step}</li>)}</ol>
     </section>
     <p class="muted">{connect.after}</p>
-    <section class="abilities">
+    <section class="stack">
       <h2 class="section-title">{connect.abilities}</h2>
       <div class="grid">
         {
@@ -46,11 +46,11 @@ const { connectHelp: connect } = messagesFor(locale);
       </div>
       <p class="muted small">{connect.limits}</p>
     </section>
-    <section class="card steps">
+    <section class="card stack">
       <h2>{connect.tryAsking}</h2>
       <ul class="prompts">{connect.prompts.map((prompt) => <li>{prompt}</li>)}</ul>
     </section>
-    <section class="abilities">
+    <section class="stack">
       <h2 class="section-title">{connect.trouble}</h2>
       <div class="card faq">
         {
@@ -138,7 +138,7 @@ const { connectHelp: connect } = messagesFor(locale);
     color: inherit;
   }
 
-  .abilities {
+  .stack {
     display: flex;
     flex-direction: column;
     gap: 16px;
