@@ -81,7 +81,7 @@ export function failure(error: unknown): ToolFailure {
  * Every tool, with what the assistant is told it does: the reads only read; the writes change the
  * user's data, which the assistant asks the user about first, and some undo or remove something.
  */
-export const TOOLS = [
+const TOOLS = [
   ...READ_TOOLS.map((tool) => ({
     tool,
     annotations: {

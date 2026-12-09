@@ -5,7 +5,7 @@
 /** Every tool's title, by its name; a test checks that each tool has one. */
 export const TOOL_TITLES: Record<string, string> = {
   get_workout_history: 'Read workout history',
-  get_workout_heart_rate: "Read a workout's heart rate",
+  get_workout_heart_rate: "Read workouts' heart rate",
   get_meal_log: 'Read meals of a day',
   get_week_summary: 'Read a week in summary',
   get_records: 'Read personal records',
@@ -26,6 +26,6 @@ export const TOOL_TITLES: Record<string, string> = {
   switch_alternative: 'Switch to another version of a workout',
   save_recipe: 'Save a recipe',
   change_recipe: 'Change a recipe',
-  change_favourites: 'Change favourite foods',
+  change_favourites: 'Change favourite foods and recipes',
   log_weight: 'Log weight',
 };
