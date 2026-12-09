@@ -1,9 +1,10 @@
 import * as Sentry from '@sentry/react-native';
 import type { ErrorEvent } from '@sentry/react-native';
 
+import { maskText } from '@shared/mask';
+
 import {
   isReporting,
-  maskText,
   reportingErrorBoundary,
   reportingOptions,
   scrubBreadcrumb,
