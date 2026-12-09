@@ -53,8 +53,8 @@ For every type below: **Used for** App Functionality only. **Linked to the user*
 | Diagnostics      | Crash Data            | no     |
 | Diagnostics      | Other Diagnostic Data | no     |
 
-Leave every other type unticked. Purchases is one box in App Store Connect, the privacy manifest's
-`NSPrivacyCollectedDataTypePurchaseHistory`. The privacy policy URL is
+Leave every other type unticked. Purchases is one box in App Store Connect, which its summary then
+calls Purchase History, as the privacy manifest's `NSPrivacyCollectedDataTypePurchaseHistory`. The privacy policy URL is
 `https://www.benchbite.com/privacy/`, and `/de/privacy/` and `/tr/privacy/` for the German and
 Turkish listings.
 
@@ -93,7 +93,7 @@ data is not used for advertising, not kept in iCloud, and the app says why it re
 - **Does your app collect or share any of the required user data types?** Yes.
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS only).
 - **Do you provide a way for users to request that their data is deleted?** Yes: in the app
-  (Settings → Account → Delete account) and on `https://www.benchbite.com/delete-account`.
+  (Settings → Account → Delete account) and on `https://www.benchbite.com/delete-account/`.
 - **Shared:** none. The service providers above process data for the app, which Play does not
   count as sharing.
 
