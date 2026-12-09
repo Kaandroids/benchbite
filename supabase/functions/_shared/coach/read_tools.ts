@@ -131,7 +131,9 @@ export const READ_TOOLS = [
           day: log.started_on,
           name: workoutName(log),
           startedAt: log.started_at,
-          minutes: Math.round(
+          // Up to the next minute, as day_training() counts a day's minutes for
+          // get_workout_history, so that a workout alone on its day reads the same in both.
+          minutes: Math.ceil(
             (new Date(log.finished_at).getTime() - new Date(log.started_at).getTime()) / 60000,
           ),
           heartRate:

@@ -2246,7 +2246,8 @@ Deno.test("reads the workouts' heart rate and its zones, by the user's highest",
             type: 'push',
             started_on: '2026-10-30',
             started_at: '2026-10-30T07:00:00Z',
-            finished_at: '2026-10-30T07:30:00Z',
+            // 30 minutes and 20 seconds, up to 31 as get_workout_history counts them.
+            finished_at: '2026-10-30T07:30:20Z',
             heart_rate_avg: null,
             heart_rate_max: null,
             heart_rate_samples: null,
@@ -2280,7 +2281,7 @@ Deno.test("reads the workouts' heart rate and its zones, by the user's highest",
     day: '2026-10-30',
     name: 'push',
     startedAt: '2026-10-30T07:00:00Z',
-    minutes: 30,
+    minutes: 31,
     heartRate: null,
   });
 });
