@@ -291,7 +291,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workouts',
     description:
-      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets, targets and rest in seconds, the user's own target for each set where they set them (weight in the user's unit of workout weights, as its field's name says, and reps or seconds), which come before the range, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
+      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets, targets and rest in seconds, the user's own target for each set where they set them (weight in the user's unit of workout weights, as its field's name says, and reps or seconds), which come before the range, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use, with their sets, targets, rest and own set targets as above. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
     args: z.object({}),
     run: async (_args, { supabase, language, workoutUnit }) => {
       const workouts = read(await planWorkouts(supabase));
@@ -329,7 +329,12 @@ export const READ_TOOLS = [
                 name: named(e.exerciseId),
                 sets: e.sets,
                 target: e.target,
+                restSeconds: e.restSeconds,
                 ...(e.superset != null && { superset: e.superset }),
+                ...(Array.isArray(e.setTargets) &&
+                  e.setTargets.length > 0 && {
+                    setTargets: e.setTargets.map((t) => setTargetIn(t, workoutUnit)),
+                  }),
               })),
             }),
           })),
@@ -600,8 +605,11 @@ type Kept = {
   exerciseId: string;
   sets: number;
   target: ProposalTarget;
+  restSeconds: number;
   /** As saved_workout() keeps it; missing on one on its own. */
   superset?: number;
+  /** The user's own, in kilograms; missing without them or on one kept before them (ADR 0138). */
+  setTargets?: SetTarget[];
 };
 
 /** The exercises an alternative keeps, none for the one in use. */

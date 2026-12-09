@@ -471,8 +471,14 @@ Deno.test('reads which exercises are in a superset, in use and in an alternative
           position: 2,
           in_use: false,
           exercises: [
-            { exerciseId: 'Plank', sets: 2, target: { seconds: 30 }, superset: 1 },
-            { exerciseId: 'Barbell_Squat', sets: 2, target: { seconds: 30 }, superset: 1 },
+            { exerciseId: 'Plank', sets: 2, target: { seconds: 30 }, restSeconds: 60, superset: 1 },
+            {
+              exerciseId: 'Barbell_Squat',
+              sets: 2,
+              target: { seconds: 30 },
+              restSeconds: 60,
+              superset: 1,
+            },
           ],
         },
       ],
@@ -504,7 +510,16 @@ Deno.test("reads a workout's alternatives, and the exercises of those not in use
           name: null,
           position: 2,
           in_use: false,
-          exercises: [{ exerciseId: 'Plank', sets: 2, target: { seconds: 30 } }],
+          exercises: [
+            {
+              exerciseId: 'Barbell_Squat',
+              sets: 2,
+              target: { reps: { min: 6, max: 8 } },
+              restSeconds: 150,
+              setTargets: [{ weightKg: 100, reps: 6 }],
+            },
+            { exerciseId: 'Plank', sets: 2, target: { seconds: 30 }, restSeconds: 45 },
+          ],
         },
       ],
     },
@@ -516,7 +531,17 @@ Deno.test("reads a workout's alternatives, and the exercises of those not in use
       id: 12,
       name: 'Alternative 2',
       inUse: false,
-      exercises: [{ id: 'Plank', name: 'Plank', sets: 2, target: { seconds: 30 } }],
+      exercises: [
+        {
+          id: 'Barbell_Squat',
+          name: 'Back squat',
+          sets: 2,
+          target: { reps: { min: 6, max: 8 } },
+          restSeconds: 150,
+          setTargets: [{ weightKg: 100, reps: 6 }],
+        },
+        { id: 'Plank', name: 'Plank', sets: 2, target: { seconds: 30 }, restSeconds: 45 },
+      ],
     },
   ]);
 });
