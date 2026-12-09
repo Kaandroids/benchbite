@@ -107,9 +107,8 @@ Raise the lowest supported version only once the newer build is in the stores. A
 shows "Update Benchbite" in place of the app, with a button to its store (#687), and the backend
 refuses its requests (ADR 0157). Until a version is declared unsupported this way, every backend
 change has to keep working for it. The button opens the app's page: `ios.appStoreUrl` in
-`app.json`, from the app's Apple ID in App Store Connect. Set `android.playStoreUrl` once the app is
-in Google Play, before its first release there; until then the button opens the Play Store's page
-for the package.
+`app.json`, from the app's Apple ID in App Store Connect. On Android it opens the Play Store's page
+for the package, which needs no address of its own; `android.playStoreUrl` would only replace it.
 
 ## What the app declares to Apple
 
