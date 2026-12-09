@@ -131,7 +131,9 @@ export const READ_TOOLS = [
           day: log.started_on,
           name: workoutName(log),
           startedAt: log.started_at,
-          minutes: Math.round(
+          // Up to the next minute, as day_training() counts a day's minutes for
+          // get_workout_history, so that a workout alone on its day reads the same in both.
+          minutes: Math.ceil(
             (new Date(log.finished_at).getTime() - new Date(log.started_at).getTime()) / 60000,
           ),
           heartRate:
@@ -289,7 +291,7 @@ export const READ_TOOLS = [
   readTool({
     name: 'get_workouts',
     description:
-      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets, targets and rest in seconds, the user's own target for each set where they set them (weight in the user's unit of workout weights, as its field's name says, and reps or seconds), which come before the range, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
+      "The user's active workouts: each one's id, name, weekdays (1 Monday to 7 Sunday) and exercises in use, with their ids, sets, targets and rest in seconds, the user's own target for each set where they set them (weight in the user's unit of workout weights, as its field's name says, and reps or seconds), which come before the range, and a superset number on exercises next to each other done as a superset: one set of each in turn with no rest between them, then the rest; and a workout's alternatives, if it has any (other versions of it, as one for the gym and one for home), each with its id, name, whether it is in use, and the exercises of those not in use, with their sets, targets, rest and own set targets as above. The workout's id is the workout as a whole, whichever alternative is in use; an alternative's id is that version only.",
     args: z.object({}),
     run: async (_args, { supabase, language, workoutUnit }) => {
       const workouts = read(await planWorkouts(supabase));
@@ -299,36 +301,40 @@ export const READ_TOOLS = [
           w.workout_alternatives.flatMap((a) => kept(a.exercises).map((e) => e.exerciseId)),
         ),
       ]);
-      const named = (id: string) => names.get(id) ?? id;
+      // One shape for the exercises in use and those an alternative keeps, so that both list alike.
+      const exerciseOut = (e: Kept) => ({
+        id: e.exerciseId,
+        name: names.get(e.exerciseId) ?? e.exerciseId,
+        sets: e.sets,
+        target: e.target,
+        restSeconds: e.restSeconds,
+        ...(e.superset != null && { superset: e.superset }),
+        ...(Array.isArray(e.setTargets) &&
+          e.setTargets.length > 0 && {
+            setTargets: e.setTargets.map((t) => setTargetIn(t, workoutUnit)),
+          }),
+      });
       return workouts.map((workout) => ({
         id: workout.id,
         name: workoutName(workout),
         weekdays: workout.weekdays,
-        exercises: workout.workout_exercises.map((e) => ({
-          id: e.exercise_id,
-          name: named(e.exercise_id),
-          sets: e.sets,
-          target: targetOf(e),
-          restSeconds: e.rest_seconds,
-          ...(e.superset != null && { superset: e.superset }),
-          ...(Array.isArray(e.set_targets) &&
-            e.set_targets.length > 0 && {
-              setTargets: (e.set_targets as SetTarget[]).map((t) => setTargetIn(t, workoutUnit)),
-            }),
-        })),
+        exercises: workout.workout_exercises.map((e) =>
+          exerciseOut({
+            exerciseId: e.exercise_id,
+            sets: e.sets,
+            target: targetOf(e),
+            restSeconds: e.rest_seconds,
+            superset: e.superset ?? undefined,
+            setTargets: e.set_targets as SetTarget[] | null,
+          }),
+        ),
         ...(workout.workout_alternatives.length > 0 && {
           alternatives: workout.workout_alternatives.map((a) => ({
             id: a.id,
             name: alternativeName(a),
             inUse: a.in_use,
             ...(!a.in_use && {
-              exercises: kept(a.exercises).map((e) => ({
-                id: e.exerciseId,
-                name: named(e.exerciseId),
-                sets: e.sets,
-                target: e.target,
-                ...(e.superset != null && { superset: e.superset }),
-              })),
+              exercises: kept(a.exercises).map(exerciseOut),
             }),
           })),
         }),
@@ -593,13 +599,22 @@ function setTargetIn(target: SetTarget, unit: WeightUnit) {
   };
 }
 
-/** An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061). */
+/**
+ * An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061); get_workouts
+ * maps the exercises in use into it too, so that both list alike.
+ */
 type Kept = {
   exerciseId: string;
   sets: number;
   target: ProposalTarget;
+  restSeconds: number;
   /** As saved_workout() keeps it; missing on one on its own. */
   superset?: number;
+  /**
+   * The user's own, in kilograms (ADR 0138): missing on one kept without them or before them, null
+   * on an exercise in use without them.
+   */
+  setTargets?: SetTarget[] | null;
 };
 
 /** The exercises an alternative keeps, none for the one in use. */

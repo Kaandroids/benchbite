@@ -9,16 +9,22 @@ const tool = (name: string) => WRITE_TOOLS.find((each) => each.tool.name === nam
 
 type Answer = { data: unknown; error: { code?: string; message?: string } | null };
 
-/** A database answering each call as given, and what each call asked, kept in `asked`. */
-function database(answer: Answer) {
+/**
+ * A database answering each call as given, a single row read as `single` if given, and what each
+ * call asked, kept in `asked`.
+ */
+function database(answer: Answer, single: Answer = answer) {
   const asked: unknown[] = [];
   const query = (table: string) => {
     const chain = {
+      is: (column: string, value: unknown) => (asked.push(['is', column, value]), chain),
+      maybeSingle: () => (asked.push(['maybeSingle', table]), Promise.resolve(single)),
       update: (values: unknown) => (asked.push(['update', table, values]), chain),
       delete: () => (asked.push(['delete', table]), chain),
       eq: (column: string, value: unknown) => (asked.push(['eq', column, value]), chain),
       gte: (column: string, value: unknown) => (asked.push(['gte', column, value]), chain),
-      select: () => Promise.resolve(answer),
+      // Awaited at once, or read on, as save_recipe reads the recipe it saved.
+      select: () => Object.assign(Promise.resolve(answer), chain),
     };
     // The library's exercises with what they record, which tell a distance's rest.
     if (table === 'exercises') {
@@ -429,7 +435,10 @@ Deno.test("adds an alternative from the one in use, as Bite's are made", async (
 });
 
 Deno.test('saves a recipe of found foods, and refuses one made of a recipe', async () => {
-  const { context, asked } = database({ data: null, error: null });
+  const { context, asked } = database(
+    { data: null, error: null },
+    { data: { id: 7 }, error: null },
+  );
   assertEquals(
     await tool('save_recipe').call(
       {
@@ -443,7 +452,7 @@ Deno.test('saves a recipe of found foods, and refuses one made of a recipe', asy
       },
       context,
     ),
-    { saved: 'Porridge' },
+    { saved: 'Porridge', ref: 'recipe:7' },
   );
   assertEquals(asked, [
     [
@@ -463,7 +472,24 @@ Deno.test('saves a recipe of found foods, and refuses one made of a recipe', asy
         today: '2026-12-08',
       },
     ],
+    ['eq', 'name', 'Porridge'],
+    ['is', 'archived_at', null],
+    ['maybeSingle', 'recipes'],
   ]);
+  // Saved, though it could not be read back: the answer leaves its ref out.
+  const unread = database({ data: null, error: null }, { data: null, error: { message: 'down' } });
+  assertEquals(
+    await tool('save_recipe').call(
+      {
+        name: 'Porridge',
+        servings: 2,
+        servingUnit: 'bowl',
+        ingredients: [{ ref: 'food:C133000', grams: 100 }],
+      },
+      unread.context,
+    ),
+    { saved: 'Porridge' },
+  );
   const nested = database({ data: null, error: null });
   assertEquals(
     await tool('save_recipe').call(

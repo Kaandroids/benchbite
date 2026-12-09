@@ -34,6 +34,7 @@ import {
   withDefaultRests,
   WORKOUT_NAME,
 } from '../_shared/coach/workout_args.ts';
+import { BACK_TO_CALCULATED_TARGETS } from '../_shared/coach/targets.ts';
 import { defineTool } from '../_shared/coach/tool.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import { Constants } from '../_shared/database.types.ts';
@@ -45,11 +46,13 @@ import {
   MAX_RECIPE_NAME,
   MAX_SERVING_GRAMS,
   MAX_SERVINGS,
+  refKey,
   refOfKey,
 } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
+import { logError } from '../_shared/supabase.ts';
 import { bodyWeightToKg } from '../_shared/units.ts';
 
 /** How many grams a meal entry holds, as the database allows. */
@@ -498,7 +501,8 @@ export const WRITE_TOOLS = [
     tool: writeTool({
       name: 'set_targets',
       description:
-        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories; and the calories may not be under the user's calorie floor, which the user can only go under in the app.",
+        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories; and the calories may not be under the user's calorie floor, which the user can only go under in the app. " +
+        `${BACK_TO_CALCULATED_TARGETS}: tell them so before setting their own.`,
       args: z.object({
         calories: z.number().int().min(800).max(6000),
         proteinG: z.number().int().min(0).max(500),
@@ -586,7 +590,7 @@ export const WRITE_TOOLS = [
     tool: writeTool({
       name: 'save_recipe',
       description:
-        "Saves a dish as one of the user's recipes: its name, how many servings it makes and what a serving is, and each ingredient by the ref search_foods gave it, with its grams. Search for each first; a food it does not find can be estimated and logged with log_meal instead, not made an ingredient.",
+        "Saves a dish as one of the user's recipes: its name, how many servings it makes and what a serving is, and each ingredient by the ref search_foods gave it, with its grams. Search for each first; a food it does not find can be estimated and logged with log_meal instead, not made an ingredient. Answers the new recipe's ref, which logs and changes it.",
       args: z.object({
         name: z.string().trim().min(1).max(MAX_RECIPE_NAME),
         servings: z.number().int().min(1).max(MAX_SERVINGS),
@@ -609,7 +613,16 @@ export const WRITE_TOOLS = [
           today,
         });
         if (error) return refusal(error, PARITY_REFUSALS);
-        return { saved: name };
+        // The recipe just saved, by its name, which no other recipe of the user's in use has.
+        const { data: saved, error: readError } = await supabase
+          .from('recipes')
+          .select('id')
+          .eq('name', name)
+          .is('archived_at', null)
+          .maybeSingle();
+        // Saved all the same: without its ref, the assistant finds it with search_foods.
+        if (readError) logError('Could not read the recipe just saved', readError);
+        return { saved: name, ...(saved && { ref: refKey({ kind: 'recipe', id: saved.id }) }) };
       },
     }),
   },

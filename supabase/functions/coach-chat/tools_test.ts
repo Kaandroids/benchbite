@@ -471,8 +471,14 @@ Deno.test('reads which exercises are in a superset, in use and in an alternative
           position: 2,
           in_use: false,
           exercises: [
-            { exerciseId: 'Plank', sets: 2, target: { seconds: 30 }, superset: 1 },
-            { exerciseId: 'Barbell_Squat', sets: 2, target: { seconds: 30 }, superset: 1 },
+            { exerciseId: 'Plank', sets: 2, target: { seconds: 30 }, restSeconds: 60, superset: 1 },
+            {
+              exerciseId: 'Barbell_Squat',
+              sets: 2,
+              target: { seconds: 30 },
+              restSeconds: 60,
+              superset: 1,
+            },
           ],
         },
       ],
@@ -504,7 +510,16 @@ Deno.test("reads a workout's alternatives, and the exercises of those not in use
           name: null,
           position: 2,
           in_use: false,
-          exercises: [{ exerciseId: 'Plank', sets: 2, target: { seconds: 30 } }],
+          exercises: [
+            {
+              exerciseId: 'Barbell_Squat',
+              sets: 2,
+              target: { reps: { min: 6, max: 8 } },
+              restSeconds: 150,
+              setTargets: [{ weightKg: 100, reps: 6 }],
+            },
+            { exerciseId: 'Plank', sets: 2, target: { seconds: 30 }, restSeconds: 45 },
+          ],
         },
       ],
     },
@@ -516,7 +531,17 @@ Deno.test("reads a workout's alternatives, and the exercises of those not in use
       id: 12,
       name: 'Alternative 2',
       inUse: false,
-      exercises: [{ id: 'Plank', name: 'Plank', sets: 2, target: { seconds: 30 } }],
+      exercises: [
+        {
+          id: 'Barbell_Squat',
+          name: 'Back squat',
+          sets: 2,
+          target: { reps: { min: 6, max: 8 } },
+          restSeconds: 150,
+          setTargets: [{ weightKg: 100, reps: 6 }],
+        },
+        { id: 'Plank', name: 'Plank', sets: 2, target: { seconds: 30 }, restSeconds: 45 },
+      ],
     },
   ]);
 });
@@ -2246,7 +2271,8 @@ Deno.test("reads the workouts' heart rate and its zones, by the user's highest",
             type: 'push',
             started_on: '2026-10-30',
             started_at: '2026-10-30T07:00:00Z',
-            finished_at: '2026-10-30T07:30:00Z',
+            // 30 minutes and 20 seconds, up to 31 as get_workout_history counts them.
+            finished_at: '2026-10-30T07:30:20Z',
             heart_rate_avg: null,
             heart_rate_max: null,
             heart_rate_samples: null,
@@ -2280,7 +2306,7 @@ Deno.test("reads the workouts' heart rate and its zones, by the user's highest",
     day: '2026-10-30',
     name: 'push',
     startedAt: '2026-10-30T07:00:00Z',
-    minutes: 30,
+    minutes: 31,
     heartRate: null,
   });
 });
