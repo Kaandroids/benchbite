@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Builds Benchbite itself, against the hosted project, and installs it on a connected iPhone
-# (docs/deployment.md, "Install on an iPhone"; ADR 0161):
+# Builds Benchbite itself, against the hosted project, and installs it on a connected iPhone, or
+# archives it for the App Store with --store (docs/deployment.md, "Install on an iPhone" and
+# "Upload to the App Store"; ADR 0161, ADR 0213):
 #
 #   pnpm build:ios:release                  # the one iPhone that is connected
 #   pnpm build:ios:release --device <udid>  # that iPhone, when more than one is
 #   pnpm build:ios:release --no-install     # only build
+#   pnpm build:ios:store                    # an archive for the App Store (--store, ADR 0213)
 #
 # It generates ios/ anew for the release, so run `pnpm native:dev` before the next development
 # build. Each step that went wrong by hand is checked here: the environment file of the hosted
-# project, the signing team, the Sentry token, the iPhone, which server the built app names, and
-# that it holds no Test Store key.
+# project, the signing team, the Sentry token, the iPhone, which server the built app names, that
+# it holds no Test Store key, and, for an archive, the build number of the app and its watch app.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -17,6 +19,8 @@ cd "$(dirname "$0")/.."
 ENV_FILE=.env.production.local
 SCHEME=Benchbite
 APP=ios/build/Build/Products/Release-iphoneos/$SCHEME.app
+# The watch app inside the app, whose build number must be the app's.
+WATCH_APPS=Watch
 
 fail() {
   echo "$1" >&2
@@ -52,6 +56,7 @@ value_in() {
 
 device=""
 install=true
+store=false
 while (($#)); do
   case $1 in
     --device)
@@ -64,10 +69,33 @@ while (($#)); do
       install=false
       shift
       ;;
-    *) fail "Unknown option $1. Usage: pnpm build:ios:release [--device <udid>] [--no-install]" ;;
+    --store)
+      store=true
+      shift
+      ;;
+    *) fail "Unknown option $1. Usage: pnpm build:ios:release [--device <udid>] [--no-install] | --store" ;;
   esac
 done
 $install || [[ -z $device ]] || fail "--device and --no-install do not go together."
+if $store; then
+  if [[ -n $device ]] || ! $install; then
+    fail "--store goes alone: an archive is installed on no iPhone."
+  fi
+  install=false
+fi
+
+# An archive for the App Store has a build number of its own, higher with each upload: the minute
+# it is made, in UTC so that the clock going back an hour in October cannot lower it, as
+# 202612091530 (ADR 0213). Other builds have none of their own, and Expo gives them 1.
+if $store; then
+  IOS_BUILD_NUMBER=$(date -u +%Y%m%d%H%M)
+  export IOS_BUILD_NUMBER
+  # Where Xcode's Organizer lists it, to be uploaded from there.
+  ARCHIVE="$HOME/Library/Developer/Xcode/Archives/$(date +%F)/$SCHEME $IOS_BUILD_NUMBER.xcarchive"
+  APP=$ARCHIVE/Products/Applications/$SCHEME.app
+else
+  unset IOS_BUILD_NUMBER
+fi
 
 # The build takes these two from the shell before the file, where the shell has them: what is
 # checked here is then what is built.
@@ -150,12 +178,16 @@ pnpm expo prebuild --clean --platform ios >/dev/null
 destination=generic/platform=iOS
 [[ -z $device ]] || destination=id=$device
 
+# An archive is built as the build is, and kept where the Organizer finds it.
+action=(build)
+! $store || action=(archive -archivePath "$ARCHIVE")
+
 echo "Building, which takes some minutes…"
 log=$(mktemp)
 if ! (
   cd ios && xcodebuild -workspace "$SCHEME.xcworkspace" -scheme "$SCHEME" -configuration Release \
     -destination "$destination" -derivedDataPath build -allowProvisioningUpdates \
-    DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic build
+    DEVELOPMENT_TEAM="$team" CODE_SIGN_STYLE=Automatic "${action[@]}"
 ) >"$log" 2>&1; then
   grep -E "error:|BUILD FAILED" "$log" | head -n 20 >&2 || true
   kept=$log
@@ -190,4 +222,24 @@ if $install; then
 fi
 
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
-echo "Built Benchbite $version against $host: $APP"
+
+if $store; then
+  # The App Store refuses a watch app whose build number is not the app's.
+  build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+  [[ $build == "$IOS_BUILD_NUMBER" ]] ||
+    fail "The archived app has the build number $build, not $IOS_BUILD_NUMBER: check app.config.ts."
+  watches=0
+  for watch in "$APP/$WATCH_APPS"/*.app; do
+    [[ -d $watch ]] || continue
+    watches=$((watches + 1))
+    watch_build=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$watch/Info.plist")
+    [[ $watch_build == "$build" ]] ||
+      fail "The watch app has the build number $watch_build, not the app's $build."
+  done
+  ((watches > 0)) || fail "The archive holds no watch app: check targets/watch."
+  echo "Archived Benchbite $version ($build) against $host: $ARCHIVE"
+  echo "Upload it from Xcode's Organizer: Distribute App, then App Store Connect."
+  open "$ARCHIVE" || true
+else
+  echo "Built Benchbite $version against $host: $APP"
+fi

@@ -1,6 +1,6 @@
 # 0161. Build the app with scripts in the repository
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0213
 - **Date:** 2026-11-21
 
 ## Context

@@ -230,3 +230,28 @@ with Xcode and an Apple Developer account added in Xcode's settings.
    before it installs. The `ios/` folder (ignored by Git) is generated for one of the two builds,
    so the command makes it anew for the release; `pnpm native:dev` makes it for development again
    afterwards. Run the command again to install a newer version.
+
+## Upload to the App Store
+
+An upload to TestFlight and to review is an archive of the release, made on a Mac as the build
+above is, with the same `.env.production.local` and Sentry token
+([ADR 0213](adr/0213-archive-the-app-for-the-app-store-with-the-release-script.md)):
+
+1. Check out an up-to-date `main`, and raise `version` in `app.json` when it is a new version for
+   review (`1.0.0`, `1.1.0`, …), in a pull request of its own.
+2. Archive it:
+
+   ```bash
+   pnpm build:ios:store
+   ```
+
+   It makes the checks of `pnpm build:ios:release`, gives the build the minute it is made as its
+   build number, in UTC (`202612091530`), checks that the app and the watch app carry that same
+   number, and opens the archive in Xcode's Organizer.
+
+3. In the Organizer, choose **Distribute App**, then **App Store Connect**, and upload. Xcode signs
+   it for distribution with the team in its settings. The build shows in App Store Connect under
+   TestFlight once Apple has processed it, which takes some minutes; an email says when.
+
+An upload refused for its build number came from an archive made in the same minute as the last
+one: archive again. Like the release build, the command leaves `ios/` generated for the release.

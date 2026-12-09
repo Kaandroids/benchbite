@@ -421,6 +421,7 @@ A new native version needs `pnpm native:dev` and a new development build.
 | `pnpm check:locales`     | Check that translations and permission texts match         |
 | `pnpm licences`          | Write the list of libraries on the licences screen         |
 | `pnpm build:ios:release` | Build the release app and install it on an iPhone          |
+| `pnpm build:ios:store`   | Archive the release app for the App Store                  |
 | `pnpm watch:strings`     | Write the watch app's text to Swift                        |
 | `pnpm rules:sql`         | Write the pgTAP test of the shared rule cases              |
 | `pnpm check:rules`       | Check that the rule cases' pgTAP test is up to date        |
