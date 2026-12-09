@@ -68,7 +68,7 @@
 
 **(4)** You can disconnect at any time in the app or in the assistant. If Premium ends, the assistant reads and changes nothing more. Whether and when the providers offer their assistants or support the connection is not in our hands; § 9 applies accordingly.
 
-**(5)** § 7 also applies to the use through the connection.
+**(5)** § 7 also applies to the use through the connection. What a connected assistant queries for your personal use is not querying automatically within the meaning of § 7 (1).
 
 ## § 6 Premium, trial and purchase through the app stores
 

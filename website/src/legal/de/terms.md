@@ -68,7 +68,7 @@
 
 **(4)** Du kannst die Verbindung jederzeit in der App oder im Assistenten trennen. Endet Premium, liest und ändert der Assistent nichts mehr. Ob und wann die Anbieter ihre Assistenten anbieten oder die Verbindung unterstützen, liegt nicht in unserer Hand; § 9 gilt entsprechend.
 
-**(5)** § 7 gilt auch für die Nutzung über die Verbindung.
+**(5)** § 7 gilt auch für die Nutzung über die Verbindung. Was ein verbundener Assistent für deine persönliche Nutzung abfragt, ist kein automatisiertes Abfragen im Sinne von § 7 Abs. 1.
 
 ## § 6 Premium, Testzeitraum und Kauf über die App Stores
 
