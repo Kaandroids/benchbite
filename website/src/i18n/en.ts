@@ -172,8 +172,8 @@ export const en = {
         text: 'Your account and everything that is yours, usually within 24 hours.',
       },
       {
-        title: 'Kept for up to 28 days',
-        text: "Copies of your account's data in the backups and logs of the services we use, and their records of the emails we sent you, until these are overwritten. The AI behind Bite is not one of them: the privacy policy says what it keeps. A request made on this page is kept for about a day. Records of visits to this website and of the checks against bots hold your IP address but not your account; the privacy policy says how long they are kept.",
+        title: 'Kept for up to 45 days',
+        text: "Copies of your account's data in our database's backups for up to 7 days and in our servers' logs for up to 7 days, and the email sender's records of the emails we sent you for up to 28 days, and in its backups up to 14 days longer. Files such as photos are not in the backups. The AI behind Bite is not among these services: the privacy policy says what it keeps. A request made on this page is kept for about a day. Records of visits to this website and of the checks against bots hold your IP address but not your account; the privacy policy says how long they are kept.",
       },
       {
         title: 'Not ours to delete',

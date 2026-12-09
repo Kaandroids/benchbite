@@ -170,8 +170,8 @@ export const tr: Messages = {
     keptItems: [
       { title: 'Silinenler', text: 'Hesabın ve sana ait her şey, çoğunlukla 24 saat içinde.' },
       {
-        title: 'En fazla 28 gün kalanlar',
-        text: 'Hesabının verilerinin, kullandığımız hizmetlerin yedeklerindeki ve kayıtlarındaki kopyaları ve sana gönderdiğimiz e-postaların kayıtları, üzerine yazılana kadar. Bite’ın arkasındaki yapay zekâ bunlara dahil değil: neyi sakladığını gizlilik politikası anlatır. Bu sayfadan yapılan bir istek yaklaşık bir gün saklanır. Bu web sitesinin ziyaretlerine ve botlara karşı yapılan kontrollere ait kayıtlar IP adresini içerir ama hesabını içermez; ne kadar saklandıklarını gizlilik politikası anlatır.',
+        title: 'En fazla 45 gün kalanlar',
+        text: 'Hesabının verilerinin veritabanımızın yedeklerindeki kopyaları 7 güne kadar, sunucularımızın kayıtlarındaki kopyaları 7 güne kadar ve e-posta gönderim hizmetinin sana gönderdiğimiz e-postalara ait kayıtları 28 güne kadar, yedeklerinde ise en fazla 14 gün daha. Fotoğraf gibi dosyalar yedeklerde yer almaz. Bite’ın arkasındaki yapay zekâ bu hizmetlerden biri değil: neyi sakladığını gizlilik politikası anlatır. Bu sayfadan yapılan bir istek yaklaşık bir gün saklanır. Bu web sitesinin ziyaretlerine ve botlara karşı yapılan kontrollere ait kayıtlar IP adresini içerir ama hesabını içermez; ne kadar saklandıklarını gizlilik politikası anlatır.',
       },
       {
         title: 'Bizim silemeyeceklerimiz',

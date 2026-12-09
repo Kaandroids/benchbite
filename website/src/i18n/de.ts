@@ -174,8 +174,8 @@ export const de: Messages = {
         text: 'Dein Konto und alles, was dir gehört, meist innerhalb von 24 Stunden.',
       },
       {
-        title: 'Bis zu 28 Tage aufbewahrt',
-        text: 'Kopien der Daten deines Kontos in den Backups und Logs der Dienste, die wir nutzen, und ihre Einträge zu den E-Mails, die wir dir geschickt haben, bis sie überschrieben werden. Die KI hinter Bite gehört nicht dazu: Was sie aufbewahrt, steht in der Datenschutzerklärung. Eine Anfrage auf dieser Seite wird etwa einen Tag lang aufbewahrt. Aufzeichnungen über Besuche dieser Website und über die Prüfung auf Bots enthalten deine IP-Adresse, aber nicht dein Konto; wie lange sie aufbewahrt werden, steht in der Datenschutzerklärung.',
+        title: 'Bis zu 45 Tage aufbewahrt',
+        text: 'Kopien der Daten deines Kontos in den Backups unserer Datenbank bis zu 7 Tage und in den Logs unserer Server bis zu 7 Tage sowie die Einträge des E-Mail-Versanddienstes zu den E-Mails, die wir dir geschickt haben, bis zu 28 Tage und in seinen Backups bis zu 14 Tage länger. Dateien wie Fotos sind nicht in den Backups. Die KI hinter Bite gehört nicht zu diesen Diensten: Was sie aufbewahrt, steht in der Datenschutzerklärung. Eine Anfrage auf dieser Seite wird etwa einen Tag lang aufbewahrt. Aufzeichnungen über Besuche dieser Website und über die Prüfung auf Bots enthalten deine IP-Adresse, aber nicht dein Konto; wie lange sie aufbewahrt werden, steht in der Datenschutzerklärung.',
       },
       {
         title: 'Nicht von uns zu löschen',
