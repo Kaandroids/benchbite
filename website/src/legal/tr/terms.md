@@ -68,7 +68,7 @@
 
 **(4)** Bağlantıyı istediğin zaman uygulamada veya asistanda kesebilirsin. Premium biterse asistan artık hiçbir şey okumaz ve değiştirmez. Sağlayıcıların asistanlarını sunup sunmayacağı veya bağlantıyı destekleyip desteklemeyeceği bizim elimizde değildir; § 9 kıyasen uygulanır.
 
-**(5)** § 7, bağlantı üzerinden kullanım için de geçerlidir.
+**(5)** § 7, bağlantı üzerinden kullanım için de geçerlidir. Bağlı bir asistanın senin kişisel kullanımın için yaptığı sorgular, § 7 (1) anlamında otomatik sorgulama değildir.
 
 ## § 6 Premium, deneme süresi ve uygulama mağazaları üzerinden satın alma
 
