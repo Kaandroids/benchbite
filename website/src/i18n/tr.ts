@@ -133,11 +133,11 @@ export const tr: Messages = {
       },
     ],
     limits:
-      'Bir şeyi kaydetmeden, değiştirmeden ya da silmeden önce sana sorar; yaptığını uygulama işaretler. Hesabını silemez, aboneliğini değiştiremez, şifreni göremez.',
-    tryAsking: 'Şunu sormayı dene',
+      'Bir şeyi kaydetmeden, değiştirmeden ya da silmeden önce sana sorması söylenmiştir. Hesabını silemez, aboneliğini değiştiremez, şifreni göremez.',
+    tryAsking: 'Şunları sormayı dene',
     prompts: [
       'Bu hafta antrenmanlarım nasıl geçti, neleri kaçırdım?',
-      'Kahvaltıda iki yumurta ve bir dilim tost yedim. Kaydet.',
+      'Kahvaltıda iki yumurta ve bir dilim kızarmış ekmek yedim. Kaydet.',
       'Hedefime göre yeterince protein alıyor muyum? Son beş güne bak.',
       'Push antrenmanımın yalnızca dambılla yapılan bir ev versiyonunu ekle.',
     ],
@@ -151,7 +151,7 @@ export const tr: Messages = {
       {
         question: 'Giriş tamamlanmıyor',
         answer:
-          'Uygulamada kullandığın hesapla giriş yap. Misafirin henüz hesabı yok: önce uygulamada bir hesap oluştur.',
+          'Uygulamada kullandığın hesabın e-postası ve şifresiyle giriş yap. Apple ya da Google ile mi kaydoldun? Önce uygulamada Ayarlar’dan bir şifre ekle. Misafir olarak kullanıyorsan henüz hesabın yok: önce uygulamada bir hesap oluştur.',
       },
       {
         question: 'Çalışmayı bıraktı ya da yeniden bağlanmamı istiyor',
@@ -161,7 +161,7 @@ export const tr: Messages = {
       {
         question: 'Bir yiyeceği ya da egzersizi bulamıyor',
         answer:
-          'Uygulamada kullandığın dilde sor ya da İngilizce adını söyle. Bulamadığı bir yiyeceğin değerlerini tahmin edip senin yiyeceğin olarak kaydedebilir.',
+          'Türkçe, İngilizce ya da Almanca sor veya İngilizce adını söyle. Bulamadığı bir yiyeceğin değerlerini tahmin edip senin yiyeceğin olarak kaydedebilir.',
       },
     ],
     stuck: 'Hâlâ olmadı mı?',

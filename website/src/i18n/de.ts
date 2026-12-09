@@ -133,7 +133,7 @@ export const de: Messages = {
       },
     ],
     limits:
-      'Er fragt dich, bevor er etwas einträgt, ändert oder löscht, und die App kennzeichnet, was er getan hat. Er kann dein Konto nicht löschen, dein Abo nicht ändern und dein Passwort nicht sehen.',
+      'Er ist angewiesen, dich zu fragen, bevor er etwas einträgt, ändert oder löscht. Er kann dein Konto nicht löschen, dein Abo nicht ändern und dein Passwort nicht sehen.',
     tryAsking: 'Frag ihn zum Beispiel',
     prompts: [
       'Wie lief mein Training diese Woche, und was habe ich verpasst?',
@@ -151,7 +151,7 @@ export const de: Messages = {
       {
         question: 'Die Anmeldung wird nicht fertig',
         answer:
-          'Melde dich mit dem Konto an, das du in der App nutzt. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
+          'Melde dich mit E-Mail und Passwort des Kontos an, das du in der App nutzt. Mit Apple oder Google registriert? Füge zuerst in der App unter Einstellungen ein Passwort hinzu. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
       },
       {
         question: 'Er funktioniert nicht mehr oder will neu verbunden werden',
@@ -161,7 +161,7 @@ export const de: Messages = {
       {
         question: 'Er findet ein Lebensmittel oder eine Übung nicht',
         answer:
-          'Frag in der Sprache, die du in der App nutzt, oder nenne es auf Englisch. Ein Lebensmittel, das er nicht findet, kann er schätzen und als dein eigenes speichern.',
+          'Frag auf Deutsch, Englisch oder Türkisch, oder nenne es auf Englisch. Ein Lebensmittel, das er nicht findet, kann er schätzen und als dein eigenes speichern.',
       },
     ],
     stuck: 'Kommst du nicht weiter?',

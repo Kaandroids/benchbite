@@ -131,7 +131,7 @@ export const en = {
       },
     ],
     limits:
-      'It asks you before it logs, changes or deletes anything, and the app marks what it did. It cannot delete your account, change your subscription or see your password.',
+      'It is told to check with you before it logs, changes or deletes anything. It cannot delete your account, change your subscription or see your password.',
     tryAsking: 'Try asking',
     prompts: [
       'How did my training go this week, and what did I miss?',
@@ -149,7 +149,7 @@ export const en = {
       {
         question: 'Signing in does not finish',
         answer:
-          'Sign in with the account you use in the app. A guest has no account yet: create one in the app first.',
+          'Sign in with the email and password of the account you use in the app. Signed up with Apple or Google? Add a password in the app under Settings first. A guest has no account yet: create one in the app first.',
       },
       {
         question: 'It stopped working, or asks me to connect again',
@@ -159,7 +159,7 @@ export const en = {
       {
         question: 'It cannot find a food or an exercise',
         answer:
-          'Ask in the language you use in the app, or name it in English. For a food it cannot find, it can estimate the values and save it as your own food.',
+          'Ask in English, German or Turkish, or name it in English. For a food it cannot find, it can estimate the values and save it as your own food.',
       },
     ],
     stuck: 'Still stuck?',
