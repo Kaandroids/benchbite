@@ -35,28 +35,31 @@ RevenueCat).
 
 **Do you or your third-party partners collect data from this app?** Yes.
 
-For every type below: **Used for** App Functionality, and Analytics where stated. **Linked to the
-user** as stated. **Used for tracking** no.
+For every type below: **Used for** App Functionality only. **Linked to the user** as stated.
+**Used for tracking** no.
 
-| Category         | Type                  | Linked | Also used for |
-| ---------------- | --------------------- | ------ | ------------- |
-| Health & Fitness | Health                | yes    |               |
-| Health & Fitness | Fitness               | yes    |               |
-| Contact Info     | Name                  | yes    |               |
-| Contact Info     | Email Address         | yes    |               |
-| Identifiers      | User ID               | yes    | Analytics     |
-| Purchases        | Purchase History      | yes    | Analytics     |
-| User Content     | Photos or Videos      | yes    |               |
-| User Content     | Audio Data            | yes    |               |
-| User Content     | Other User Content    | yes    |               |
-| Usage Data       | Other Usage Data      | yes    |               |
-| Diagnostics      | Crash Data            | no     |               |
-| Diagnostics      | Other Diagnostic Data | no     |               |
+| Category         | Type                  | Linked |
+| ---------------- | --------------------- | ------ |
+| Health & Fitness | Health                | yes    |
+| Health & Fitness | Fitness               | yes    |
+| Contact Info     | Name                  | yes    |
+| Contact Info     | Email Address         | yes    |
+| Identifiers      | User ID               | yes    |
+| Purchases        | Purchase History      | yes    |
+| User Content     | Photos or Videos      | yes    |
+| User Content     | Audio Data            | yes    |
+| User Content     | Other User Content    | yes    |
+| Usage Data       | Other Usage Data      | yes    |
+| Diagnostics      | Crash Data            | no     |
+| Diagnostics      | Other Diagnostic Data | no     |
 
-Leave every other type unticked. Purchase History, and the User ID RevenueCat keeps it under, are
-also used for Analytics: RevenueCat's dashboards of customers and revenue, as RevenueCat asks every
-app that uses it to declare
-([RevenueCat](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)). The privacy policy URL is `https://www.benchbite.com/privacy`.
+Leave every other type unticked. The privacy policy URL is `https://www.benchbite.com/privacy`.
+
+Purchase History and the User ID are not declared for Analytics, though
+[RevenueCat asks for it](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)
+for its dashboards: the privacy policy promises no analytics tools, and RevenueCat is used to manage
+purchases, not to study them
+([ADR 0214](adr/0214-declare-purchase-history-for-the-apps-working-only.md)).
 
 **Contact us and Report a bug** ([ADR 0180](adr/0180-a-contact-form-instead-of-a-phone-number.md),
 [ADR 0181](adr/0181-leave-the-support-forms-out-of-the-app-privacy-answers.md)) are left
