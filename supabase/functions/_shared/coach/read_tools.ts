@@ -301,41 +301,40 @@ export const READ_TOOLS = [
           w.workout_alternatives.flatMap((a) => kept(a.exercises).map((e) => e.exerciseId)),
         ),
       ]);
-      const named = (id: string) => names.get(id) ?? id;
+      // One shape for the exercises in use and those an alternative keeps, so that both list alike.
+      const exerciseOut = (e: Kept) => ({
+        id: e.exerciseId,
+        name: names.get(e.exerciseId) ?? e.exerciseId,
+        sets: e.sets,
+        target: e.target,
+        restSeconds: e.restSeconds,
+        ...(e.superset != null && { superset: e.superset }),
+        ...(Array.isArray(e.setTargets) &&
+          e.setTargets.length > 0 && {
+            setTargets: e.setTargets.map((t) => setTargetIn(t, workoutUnit)),
+          }),
+      });
       return workouts.map((workout) => ({
         id: workout.id,
         name: workoutName(workout),
         weekdays: workout.weekdays,
-        exercises: workout.workout_exercises.map((e) => ({
-          id: e.exercise_id,
-          name: named(e.exercise_id),
-          sets: e.sets,
-          target: targetOf(e),
-          restSeconds: e.rest_seconds,
-          ...(e.superset != null && { superset: e.superset }),
-          ...(Array.isArray(e.set_targets) &&
-            e.set_targets.length > 0 && {
-              setTargets: (e.set_targets as SetTarget[]).map((t) => setTargetIn(t, workoutUnit)),
-            }),
-        })),
+        exercises: workout.workout_exercises.map((e) =>
+          exerciseOut({
+            exerciseId: e.exercise_id,
+            sets: e.sets,
+            target: targetOf(e),
+            restSeconds: e.rest_seconds,
+            superset: e.superset ?? undefined,
+            setTargets: e.set_targets as SetTarget[] | null,
+          }),
+        ),
         ...(workout.workout_alternatives.length > 0 && {
           alternatives: workout.workout_alternatives.map((a) => ({
             id: a.id,
             name: alternativeName(a),
             inUse: a.in_use,
             ...(!a.in_use && {
-              exercises: kept(a.exercises).map((e) => ({
-                id: e.exerciseId,
-                name: named(e.exerciseId),
-                sets: e.sets,
-                target: e.target,
-                restSeconds: e.restSeconds,
-                ...(e.superset != null && { superset: e.superset }),
-                ...(Array.isArray(e.setTargets) &&
-                  e.setTargets.length > 0 && {
-                    setTargets: e.setTargets.map((t) => setTargetIn(t, workoutUnit)),
-                  }),
-              })),
+              exercises: kept(a.exercises).map(exerciseOut),
             }),
           })),
         }),
@@ -609,7 +608,7 @@ type Kept = {
   /** As saved_workout() keeps it; missing on one on its own. */
   superset?: number;
   /** The user's own, in kilograms; missing without them or on one kept before them (ADR 0138). */
-  setTargets?: SetTarget[];
+  setTargets?: SetTarget[] | null;
 };
 
 /** The exercises an alternative keeps, none for the one in use. */
