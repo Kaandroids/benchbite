@@ -13,3 +13,28 @@
 export function functionsUrl(configured) {
   return (configured || 'http://127.0.0.1:54321/functions/v1').replace(/\/$/, '');
 }
+
+/** The connector's short address (ADR 0216), which Netlify forwards to the `mcp` function. */
+export const MCP_ADDRESS = 'https://mcp.benchbite.com';
+
+/**
+ * The address an assistant is given for the connector: the short one once the functions are the
+ * hosted project's, else the local function's own.
+ * @param {string | undefined} configured
+ * @returns {string}
+ */
+export function mcpUrl(configured) {
+  return configured ? MCP_ADDRESS : `${functionsUrl(configured)}/mcp`;
+}
+
+/**
+ * The Netlify rules that forward the short address to the `mcp` function, the root and every path
+ * under it, such as its OAuth metadata; none without the hosted project's functions.
+ * @param {string | undefined} configured
+ * @returns {string[]}
+ */
+export function mcpRedirects(configured) {
+  if (!configured) return [];
+  const target = `${functionsUrl(configured)}/mcp`;
+  return [`${MCP_ADDRESS}/ ${target} 200!`, `${MCP_ADDRESS}/* ${target}/:splat 200!`];
+}
