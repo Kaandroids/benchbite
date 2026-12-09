@@ -3,10 +3,11 @@
   "specifiers": {
     "jsr:@std/assert@1.0.19": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
-    "jsr:@supabase/functions-js@2.119.2": "2.119.2",
+    "jsr:@supabase/functions-js@2.120.0": "2.120.0",
     "npm:@modelcontextprotocol/server@2.4.0": "2.4.0",
     "npm:@sentry/deno@11.24.0": "11.24.0",
-    "npm:@supabase/server@1.9.2": "1.9.2_@supabase+supabase-js@2.118.0",
+    "npm:@supabase/server@1.10.0": "1.10.0_@supabase+supabase-js@2.120.0",
+    "npm:@supabase/server@1.9.2": "1.9.2_@supabase+supabase-js@2.120.0",
     "npm:@supabase/storage-js@2": "2.118.0",
     "npm:fflate@0.8.3": "0.8.3",
     "npm:openai@^4.52.5": "4.104.0_zod@4.6.7",
@@ -23,8 +24,8 @@
     "@std/internal@1.0.14": {
       "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
     },
-    "@supabase/functions-js@2.119.2": {
-      "integrity": "59e4dffb338d10c226b6ee015996feb2096ffcc5ed7e086c073d265b30dc43db",
+    "@supabase/functions-js@2.120.0": {
+      "integrity": "9f2e31254f19a342a5e34158d09ea5660a3b17a1ef4fc050742fdbe0b63dd489",
       "dependencies": [
         "npm:openai"
       ]
@@ -84,14 +85,14 @@
     "@stablelib/base64@1.0.1": {
       "integrity": "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ=="
     },
-    "@supabase/auth-js@2.118.0": {
-      "integrity": "sha512-xWfPXyhS2KDSfAneMtI6p/tBnbdiz/5vaRKXEqUfzfC9WCniKr2Ds5o5G7RIGig0bom4z6wUY9zaV07WDVTfnQ==",
+    "@supabase/auth-js@2.120.0": {
+      "integrity": "sha512-gORJ9uYl2pmREaLi54wGWeFisPibvbYPEzMrzH1DKbdGBDiDRJ1Us0nVGkwCBQ9xt24ETD5TO+3tjKHaVNd2Gg==",
       "dependencies": [
         "tslib"
       ]
     },
-    "@supabase/functions-js@2.118.0": {
-      "integrity": "sha512-4ofletPa/noKAU6KHeqsd3FztGzRPUEJRey1MKY0o+PIHaVePqRPShIXtl37gcVyIWaFM+zNg6r9zh0uUSFOSA==",
+    "@supabase/functions-js@2.120.0": {
+      "integrity": "sha512-67++k8ZFik1Yg4101cuCJ0hrYKyFMZTjUaqrq+l2fFk1EEfeyiBkiTBeGjSEvJKp+3PtNsFT6YuXFIElHSRp+w==",
       "dependencies": [
         "tslib"
       ]
@@ -105,20 +106,28 @@
     "@supabase/phoenix@0.4.5": {
       "integrity": "sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw=="
     },
-    "@supabase/postgrest-js@2.118.0": {
-      "integrity": "sha512-JXy+37KPApHsyotaQACovv/Jy9E22rfiWLRuT+2UjoEAcAIelDFIrsF/FY47Dy19mO7lI0Tq+zDCX8oJ2Ozfiw==",
+    "@supabase/postgrest-js@2.120.0": {
+      "integrity": "sha512-ApkAXcTuDEFqbOqHt0hjxvK/+bp7uUJ11xoDJeeoVpMmGy//O9+ubeFQIboo0aV8q32QU6IhChNB8g2WGVrMBw==",
       "dependencies": [
         "tslib"
       ]
     },
-    "@supabase/realtime-js@2.118.0": {
-      "integrity": "sha512-pzCIEWjqD5/xqEZQerpt+q9rsgYkcrkgCJgf0W2ULqC4fYUeB/p9CFa3t9vn+IVh6dMN9r4ZCE262lZvUC+Bfw==",
+    "@supabase/realtime-js@2.120.0": {
+      "integrity": "sha512-7cR0pLGlc4hVNROTNeF0WidA+s/UgHKDqADY0fYdCif2rhQxkPmLYIwFnStkI+l9F4tbK+8LX0lsI671a/97Mw==",
       "dependencies": [
         "@supabase/phoenix",
         "tslib"
       ]
     },
-    "@supabase/server@1.9.2_@supabase+supabase-js@2.118.0": {
+    "@supabase/server@1.10.0_@supabase+supabase-js@2.120.0": {
+      "integrity": "sha512-d4pYzLg9PQ3ImJzPXXD5dzDla0j0VJVk/xGGNauqo9ZYLyEl4bDcmChZQHvS78MSHxE5Bm2pOQZ/IqtF5C+QFg==",
+      "dependencies": [
+        "@supabase/middleware",
+        "@supabase/supabase-js",
+        "jose"
+      ]
+    },
+    "@supabase/server@1.9.2_@supabase+supabase-js@2.120.0": {
       "integrity": "sha512-zkvU157ivZ268Ffs+2aEaYvavfchZ8IiB/Rt5tW4JTfew2JeX0TN46Do3XD5U8ganGhfAJr3BUsMHswY56+iLA==",
       "dependencies": [
         "@supabase/middleware",
@@ -133,14 +142,21 @@
         "tslib"
       ]
     },
-    "@supabase/supabase-js@2.118.0": {
-      "integrity": "sha512-FxI8UXMVC2UG7IkeiI8fuQZqq2oI3JeSuN8MPIC2RLVaoEAxKS0nqE6kii9Ewpq8f9gNPM6git1Y8f0vN/QLFw==",
+    "@supabase/storage-js@2.120.0": {
+      "integrity": "sha512-NzjmKCVs8WLrvxCoNM1ubIdxT1rOv3X9CtBp3u6/FhhFxJfbGEd56Z92LyfurBcGRv5avVgrnO4O8hS1tL7UNw==",
+      "dependencies": [
+        "iceberg-js",
+        "tslib"
+      ]
+    },
+    "@supabase/supabase-js@2.120.0": {
+      "integrity": "sha512-OYTEJXaNElU3rx1lyIIsaA2kiGGN0yKDCWRhoYfL528hHyHAjiHaQw8Hulte+xRTaUkYLOCs2USyaGiL9xgRlA==",
       "dependencies": [
         "@supabase/auth-js",
         "@supabase/functions-js",
         "@supabase/postgrest-js",
         "@supabase/realtime-js",
-        "@supabase/storage-js"
+        "@supabase/storage-js@2.120.0"
       ]
     },
     "@types/node-fetch@2.6.13": {
@@ -228,8 +244,8 @@
     "form-data-encoder@1.7.2": {
       "integrity": "sha512-qfqtYan3rxrnCk1VYaA4H+Ms9xdpPqvLZa6xmMgFvhO32x7/3J/ExcTd6qpxM0vH2GdMI+poehyBZvqfMTto8A=="
     },
-    "form-data@4.0.6": {
-      "integrity": "sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==",
+    "form-data@4.0.7": {
+      "integrity": "sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g==",
       "dependencies": [
         "asynckit",
         "combined-stream",
@@ -381,9 +397,10 @@
   "workspace": {
     "dependencies": [
       "jsr:@std/assert@1.0.19",
-      "jsr:@supabase/functions-js@2.119.2",
+      "jsr:@supabase/functions-js@2.120.0",
       "npm:@modelcontextprotocol/server@2.4.0",
       "npm:@sentry/deno@11.24.0",
+      "npm:@supabase/server@1.10.0",
       "npm:@supabase/server@1.9.2",
       "npm:fflate@0.8.3",
       "npm:standardwebhooks@1.3.0",
