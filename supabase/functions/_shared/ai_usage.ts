@@ -219,8 +219,6 @@ export function failureOf(error: unknown): AiFailure {
   return 'error';
 }
 
-export { keepAlive };
-
 /**
  * Records a call, with whether it gave what it was for when that is known, trying again a little
  * later twice if it fails, and logs it if every try does.

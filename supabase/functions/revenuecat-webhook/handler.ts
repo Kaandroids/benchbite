@@ -134,7 +134,7 @@ export async function handleRevenueCatEvent(
     try {
       plan = storePlanOf(await fetchSubscriber(userId));
     } catch (error) {
-      logError(`Reading a customer from RevenueCat failed (${event.type})`, error);
+      logError('Reading a customer from RevenueCat failed', error, { type: event.type });
       return new Response(null, { status: 500 });
     }
     if (plan.plan === 'granted') continue;
