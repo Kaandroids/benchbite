@@ -500,7 +500,7 @@ export const WRITE_TOOLS = [
     tool: writeTool({
       name: 'set_targets',
       description:
-        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories; and the calories may not be under the user's calorie floor, which the user can only go under in the app.",
+        "Sets the user's own daily targets, calories and grams of protein, carbs and fat, and puts them in use from today on, in place of the ones the app calculates. The macros' calories, protein and carbs 4 kcal a gram and fat 9, may not add up to more than the calories; and the calories may not be under the user's calorie floor, which the user can only go under in the app. Only the user goes back to the calculated ones, in the app under Nutrition, Goals, Calculated: tell them so before setting their own.",
       args: z.object({
         calories: z.number().int().min(800).max(6000),
         proteinG: z.number().int().min(0).max(500),

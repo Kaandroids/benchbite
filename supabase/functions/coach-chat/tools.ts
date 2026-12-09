@@ -511,7 +511,7 @@ const TOOLS = [
     name: 'propose_targets_change',
     proposes: 'targets',
     description:
-      "Proposes new daily calories and macros as the user's own targets, which the user applies or keeps as they are; it changes nothing itself. They count from today. Never under the calorie floor, and protein × 4 + carbs × 4 + fat × 9 must not exceed the calories.",
+      "Proposes new daily calories and macros as the user's own targets, which the user applies or keeps as they are; it changes nothing itself. They count from today. Never under the calorie floor, and protein × 4 + carbs × 4 + fat × 9 must not exceed the calories. Only the user goes back to the calculated ones, in the app under Nutrition, Goals, Calculated: tell them so.",
     args: z.object({
       calories: z.number().int().min(800).max(6000),
       proteinG: z.number().int().min(0),
