@@ -599,7 +599,10 @@ function setTargetIn(target: SetTarget, unit: WeightUnit) {
   };
 }
 
-/** An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061). */
+/**
+ * An exercise of an alternative not in use, as saved_workout() kept it (ADR 0061); get_workouts
+ * maps the exercises in use into it too, so that both list alike.
+ */
 type Kept = {
   exerciseId: string;
   sets: number;
@@ -607,7 +610,10 @@ type Kept = {
   restSeconds: number;
   /** As saved_workout() keeps it; missing on one on its own. */
   superset?: number;
-  /** The user's own, in kilograms; missing without them or on one kept before them (ADR 0138). */
+  /**
+   * The user's own, in kilograms (ADR 0138): missing on one kept without them or before them, null
+   * on an exercise in use without them.
+   */
   setTargets?: SetTarget[] | null;
 };
 
