@@ -84,9 +84,10 @@ if $store; then
 fi
 
 # An archive for the App Store has a build number of its own, higher with each upload: the minute
-# it is made, as 202612091530 (ADR 0213). Other builds keep the one of app.json.
+# it is made, in UTC so that the clock going back an hour in October cannot lower it, as
+# 202612091530 (ADR 0213).
 if $store; then
-  IOS_BUILD_NUMBER=$(date +%Y%m%d%H%M)
+  IOS_BUILD_NUMBER=$(date -u +%Y%m%d%H%M)
   export IOS_BUILD_NUMBER
   # Where Xcode's Organizer lists it, to be uploaded from there.
   ARCHIVE="$HOME/Library/Developer/Xcode/Archives/$(date +%F)/$SCHEME $IOS_BUILD_NUMBER.xcarchive"

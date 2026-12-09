@@ -246,7 +246,7 @@ above is, with the same `.env.production.local` and Sentry token
    ```
 
    It makes the checks of `pnpm build:ios:release`, gives the build the minute it is made as its
-   build number (`202612091530`), checks that the app and the watch app carry that same number,
+   build number, in UTC (`202612091530`), checks that the app and the watch app carry that same number,
    and opens the archive in Xcode's Organizer.
 
 3. In the Organizer, choose **Distribute App**, then **App Store Connect**, and upload. Xcode signs

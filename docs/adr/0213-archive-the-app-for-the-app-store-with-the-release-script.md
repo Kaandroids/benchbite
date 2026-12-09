@@ -19,10 +19,11 @@ number than the app.
 - **`pnpm build:ios:store` archives the release,** as `scripts/build-ios-release.sh --store`. It
   makes every check the release build makes, from the hosted project's address and key to the Test
   Store key, and builds with `xcodebuild archive` for any iPhone instead of installing on one.
-- **The build number is the minute the archive is made,** as `202612091530`. The script gives it
-  to Expo as `IOS_BUILD_NUMBER`, and `app.config.ts` sets `ios.buildNumber` from it for the release
-  alone. Expo writes it into the app, and the watch target takes the same, so the two always match.
-  The script checks both in the archive before it calls the archive done.
+- **The build number is the minute the archive is made, in UTC,** as `202612091530`, so that the
+  clock going back an hour cannot lower it. The script gives it to Expo as `IOS_BUILD_NUMBER`, and
+  `app.config.ts` sets `ios.buildNumber` from it for the release alone. Expo writes it into the app,
+  and the watch target takes the same, so the two always match. The script checks both in the
+  archive before it calls the archive done.
 - **The archive is kept where Xcode's Organizer lists it,** in `~/Library/Developer/Xcode/Archives`,
   and the script opens it there. **The maintainer uploads it by hand** with Distribute App, as ADR
   0161 says of the stores; Xcode signs it for distribution with the team's account.
