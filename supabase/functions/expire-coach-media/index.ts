@@ -4,8 +4,8 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
-import { handleExpireMedia } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handleExpireMedia } from './handler.ts';
 
 export default reported({
   // Only the scheduler calls it, with the project's secret API key in the apikey header, which

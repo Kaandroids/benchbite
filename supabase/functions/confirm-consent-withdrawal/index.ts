@@ -4,9 +4,9 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
+import { reported } from '../_shared/reporting.ts';
 import { siteUrl } from '../_shared/site.ts';
 import { handleWithdrawalConfirm } from './handler.ts';
-import { reported } from '../_shared/reporting.ts';
 
 export default reported({
   // As confirm-account-deletion (ADR 0094): the link's token is the proof, as people without the

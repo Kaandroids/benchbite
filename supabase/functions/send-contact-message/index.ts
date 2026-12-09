@@ -5,9 +5,9 @@ import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
+import { reported } from '../_shared/reporting.ts';
 import { siteUrl } from '../_shared/site.ts';
 import { handleContactForm } from './handler.ts';
-import { reported } from '../_shared/reporting.ts';
 
 export default reported({
   // Anyone can write, as the form is for people with or without the app: Turnstile and the limits

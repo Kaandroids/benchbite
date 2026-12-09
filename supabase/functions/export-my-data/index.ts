@@ -5,8 +5,8 @@ import { withSupabase } from '@supabase/server';
 
 import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
-import { handleExport } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handleExport } from './handler.ts';
 
 export default reported({
   // Only signed-in users can call it, guests too, and it exports only the user the token belongs

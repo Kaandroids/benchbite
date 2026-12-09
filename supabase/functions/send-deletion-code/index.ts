@@ -5,8 +5,8 @@ import { withSupabase } from '@supabase/server';
 import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
-import { handleSendCode } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handleSendCode } from './handler.ts';
 
 export default reported({
   // Only signed-in users can call it, and it sends only to the stored address of the user the

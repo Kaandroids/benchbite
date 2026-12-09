@@ -5,9 +5,9 @@ import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
+import { reported } from '../_shared/reporting.ts';
 import { siteUrl } from '../_shared/site.ts';
 import { handleExportRequest } from './handler.ts';
-import { reported } from '../_shared/reporting.ts';
 
 // The runtime's own global, which its imported type file does not declare for this check.
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };

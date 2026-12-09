@@ -4,10 +4,10 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
+import { reported } from '../_shared/reporting.ts';
 import { customerRemover } from '../_shared/revenuecat_customer.ts';
 import { siteUrl } from '../_shared/site.ts';
 import { handleDeletionConfirm } from './handler.ts';
-import { reported } from '../_shared/reporting.ts';
 
 export default reported({
   // The link's token is the proof, as people without the app have no session; it is long, random,

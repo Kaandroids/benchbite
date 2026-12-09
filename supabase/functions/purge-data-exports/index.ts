@@ -4,8 +4,8 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
-import { handlePurgeExports } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handlePurgeExports } from './handler.ts';
 
 export default reported({
   // Only the database calls it, from the scheduler or a withdrawal, with the project's secret API

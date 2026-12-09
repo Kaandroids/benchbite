@@ -4,8 +4,8 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withOAuthProtectedResource, withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
-import { handleMcpRequest } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handleMcpRequest } from './handler.ts';
 
 export default reported({
   // Without a token, the answer is 401 with where to sign in (RFC 9728), which the assistant

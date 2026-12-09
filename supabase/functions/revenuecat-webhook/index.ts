@@ -3,9 +3,9 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
+import { reported } from '../_shared/reporting.ts';
 import { handleRevenueCatEvent } from './handler.ts';
 import { subscriberFetcher } from './revenuecat.ts';
-import { reported } from '../_shared/reporting.ts';
 
 const secretKey = Deno.env.get('REVENUECAT_SECRET_KEY');
 

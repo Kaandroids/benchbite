@@ -6,8 +6,8 @@ import { withSupabase } from '@supabase/server';
 import { appUsersOnly } from '../_shared/app_user.ts';
 import { supportedOnly } from '../_shared/app_version.ts';
 import type { Database } from '../_shared/database.types.ts';
-import { handlePlanRequest } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handlePlanRequest } from './handler.ts';
 
 export default reported({
   // Only signed-in users, anonymous ones included, can call it. The database is read with the

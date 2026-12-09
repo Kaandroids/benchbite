@@ -8,7 +8,7 @@ import { MAX_TRAINING_DAYS, SESSION_MINUTES } from '../_shared/plan/limits.ts';
 import { buildPlan } from '../_shared/plan/plan.ts';
 import type { CatalogueEntry } from '../_shared/plan/types.ts';
 import { readJson, TOO_LARGE } from '../_shared/request.ts';
-import { reportError } from '../_shared/reporting.ts';
+import { logError } from '../_shared/supabase.ts';
 
 // The allowed values come from the generated database types, so a new enum value is accepted
 // as soon as the types are regenerated.
@@ -59,8 +59,7 @@ export async function handlePlanRequest(
     .from('plan_slot_exercises')
     .select('slot, exercise_id, requires, min_experience, priority, exercises (metrics)');
   if (error) {
-    console.error('Could not load the plan slot catalogue', error);
-    reportError('Could not load the plan slot catalogue', error);
+    logError('Could not load the plan slot catalogue', error);
     return Response.json({ error: 'catalogue_unavailable' }, { status: 500 });
   }
 

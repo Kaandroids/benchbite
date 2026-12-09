@@ -5,8 +5,8 @@ import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
-import { handleAuthEmail } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handleAuthEmail } from './handler.ts';
 
 export default reported({
   // Auth calls it, signed with the hook's secret, which the handler checks; it has no user's JWT,

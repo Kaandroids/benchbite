@@ -6,8 +6,8 @@ import { withSupabase } from '@supabase/server';
 import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
-import { handleContactSupport } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handleContactSupport } from './handler.ts';
 
 export default reported({
   // Only signed-in users, anonymous ones included, can call it. Reading the user's address and

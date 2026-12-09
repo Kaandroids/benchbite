@@ -5,8 +5,8 @@ import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
-import { handlePasswordEmail } from './handler.ts';
 import { reported } from '../_shared/reporting.ts';
+import { handlePasswordEmail } from './handler.ts';
 
 export default reported({
   // Only the database calls it, with the project's secret API key in the apikey header, which is
