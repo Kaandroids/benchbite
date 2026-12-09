@@ -145,19 +145,23 @@ export const tr: Messages = {
     troubleList: [
       {
         question: 'Premium gerektiğini söylüyor',
-        answer: 'Asistan bağlamak premium’un bir parçası. Uygulamada Ayarlar’dan premium’u başlat, sonra yeniden bağlan.',
+        answer:
+          'Asistan bağlamak premium’un bir parçası. Uygulamada Ayarlar’dan premium’u başlat, sonra yeniden bağlan.',
       },
       {
         question: 'Giriş tamamlanmıyor',
-        answer: 'Uygulamada kullandığın hesapla giriş yap. Misafirin henüz hesabı yok: önce uygulamada bir hesap oluştur.',
+        answer:
+          'Uygulamada kullandığın hesapla giriş yap. Misafirin henüz hesabı yok: önce uygulamada bir hesap oluştur.',
       },
       {
         question: 'Çalışmayı bıraktı ya da yeniden bağlanmamı istiyor',
-        answer: 'Benchbite’ı asistanının bağlayıcılarından kaldır ve yukarıdaki adresle yeniden ekle.',
+        answer:
+          'Benchbite’ı asistanının bağlayıcılarından kaldır ve yukarıdaki adresle yeniden ekle.',
       },
       {
         question: 'Bir yiyeceği ya da egzersizi bulamıyor',
-        answer: 'Uygulamada kullandığın dilde sor ya da İngilizce adını söyle. Bulamadığı bir yiyeceğin değerlerini tahmin edip senin yiyeceğin olarak kaydedebilir.',
+        answer:
+          'Uygulamada kullandığın dilde sor ya da İngilizce adını söyle. Bulamadığı bir yiyeceğin değerlerini tahmin edip senin yiyeceğin olarak kaydedebilir.',
       },
     ],
     stuck: 'Hâlâ olmadı mı?',

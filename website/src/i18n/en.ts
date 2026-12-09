@@ -143,19 +143,23 @@ export const en = {
     troubleList: [
       {
         question: 'It says I need premium',
-        answer: 'Connecting an assistant is part of premium. Start premium in the app under Settings, then connect again.',
+        answer:
+          'Connecting an assistant is part of premium. Start premium in the app under Settings, then connect again.',
       },
       {
         question: 'Signing in does not finish',
-        answer: 'Sign in with the account you use in the app. A guest has no account yet: create one in the app first.',
+        answer:
+          'Sign in with the account you use in the app. A guest has no account yet: create one in the app first.',
       },
       {
         question: 'It stopped working, or asks me to connect again',
-        answer: 'Remove Benchbite from your assistant’s connectors and add it again with the address above.',
+        answer:
+          'Remove Benchbite from your assistant’s connectors and add it again with the address above.',
       },
       {
         question: 'It cannot find a food or an exercise',
-        answer: 'Ask in the language you use in the app, or name it in English. For a food it cannot find, it can estimate the values and save it as your own food.',
+        answer:
+          'Ask in the language you use in the app, or name it in English. For a food it cannot find, it can estimate the values and save it as your own food.',
       },
     ],
     stuck: 'Still stuck?',

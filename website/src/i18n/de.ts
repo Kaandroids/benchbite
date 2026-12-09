@@ -145,19 +145,23 @@ export const de: Messages = {
     troubleList: [
       {
         question: 'Er sagt, ich brauche Premium',
-        answer: 'Einen Assistenten zu verbinden gehört zu Premium. Starte Premium in der App unter Einstellungen und verbinde ihn dann erneut.',
+        answer:
+          'Einen Assistenten zu verbinden gehört zu Premium. Starte Premium in der App unter Einstellungen und verbinde ihn dann erneut.',
       },
       {
         question: 'Die Anmeldung wird nicht fertig',
-        answer: 'Melde dich mit dem Konto an, das du in der App nutzt. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
+        answer:
+          'Melde dich mit dem Konto an, das du in der App nutzt. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
       },
       {
         question: 'Er funktioniert nicht mehr oder will neu verbunden werden',
-        answer: 'Entferne Benchbite aus den Konnektoren deines Assistenten und füge ihn mit der Adresse oben erneut hinzu.',
+        answer:
+          'Entferne Benchbite aus den Konnektoren deines Assistenten und füge ihn mit der Adresse oben erneut hinzu.',
       },
       {
         question: 'Er findet ein Lebensmittel oder eine Übung nicht',
-        answer: 'Frag in der Sprache, die du in der App nutzt, oder nenne es auf Englisch. Ein Lebensmittel, das er nicht findet, kann er schätzen und als dein eigenes speichern.',
+        answer:
+          'Frag in der Sprache, die du in der App nutzt, oder nenne es auf Englisch. Ein Lebensmittel, das er nicht findet, kann er schätzen und als dein eigenes speichern.',
       },
     ],
     stuck: 'Kommst du nicht weiter?',
