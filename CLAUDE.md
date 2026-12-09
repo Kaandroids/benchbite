@@ -33,6 +33,7 @@ pnpm format               # format with Prettier (format:check only verifies)
 pnpm test                 # Jest tests of the app
 pnpm e2e                  # Maestro flows on the iOS Simulator, against the local stack
 pnpm build:ios:release    # the release app, built and installed on a connected iPhone
+pnpm build:ios:store      # the release app, archived for the App Store (uploaded by hand)
 ```
 
 Run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` before every commit.
