@@ -9,8 +9,8 @@ export type LegalText = 'terms' | 'privacy';
  * users must accept again also need the server's row for the new version (ADR 0158).
  */
 export const AS_OF: Record<LegalText, string> = {
-  terms: '2026-12-07',
-  privacy: '2026-12-07',
+  terms: '2026-12-09',
+  privacy: '2026-12-09',
 };
 
 /** The language whose version prevails (terms § 13 (2)); the others are translations of it. */

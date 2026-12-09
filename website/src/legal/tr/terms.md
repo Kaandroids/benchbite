@@ -10,7 +10,7 @@
 
 **(1)** Kullanım sözleşmesi, bu koşulların geçerliliğini uygulamada kabul edip kurulumu tamamladığında kurulur.
 
-**(2)** Benchbite ile ücretsiz olarak antrenmanlarını ve öğünlerini kaydedebilir, bir antrenman planı ve kalori ve besin değeri hedefleri alabilir ve gelişimini görebilirsin. Premium (§ 6) bunlara yapay zekâ koçu Bite’ı (§ 5), daha fazla antrenmanı ve varyantı, arşivi ve ücretsiz kotanın ötesinde fotoğraftan öğün kaydını ekler. Güncel kapsamı uygulama gösterir. Sana yalnızca Premium’u mağazada açıkça satın alırsan bir maliyet doğar.
+**(2)** Benchbite ile ücretsiz olarak antrenmanlarını ve öğünlerini kaydedebilir, bir antrenman planı ve kalori ve besin değeri hedefleri alabilir ve gelişimini görebilirsin. Premium (§ 6) bunlara yapay zekâ koçu Bite’ı (§ 5), bir yapay zekâ asistanıyla bağlantıyı (§ 5a), daha fazla antrenmanı ve varyantı, arşivi ve ücretsiz kotanın ötesinde fotoğraftan öğün kaydını ekler. Güncel kapsamı uygulama gösterir. Sana yalnızca Premium’u mağazada açıkça satın alırsan bir maliyet doğar.
 
 **(3)** Benchbite’ı geliştirmeye devam ediyoruz ve senin için makul olduğu ölçüde, örneğin teknik gelişmeler, yeni yasal gereklilikler veya güvenlik nedenleriyle, özellikleri değiştirebiliriz. Bir değişiklik Premium’a erişimini önemsiz sayılamayacak ölçüde kısıtlıyorsa bunu sana en az 30 gün önceden bildiririz; bu durumda Premium’u ücretsiz olarak feshedebilirsin (§ 327r BGB); sona erme tarihinden sonrası için önceden ödenmiş süreye karşılık orantılı bir iade alırsın. Bu koşullar yeni ve değiştirilmiş özellikler için de geçerlidir.
 
@@ -57,6 +57,18 @@
 **(5)** Bite için her fatura ayı ve bunun içinde her hafta için bir kullanım kotası geçerlidir; uygulama bunun ne kadarının kaldığını gösterir. Kota dolduğunda Bite bir sonraki haftaya veya bir sonraki fatura ayına kadar kullanılamaz. Bite geçici olarak kullanılamayabilir, örneğin dil modelinin sağlayıcısına ulaşılamadığında veya tüm kullanıcıların toplam kullanımı için bir üst sınıra ulaşıldığında.
 
 **(6)** Bite’ı kendi yapay zekâ modellerini eğitmek veya altındaki teknolojiyi çıkarmak için kullanamazsın. İçeriklerinle yapay zekâ modelleri eğitmeyiz; dil modelinin sağlayıcısının bunları nasıl işlediğini gizlilik politikası düzenler.
+
+## § 5a Bağlı yapay zekâ asistanları
+
+**(1)** Premium ve bir hesapla Benchbite’ı seçtiğin bir üçüncü tarafın yapay zekâ asistanına bağlayabilirsin; örneğin Anthropic’in Claude’una veya OpenAI’ın ChatGPT’sine. Asistanı, sağlayıcısıyla yaptığın ayrı bir sözleşmeyle kullanırsın; bunun için bu koşullar değil, onun koşulları geçerlidir.
+
+**(2)** Bağlı bir asistan, Benchbite’taki verilerini okuyabilir ve onay sayfasının ve gizlilik politikasının belirttiği ölçüde değiştirebilir. Orada ona sormadan hareket etme izni vermediysen, kural olarak bir şeyi değiştirmeden önce sana sohbette sorar. Bir değişiklik, uygulamada ayrıca onay gerekmeden hemen geçerli olur. Neyi onayladığını veya neye izin verdiğini kontrol et. Asistanın cevaplarını ve değişikliklerini sağlayıcısı üretir; bunlar için § 4 (3) geçerlidir ve bunlardan biz sorumlu değiliz. § 10 (1) saklıdır.
+
+**(3)** Planının sınırları asistanın yaptığı değişiklikler için de geçerlidir. Antrenman başlatmak, bitirmek veya silmek, tarif silmek ve aboneliğini değiştirmek yalnızca uygulamadan yapılabilir.
+
+**(4)** Bağlantıyı istediğin zaman uygulamada veya asistanda kesebilirsin. Premium biterse asistan artık hiçbir şey okumaz ve değiştirmez. Sağlayıcıların asistanlarını sunup sunmayacağı veya bağlantıyı destekleyip desteklemeyeceği bizim elimizde değildir; § 9 kıyasen uygulanır.
+
+**(5)** § 7, bağlantı üzerinden kullanım için de geçerlidir. Bağlı bir asistanın senin kişisel kullanımın için yaptığı sorgular, § 7 (1) anlamında otomatik sorgulama değildir.
 
 ## § 6 Premium, deneme süresi ve uygulama mağazaları üzerinden satın alma
 

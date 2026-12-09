@@ -10,7 +10,7 @@
 
 **(1)** Der Nutzungsvertrag kommt zustande, wenn du der Geltung dieser Bedingungen in der App zustimmst und die Einrichtung abschließt.
 
-**(2)** Kostenlos kannst du mit Benchbite Trainings und Mahlzeiten festhalten, einen Trainingsplan und Kalorien- und Nährwertziele erhalten und deinen Verlauf sehen. Premium (§ 6) ergänzt den KI-Coach Bite (§ 5), mehr Trainings und Varianten, das Archiv und Mahlzeiten per Foto über das kostenlose Kontingent hinaus. Den jeweils aktuellen Umfang zeigt die App. Kosten entstehen dir nur, wenn du Premium im Store ausdrücklich kaufst.
+**(2)** Kostenlos kannst du mit Benchbite Trainings und Mahlzeiten festhalten, einen Trainingsplan und Kalorien- und Nährwertziele erhalten und deinen Verlauf sehen. Premium (§ 6) ergänzt den KI-Coach Bite (§ 5), die Verbindung mit einem KI-Assistenten (§ 5a), mehr Trainings und Varianten, das Archiv und Mahlzeiten per Foto über das kostenlose Kontingent hinaus. Den jeweils aktuellen Umfang zeigt die App. Kosten entstehen dir nur, wenn du Premium im Store ausdrücklich kaufst.
 
 **(3)** Wir entwickeln Benchbite weiter und dürfen Funktionen ändern, wenn das für dich zumutbar ist, etwa wegen technischer Entwicklung, neuer gesetzlicher Vorgaben oder aus Sicherheitsgründen. Beeinträchtigt eine Änderung deinen Zugang zu Premium mehr als unerheblich, teilen wir sie dir mindestens 30 Tage vorher mit, und du kannst Premium dann kostenfrei kündigen (§ 327r BGB); für im Voraus gezahlte Zeit nach dem Ende erhältst du eine anteilige Erstattung. Diese Bedingungen gelten auch für neue und geänderte Funktionen.
 
@@ -57,6 +57,18 @@
 **(5)** Für Bite gilt ein Nutzungskontingent je Abrechnungsmonat und darin je Woche; die App zeigt, wie viel davon übrig ist. Ist es aufgebraucht, steht Bite bis zur nächsten Woche oder bis zum nächsten Abrechnungsmonat nicht zur Verfügung. Bite kann vorübergehend ausfallen, etwa wenn der Anbieter des Sprachmodells nicht erreichbar ist oder eine Obergrenze für die Nutzung aller Nutzer zusammen erreicht ist.
 
 **(6)** Du darfst Bite nicht nutzen, um eigene KI-Modelle zu trainieren oder die zugrunde liegende Technik auszulesen. Wir trainieren keine KI-Modelle mit deinen Inhalten; wie der Anbieter des Sprachmodells sie verarbeitet, regelt die Datenschutzerklärung.
+
+## § 5a Verbundene KI-Assistenten
+
+**(1)** Mit Premium und einem Konto kannst du Benchbite mit einem KI-Assistenten eines Drittanbieters deiner Wahl verbinden, etwa Claude von Anthropic oder ChatGPT von OpenAI. Für die Nutzung des Assistenten schließt du einen eigenen Vertrag mit seinem Anbieter; dessen Bedingungen gelten dafür, nicht diese.
+
+**(2)** Ein verbundener Assistent kann deine Daten in Benchbite lesen und in dem Umfang ändern, den die Zustimmungsseite und die Datenschutzerklärung nennen. In der Regel fragt er dich im Chat, bevor er etwas ändert, es sei denn, du hast ihm dort erlaubt, ohne Nachfrage zu handeln. Eine Änderung gilt sofort, ohne weitere Bestätigung in der App. Prüfe, was du bestätigst oder erlaubst. Antworten und Änderungen des Assistenten erzeugt sein Anbieter; für sie gilt § 4 Abs. 3, und wir sind für sie nicht verantwortlich. § 10 Abs. 1 bleibt unberührt.
+
+**(3)** Die Grenzen deines Plans gelten auch für Änderungen durch den Assistenten. Ein Training starten, beenden oder löschen, Rezepte löschen und dein Abonnement ändern kann nur die App.
+
+**(4)** Du kannst die Verbindung jederzeit in der App oder im Assistenten trennen. Endet Premium, liest und ändert der Assistent nichts mehr. Ob und wann die Anbieter ihre Assistenten anbieten oder die Verbindung unterstützen, liegt nicht in unserer Hand; § 9 gilt entsprechend.
+
+**(5)** § 7 gilt auch für die Nutzung über die Verbindung. Was ein verbundener Assistent für deine persönliche Nutzung abfragt, ist kein automatisiertes Abfragen im Sinne von § 7 Abs. 1.
 
 ## § 6 Premium, Testzeitraum und Kauf über die App Stores
 
