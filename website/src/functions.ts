@@ -1,4 +1,5 @@
-// The address the forms post to, as src/functions-url.mjs reads it.
+// The address the forms post to, and the one an assistant connects to, as src/functions-url.mjs
+// reads them.
 import { functionsUrl, mcpUrl } from './functions-url.mjs';
 
 export const FUNCTIONS_URL = functionsUrl(import.meta.env.PUBLIC_FUNCTIONS_URL);

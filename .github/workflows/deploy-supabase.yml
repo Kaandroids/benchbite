@@ -109,7 +109,8 @@ jobs:
       # (ADR 0180): each kept once, in the repository's production environment. delete-account signs
       # its requests to Apple with the Sign in with Apple key (ADR 0187), its .p8 file kept as a
       # secret and put on one line here; the key's and the team's ids are no secrets. The connector
-      # goes by its short address, which the website forwards to it (ADR 0216). Written to a file
+      # goes by its short address, which the website forwards to it (ADR 0216): the same as
+      # MCP_ADDRESS in website/src/functions-url.mjs, which the two must keep. Written to a file
       # rather than given as an argument, so that they show in no command line.
       - name: Give the functions their secrets
         run: |
