@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds Benchbite itself, against the hosted project, and installs it on a connected iPhone
-# (docs/deployment.md, "Install on an iPhone"; ADR 0161):
+# Builds Benchbite itself, against the hosted project, and installs it on a connected iPhone, or
+# archives it for the App Store with --store (docs/deployment.md, "Install on an iPhone" and
+# "Upload to the App Store"; ADR 0161, ADR 0213):
 #
 #   pnpm build:ios:release                  # the one iPhone that is connected
 #   pnpm build:ios:release --device <udid>  # that iPhone, when more than one is
@@ -9,8 +10,8 @@
 #
 # It generates ios/ anew for the release, so run `pnpm native:dev` before the next development
 # build. Each step that went wrong by hand is checked here: the environment file of the hosted
-# project, the signing team, the Sentry token, the iPhone, which server the built app names, and
-# that it holds no Test Store key.
+# project, the signing team, the Sentry token, the iPhone, which server the built app names, that
+# it holds no Test Store key, and, for an archive, the build number of the app and its watch app.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -85,7 +86,7 @@ fi
 
 # An archive for the App Store has a build number of its own, higher with each upload: the minute
 # it is made, in UTC so that the clock going back an hour in October cannot lower it, as
-# 202612091530 (ADR 0213).
+# 202612091530 (ADR 0213). Other builds have none of their own, and Expo gives them 1.
 if $store; then
   IOS_BUILD_NUMBER=$(date -u +%Y%m%d%H%M)
   export IOS_BUILD_NUMBER

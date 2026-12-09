@@ -1,6 +1,7 @@
 // The app's config is app.json. This gives the development build an identity of its own, so that it
 // is installed beside a release build on the same phone rather than in its place (ADR 0096). A
-// release build is made with APP_VARIANT=production.
+// release build is made with APP_VARIANT=production, and an archive for the App Store also with
+// IOS_BUILD_NUMBER, its build number (ADR 0213).
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // Google's OAuth clients (ADR 0185), which are not secrets: the web client, whose id Google's
