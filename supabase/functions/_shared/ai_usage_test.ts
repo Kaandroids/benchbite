@@ -296,7 +296,7 @@ Deno.test('tries recording again, and logs it when every try fails', async () =>
     const answer = await aiModel(always.ctx, 'coach_chat').generate({ messages: [HI] });
 
     assertEquals([answer.parts, always.calls.length], [[], 5]);
-    assertEquals(logged, ['record_ai_usage: Connection reset']);
+    assertEquals(logged, ['record_ai_usage', { code: undefined, message: 'Connection reset' }]);
   } finally {
     console.error = error;
   }

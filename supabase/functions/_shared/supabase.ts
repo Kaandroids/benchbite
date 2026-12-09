@@ -13,5 +13,5 @@ export type Client = SupabaseContext<Database>['supabase'];
 export function logError(what: string, error: unknown): void {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
   console.error(what, { code, message: message ?? String(error) });
-  reportError(what, { code, message: message ?? String(error) });
+  reportError(what, error);
 }

@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/deno';
 import type { ErrorEvent, Exception } from '@sentry/deno';
 
 import { maskText } from './mask.ts';
+import { keepAlive } from './runtime.ts';
 
 /** Whether Sentry was started: undefined until the first report decides it. */
 let started: boolean | undefined;
@@ -67,8 +68,11 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   };
 }
 
-/** What failed as an Error: a database's error is an object with a code and a message. */
-function toError(error: unknown): Error {
+/**
+ * What failed as an Error: a thrown one as it is, with its own stack; a database's error, which is
+ * an object, from its code and message alone, as its details can repeat the row.
+ */
+export function toError(error: unknown): Error {
   if (error instanceof Error) return error;
   const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
   const text = [code, message].filter((part) => typeof part === 'string' && part).join(': ');
@@ -77,10 +81,7 @@ function toError(error: unknown): Error {
 
 /** Sends what Sentry holds without holding up the answer, which the runtime lets finish first. */
 function flush() {
-  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(promise: Promise<unknown>): void } })
-    .EdgeRuntime;
-  const sent = Sentry.flush(2000);
-  if (runtime) runtime.waitUntil(sent);
+  keepAlive(Sentry.flush(2000));
 }
 
 /** Reports an error, with `what` the code was doing, masked, as the tag that tells reports apart. */
@@ -88,6 +89,9 @@ export function reportError(what: string, error: unknown): void {
   if (!start()) return;
   Sentry.withScope((scope) => {
     scope.setTag('where', maskText(what));
+    // Failures logged from one line share a stack: what the code was doing tells them apart, so
+    // that each kind is an issue of its own, with an email of its own.
+    scope.setFingerprint(['{{ default }}', maskText(what)]);
     Sentry.captureException(toError(error));
   });
   flush();
@@ -98,9 +102,17 @@ export function reportProblem(what: string): void {
   if (!start()) return;
   Sentry.withScope((scope) => {
     scope.setTag('where', maskText(what));
+    scope.setFingerprint(['{{ default }}', maskText(what)]);
     Sentry.captureMessage(maskText(what), 'error');
   });
   flush();
+}
+
+/** Logs a problem with its details, and reports it without them, which may name the person. */
+export function logProblem(what: string, details?: Record<string, unknown>): void {
+  if (details) console.error(what, details);
+  else console.error(what);
+  reportProblem(what);
 }
 
 /** A function's entry, as it exports it: Edge Runtime calls its fetch with each request. */

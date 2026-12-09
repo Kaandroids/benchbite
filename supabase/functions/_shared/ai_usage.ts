@@ -3,7 +3,7 @@
 // it may cost aside, and records what it used, however the request ends. The database knows the
 // prices and the limit; a function only reports tokens.
 import type { Database } from './database.types.ts';
-import type { Client as SupabaseClient } from './supabase.ts';
+import { type Client as SupabaseClient, logError } from './supabase.ts';
 import {
   type LanguageModel,
   languageModel,
@@ -16,7 +16,7 @@ import {
   type Task,
   type Usage,
 } from './llm/mod.ts';
-import { reportError } from './reporting.ts';
+import { keepAlive } from './runtime.ts';
 
 export type AiAccessReason = Database['public']['Enums']['ai_access_reason'];
 type AiCall = Database['public']['CompositeTypes']['ai_call'];
@@ -219,16 +219,7 @@ export function failureOf(error: unknown): AiFailure {
   return 'error';
 }
 
-/**
- * Keeps the Edge Function's worker alive until `work` is done, also after its response ended, as
- * when the app closed a stream.
- */
-export function keepAlive<T>(work: Promise<T>): Promise<T> {
-  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(work: Promise<unknown>): void } })
-    .EdgeRuntime;
-  runtime?.waitUntil(work);
-  return work;
-}
+export { keepAlive };
 
 /**
  * Records a call, with whether it gave what it was for when that is known, trying again a little
@@ -258,8 +249,7 @@ async function record(
     if (wait === undefined) {
       // Logged, not thrown: the request's own result or error matters more to the caller. A call
       // never recorded is counted at its most once it is left behind.
-      console.error(`record_ai_usage: ${error.message}`);
-      reportError('record_ai_usage', error);
+      logError('record_ai_usage', error);
     } else {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }

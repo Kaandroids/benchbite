@@ -1,7 +1,14 @@
 import { assertEquals, assertRejects } from '@std/assert';
 import type { ErrorEvent } from '@sentry/deno';
 
-import { reported, reportError, reportProblem, scrubEvent } from './reporting.ts';
+import {
+  logProblem,
+  reported,
+  reportError,
+  reportProblem,
+  scrubEvent,
+  toError,
+} from './reporting.ts';
 
 Deno.test('keeps of an event only what tells where the code failed, masked', () => {
   const event = {
@@ -49,3 +56,26 @@ Deno.test(
     );
   },
 );
+
+Deno.test('reports a thrown error as it is, with its own type and stack', () => {
+  const thrown = new TypeError('bad');
+  assertEquals(toError(thrown), thrown);
+});
+
+Deno.test(
+  "makes a database's error an Error from its code and message, without its details",
+  () => {
+    const made = toError({
+      code: '23514',
+      message: 'check violated',
+      details: 'Failing row (82.5)',
+    });
+    assertEquals(made.message, '23514: check violated');
+    assertEquals(made.message.includes('82.5'), false);
+  },
+);
+
+Deno.test('logs a problem with its details, and does not throw without a DSN', () => {
+  logProblem('A secret is not set');
+  logProblem('Apple did not revoke the token', { status: 400 });
+});
