@@ -113,6 +113,60 @@ export const de: Messages = {
     ],
     after:
       'Der Assistent liest und ändert dann deine Daten, wenn du ihn darum bittest. Du siehst ihn in der App unter Einstellungen, Verbundene Assistenten, wo du ihn jederzeit trennen kannst.',
+    abilities: 'Was er kann',
+    abilityList: [
+      {
+        title: 'Training',
+        text: 'Deinen Plan, deine Workouts Woche für Woche, deine Rekorde und deine Herzfrequenz lesen. Ein Workout und seine Alternativen anlegen oder ändern.',
+      },
+      {
+        title: 'Ernährung',
+        text: 'Lesen, was du an einem Tag gegessen hast, eine Mahlzeit aus einer Beschreibung oder einem Foto eintragen, einen Eintrag korrigieren oder löschen und Rezepte und Favoriten speichern.',
+      },
+      {
+        title: 'Gewicht und Ziele',
+        text: 'Dein Gewicht lesen und eintragen und deine täglichen Kalorien und Makros lesen oder festlegen.',
+      },
+      {
+        title: 'Deine Woche',
+        text: 'Eine Woche zusammenfassen: erledigte und verpasste Workouts, Kalorien, Protein und Gewicht.',
+      },
+    ],
+    limits:
+      'Er fragt dich, bevor er etwas einträgt, ändert oder löscht, und die App kennzeichnet, was er getan hat. Er kann dein Konto nicht löschen, dein Abo nicht ändern und dein Passwort nicht sehen.',
+    tryAsking: 'Frag ihn zum Beispiel',
+    prompts: [
+      'Wie lief mein Training diese Woche, und was habe ich verpasst?',
+      'Ich hatte zwei Eier und eine Scheibe Toast zum Frühstück. Trag das ein.',
+      'Esse ich genug Protein für mein Ziel? Schau dir die letzten fünf Tage an.',
+      'Leg eine Version meines Push-Workouts für zu Hause an, nur mit Kurzhanteln.',
+    ],
+    trouble: 'Wenn etwas nicht klappt',
+    troubleList: [
+      {
+        question: 'Er sagt, ich brauche Premium',
+        answer: 'Einen Assistenten zu verbinden gehört zu Premium. Starte Premium in der App unter Einstellungen und verbinde ihn dann erneut.',
+      },
+      {
+        question: 'Die Anmeldung wird nicht fertig',
+        answer: 'Melde dich mit dem Konto an, das du in der App nutzt. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
+      },
+      {
+        question: 'Er funktioniert nicht mehr oder will neu verbunden werden',
+        answer: 'Entferne Benchbite aus den Konnektoren deines Assistenten und füge ihn mit der Adresse oben erneut hinzu.',
+      },
+      {
+        question: 'Er findet ein Lebensmittel oder eine Übung nicht',
+        answer: 'Frag in der Sprache, die du in der App nutzt, oder nenne es auf Englisch. Ein Lebensmittel, das er nicht findet, kann er schätzen und als dein eigenes speichern.',
+      },
+    ],
+    stuck: 'Kommst du nicht weiter?',
+    stuckBefore: 'Schreib uns auf der ',
+    stuckLink: 'Support-Seite',
+    stuckAfter: ' und sag uns, welchen Assistenten du nutzt.',
+    privacyBefore: 'Wie deine Daten behandelt werden, wenn ein Assistent verbunden ist: ',
+    privacyLink: 'Datenschutzerklärung',
+    privacyAfter: ', Abschnitt 7a.',
   },
   support: {
     title: 'Wie können wir helfen?',

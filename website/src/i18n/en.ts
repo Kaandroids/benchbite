@@ -111,6 +111,60 @@ export const en = {
     ],
     after:
       'The assistant then reads and changes your data when you ask it to. You see it in the app under Settings, Connected assistants, where you can disconnect it at any time.',
+    abilities: 'What it can do',
+    abilityList: [
+      {
+        title: 'Training',
+        text: 'Read your plan, your workouts week by week, your records and your heart rate. Create or change a workout and its alternatives.',
+      },
+      {
+        title: 'Eating',
+        text: 'Read what you ate on a day, log a meal from a description or a photo, correct or delete an entry, and save recipes and favourites.',
+      },
+      {
+        title: 'Weight and targets',
+        text: 'Read and log your weight, and read or set your daily calories and macros.',
+      },
+      {
+        title: 'Your week',
+        text: 'Sum up a week: workouts done and missed, calories, protein and weight.',
+      },
+    ],
+    limits:
+      'It asks you before it logs, changes or deletes anything, and the app marks what it did. It cannot delete your account, change your subscription or see your password.',
+    tryAsking: 'Try asking',
+    prompts: [
+      'How did my training go this week, and what did I miss?',
+      'I had two eggs and a slice of toast for breakfast. Log it.',
+      'Am I eating enough protein for my target? Look at the last five days.',
+      'Add a home version of my Push workout with dumbbells only.',
+    ],
+    trouble: 'If something goes wrong',
+    troubleList: [
+      {
+        question: 'It says I need premium',
+        answer: 'Connecting an assistant is part of premium. Start premium in the app under Settings, then connect again.',
+      },
+      {
+        question: 'Signing in does not finish',
+        answer: 'Sign in with the account you use in the app. A guest has no account yet: create one in the app first.',
+      },
+      {
+        question: 'It stopped working, or asks me to connect again',
+        answer: 'Remove Benchbite from your assistant’s connectors and add it again with the address above.',
+      },
+      {
+        question: 'It cannot find a food or an exercise',
+        answer: 'Ask in the language you use in the app, or name it in English. For a food it cannot find, it can estimate the values and save it as your own food.',
+      },
+    ],
+    stuck: 'Still stuck?',
+    stuckBefore: 'Write to us on the ',
+    stuckLink: 'support page',
+    stuckAfter: ', and say which assistant you use.',
+    privacyBefore: 'How your data is handled when an assistant is connected: ',
+    privacyLink: 'privacy policy',
+    privacyAfter: ', section 7a.',
   },
   support: {
     title: 'How can we help?',
