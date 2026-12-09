@@ -5,6 +5,7 @@
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@supabase/functions-js@2.119.2": "2.119.2",
     "npm:@modelcontextprotocol/server@2.4.0": "2.4.0",
+    "npm:@sentry/deno@11.24.0": "11.24.0",
     "npm:@supabase/server@1.9.2": "1.9.2_@supabase+supabase-js@2.118.0",
     "npm:@supabase/storage-js@2": "2.118.0",
     "npm:fflate@0.8.3": "0.8.3",
@@ -41,6 +42,43 @@
       "dependencies": [
         "@modelcontextprotocol/core",
         "zod"
+      ]
+    },
+    "@opentelemetry/api@1.10.0": {
+      "integrity": "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ=="
+    },
+    "@sentry/conventions@0.37.0": {
+      "integrity": "sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ=="
+    },
+    "@sentry/core@11.24.0": {
+      "integrity": "sha512-iDz/1vLF9CmJlZhhiK8I8lr6T2F0o+1A6SiniP65rnYc/3HmYJkwIeQtEGoDLN7KnHwAHH3UQKCMqz44/gzgAA==",
+      "dependencies": [
+        "@sentry/conventions"
+      ]
+    },
+    "@sentry/deno@11.24.0": {
+      "integrity": "sha512-t9BSwSX1Q2g0sLdgli/wGHs0SWxqKQOXoYijlhnqAgkTV9Svd2eadPtSRSu4bULQYwrWKZdRMMB8rXG/ZK+fjQ==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@sentry/conventions",
+        "@sentry/core",
+        "@sentry/server-runtime-injection",
+        "@sentry/server-utils"
+      ]
+    },
+    "@sentry/server-runtime-injection@11.24.0": {
+      "integrity": "sha512-5yxQA35oTaYi2GnHWyobGT1hOBPCBBz0MJ6wV7elCZ9mW+Cf0Q8I+jJVjL6X5J52AeDMQKDQbNFL1JFWjxzx3g==",
+      "dependencies": [
+        "@sentry/core",
+        "@sentry/server-utils"
+      ]
+    },
+    "@sentry/server-utils@11.24.0": {
+      "integrity": "sha512-ZdG409H/Bi/FES6IpkYB+3UcDH9RyzwGBGpCqVrtKdrKE9dP6QWrrpDkNzSpKELCABE1qwX5XfJJEvWryMilwA==",
+      "dependencies": [
+        "@opentelemetry/api",
+        "@sentry/conventions",
+        "@sentry/core"
       ]
     },
     "@stablelib/base64@1.0.1": {
@@ -345,6 +383,7 @@
       "jsr:@std/assert@1.0.19",
       "jsr:@supabase/functions-js@2.119.2",
       "npm:@modelcontextprotocol/server@2.4.0",
+      "npm:@sentry/deno@11.24.0",
       "npm:@supabase/server@1.9.2",
       "npm:fflate@0.8.3",
       "npm:standardwebhooks@1.3.0",
