@@ -60,15 +60,15 @@
 
 ## § 5a Bağlı yapay zekâ asistanları
 
-**(1)** Premium ve bir hesapla Benchbite’ı bir üçüncü tarafın yapay zekâ asistanına bağlayabilirsin; şu an Anthropic’in Claude’una veya OpenAI’ın ChatGPT’sine. Asistanı, sağlayıcısıyla yaptığın ayrı bir sözleşmeyle kullanırsın; bunun için bu koşullar değil, onun koşulları geçerlidir.
+**(1)** Premium ve bir hesapla Benchbite’ı seçtiğin bir üçüncü tarafın yapay zekâ asistanına bağlayabilirsin; örneğin Anthropic’in Claude’una veya OpenAI’ın ChatGPT’sine. Asistanı, sağlayıcısıyla yaptığın ayrı bir sözleşmeyle kullanırsın; bunun için bu koşullar değil, onun koşulları geçerlidir.
 
-**(2)** Bağlı bir asistan, Benchbite’taki verilerini okuyabilir ve onay sayfasının ve gizlilik politikasının belirttiği ölçüde değiştirebilir. Bir şeyi değiştirmeden önce sana sohbette sorar; orada onaylarsan değişiklik, uygulamada ayrıca onay gerekmeden hemen geçerli olur. Neyi onayladığını kontrol et. Asistanın cevaplarını ve değişikliklerini sağlayıcısı üretir; bunlar için § 4 (3) geçerlidir ve bunlardan biz sorumlu değiliz. § 10 (1) saklıdır.
+**(2)** Bağlı bir asistan, Benchbite’taki verilerini okuyabilir ve onay sayfasının ve gizlilik politikasının belirttiği ölçüde değiştirebilir. Orada ona sormadan hareket etme izni vermediysen, kural olarak bir şeyi değiştirmeden önce sana sohbette sorar. Bir değişiklik, uygulamada ayrıca onay gerekmeden hemen geçerli olur. Neyi onayladığını veya neye izin verdiğini kontrol et. Asistanın cevaplarını ve değişikliklerini sağlayıcısı üretir; bunlar için § 4 (3) geçerlidir ve bunlardan biz sorumlu değiliz. § 10 (1) saklıdır.
 
 **(3)** Planının sınırları asistanın yaptığı değişiklikler için de geçerlidir. Antrenman başlatmak, bitirmek veya silmek, tarif silmek ve aboneliğini değiştirmek yalnızca uygulamadan yapılabilir.
 
-**(4)** Bağlantıyı istediğin zaman uygulamada veya asistanda kesebilirsin. Premium biterse asistan artık hiçbir şey okumaz ve değiştirmez. Anthropic veya OpenAI’ın asistanlarını sunup sunmayacağı veya bağlantıyı destekleyip desteklemeyeceği bizim elimizde değildir; § 9 kıyasen uygulanır.
+**(4)** Bağlantıyı istediğin zaman uygulamada veya asistanda kesebilirsin. Premium biterse asistan artık hiçbir şey okumaz ve değiştirmez. Sağlayıcıların asistanlarını sunup sunmayacağı veya bağlantıyı destekleyip desteklemeyeceği bizim elimizde değildir; § 9 kıyasen uygulanır.
 
-**(5)** Bağlantıyı, Benchbite’ı kişisel kullanımını aşan ölçüde otomatik olarak sorgulamak veya başka kullanıcıların verilerini elde etmek için kullanamazsın.
+**(5)** § 7, bağlantı üzerinden kullanım için de geçerlidir.
 
 ## § 6 Premium, deneme süresi ve uygulama mağazaları üzerinden satın alma
 

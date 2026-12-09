@@ -60,15 +60,15 @@
 
 ## § 5a Verbundene KI-Assistenten
 
-**(1)** Mit Premium und einem Konto kannst du Benchbite mit einem KI-Assistenten eines Drittanbieters verbinden, derzeit Claude von Anthropic oder ChatGPT von OpenAI. Für die Nutzung des Assistenten schließt du einen eigenen Vertrag mit seinem Anbieter; dessen Bedingungen gelten dafür, nicht diese.
+**(1)** Mit Premium und einem Konto kannst du Benchbite mit einem KI-Assistenten eines Drittanbieters deiner Wahl verbinden, etwa Claude von Anthropic oder ChatGPT von OpenAI. Für die Nutzung des Assistenten schließt du einen eigenen Vertrag mit seinem Anbieter; dessen Bedingungen gelten dafür, nicht diese.
 
-**(2)** Ein verbundener Assistent kann deine Daten in Benchbite lesen und in dem Umfang ändern, den die Zustimmungsseite und die Datenschutzerklärung nennen. Er fragt dich im Chat, bevor er etwas ändert; bestätigst du dort, gilt die Änderung sofort, ohne weitere Bestätigung in der App. Prüfe, was du bestätigst. Antworten und Änderungen des Assistenten erzeugt sein Anbieter; für sie gilt § 4 Abs. 3, und wir sind für sie nicht verantwortlich. § 10 Abs. 1 bleibt unberührt.
+**(2)** Ein verbundener Assistent kann deine Daten in Benchbite lesen und in dem Umfang ändern, den die Zustimmungsseite und die Datenschutzerklärung nennen. In der Regel fragt er dich im Chat, bevor er etwas ändert, es sei denn, du hast ihm dort erlaubt, ohne Nachfrage zu handeln. Eine Änderung gilt sofort, ohne weitere Bestätigung in der App. Prüfe, was du bestätigst oder erlaubst. Antworten und Änderungen des Assistenten erzeugt sein Anbieter; für sie gilt § 4 Abs. 3, und wir sind für sie nicht verantwortlich. § 10 Abs. 1 bleibt unberührt.
 
 **(3)** Die Grenzen deines Plans gelten auch für Änderungen durch den Assistenten. Ein Training starten, beenden oder löschen, Rezepte löschen und dein Abonnement ändern kann nur die App.
 
-**(4)** Du kannst die Verbindung jederzeit in der App oder im Assistenten trennen. Endet Premium, liest und ändert der Assistent nichts mehr. Ob und wann Anthropic oder OpenAI ihre Assistenten anbieten oder die Verbindung unterstützen, liegt nicht in unserer Hand; § 9 gilt entsprechend.
+**(4)** Du kannst die Verbindung jederzeit in der App oder im Assistenten trennen. Endet Premium, liest und ändert der Assistent nichts mehr. Ob und wann die Anbieter ihre Assistenten anbieten oder die Verbindung unterstützen, liegt nicht in unserer Hand; § 9 gilt entsprechend.
 
-**(5)** Du darfst die Verbindung nicht nutzen, um Benchbite automatisiert in einem Umfang abzufragen, der über deine persönliche Nutzung hinausgeht, oder um Daten anderer Nutzer zu erlangen.
+**(5)** § 7 gilt auch für die Nutzung über die Verbindung.
 
 ## § 6 Premium, Testzeitraum und Kauf über die App Stores
 
