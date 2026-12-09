@@ -12,6 +12,7 @@ import { type WeightUnit } from '../_shared/coach/units.ts';
 import { type Language, LANGUAGES, languageOf } from '../_shared/prompt.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { INSTRUCTIONS } from './instructions.ts';
+import { TOOL_TITLES } from './titles.ts';
 import { WRITE_TOOLS } from './write_tools.ts';
 
 export type McpDeps = {
@@ -83,11 +84,17 @@ export function failure(error: unknown): ToolFailure {
 const TOOLS = [
   ...READ_TOOLS.map((tool) => ({
     tool,
-    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    annotations: {
+      title: TOOL_TITLES[tool.name],
+      readOnlyHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
   })),
   ...WRITE_TOOLS.map(({ tool, destructive }) => ({
     tool,
     annotations: {
+      title: TOOL_TITLES[tool.name],
       readOnlyHint: false,
       destructiveHint: destructive,
       idempotentHint: false,
@@ -150,6 +157,7 @@ export function handleMcpRequest(req: Request, deps: McpDeps): Promise<Response>
       server.registerTool(
         tool.name,
         {
+          title: annotations.title,
           description: tool.description,
           inputSchema: (tool.args as z.ZodObject).safeExtend(CONNECTOR_ARGS),
           annotations,

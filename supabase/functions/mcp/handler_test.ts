@@ -111,6 +111,22 @@ Deno.test("lists Bite's read tools, then the writes, without reading the databas
   assertEquals(asked, []);
 });
 
+Deno.test('gives every tool a title, as the directories ask', async () => {
+  const { supabase } = database(true);
+  const { tools } = await resultOf(
+    await handleMcpRequest(rpc('tools/list'), { supabase, claims: ASSISTANT }),
+  );
+  const titled = (tool: { name: string; title?: string; annotations: { title?: string } }) => [
+    tool.name,
+    Boolean(tool.title) && tool.title === tool.annotations.title,
+  ];
+  assertEquals(
+    tools.map(titled).filter(([, has]: [string, boolean]) => !has),
+    [],
+  );
+  assertEquals(new Set(tools.map((tool: { title: string }) => tool.title)).size, tools.length);
+});
+
 Deno.test('a tool says premium has ended, and reads nothing else', async () => {
   const { supabase, asked } = database(false);
   const result = await resultOf(
