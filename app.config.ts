@@ -22,10 +22,18 @@ const withGoogle = (app: ExpoConfig, iosClientId: string): ExpoConfig => ({
   ],
 });
 
+// The build number an archive for the App Store is given, as `pnpm build:ios:store` sets it: the
+// app's and the watch app's, which must be the same and higher with each upload (ADR 0213).
+const withBuildNumber = (app: ExpoConfig, buildNumber: string | undefined): ExpoConfig =>
+  buildNumber ? { ...app, ios: { ...app.ios, buildNumber } } : app;
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   if (process.env.APP_VARIANT === 'production') {
-    return withGoogle(app, GOOGLE_IOS_CLIENT_IDS.production);
+    return withGoogle(
+      withBuildNumber(app, process.env.IOS_BUILD_NUMBER),
+      GOOGLE_IOS_CLIENT_IDS.production,
+    );
   }
   return withGoogle(
     {
