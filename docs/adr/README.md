@@ -231,3 +231,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0213](0213-archive-the-app-for-the-app-store-with-the-release-script.md) | Archive the app for the App Store with the release script                               | Accepted                                             |
 | [0214](0214-declare-purchase-history-for-the-apps-working-only.md)        | Declare purchase history for the app's working only                                     | Accepted                                             |
 | [0215](0215-report-the-edge-functions-errors-to-sentry.md)                | Report the Edge Functions' errors to Sentry                                             | Accepted                                             |
+| [0216](0216-give-the-connector-a-short-address.md)                        | Give the connector a short address                                                      | Accepted                                             |

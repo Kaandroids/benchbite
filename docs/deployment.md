@@ -149,6 +149,14 @@ To set it up once:
    [ADR 0146](adr/0146-withdraw-a-consent-from-the-website.md),
    [ADR 0148](adr/0148-export-a-users-data-from-the-website.md)). The workflow stops without it.
 
+4. Add `mcp.benchbite.com` as a domain alias of the project (Domain management → Add a domain), with
+   a `CNAME` record `mcp` → the project's `netlify.app` address at the domain's DNS. It is the
+   connector's address, which the built `_redirects` forwards to the `mcp` function; the Deploy
+   Supabase workflow gives the function the same address as `MCP_RESOURCE_URL`
+   ([ADR 0216](adr/0216-give-the-connector-a-short-address.md)). Check it after a deploy:
+   `curl -si https://mcp.benchbite.com/oauth-protected-resource` answers with
+   `"resource":"https://mcp.benchbite.com"`.
+
 The token reaches the whole Netlify account, so replace it if it may have leaked. Before the site
 goes live, add the phone number and VAT ID to the imprint (#844) and remove the `X-Robots-Tag` line from `website/public/_headers`, which keeps search
 engines away.
