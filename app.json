@@ -8,6 +8,7 @@
     "scheme": "benchbite",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "appStoreUrl": "https://apps.apple.com/app/id6844125188",
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/ios-icon-dark.png",
