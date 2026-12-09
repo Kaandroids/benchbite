@@ -9,7 +9,7 @@ The controller responsible for processing your data is Kaan Kara, Geibelstraße 
 - We process your data to provide Benchbite to you: your training plan, your targets, your log and, with Premium, the AI coach Bite.
 - Much of this data is health data. We only process it with your explicit consent, which you can withdraw at any time.
 - We show no ads, use no tracking or analytics tools and do not sell your data.
-- Only you see your data. You can delete it in the app at any time.
+- Only you see your data, and an AI assistant you connect yourself. You can delete it in the app at any time.
 
 ## 3. Use as a guest and with an account
 
@@ -46,6 +46,18 @@ The legal basis is your explicit consent (Art. 9 (2) (a) GDPR), which we ask for
 
 Google processes the data on our behalf within the member states of the EU and, under Google Cloud’s terms, does not use it to train its models. Google keeps requests in a cache for up to 24 hours to answer faster, and stores requests flagged by its automated abuse detection for up to 90 days; authorised Google staff can view these. We do not use your chats to train AI models ourselves. Bite’s answers and the estimated nutritional values are generated automatically and may be wrong (terms of use § 4).
 
+## 7a. Connected AI assistants (Claude, ChatGPT)
+
+With Premium and an account, you can connect Benchbite with an AI assistant, currently Claude from Anthropic or ChatGPT from OpenAI. You start the connection yourself in the assistant: it takes you to our website, where you sign in with your account and see which assistant asks for access, what it can see and change, and that your data goes to its provider. Only when you agree there does the connection exist.
+
+The assistant can then read: your plan and your workouts with sets and records, the heart rate of your workouts, your meals, recipes, own foods and favourites, your weight, your targets and the goal they are calculated from, and your units. It can log meals and your weight and correct or delete meals, create, change and archive workouts and versions of a workout, save and change recipes, change your favourites and set your targets. It cannot start, finish or delete a workout, delete recipes or change your subscription. It sees neither your year of birth, your height nor your sex, nor your chats with Bite or Bite’s notebook.
+
+What the assistant changes applies at once, after it has asked you in the chat. For meals, weight, workouts and targets, we keep which assistant last logged or changed them, so that the app can show you. We also store the connection with the assistant’s name and the day you connected it, and the assistant’s sign-in for as long as the connection exists.
+
+The legal basis is your explicit consent (Art. 9 (2) (a) GDPR), which you give on the consent page. What the assistant reads, we transfer to its provider, whom you chose yourself. Anthropic and OpenAI process this data as controllers of their own under their terms and privacy notices, also in the USA; whether they use your chats to train their models depends on your settings there. We have no influence on this processing.
+
+You can disconnect at any time in the app under Settings → Privacy, or remove the connection in the assistant. After that, the assistant receives no new data; a sign-in already given expires within an hour at the latest. If your Premium ends, the assistant reads and changes nothing more, even if it stays connected. What it logged stays part of your log until you delete it. What is already with the provider, you delete there.
+
 ## 8. Emails
 
 We send you emails with codes or links to confirm your account, reset your password, delete your account, withdraw a consent or export your data. When you save a password for your account for the first time, we welcome you by email; if your password changes later, we write to you so that you notice if it was not you. For this, we process your email address based on the contract of use (Art. 6 (1) (b) GDPR). They are sent through Lettermint. We only send marketing emails if you have separately agreed to them.
@@ -72,7 +84,7 @@ Our website benchbite.com is hosted by Netlify. When you visit it, Netlify proce
 
 ## 12. Who receives your data
 
-We only pass your data on to service providers that process it on our behalf and are bound by our instructions (Art. 28 GDPR), and to Apple and Google for sign-in and purchases.
+We only pass your data on to service providers that process it on our behalf and are bound by our instructions (Art. 28 GDPR), and to Apple and Google for sign-in and purchases. If you connect an AI assistant (section 7a), we transfer the data it reads to its provider, who processes it as a controller of its own.
 
 | Recipient                                                          | Purpose                                                                         | Seat and place of processing              | Safeguard for third countries                                                                        |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -85,29 +97,34 @@ We only pass your data on to service providers that process it on our behalf and
 | Cloudflare, Inc.                                                   | Protection against bots at registration, sign-in and codes (Turnstile)          | USA                                       | EU-US Data Privacy Framework; otherwise standard contractual clauses in the Data Processing Addendum |
 | RevenueCat, Inc.                                                   | Managing Premium purchases and fetching the store’s prices                      | USA                                       | Standard contractual clauses in RevenueCat’s Data Processing Addendum                                |
 | Apple, Google                                                      | Sign-in with Apple or Google and Premium purchases, as controllers of their own | USA, Ireland                              | under their terms                                                                                    |
+| Anthropic (Claude), OpenAI (ChatGPT)                               | The AI assistant you connect, as controllers of their own                       | USA, Ireland                              | under their terms; transfer at your request                                                          |
 
 ## 13. Transfers to third countries
 
 Some service providers are based in the USA or in Singapore. Where data can reach these countries, we safeguard the transfer through the recipient’s certification under the EU-US Data Privacy Framework (Art. 45 GDPR) or through the European Commission’s standard contractual clauses (Art. 46 (2) (c) GDPR). You can get a copy of the clauses on request. Even with these safeguards, it cannot be ruled out that authorities in these countries access data.
 
+To the provider of an AI assistant you connect, we transfer data because you request it with the connection (section 7a).
+
 ## 14. How long we keep your data
 
-| Data                                                              | How long                                                                                                                                                                                  |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Guest account with all its data                                   | Until you delete it, at most until 90 days after it was last used                                                                                                                         |
-| Account with all its data                                         | Until you delete it; deletion, including the backups, is complete within 28 days                                                                                                          |
-| Accounts with an unconfirmed email address                        | One day                                                                                                                                                                                   |
-| Chats with Bite                                                   | 30 days after the last message; a chat in which you wrote nothing, after 7 days; earlier if you delete it or your account. Bite’s notebook and what you entered through Bite’s cards stay |
-| Photos and voice messages in chats with Bite                      | 30 days after sending, earlier if you delete the chat or your account; the message then shows that the photo or voice message has been deleted, and keeps the text of a voice message     |
-| Requests to the AI at Google                                      | Up to 24 hours in the cache; requests flagged by abuse detection, up to 90 days                                                                                                           |
-| What each AI request used                                         | Until you delete your account; after that only the monthly total of all users remains, with no link to you                                                                                |
-| Premium plan and period, whether you had the trial                | Until you delete your account                                                                                                                                                             |
-| Your record at RevenueCat                                         | Until you delete your account or your guest data; we then delete it at RevenueCat too                                                                                                     |
-| Proof of your consents and of your acceptance of the terms of use | As long as your account exists; it is deleted with it                                                                                                                                     |
-| Hashes of email and IP addresses from the website’s forms         | One day                                                                                                                                                                                   |
-| Logs of the servers and the website                               | Supabase: logs of the interfaces and the database 7 days; Netlify: access logs of the website 30 days, then archived for up to 13 months                                                  |
-| The app’s error reports                                           | Up to 90 days at Sentry                                                                                                                                                                   |
-| Characteristics evaluated by Cloudflare Turnstile                 | As our processor, only as long as needed for the check; what Cloudflare uses as a controller of its own to improve its bot detection, under Cloudflare’s privacy policy                   |
+| Data                                                                  | How long                                                                                                                                                                                  |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest account with all its data                                       | Until you delete it, at most until 90 days after it was last used                                                                                                                         |
+| Account with all its data                                             | Until you delete it; deletion, including the backups, is complete within 28 days                                                                                                          |
+| Accounts with an unconfirmed email address                            | One day                                                                                                                                                                                   |
+| Chats with Bite                                                       | 30 days after the last message; a chat in which you wrote nothing, after 7 days; earlier if you delete it or your account. Bite’s notebook and what you entered through Bite’s cards stay |
+| Photos and voice messages in chats with Bite                          | 30 days after sending, earlier if you delete the chat or your account; the message then shows that the photo or voice message has been deleted, and keeps the text of a voice message     |
+| Requests to the AI at Google                                          | Up to 24 hours in the cache; requests flagged by abuse detection, up to 90 days                                                                                                           |
+| What each AI request used                                             | Until you delete your account; after that only the monthly total of all users remains, with no link to you                                                                                |
+| Premium plan and period, whether you had the trial                    | Until you delete your account                                                                                                                                                             |
+| Your record at RevenueCat                                             | Until you delete your account or your guest data; we then delete it at RevenueCat too                                                                                                     |
+| Proof of your consents and of your acceptance of the terms of use     | As long as your account exists; it is deleted with it                                                                                                                                     |
+| Hashes of email and IP addresses from the website’s forms             | One day                                                                                                                                                                                   |
+| Logs of the servers and the website                                   | Supabase: logs of the interfaces and the database 7 days; Netlify: access logs of the website 30 days, then archived for up to 13 months                                                  |
+| The app’s error reports                                               | Up to 90 days at Sentry                                                                                                                                                                   |
+| Characteristics evaluated by Cloudflare Turnstile                     | As our processor, only as long as needed for the check; what Cloudflare uses as a controller of its own to improve its bot detection, under Cloudflare’s privacy policy                   |
+| Connection with an AI assistant: name, day of the connection, sign-in | Until you disconnect or delete your account                                                                                                                                               |
+| Which assistant last logged or changed an entry                       | Until you change or delete the entry, at most until your account is deleted                                                                                                               |
 
 When you delete your account or your guest data, we usually remove your data from our systems within 24 hours. Deletion is complete after 28 days at the latest, including the backups and logs at our service providers. Excepted are what Google stores for Bite (section 7), what the stores keep about your purchases (section 9) and what we have to keep because of legal obligations.
 
@@ -119,11 +136,12 @@ You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (A
 
 ## 16. Withdrawing your consents
 
-You can withdraw any consent at any time with effect for the future (Art. 7 (3) GDPR): the one for your plan and the one for the AI features in the app’s settings or on benchbite.com, the one for Apple Health or Health Connect by disconnecting in the app or revoking access in your phone’s settings. The app tells you beforehand what a withdrawal deletes:
+You can withdraw any consent at any time with effect for the future (Art. 7 (3) GDPR): the one for your plan and the one for the AI features in the app’s settings or on benchbite.com, the one for Apple Health or Health Connect by disconnecting in the app or revoking access in your phone’s settings, the one for an AI assistant by disconnecting in the app or in the assistant. The app tells you beforehand what a withdrawal deletes:
 
 - **Plan and health data:** We delete your profile, your weight, your workouts, meals, steps, records and your plan and, because they are based on this data, also your chats with Bite and Bite’s notebook; the consents for the AI features and for Apple Health or Health Connect end with it. You start again with the setup. Your account, a running subscription and your own foods, recipes and exercises stay until you delete them yourself.
 - **AI features:** We send nothing more to Google and delete your chats with Bite, their photos and voice messages, and Bite’s notebook. Meals already logged stay part of your nutrition log.
 - **Apple Health and Health Connect:** We read nothing more, on none of your phones. What has already been read stays part of your log until you delete it.
+- **AI assistants:** The assistant receives no new data. What it logged stays part of your log; what is already with its provider, you delete there.
 
 We keep the fact and the time that you gave and withdrew a consent as proof as long as your account exists, and delete it with your account. The lawfulness of the processing until the withdrawal remains unaffected.
 

@@ -9,7 +9,7 @@ Verilerinin işlenmesinden sorumlu (veri sorumlusu) Kaan Kara, Geibelstraße 68,
 - Verilerini sana Benchbite’ı sunmak için işleriz: antrenman planın, hedeflerin, kayıtların ve Premium ile yapay zekâ koçu Bite.
 - Bu verilerin çoğu sağlık verisidir. Bunları yalnızca istediğin zaman geri çekebileceğin açık rızanla işleriz.
 - Reklam göstermeyiz, izleme veya analiz araçları kullanmayız ve verilerini satmayız.
-- Verilerini yalnızca sen görürsün. Onları istediğin zaman uygulamada silebilirsin.
+- Verilerini yalnızca sen ve kendin bağladığın bir yapay zekâ asistanı görür. Onları istediğin zaman uygulamada silebilirsin.
 
 ## 3. Misafir olarak ve hesapla kullanım
 
@@ -46,6 +46,18 @@ Hukuki dayanak, iki özellikten birini ilk kez kullandığında ayrıca istediğ
 
 Google verileri bizim adımıza AB üye devletleri içinde işler ve Google Cloud koşullarına göre modellerini eğitmek için kullanmaz. Google, daha hızlı yanıt vermek için istekleri 24 saate kadar bir önbellekte tutar ve otomatik kötüye kullanım tespitine takılan istekleri 90 güne kadar saklar; Google’ın yetkili çalışanları bunları görebilir. Biz de sohbetlerini yapay zekâ modellerini eğitmek için kullanmayız. Bite’ın yanıtları ve tahmin edilen besin değerleri otomatik olarak üretilir ve yanlış olabilir (Kullanım Koşulları § 4).
 
+## 7a. Bağlı yapay zekâ asistanları (Claude, ChatGPT)
+
+Premium ve bir hesapla Benchbite’ı bir yapay zekâ asistanına bağlayabilirsin; şu an Anthropic’in Claude’una veya OpenAI’ın ChatGPT’sine. Bağlantıyı asistanda kendin başlatırsın: Asistan seni web sitemize yönlendirir; orada hesabınla oturum açar ve hangi asistanın erişmek istediğini, neyi görüp değiştirebileceğini ve verilerinin onun sağlayıcısına gideceğini görürsün. Bağlantı ancak orada onay verdiğinde kurulur.
+
+Asistan bundan sonra şunları okuyabilir: planını ve antrenmanlarını setleri ve rekorlarıyla, antrenmanlarının kalp atış hızını, öğünlerini, tariflerini, kendi besinlerini ve favorilerini, kilonu, hedeflerini ve bunların hesaplandığı amacını, ayrıca birimlerini. Öğün ve kilo kaydedebilir, öğünleri düzeltebilir veya silebilir, antrenmanlar ve bir antrenmanın versiyonlarını oluşturabilir, değiştirebilir ve arşivleyebilir, tarif kaydedip değiştirebilir, favorilerini değiştirebilir ve hedeflerini belirleyebilir. Antrenman başlatamaz, bitiremez veya silemez, tarif silemez ve aboneliğini değiştiremez. Doğum yılını, boyunu ve cinsiyetini, Bite ile sohbetlerini ve Bite’ın not defterini göremez.
+
+Asistanın yaptığı değişiklikler, sana sohbette sorduktan sonra hemen geçerli olur. Öğün, kilo, antrenman ve hedeflerde, uygulamanın sana gösterebilmesi için onları en son hangi asistanın kaydettiğini veya değiştirdiğini saklarız. Ayrıca bağlantıyı asistanın adı ve bağladığın gün ile, asistanın oturumunu da bağlantı sürdüğü sürece saklarız.
+
+Hukuki dayanak, onay sayfasında verdiğin açık rızandır (GDPR m. 9/2-a). Asistanın okuduklarını, kendi seçtiğin sağlayıcısına aktarırız. Anthropic ve OpenAI bu verileri kendi koşulları ve gizlilik bildirimleri uyarınca, ABD’de de, ayrı birer veri sorumlusu olarak işler; sohbetlerini modellerini eğitmek için kullanıp kullanmadıkları oradaki ayarlarına bağlıdır. Bu işleme üzerinde bir etkimiz yoktur.
+
+Bağlantıyı istediğin zaman uygulamada Ayarlar → Gizlilik bölümünden kesebilir veya asistanda kaldırabilirsin. Ardından asistan yeni veri almaz; önceden verilmiş bir oturum en geç bir saat içinde sona erer. Premium’un biterse, bağlı kalsa bile asistan artık hiçbir şey okumaz ve değiştirmez. Kaydettikleri, sen silene kadar kayıtlarının parçası olarak kalır. Sağlayıcıda olanları orada silersin.
+
 ## 8. E-postalar
 
 Hesabını doğrulamak, şifreni sıfırlamak, hesabını silmek, bir rızayı geri çekmek veya verilerini dışa aktarmak için sana kod veya bağlantı içeren e-postalar göndeririz. Hesabın için ilk kez bir şifre kaydettiğinde seni e-postayla karşılarız; şifren daha sonra değişirse, sen değilsen fark etmen için sana yazarız. Bunun için e-posta adresini kullanım sözleşmesine dayanarak işleriz (GDPR m. 6/1-b). E-postalar Lettermint üzerinden gönderilir. Reklam e-postalarını yalnızca bunlara ayrıca onay verdiysen göndeririz.
@@ -72,7 +84,7 @@ Web sitemiz benchbite.com Netlify’da barındırılır. Ziyaret ettiğinde Netl
 
 ## 12. Verilerini kimler alır
 
-Verilerini yalnızca bizim adımıza işleyen ve talimatlarımıza bağlı hizmet sağlayıcılara (GDPR m. 28) ve oturum açma ve satın almalar için Apple ve Google’a aktarırız.
+Verilerini yalnızca bizim adımıza işleyen ve talimatlarımıza bağlı hizmet sağlayıcılara (GDPR m. 28) ve oturum açma ve satın almalar için Apple ve Google’a aktarırız. Bir yapay zekâ asistanı bağlarsan (7a. bölüm), okuduğu verileri, onları ayrı bir veri sorumlusu olarak işleyen sağlayıcısına aktarırız.
 
 | Alıcı                                                                  | Ne için                                                                                            | Merkez ve işleme yeri                      | Üçüncü ülkeler için güvence                                                                           |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -85,10 +97,13 @@ Verilerini yalnızca bizim adımıza işleyen ve talimatlarımıza bağlı hizme
 | Cloudflare, Inc.                                                       | Kayıt, oturum açma ve kodlarda botlara karşı koruma (Turnstile)                                    | ABD                                        | AB-ABD Veri Gizliliği Çerçevesi; aksi hâlde Data Processing Addendum’daki standart sözleşme hükümleri |
 | RevenueCat, Inc.                                                       | Premium satın almalarının yönetimi ve mağazanın fiyatlarının alınması                              | ABD                                        | RevenueCat’in Data Processing Addendum’undaki standart sözleşme hükümleri                             |
 | Apple, Google                                                          | Apple veya Google ile oturum açma ve Premium satın almaları, kendi başlarına veri sorumlusu olarak | ABD, İrlanda                               | kendi koşullarına göre                                                                                |
+| Anthropic (Claude), OpenAI (ChatGPT)                                   | Bağladığın yapay zekâ asistanı, ayrı birer veri sorumlusu olarak                                   | ABD, İrlanda                               | kendi koşulları uyarınca; aktarım senin talebinle                                                     |
 
 ## 13. Üçüncü ülkelere aktarım
 
 Bazı hizmet sağlayıcıların merkezi ABD’de veya Singapur’dadır. Verilerin oraya ulaşabildiği durumlarda aktarımı, alıcının AB-ABD Veri Gizliliği Çerçevesi kapsamındaki sertifikasıyla (GDPR m. 45) veya AB Komisyonu’nun standart sözleşme hükümleriyle (GDPR m. 46/2-c) güvence altına alırız. Hükümlerin bir kopyasını talep üzerine alabilirsin. Bu güvencelere rağmen bu ülkelerdeki makamların verilere erişmesi göz ardı edilemez.
+
+Bağladığın bir yapay zekâ asistanının sağlayıcısına, bağlantıyla bunu sen talep ettiğin için veri aktarırız (7a. bölüm).
 
 ## 14. Verilerini ne kadar süre saklarız
 
@@ -108,6 +123,8 @@ Bazı hizmet sağlayıcıların merkezi ABD’de veya Singapur’dadır. Veriler
 | Sunucuların ve web sitesinin kayıtları (log)                         | Supabase: arayüzlerin ve veritabanının kayıtları 7 gün; Netlify: web sitesinin erişim kayıtları 30 gün, ardından 13 aya kadar arşivde                                                                   |
 | Uygulamanın hata raporları                                           | Sentry’de 90 güne kadar                                                                                                                                                                                 |
 | Cloudflare Turnstile’ın değerlendirdiği özellikler                   | Veri işleyenimiz olarak yalnızca kontrol için gerektiği sürece; Cloudflare’ın kendi başına veri sorumlusu olarak bot tespitini geliştirmek için kullandıkları, Cloudflare’ın gizlilik politikasına göre |
+| Bir yapay zekâ asistanıyla bağlantı: ad, bağlantı günü, oturum       | Bağlantıyı kesene veya hesabını silene kadar                                                                                                                                                            |
+| Bir kaydı en son hangi asistanın kaydettiği veya değiştirdiği        | Kaydı değiştirene veya silene kadar, en geç hesabın silinene kadar                                                                                                                                      |
 
 Hesabını veya misafir verilerini sildiğinde verilerini genellikle 24 saat içinde sistemlerimizden kaldırırız. Silme, hizmet sağlayıcılarımızdaki yedekler ve kayıtlar dahil, en geç 28 gün sonra tamamlanır. Google’ın Bite için sakladıkları (7. bölüm), mağazaların satın almaların hakkında sakladıkları (9. bölüm) ve yasal yükümlülükler nedeniyle saklamak zorunda olduklarımız bunun dışındadır.
 
@@ -119,11 +136,12 @@ Erişim (GDPR m. 15), düzeltme (m. 16), silme (m. 17), işlemenin kısıtlanmas
 
 ## 16. Rızalarını geri çekmek
 
-Her rızanı istediğin zaman ileriye etkili olarak geri çekebilirsin (GDPR m. 7/3): planın için ve yapay zekâ özellikleri için verdiklerini uygulamanın ayarlarında veya benchbite.com’da, Apple Health veya Health Connect için verdiğini bağlantıyı uygulamada keserek veya erişimi telefonunun ayarlarından geri alarak. Bir geri çekmenin neleri sileceğini uygulama sana önceden söyler:
+Her rızanı istediğin zaman ileriye etkili olarak geri çekebilirsin (GDPR m. 7/3): planın için ve yapay zekâ özellikleri için verdiklerini uygulamanın ayarlarında veya benchbite.com’da, Apple Health veya Health Connect için verdiğini bağlantıyı uygulamada keserek veya erişimi telefonunun ayarlarından geri alarak, bir yapay zekâ asistanı için verdiğini bağlantıyı uygulamada veya asistanda keserek. Bir geri çekmenin neleri sileceğini uygulama sana önceden söyler:
 
 - **Plan ve sağlık verileri:** Profilini, kilonu, antrenmanlarını, öğünlerini, adımlarını, rekorlarını ve planını, bu verilere dayandıkları için de Bite ile sohbetlerini ve Bite’ın not defterini sileriz; yapay zekâ özellikleri ve Apple Health veya Health Connect için verdiğin rızalar da onunla sona erer. Kurulumla yeniden başlarsın. Hesabın, devam eden bir abonelik ve kendi gıdaların, tariflerin ve egzersizlerin, sen kendin silene kadar kalır.
 - **Yapay zekâ özellikleri:** Google’a artık hiçbir şey göndermeyiz ve Bite ile sohbetlerini, onlardaki fotoğrafları ve sesli mesajları ve Bite’ın not defterini sileriz. Daha önce kaydedilmiş öğünler beslenme kayıtlarının parçası olarak kalır.
 - **Apple Health ve Health Connect:** Artık hiçbir telefonunda hiçbir şey okumayız. Önceden okunanlar, sen silene kadar kayıtlarının parçası olarak kalır.
+- **Yapay zekâ asistanları:** Asistan artık yeni veri almaz. Kaydettikleri kayıtlarının parçası olarak kalır; sağlayıcısında olanları orada silersin.
 
 Bir rızayı verdiğini ve geri çektiğini ve bunun ne zaman olduğunu, hesabın var olduğu sürece kanıt olarak saklar ve hesabınla birlikte sileriz. Geri çekmeye kadar yapılan işlemenin hukuka uygunluğu etkilenmez.
 

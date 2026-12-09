@@ -9,7 +9,7 @@ Verantwortlich für die Verarbeitung deiner Daten ist Kaan Kara, Geibelstraße 6
 - Wir verarbeiten deine Daten, um dir Benchbite bereitzustellen: deinen Trainingsplan, deine Ziele, dein Protokoll und, mit Premium, den KI-Coach Bite.
 - Viele dieser Daten sind Gesundheitsdaten. Wir verarbeiten sie nur mit deiner ausdrücklichen Einwilligung, die du jederzeit widerrufen kannst.
 - Wir zeigen keine Werbung, setzen keine Tracking- oder Analysewerkzeuge ein und verkaufen deine Daten nicht.
-- Nur du siehst deine Daten. Du kannst sie jederzeit in der App löschen.
+- Nur du siehst deine Daten, und ein KI-Assistent, den du selbst verbindest. Du kannst sie jederzeit in der App löschen.
 
 ## 3. Nutzung als Gast und mit Konto
 
@@ -46,6 +46,18 @@ Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGV
 
 Google verarbeitet die Daten in unserem Auftrag innerhalb der Mitgliedstaaten der EU und verwendet sie nach den Bedingungen von Google Cloud nicht zum Training seiner Modelle. Google hält Anfragen bis zu 24 Stunden in einem Zwischenspeicher, um schneller zu antworten, und speichert Anfragen, die seiner automatischen Missbrauchserkennung auffallen, bis zu 90 Tage; befugte Mitarbeiter von Google können diese einsehen. Wir selbst verwenden deine Chats nicht, um KI-Modelle zu trainieren. Bites Antworten und die geschätzten Nährwerte entstehen automatisch und können falsch sein (Nutzungsbedingungen § 4).
 
+## 7a. Verbundene KI-Assistenten (Claude, ChatGPT)
+
+Mit Premium und einem Konto kannst du Benchbite mit einem KI-Assistenten verbinden, derzeit Claude von Anthropic oder ChatGPT von OpenAI. Die Verbindung startest du selbst im Assistenten: Er leitet dich auf unsere Website, wo du dich mit deinem Konto anmeldest und siehst, welcher Assistent zugreifen möchte, was er sehen und ändern kann und dass deine Daten an seinen Anbieter gehen. Erst wenn du dort zustimmst, besteht die Verbindung.
+
+Der Assistent kann dann lesen: deinen Plan und deine Trainings mit Sätzen und Rekorden, die Herzfrequenz deiner Trainings, deine Mahlzeiten, Rezepte, eigenen Lebensmittel und Favoriten, dein Gewicht, deine Ziele und dein Ziel, aus dem sie berechnet werden, sowie deine Einheiten. Er kann Mahlzeiten und dein Gewicht eintragen und Mahlzeiten korrigieren oder löschen, Trainings und Versionen eines Trainings anlegen, ändern und archivieren, Rezepte speichern und ändern, Favoriten ändern und deine Ziele setzen. Er kann kein Training starten, beenden oder löschen, keine Rezepte löschen und dein Abonnement nicht ändern. Er sieht weder dein Geburtsjahr, deine Größe noch dein Geschlecht, weder deine Chats mit Bite noch Bites Notizbuch.
+
+Was der Assistent ändert, gilt sofort, nachdem er dich im Chat gefragt hat. Wir merken uns bei Mahlzeiten, Gewicht, Trainings und Zielen, welcher Assistent sie zuletzt eingetragen oder geändert hat, damit die App es dir zeigen kann. Außerdem speichern wir die Verbindung mit dem Namen des Assistenten und dem Tag, an dem du ihn verbunden hast, sowie die Anmeldung des Assistenten, solange die Verbindung besteht.
+
+Die Rechtsgrundlage ist deine ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), die du auf der Zustimmungsseite gibst. Was der Assistent liest, übermitteln wir an seinen Anbieter, den du selbst ausgewählt hast. Anthropic und OpenAI verarbeiten diese Daten als eigene Verantwortliche nach ihren Bedingungen und Datenschutzhinweisen, auch in den USA; ob sie deine Chats für das Training ihrer Modelle nutzen, richtet sich nach deinen Einstellungen dort. Auf diese Verarbeitung haben wir keinen Einfluss.
+
+Du kannst die Verbindung jederzeit in der App unter Einstellungen → Datenschutz trennen oder im Assistenten entfernen. Danach erhält der Assistent keine neuen Daten mehr; eine bereits erteilte Anmeldung läuft spätestens nach einer Stunde ab. Endet dein Premium, liest und ändert der Assistent nichts mehr, auch wenn er verbunden bleibt. Was er eingetragen hat, bleibt Teil deines Protokolls, bis du es löschst. Was bereits beim Anbieter ist, löschst du dort.
+
 ## 8. E-Mails
 
 Wir senden dir E-Mails mit Codes oder Links, um dein Konto zu bestätigen, dein Passwort zurückzusetzen, dein Konto zu löschen, eine Einwilligung zu widerrufen oder deine Daten zu exportieren. Speicherst du zum ersten Mal ein Passwort für dein Konto, begrüßen wir dich per E-Mail; ändert sich dein Passwort später, schreiben wir dir, damit du es bemerkst, falls es nicht du warst. Dafür verarbeiten wir deine E-Mail-Adresse auf Grundlage des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Versendet werden sie über Lettermint. Werbe-E-Mails senden wir nur, wenn du ihnen gesondert zugestimmt hast.
@@ -72,7 +84,7 @@ Unsere Website benchbite.com wird bei Netlify gehostet. Beim Aufruf verarbeitet 
 
 ## 12. Wer deine Daten erhält
 
-Wir geben deine Daten nur an Dienstleister weiter, die sie in unserem Auftrag verarbeiten und an unsere Weisungen gebunden sind (Art. 28 DSGVO), und an Apple und Google für die Anmeldung und für Käufe.
+Wir geben deine Daten nur an Dienstleister weiter, die sie in unserem Auftrag verarbeiten und an unsere Weisungen gebunden sind (Art. 28 DSGVO), und an Apple und Google für die Anmeldung und für Käufe. Verbindest du einen KI-Assistenten (Abschnitt 7a), übermitteln wir die Daten, die er liest, an seinen Anbieter, der sie als eigener Verantwortlicher verarbeitet.
 
 | Empfänger                                                      | Wofür                                                                             | Sitz und Ort der Verarbeitung             | Garantie für Drittländer                                                                  |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -85,10 +97,13 @@ Wir geben deine Daten nur an Dienstleister weiter, die sie in unserem Auftrag ve
 | Cloudflare, Inc.                                               | Schutz vor Bots bei Registrierung, Anmeldung und Codes (Turnstile)                | USA                                       | EU-US Data Privacy Framework; sonst Standardvertragsklauseln im Data Processing Addendum  |
 | RevenueCat, Inc.                                               | Verwaltung der Käufe von Premium und Abruf der Preise des Stores                  | USA                                       | Standardvertragsklauseln im Data Processing Addendum von RevenueCat                       |
 | Apple, Google                                                  | Anmeldung mit Apple oder Google und Käufe von Premium, als eigene Verantwortliche | USA, Irland                               | nach deren Bedingungen                                                                    |
+| Anthropic (Claude), OpenAI (ChatGPT)                           | Der KI-Assistent, den du verbindest, als eigener Verantwortlicher                 | USA, Irland                               | nach ihren Bedingungen; Übermittlung auf deine Veranlassung                               |
 
 ## 13. Übermittlung in Drittländer
 
 Einige Dienstleister haben ihren Sitz in den USA oder in Singapur. Wo Daten dorthin gelangen können, sichern wir die Übermittlung ab, durch die Zertifizierung des Empfängers nach dem EU-US Data Privacy Framework (Art. 45 DSGVO) oder durch Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Eine Kopie der Klauseln erhältst du auf Anfrage. Auch mit diesen Garantien ist nicht auszuschließen, dass Behörden in diesen Ländern auf Daten zugreifen.
+
+An den Anbieter eines KI-Assistenten, den du verbindest, übermitteln wir Daten, weil du es mit der Verbindung veranlasst (Abschnitt 7a).
 
 ## 14. Wie lange wir deine Daten speichern
 
@@ -108,6 +123,8 @@ Einige Dienstleister haben ihren Sitz in den USA oder in Singapur. Wo Daten dort
 | Protokolle der Server und der Website                                    | Supabase: Protokolle der Schnittstellen und der Datenbank 7 Tage; Netlify: Zugriffsprotokolle der Website 30 Tage, danach archiviert bis zu 13 Monate                                                               |
 | Fehlerberichte der App                                                   | Bis zu 90 Tage bei Sentry                                                                                                                                                                                           |
 | Merkmale, die Cloudflare Turnstile auswertet                             | Als unser Auftragsverarbeiter nur so lange, wie es für die Prüfung nötig ist; was Cloudflare als eigener Verantwortlicher zur Verbesserung seiner Bot-Erkennung nutzt, nach der Datenschutzerklärung von Cloudflare |
+| Verbindung mit einem KI-Assistenten: Name, Tag der Verbindung, Anmeldung | Bis du die Verbindung trennst oder dein Konto löschst                                                                                                                                                               |
+| Welcher Assistent einen Eintrag zuletzt eingetragen oder geändert hat    | Bis du den Eintrag änderst oder löschst, längstens bis zur Löschung deines Kontos                                                                                                                                   |
 
 Löschst du dein Konto oder deine Gastdaten, entfernen wir deine Daten in der Regel innerhalb von 24 Stunden aus unseren Systemen. Spätestens nach 28 Tagen ist die Löschung vollständig abgeschlossen, einschließlich der Sicherungskopien und Protokolle bei unseren Dienstleistern. Ausgenommen ist, was Google zu Bite speichert (Abschnitt 7), was die Stores über deine Käufe aufbewahren (Abschnitt 9) und was wir aufgrund gesetzlicher Pflichten aufbewahren müssen.
 
@@ -119,11 +136,12 @@ Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschun
 
 ## 16. Widerruf deiner Einwilligungen
 
-Du kannst jede Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO), die für deinen Plan und die für die KI-Funktionen in den Einstellungen der App oder auf benchbite.com, die für Apple Health oder Health Connect, indem du die Verbindung in der App trennst oder den Zugriff in den Einstellungen deines Telefons zurücknimmst. Was ein Widerruf löscht, sagt dir die App vorher:
+Du kannst jede Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO), die für deinen Plan und die für die KI-Funktionen in den Einstellungen der App oder auf benchbite.com, die für Apple Health oder Health Connect, indem du die Verbindung in der App trennst oder den Zugriff in den Einstellungen deines Telefons zurücknimmst, die für einen KI-Assistenten, indem du die Verbindung in der App oder im Assistenten trennst. Was ein Widerruf löscht, sagt dir die App vorher:
 
 - **Plan und Gesundheitsdaten:** Wir löschen dein Profil, dein Gewicht, deine Trainings, Mahlzeiten, Schritte, Rekorde und deinen Plan und, weil sie auf diesen Daten beruhen, auch deine Chats mit Bite und Bites Notizbuch; die Einwilligungen für die KI-Funktionen und für Apple Health oder Health Connect enden mit. Du beginnst wieder mit der Einrichtung. Dein Konto, ein laufendes Abonnement und deine eigenen Lebensmittel, Rezepte und Übungen bleiben, bis du sie selbst löschst.
 - **KI-Funktionen:** Wir senden nichts mehr an Google und löschen deine Chats mit Bite, ihre Fotos und Sprachnachrichten und Bites Notizbuch. Bereits eingetragene Mahlzeiten bleiben Teil deines Ernährungsprotokolls.
 - **Apple Health und Health Connect:** Wir lesen nichts mehr, auf keinem deiner Telefone. Was bereits eingelesen ist, bleibt Teil deines Protokolls, bis du es löschst.
+- **KI-Assistenten:** Der Assistent erhält keine neuen Daten mehr. Was er eingetragen hat, bleibt Teil deines Protokolls; was bereits bei seinem Anbieter ist, löschst du dort.
 
 Dass und wann du eine Einwilligung gegeben und widerrufen hast, bewahren wir als Nachweis auf, solange dein Konto besteht, und löschen ihn mit deinem Konto. Die Rechtmäßigkeit der Verarbeitung bis zum Widerruf bleibt unberührt.
 
