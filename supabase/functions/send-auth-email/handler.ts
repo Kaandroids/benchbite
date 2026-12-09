@@ -7,6 +7,7 @@ import { TOO_MANY_EMAILS } from '../_shared/account_refusals.ts';
 import { type AuthCodeKind, authCodeEmail } from '../_shared/auth_templates.ts';
 import type { Email, Send } from '../_shared/email.ts';
 import { isObject } from '../_shared/json.ts';
+import { logProblem } from '../_shared/reporting.ts';
 import { readBody } from '../_shared/request.ts';
 import { siteLocale } from '../_shared/site.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
@@ -104,7 +105,7 @@ export async function handleAuthEmail(
 ): Promise<Response> {
   if (req.method !== 'POST') return refuse(405, 'method_not_allowed');
   if (!secret) {
-    console.error('SEND_EMAIL_HOOK_SECRET is not set');
+    logProblem('SEND_EMAIL_HOOK_SECRET is not set');
     return refuse(500, 'unavailable');
   }
   const body = await readBody(req, MAX_BODY);
@@ -121,7 +122,7 @@ export async function handleAuthEmail(
   const payload = payloadOf(parsed);
   const emails = payload && emailsOf(payload);
   if (!payload || !emails) {
-    console.error('An auth email of a kind the hook does not send', { action: payload?.action });
+    logProblem('An auth email of a kind the hook does not send', { action: payload?.action });
     return refuse(400, 'unsupported_email');
   }
   const { data: counted, error } = await admin.rpc('count_auth_emails', {

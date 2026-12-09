@@ -4,6 +4,7 @@
 import type { Send } from '../_shared/email.ts';
 import { contactMessageOf, deliverContactMessage } from '../_shared/contact.ts';
 import { sha256Hex } from '../_shared/hash.ts';
+import { logProblem } from '../_shared/reporting.ts';
 import { readForm } from '../_shared/request.ts';
 import { redirect, siteLocale, sitePage } from '../_shared/site.ts';
 import { clientIp } from '../_shared/site_link.ts';
@@ -41,7 +42,7 @@ export async function handleContactForm(req: Request, ctx: ContactFormContext): 
   });
   if (!contact) return failed;
   if (!ctx.turnstileSecret) {
-    console.error('TURNSTILE_SECRET_KEY is not set');
+    logProblem('TURNSTILE_SECRET_KEY is not set');
     return failed;
   }
   const ip = clientIp(req.headers);

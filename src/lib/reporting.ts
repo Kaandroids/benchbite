@@ -6,6 +6,8 @@ import type { Breadcrumb, ErrorEvent, Exception } from '@sentry/react-native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import type { ComponentType } from 'react';
 
+import { maskText } from '@shared/mask';
+
 import { UPGRADE_REQUIRED } from './version-refusal';
 
 /** Whether reporting started, so that the app says it was told only when it was. */
@@ -13,28 +15,6 @@ let started = false;
 
 /** Whether errors are reported, as in a release build with a DSN. */
 export const isReporting = () => started;
-
-/** An address, also one typed without its ending, as Auth quotes it when it refuses it. */
-const EMAIL = /[^\s@"'<>()]+@[^\s@"'<>()]+/g;
-const JWT = /\beyJ[\w-]+\.[\w-]+\.[\w-]+/g;
-const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
-/**
- * A number on its own, as a weight, an amount or an id: all of them, as which matter cannot be
- * told. One within a word stays, as the app's error codes (BB063).
- */
-const NUMBER = /\b\d+(?:[.,]\d+)?\b/g;
-
-/**
- * A text with what could be someone's data replaced: addresses, tokens, ids and numbers. What is
- * left is the shape of the message, which is what groups errors and tells where they came from.
- */
-export function maskText(text: string): string {
-  return text
-    .replace(EMAIL, '[email]')
-    .replace(JWT, '[token]')
-    .replace(UUID, '[id]')
-    .replace(NUMBER, '[n]');
-}
 
 /** A URL without what follows its path, where requests to Supabase carry ids and dates. */
 function maskUrl(url: unknown): string | undefined {

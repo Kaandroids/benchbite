@@ -4,6 +4,7 @@
 // requests are signed with a client secret made from the Sign in with Apple key.
 import { fromBase64Url, pemBytes, toBase64Url } from './base64_bytes.ts';
 import { isObject } from './json.ts';
+import { logProblem } from './reporting.ts';
 
 const APPLE = 'https://appleid.apple.com';
 
@@ -110,7 +111,7 @@ export async function tradeCode(
   }
   const subject = isObject(body) ? subjectOf(body.id_token) : undefined;
   if (!res.ok || !isObject(body) || typeof body.refresh_token !== 'string' || !subject) {
-    console.error('Apple did not trade the code', {
+    logProblem('Apple did not trade the code', {
       status: res.status,
       error: isObject(body) ? body.error : undefined,
     });
@@ -138,7 +139,7 @@ export async function revokeToken(
       }),
     });
     if (!res.ok) {
-      console.error('Apple did not revoke the token', { status: res.status });
+      logProblem('Apple did not revoke the token', { status: res.status });
     }
     return res.ok;
   } catch {

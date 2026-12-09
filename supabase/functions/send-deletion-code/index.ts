@@ -5,9 +5,10 @@ import { withSupabase } from '@supabase/server';
 import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
+import { reported } from '../_shared/reporting.ts';
 import { handleSendCode } from './handler.ts';
 
-export default {
+export default reported({
   // Only signed-in users can call it, and it sends only to the stored address of the user the
   // token belongs to (#528). Keeping codes takes the service role. CORS is off, because only the
   // native app calls the function.
@@ -23,4 +24,4 @@ export default {
       }),
     ),
   ),
-};
+});

@@ -3,7 +3,7 @@
 // of events, while Bite may look things up with its tools, and the turn is saved to its thread.
 import { z } from 'zod';
 
-import { aiModel, AiRefusedError, checkAiAccess, keepAlive } from '../_shared/ai_usage.ts';
+import { aiModel, AiRefusedError, checkAiAccess } from '../_shared/ai_usage.ts';
 import { Base64Data } from '../_shared/base64.ts';
 import { encodedBytes } from '../_shared/base64_bytes.ts';
 import {
@@ -38,6 +38,7 @@ import {
 import { MAX_PHOTOS, photosBodyBytes } from '../_shared/photos.ts';
 import { LANGUAGES, untagged } from '../_shared/prompt.ts';
 import { readJson, TOO_LARGE } from '../_shared/request.ts';
+import { keepAlive } from '../_shared/runtime.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import {
   CALL_AS_TEXT,

@@ -7,10 +7,11 @@ import { withSupabase } from '@supabase/server';
 import { appUsersOnly } from '../_shared/app_user.ts';
 import { appleKey } from '../_shared/apple.ts';
 import type { Database } from '../_shared/database.types.ts';
+import { reported } from '../_shared/reporting.ts';
 import { customerRemover } from '../_shared/revenuecat_customer.ts';
 import { handleDeleteRequest, passwordSignInFromClaims } from './handler.ts';
 
-export default {
+export default reported({
   // Only signed-in users, anonymous ones included, can call it, and it deletes only the user the
   // token belongs to, a guest or an account as stored, whatever the token says (#528). Deleting a
   // user takes the service role. CORS is off, because only the native app calls the function.
@@ -28,4 +29,4 @@ export default {
       }),
     ),
   ),
-};
+});

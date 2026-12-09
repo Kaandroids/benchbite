@@ -157,7 +157,12 @@ engines away.
 
 The app's crashes and errors go to the `benchbite-app` project in Sentry's EU region
 (`https://benchbite.sentry.io`), without personal data
-([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md)).
+([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md)). The Edge Functions' errors go to
+the `benchbite-functions` project, masked and without the person
+([ADR 0215](adr/0215-report-the-edge-functions-errors-to-sentry.md)): set its DSN, from the
+project's settings under Client Keys, as the Edge Function secret `SENTRY_DSN` in the dashboard
+(Edge Functions → Secrets). Without it the functions report nothing. Both projects email on every
+new issue.
 
 The **Monitor** workflow checks the hosted project's scheduled jobs once a day and fails, which
 sends GitHub's usual email, when one stops working

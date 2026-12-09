@@ -5,10 +5,11 @@ import { withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
+import { reported } from '../_shared/reporting.ts';
 import { siteUrl } from '../_shared/site.ts';
 import { handleContactForm } from './handler.ts';
 
-export default {
+export default reported({
   // Anyone can write, as the form is for people with or without the app: Turnstile and the limits
   // guard it. The platform's JWT check is off, as a form sends none. CORS is off: the browser posts
   // the form and follows the redirect, and no script reads the answer.
@@ -20,4 +21,4 @@ export default {
       turnstileSecret: Deno.env.get('TURNSTILE_SECRET_KEY'),
     }),
   ),
-};
+});

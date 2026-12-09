@@ -19,6 +19,7 @@ import {
 import { matchItems } from '../_shared/meal/match.ts';
 import { MAX_PHOTOS, photosBodyBytes, photosFit } from '../_shared/photos.ts';
 import { LANGUAGES } from '../_shared/prompt.ts';
+import { logProblem } from '../_shared/reporting.ts';
 import { readJson, TOO_LARGE } from '../_shared/request.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { ModelOutput, RESPONSE_SCHEMA, requestParts, SYSTEM } from './prompt.ts';
@@ -148,12 +149,12 @@ function readAnswer(response: ModelResponse): Read {
   if (response.finish === 'length') {
     // A cut answer is not whole JSON; it is said apart from a wrong shape, as the limit may need
     // raising (ai_feature_limits).
-    console.error('The estimate was cut at the token limit', { usage: response.usage });
+    logProblem('The estimate was cut at the token limit', { usage: response.usage });
     return { refusal: 'unavailable' };
   }
   const output = ModelOutput.safeParse(parseJson(textOf(response.parts)));
   if (!output.success) {
-    console.error('The estimate was not in the shape asked for', {
+    logProblem('The estimate was not in the shape asked for', {
       issues: output.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.code}`),
     });
     return { refusal: 'unavailable' };

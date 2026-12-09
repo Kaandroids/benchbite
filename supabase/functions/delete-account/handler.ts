@@ -8,6 +8,7 @@ import { type AppleKey, isAppleClientId, revokeToken, tradeCode } from '../_shar
 import { codeHash, isCode } from '../_shared/deletion_code.ts';
 import { deleteUser } from '../_shared/delete_user.ts';
 import { isObject } from '../_shared/json.ts';
+import { logProblem } from '../_shared/reporting.ts';
 import { readJson } from '../_shared/request.ts';
 import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
 import { type StoredUser, storedUser } from '../_shared/stored_user.ts';
@@ -75,7 +76,7 @@ async function appleRefused(
     return refused('proof_required', 400);
   }
   if (!appleKey) {
-    console.error('APPLE_KEY_ID, APPLE_TEAM_ID or APPLE_PRIVATE_KEY is not set');
+    logProblem('APPLE_KEY_ID, APPLE_TEAM_ID or APPLE_PRIVATE_KEY is not set');
     return unavailable();
   }
   const tokens = await tradeCode(appleKey, clientId, code, fetcher);

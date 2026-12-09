@@ -4,9 +4,10 @@ import '@supabase/functions-js/edge-runtime.d.ts';
 import { withOAuthProtectedResource, withSupabase } from '@supabase/server';
 
 import type { Database } from '../_shared/database.types.ts';
+import { reported } from '../_shared/reporting.ts';
 import { handleMcpRequest } from './handler.ts';
 
-export default {
+export default reported({
   // Without a token, the answer is 401 with where to sign in (RFC 9728), which the assistant
   // starts the OAuth flow from; the metadata itself is served at .../oauth-protected-resource.
   // Only an assistant's token is let in: it is not wrapped in appUsersOnly, which refuses exactly
@@ -16,4 +17,4 @@ export default {
       handleMcpRequest(req, { supabase: ctx.supabase, claims: ctx.jwtClaims }),
     ),
   ),
-};
+});
