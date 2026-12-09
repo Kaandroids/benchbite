@@ -6,7 +6,7 @@
  * the address the request came to is used, as locally.
  */
 export function resourceUrl(
-  env: (name: string) => string | undefined = (name) => Deno.env.get(name),
+  env: (name: string) => string | undefined = Deno.env.get,
 ): string | undefined {
   const url = env('MCP_RESOURCE_URL')?.trim();
   return url ? url.replace(/\/$/, '') : undefined;
