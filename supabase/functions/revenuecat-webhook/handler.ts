@@ -9,6 +9,7 @@ import { isObject, parseJson } from '../_shared/json.ts';
 import { readBody } from '../_shared/request.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { type FetchSubscriber, storePlanOf } from './revenuecat.ts';
+import { reportError, reportProblem } from '../_shared/reporting.ts';
 
 export type RevenueCatContext = {
   /** A client with the service role, which writes the plans and the trials. */
@@ -101,6 +102,7 @@ export async function handleRevenueCatEvent(
   if (req.method !== 'POST') return new Response(null, { status: 405 });
   if (!authorization || !fetchSubscriber) {
     console.error('REVENUECAT_WEBHOOK_AUTHORIZATION or REVENUECAT_SECRET_KEY is not set');
+    reportProblem('REVENUECAT_WEBHOOK_AUTHORIZATION or REVENUECAT_SECRET_KEY is not set');
     return new Response(null, { status: 500 });
   }
   if (!(await sameText(req.headers.get('authorization') ?? '', authorization))) {
@@ -137,6 +139,7 @@ export async function handleRevenueCatEvent(
         type: event.type,
         message: error instanceof Error ? error.message : String(error),
       });
+      reportError('Reading a customer from RevenueCat failed', error);
       return new Response(null, { status: 500 });
     }
     if (plan.plan === 'granted') continue;

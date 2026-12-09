@@ -9,6 +9,7 @@ import { redirect, siteLocale, sitePage } from '../_shared/site.ts';
 import { clientIp } from '../_shared/site_link.ts';
 import type { Client } from '../_shared/supabase.ts';
 import { turnstileAccepts } from '../_shared/turnstile.ts';
+import { reportProblem } from '../_shared/reporting.ts';
 
 export type ContactFormContext = {
   /** A client with the service role, which counts the messages. */
@@ -42,6 +43,7 @@ export async function handleContactForm(req: Request, ctx: ContactFormContext): 
   if (!contact) return failed;
   if (!ctx.turnstileSecret) {
     console.error('TURNSTILE_SECRET_KEY is not set');
+    reportProblem('TURNSTILE_SECRET_KEY is not set');
     return failed;
   }
   const ip = clientIp(req.headers);

@@ -12,6 +12,7 @@ import { readJson } from '../_shared/request.ts';
 import type { RemoveCustomer } from '../_shared/revenuecat_customer.ts';
 import { type StoredUser, storedUser } from '../_shared/stored_user.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
+import { reportProblem } from '../_shared/reporting.ts';
 
 /**
  * How long a sign-in with the password proves its owner asks, in seconds. The app signs in just
@@ -76,6 +77,7 @@ async function appleRefused(
   }
   if (!appleKey) {
     console.error('APPLE_KEY_ID, APPLE_TEAM_ID or APPLE_PRIVATE_KEY is not set');
+    reportProblem('APPLE_KEY_ID, APPLE_TEAM_ID or APPLE_PRIVATE_KEY is not set');
     return unavailable();
   }
   const tokens = await tradeCode(appleKey, clientId, code, fetcher);

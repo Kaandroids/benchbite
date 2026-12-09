@@ -16,6 +16,7 @@ import {
   type Task,
   type Usage,
 } from './llm/mod.ts';
+import { reportError } from './reporting.ts';
 
 export type AiAccessReason = Database['public']['Enums']['ai_access_reason'];
 type AiCall = Database['public']['CompositeTypes']['ai_call'];
@@ -258,6 +259,7 @@ async function record(
       // Logged, not thrown: the request's own result or error matters more to the caller. A call
       // never recorded is counted at its most once it is left behind.
       console.error(`record_ai_usage: ${error.message}`);
+      reportError('record_ai_usage', error);
     } else {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }

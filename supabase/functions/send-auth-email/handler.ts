@@ -10,6 +10,7 @@ import { isObject } from '../_shared/json.ts';
 import { readBody } from '../_shared/request.ts';
 import { siteLocale } from '../_shared/site.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
+import { reportProblem } from '../_shared/reporting.ts';
 
 export type AuthEmailContext = {
   /** A client with the service role, which counts the emails. */
@@ -105,6 +106,7 @@ export async function handleAuthEmail(
   if (req.method !== 'POST') return refuse(405, 'method_not_allowed');
   if (!secret) {
     console.error('SEND_EMAIL_HOOK_SECRET is not set');
+    reportProblem('SEND_EMAIL_HOOK_SECRET is not set');
     return refuse(500, 'unavailable');
   }
   const body = await readBody(req, MAX_BODY);
@@ -122,6 +124,7 @@ export async function handleAuthEmail(
   const emails = payload && emailsOf(payload);
   if (!payload || !emails) {
     console.error('An auth email of a kind the hook does not send', { action: payload?.action });
+    reportProblem('An auth email of a kind the hook does not send');
     return refuse(400, 'unsupported_email');
   }
   const { data: counted, error } = await admin.rpc('count_auth_emails', {

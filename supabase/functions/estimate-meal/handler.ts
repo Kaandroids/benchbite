@@ -22,6 +22,7 @@ import { LANGUAGES } from '../_shared/prompt.ts';
 import { readJson, TOO_LARGE } from '../_shared/request.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 import { ModelOutput, RESPONSE_SCHEMA, requestParts, SYSTEM } from './prompt.ts';
+import { reportProblem } from '../_shared/reporting.ts';
 
 export type EstimateContext = {
   /** A client with the user's token, which starts the call and searches the foods as theirs. */
@@ -149,6 +150,7 @@ function readAnswer(response: ModelResponse): Read {
     // A cut answer is not whole JSON; it is said apart from a wrong shape, as the limit may need
     // raising (ai_feature_limits).
     console.error('The estimate was cut at the token limit', { usage: response.usage });
+    reportProblem('The estimate was cut at the token limit');
     return { refusal: 'unavailable' };
   }
   const output = ModelOutput.safeParse(parseJson(textOf(response.parts)));
@@ -156,6 +158,7 @@ function readAnswer(response: ModelResponse): Read {
     console.error('The estimate was not in the shape asked for', {
       issues: output.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.code}`),
     });
+    reportProblem('The estimate was not in the shape asked for');
     return { refusal: 'unavailable' };
   }
   return { estimate: output.data };
