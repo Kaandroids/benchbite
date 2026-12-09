@@ -53,6 +53,7 @@ import {
   withDefaultRests,
   WORKOUT_NAME,
 } from '../_shared/coach/workout_args.ts';
+import { BACK_TO_CALCULATED_TARGETS } from '../_shared/coach/targets.ts';
 import { type CoachTool, defineTool } from '../_shared/coach/tool.ts';
 import { Constants, type Tables } from '../_shared/database.types.ts';
 import {
@@ -511,7 +512,8 @@ const TOOLS = [
     name: 'propose_targets_change',
     proposes: 'targets',
     description:
-      "Proposes new daily calories and macros as the user's own targets, which the user applies or keeps as they are; it changes nothing itself. They count from today. Never under the calorie floor, and protein × 4 + carbs × 4 + fat × 9 must not exceed the calories. Only the user goes back to the calculated ones, in the app under Nutrition, Goals, Calculated: tell them so.",
+      "Proposes new daily calories and macros as the user's own targets, which the user applies or keeps as they are; it changes nothing itself. They count from today. Never under the calorie floor, and protein × 4 + carbs × 4 + fat × 9 must not exceed the calories. " +
+      `${BACK_TO_CALCULATED_TARGETS}: tell them so.`,
     args: z.object({
       calories: z.number().int().min(800).max(6000),
       proteinG: z.number().int().min(0),
