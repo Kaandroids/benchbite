@@ -45,7 +45,7 @@ For every type below: **Used for** App Functionality only. **Linked to the user*
 | Contact Info     | Name                  | yes    |
 | Contact Info     | Email Address         | yes    |
 | Identifiers      | User ID               | yes    |
-| Purchases        | Purchase History      | yes    |
+| Purchases        | Purchases             | yes    |
 | User Content     | Photos or Videos      | yes    |
 | User Content     | Audio Data            | yes    |
 | User Content     | Other User Content    | yes    |
@@ -53,9 +53,12 @@ For every type below: **Used for** App Functionality only. **Linked to the user*
 | Diagnostics      | Crash Data            | no     |
 | Diagnostics      | Other Diagnostic Data | no     |
 
-Leave every other type unticked. The privacy policy URL is `https://www.benchbite.com/privacy`.
+Leave every other type unticked. Purchases is one box in App Store Connect, which its summary then
+calls Purchase History, as the privacy manifest's `NSPrivacyCollectedDataTypePurchaseHistory`. The privacy policy URL is
+`https://www.benchbite.com/privacy/`, and `/de/privacy/` and `/tr/privacy/` for the German and
+Turkish listings.
 
-Purchase History and the User ID are not declared for Analytics, though
+Purchases and the User ID are not declared for Analytics, though
 [RevenueCat asks for it](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)
 for its dashboards: the privacy policy promises no analytics tools, and RevenueCat is used to manage
 purchases, not to study them
@@ -90,7 +93,7 @@ data is not used for advertising, not kept in iCloud, and the app says why it re
 - **Does your app collect or share any of the required user data types?** Yes.
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS only).
 - **Do you provide a way for users to request that their data is deleted?** Yes: in the app
-  (Settings → Account → Delete account) and on `https://www.benchbite.com/delete-account`.
+  (Settings → Account → Delete account) and on `https://www.benchbite.com/delete-account/`.
 - **Shared:** none. The service providers above process data for the app, which Play does not
   count as sharing.
 
