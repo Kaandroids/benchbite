@@ -20,24 +20,28 @@ function sentryDsn(): string | undefined {
   }
 }
 
+/** How Sentry is set up for a DSN: what is sent kept to the least, and nothing without a DSN. */
+export function sentryOptions(dsn: string | undefined) {
+  if (!dsn) return null;
+  return {
+    dsn,
+    environment: 'production',
+    // A runtime serves many requests, and the SDK cannot keep them apart: its integrations would
+    // carry one request's breadcrumbs and context into another's report. Without them, nothing
+    // of the request or the person is collected. Errors only, as in the app: no tracing, no logs.
+    defaultIntegrations: false as const,
+    tracesSampleRate: 0,
+    beforeSend: scrubEvent,
+    beforeBreadcrumb: () => null,
+  };
+}
+
 /** Starts Sentry on the first report, if the function has a DSN. */
 function start(): boolean {
   if (started !== undefined) return started;
-  const dsn = sentryDsn();
-  started = Boolean(dsn);
-  if (dsn) {
-    Sentry.init({
-      dsn,
-      environment: 'production',
-      // A runtime serves many requests, and the SDK cannot keep them apart: its integrations would
-      // carry one request's breadcrumbs and context into another's report. Without them, nothing
-      // of the request or the person is collected. Errors only, as in the app: no tracing, no logs.
-      defaultIntegrations: false,
-      tracesSampleRate: 0,
-      beforeSend: scrubEvent,
-      beforeBreadcrumb: () => null,
-    });
-  }
+  const options = sentryOptions(sentryDsn());
+  started = options !== null;
+  if (options) Sentry.init(options);
   return started;
 }
 

@@ -7,6 +7,7 @@ import {
   reportError,
   reportProblem,
   scrubEvent,
+  sentryOptions,
   toError,
 } from './reporting.ts';
 
@@ -78,4 +79,35 @@ Deno.test(
 Deno.test('logs a problem with its details, and does not throw without a DSN', () => {
   logProblem('A secret is not set');
   logProblem('Apple did not revoke the token', { status: 400 });
+});
+
+Deno.test('sets Sentry up only with a DSN, errors only and with no integrations', () => {
+  assertEquals(sentryOptions(undefined), null);
+  assertEquals(sentryOptions(''), null);
+  const options = sentryOptions('https://key@o1.ingest.de.sentry.io/2');
+  assertEquals(
+    [options?.defaultIntegrations, options?.tracesSampleRate, options?.beforeSend],
+    [false, 0, scrubEvent],
+  );
+  assertEquals(options?.beforeBreadcrumb(), null);
+});
+
+Deno.test('leaves an event without a message or exceptions as it is, but for what it drops', () => {
+  const event = {
+    type: undefined,
+    user: { id: 'x' },
+    tags: { where: 'A test' },
+  } as unknown as ErrorEvent;
+  assertEquals(scrubEvent(event), {
+    type: undefined,
+    message: undefined,
+    exception: undefined,
+    tags: { where: 'A test' },
+  } as unknown as ErrorEvent);
+});
+
+Deno.test('makes an Error of whatever else failed', () => {
+  assertEquals(toError({ message: 'only a message' }).message, 'only a message');
+  assertEquals(toError('a text').message, 'a text');
+  assertEquals(toError(undefined).message, 'undefined');
 });
