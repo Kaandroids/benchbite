@@ -1,6 +1,6 @@
 # 0205. Connect assistants through an MCP server
 
-- **Status:** Accepted, amended by ADR-0207, ADR-0210
+- **Status:** Accepted, amended by ADR-0207, ADR-0210, ADR-0216
 - **Date:** 2026-12-08
 
 ## Context
