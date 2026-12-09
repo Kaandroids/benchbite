@@ -6,8 +6,9 @@ import { withSupabase } from '@supabase/server';
 import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { handleExport } from './handler.ts';
+import { reported } from '../_shared/reporting.ts';
 
-export default {
+export default reported({
   // Only signed-in users can call it, guests too, and it exports only the user the token belongs
   // to: export_my_data() reads as them. The service role only reads their files, which the export
   // lists. CORS is off, because only the native app calls the function.
@@ -24,4 +25,4 @@ export default {
       }),
     ),
   ),
-};
+});

@@ -7,8 +7,9 @@ import { appUsersOnly } from '../_shared/app_user.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { emailSender } from '../_shared/email.ts';
 import { handleContactSupport } from './handler.ts';
+import { reported } from '../_shared/reporting.ts';
 
-export default {
+export default reported({
   // Only signed-in users, anonymous ones included, can call it. Reading the user's address and
   // counting take the service role. CORS is off, because only the native app calls the function.
   // An assistant's token is refused before anything else (ADR 0207).
@@ -22,4 +23,4 @@ export default {
       }),
     ),
   ),
-};
+});

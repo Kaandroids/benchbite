@@ -7,8 +7,9 @@ import { appUsersOnly } from '../_shared/app_user.ts';
 import { supportedOnly } from '../_shared/app_version.ts';
 import type { Database } from '../_shared/database.types.ts';
 import { handlePlanRequest } from './handler.ts';
+import { reported } from '../_shared/reporting.ts';
 
-export default {
+export default reported({
   // Only signed-in users, anonymous ones included, can call it. The database is read with the
   // user's token, so row level security applies. CORS is off, because only the native app calls
   // the function and browsers have no reason to.
@@ -18,4 +19,4 @@ export default {
     { auth: 'user', cors: 'disabled' },
     appUsersOnly(supportedOnly((req, ctx) => handlePlanRequest(req, ctx.supabase))),
   ),
-};
+});
