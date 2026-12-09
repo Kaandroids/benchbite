@@ -9,48 +9,54 @@ one exception is customer service requests, which Apple's answers leave out
 
 ## What the app collects
 
-| Data                                                                                                         | Where it comes from                                                       | Kept                                                                                                                        |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Sex, birth year, height, weight, activity, goals and targets                                                 | onboarding and the profile; the calorie targets come from them            | with the account                                                                                                            |
-| Workouts, sets, plans, steps, water, meals and foods                                                         | logged in the app, or read from Apple Health and Health Connect when on   | with the account                                                                                                            |
-| Heart rate and active calories of workouts                                                                   | Apple Health, Health Connect, the Apple Watch app                         | with the account                                                                                                            |
-| Name                                                                                                         | the name the user gives Bite and the profile (`display_name`)             | with the account                                                                                                            |
-| Email address                                                                                                | an account, which is optional (guests have none)                          | with the account                                                                                                            |
-| User id                                                                                                      | Supabase Auth, guests too                                                 | with the account                                                                                                            |
-| Photos                                                                                                       | of the user's own exercises, of meals for Bite's estimate, in Bite's chat | exercises: with the account; meal estimates: not kept; Bite's chat: 30 days after they were sent, or sooner with their chat |
-| Voice messages                                                                                               | Bite's chat                                                               | 30 days after they were sent, or sooner with their chat                                                                     |
-| Messages to Bite, Bite's notes, own foods and recipes                                                        | written in the app                                                        | chat: 30 days after the last message (7 days if the user never wrote in it); the rest: with the account                     |
-| What each request to the AI used                                                                             | the Edge Functions, for the monthly allowance                             | with the account (counted per month)                                                                                        |
-| Messages to support: the message, reply address, screenshots, technical details, account id and app language | Contact us and Report a bug                                               | not stored: emailed to the support mailbox; a hash of the reply address, the account and the time, two days, for the limits |
-| Crash reports and JavaScript errors, scrubbed of personal data on the phone and by Sentry's rules            | Sentry ([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md))      | Sentry's retention, not linked to the account                                                                               |
+| Data                                                                                                         | Where it comes from                                                                                                                | Kept                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Sex, birth year, height, weight, activity, goals and targets                                                 | onboarding and the profile; the calorie targets come from them                                                                     | with the account                                                                                                            |
+| Workouts, sets, plans, steps, water, meals and foods                                                         | logged in the app, or read from Apple Health and Health Connect when on                                                            | with the account                                                                                                            |
+| Heart rate and active calories of workouts                                                                   | Apple Health, Health Connect, the Apple Watch app                                                                                  | with the account                                                                                                            |
+| Name                                                                                                         | the name the user gives Bite and the profile (`display_name`)                                                                      | with the account                                                                                                            |
+| Email address                                                                                                | an account, which is optional (guests have none)                                                                                   | with the account                                                                                                            |
+| User id                                                                                                      | Supabase Auth, guests too                                                                                                          | with the account                                                                                                            |
+| Photos                                                                                                       | of the user's own exercises, of meals for Bite's estimate, in Bite's chat                                                          | exercises: with the account; meal estimates: not kept; Bite's chat: 30 days after they were sent, or sooner with their chat |
+| Voice messages                                                                                               | Bite's chat                                                                                                                        | 30 days after they were sent, or sooner with their chat                                                                     |
+| Messages to Bite, Bite's notes, own foods and recipes                                                        | written in the app                                                                                                                 | chat: 30 days after the last message (7 days if the user never wrote in it); the rest: with the account                     |
+| What each request to the AI used                                                                             | the Edge Functions, for the monthly allowance                                                                                      | with the account (counted per month)                                                                                        |
+| Messages to support: the message, reply address, screenshots, technical details, account id and app language | Contact us and Report a bug                                                                                                        | not stored: emailed to the support mailbox; a hash of the reply address, the account and the time, two days, for the limits |
+| Purchases: the plan bought, its store, period and renewals, and whether the trial was used                   | the App Store and Google Play through RevenueCat ([ADR 0200](adr/0200-take-the-stores-plan-from-revenuecat.md)), under the user id | with the account, and RevenueCat's customer, deleted with it                                                                |
+| Crash reports and JavaScript errors, scrubbed of personal data on the phone and by Sentry's rules            | Sentry ([ADR 0149](adr/0149-report-crashes-and-errors-to-sentry.md))                                                               | Sentry's retention, not linked to the account                                                                               |
 
 Not collected: location, contacts, advertising or device ids, browsing history, search history
-outside the app, purchases (until #434), push tokens (reminders are local notifications). Nothing
+outside the app, push tokens (reminders are local notifications). Nothing
 is used for tracking or advertising, and nothing is sold or shared beyond the service providers
-that process it for the app (Supabase, Google Vertex AI for Bite, Sentry, Lettermint, Cloudflare).
+that process it for the app (Supabase, Google Vertex AI for Bite, Sentry, Lettermint, Cloudflare,
+RevenueCat).
 
 ## App Store Connect: App Privacy
 
 **Do you or your third-party partners collect data from this app?** Yes.
 
-For every type below: **Used for** App Functionality only. **Linked to the user** as stated.
-**Used for tracking** no.
+For every type below: **Used for** App Functionality, and Analytics where stated. **Linked to the
+user** as stated. **Used for tracking** no.
 
-| Category         | Type                  | Linked |
-| ---------------- | --------------------- | ------ |
-| Health & Fitness | Health                | yes    |
-| Health & Fitness | Fitness               | yes    |
-| Contact Info     | Name                  | yes    |
-| Contact Info     | Email Address         | yes    |
-| Identifiers      | User ID               | yes    |
-| User Content     | Photos or Videos      | yes    |
-| User Content     | Audio Data            | yes    |
-| User Content     | Other User Content    | yes    |
-| Usage Data       | Other Usage Data      | yes    |
-| Diagnostics      | Crash Data            | no     |
-| Diagnostics      | Other Diagnostic Data | no     |
+| Category         | Type                  | Linked | Also used for |
+| ---------------- | --------------------- | ------ | ------------- |
+| Health & Fitness | Health                | yes    |               |
+| Health & Fitness | Fitness               | yes    |               |
+| Contact Info     | Name                  | yes    |               |
+| Contact Info     | Email Address         | yes    |               |
+| Identifiers      | User ID               | yes    | Analytics     |
+| Purchases        | Purchase History      | yes    | Analytics     |
+| User Content     | Photos or Videos      | yes    |               |
+| User Content     | Audio Data            | yes    |               |
+| User Content     | Other User Content    | yes    |               |
+| Usage Data       | Other Usage Data      | yes    |               |
+| Diagnostics      | Crash Data            | no     |               |
+| Diagnostics      | Other Diagnostic Data | no     |               |
 
-Leave every other type unticked. The privacy policy URL is `https://www.benchbite.com/privacy`.
+Leave every other type unticked. Purchase History, and the User ID RevenueCat keeps it under, are
+also used for Analytics: RevenueCat's dashboards of customers and revenue, as RevenueCat asks every
+app that uses it to declare
+([RevenueCat](https://www.revenuecat.com/docs/platform-resources/apple-platform-resources/apple-app-privacy)). The privacy policy URL is `https://www.benchbite.com/privacy`.
 
 **Contact us and Report a bug** ([ADR 0180](adr/0180-a-contact-form-instead-of-a-phone-number.md),
 [ADR 0181](adr/0181-leave-the-support-forms-out-of-the-app-privacy-answers.md)) are left
@@ -98,6 +104,7 @@ Each type is **collected**, **not processed ephemerally**, for **App functionali
 | Audio                    | Voice or sound recordings    | optional                                                    |
 | App activity             | Other user-generated content | optional                                                    |
 | App activity             | Other actions                | optional (Bite's use, for its allowance)                    |
+| Financial info           | Purchase history             | optional (premium)                                          |
 | App info and performance | Crash logs                   | optional (only when the app crashes)                        |
 | App info and performance | Diagnostics                  | optional                                                    |
 
