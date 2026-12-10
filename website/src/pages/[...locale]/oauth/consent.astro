@@ -250,13 +250,13 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
    * The page's own address with the request and nothing else: what the language links keep, where
    * Apple and Google send the person back, and what the address is cleaned to after their return.
    */
-  const requestPath = () =>
-    `${window.location.pathname}?${new URLSearchParams({ authorization_id: authorizationId ?? '' })}`;
+  const requestQuery = () => `?${new URLSearchParams({ authorization_id: authorizationId ?? '' })}`;
+  const requestPath = () => `${window.location.pathname}${requestQuery()}`;
 
   // The language links keep the request, which the page cannot do without, and not what Auth
   // added on the way back from Apple or Google, a code used once.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a.language')) {
-    link.search = new URL(requestPath(), window.location.origin).search;
+    link.search = requestQuery();
   }
 
   function show(view: View) {
