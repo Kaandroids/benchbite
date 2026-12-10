@@ -300,8 +300,9 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     if (!code && !params.has('error')) return true;
-    // The verifier is kept under the flow's id, which Auth's return carries.
-    const flowId = params.get('sb_flow_id');
+    // The verifier is kept under the flow's id, which the page kept when it left.
+    const flowId = sessionStorage.getItem(FLOW_KEY);
+    sessionStorage.removeItem(FLOW_KEY);
     const traded = code
       ? !(await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined)).error
       : false;
@@ -312,12 +313,15 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
     return false;
   }
 
+  /** Where the page keeps the id of the sign-in it started, for the way back. */
+  const FLOW_KEY = 'benchbite-consent-flow';
+
   /** Goes to Apple or Google, which send the person back to this request. */
   async function signInWith(provider: 'apple' | 'google') {
     providerFailed.hidden = true;
     const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-provider]');
     for (const each of buttons) each.disabled = true;
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
         redirectTo: `${window.location.origin}${requestPath()}`,
@@ -327,6 +331,8 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
     if (error) {
       for (const each of buttons) each.disabled = false;
       providerFailed.hidden = false;
+    } else if (data.flowId) {
+      sessionStorage.setItem(FLOW_KEY, data.flowId);
     }
   }
 
@@ -457,8 +463,13 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
   });
 
   // Back from the assistant brings a page whose buttons were pressed.
+  // Back from Apple's or Google's page too, whose buttons stay disabled from leaving.
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) void load();
+    if (!event.persisted) return;
+    for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-provider]')) {
+      button.disabled = false;
+    }
+    void load();
   });
 
   load().catch(() => show('failed'));
