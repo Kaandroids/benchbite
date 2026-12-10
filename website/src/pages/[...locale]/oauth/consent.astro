@@ -246,9 +246,17 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
   const supabase = createSupabase();
   const authorizationId = new URLSearchParams(window.location.search).get('authorization_id');
 
-  // The language links keep the request, which the page cannot do without.
+  /**
+   * The page's own address with the request and nothing else: what the language links keep, where
+   * Apple and Google send the person back, and what the address is cleaned to after their return.
+   */
+  const requestPath = () =>
+    `${window.location.pathname}?${new URLSearchParams({ authorization_id: authorizationId ?? '' })}`;
+
+  // The language links keep the request, which the page cannot do without, and not what Auth
+  // added on the way back from Apple or Google, a code used once.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a.language')) {
-    link.search = window.location.search;
+    link.search = new URL(requestPath(), window.location.origin).search;
   }
 
   function show(view: View) {
@@ -291,14 +299,14 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
   async function finishProviderSignIn(): Promise<boolean> {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
-    const failed = params.has('error');
-    if (!code && !failed) return true;
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}?${new URLSearchParams({ authorization_id: authorizationId ?? '' })}`,
-    );
-    if (code && !(await supabase.auth.exchangeCodeForSession(code)).error) return true;
+    if (!code && !params.has('error')) return true;
+    // The verifier is kept under the flow's id, which Auth's return carries.
+    const flowId = params.get('sb_flow_id');
+    const traded = code
+      ? !(await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined)).error
+      : false;
+    window.history.replaceState(null, '', requestPath());
+    if (traded) return true;
     show('sign-in');
     providerFailed.hidden = false;
     return false;
@@ -307,14 +315,19 @@ Astro.csp?.insertDirective(`frame-src ${TURNSTILE_ORIGIN}`);
   /** Goes to Apple or Google, which send the person back to this request. */
   async function signInWith(provider: 'apple' | 'google') {
     providerFailed.hidden = true;
-    const back = `${window.location.origin}${window.location.pathname}?${new URLSearchParams({
-      authorization_id: authorizationId ?? '',
-    })}`;
+    const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-provider]');
+    for (const each of buttons) each.disabled = true;
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: back, scopes: provider === 'apple' ? 'name email' : undefined },
+      options: {
+        redirectTo: `${window.location.origin}${requestPath()}`,
+        scopes: provider === 'apple' ? 'name email' : undefined,
+      },
     });
-    if (error) providerFailed.hidden = false;
+    if (error) {
+      for (const each of buttons) each.disabled = false;
+      providerFailed.hidden = false;
+    }
   }
 
   async function load() {
