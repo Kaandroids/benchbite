@@ -229,11 +229,15 @@ export const tr: Messages = {
       { title: 'Silinenler', text: 'Hesabın ve sana ait her şey, çoğunlukla 24 saat içinde.' },
       {
         title: 'En fazla 45 gün kalanlar',
-        text: 'Hesabının verilerinin veritabanımızın yedeklerindeki kopyaları 7 güne kadar, sunucularımızın kayıtlarındaki kopyaları 7 güne kadar ve e-posta gönderim hizmetinin sana gönderdiğimiz e-postalara ait kayıtları 28 güne kadar, yedeklerinde ise en fazla 14 gün daha. Fotoğraf gibi dosyalar yedeklerde yer almaz. Bite’ın arkasındaki yapay zekâ bu hizmetlerden biri değil: neyi sakladığını gizlilik politikası anlatır. Bu sayfadan yapılan bir istek yaklaşık bir gün saklanır. Bu web sitesinin ziyaretlerine ve botlara karşı yapılan kontrollere ait kayıtlar IP adresini içerir ama hesabını içermez; ne kadar saklandıklarını gizlilik politikası anlatır.',
+        text: 'Hesabının verilerinin veritabanımızın yedeklerindeki kopyaları 7 güne kadar, sunucularımızın kayıtlarındaki kopyaları 7 güne kadar ve e-posta gönderim hizmetinin sana gönderdiğimiz e-postalara ait kayıtları 28 güne kadar, yedeklerinde ise en fazla 14 gün daha. Fotoğraf gibi dosyalar yedeklerde yer almaz. Bite’ın arkasındaki yapay zekâ bu hizmetlerden biri değil: neyi sakladığını gizlilik politikası anlatır. E-postaların ve isteklerin ne sıklıkla gönderilebileceğini sınırlayan kayıtlar, örneğin bu sayfadan yapılan bir istek, 3 güne kadar saklanır.',
+      },
+      {
+        title: 'Daha uzun saklananlar',
+        text: 'Bize yazdığın e-postalar: isteğin sonuçlandıktan altı ay sonrasına kadar, veri korumayla ilgili isteklerde üç yıl, satın alma ve iadelerde vergi hukukunun gerektirdiği süre boyunca. Bu web sitesinin ziyaretlerine ve botlara karşı yapılan kontrollere ait kayıtlar IP adresini içerir ama hesabını içermez; ne kadar saklandıklarını gizlilik politikası anlatır.',
       },
       {
         title: 'Bizim silemeyeceklerimiz',
-        text: 'Satın almalar ve abonelikler; bunları App Store veya Google Play saklar. Sana gönderdiğimiz e-postalar gelen kutunda kalır.',
+        text: 'Satın almalar ve abonelikler; bunları App Store veya Google Play saklar. Sana gönderdiğimiz e-postalar gelen kutunda kalır. Bağladığın Claude veya ChatGPT gibi bir yapay zekâ asistanının okudukları sağlayıcısındadır: onları orada silersin.',
       },
     ],
   },

@@ -231,11 +231,15 @@ export const en = {
       },
       {
         title: 'Kept for up to 45 days',
-        text: "Copies of your account's data in our database's backups for up to 7 days and in our servers' logs for up to 7 days, and the email sender's records of the emails we sent you for up to 28 days, and in its backups up to 14 days longer. Files such as photos are not in the backups. The AI behind Bite is not among these services: the privacy policy says what it keeps. A request made on this page is kept for about a day. Records of visits to this website and of the checks against bots hold your IP address but not your account; the privacy policy says how long they are kept.",
+        text: "Copies of your account's data in our database's backups for up to 7 days and in our servers' logs for up to 7 days, and the email sender's records of the emails we sent you for up to 28 days, and in its backups up to 14 days longer. Files such as photos are not in the backups. The AI behind Bite is not among these services: the privacy policy says what it keeps. Records that limit how often emails and requests can be sent, such as a request on this page, are kept for up to 3 days.",
+      },
+      {
+        title: 'Kept longer',
+        text: 'Emails you wrote to us, until six months after your request is dealt with, three years for a request about data protection, and as long as tax law requires for purchases and refunds. Records of visits to this website and of the checks against bots hold your IP address but not your account; the privacy policy says how long they are kept.',
       },
       {
         title: 'Not ours to delete',
-        text: 'Purchases and subscriptions, kept by the App Store or Google Play. Emails we sent you stay in your inbox.',
+        text: 'Purchases and subscriptions, kept by the App Store or Google Play. Emails we sent you stay in your inbox. An AI assistant you connected, such as Claude or ChatGPT, leaves what it read with its provider, where you delete it.',
       },
     ],
   },
