@@ -2595,6 +2595,14 @@ export type Database = {
         };
         Returns: number;
       };
+      add_assistant_consent: {
+        Args: { client_id: string; granted_at: string; user_id: string };
+        Returns: undefined;
+      };
+      add_assistant_consent_withdrawal: {
+        Args: { client_id: string; user_id: string; withdrawn_at: string };
+        Returns: undefined;
+      };
       add_coach_meal_card: {
         Args: {
           day: string;
