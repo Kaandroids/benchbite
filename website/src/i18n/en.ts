@@ -387,6 +387,8 @@ export const en = {
     expiredText: 'This link ran out after 30 minutes.',
     askAgain: 'Ask for a new link',
   },
+  // The consent page's text. A change to what it says the assistant can see or do raises
+  // public.assistant_consent_version() in a migration, which the consents record (#898).
   connect: {
     title: 'Connect an assistant',
     loading: 'Loading…',
