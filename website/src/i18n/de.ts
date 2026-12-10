@@ -237,7 +237,7 @@ export const de: Messages = {
       },
       {
         title: 'Nicht von uns zu löschen',
-        text: 'Käufe und Abos, die der App Store oder Google Play aufbewahren. E-Mails, die wir dir geschickt haben, bleiben in deinem Postfach.',
+        text: 'Käufe und Abos, die der App Store oder Google Play aufbewahren. E-Mails, die wir dir geschickt haben, bleiben in deinem Postfach. Was ein verbundener KI-Assistent wie Claude oder ChatGPT gelesen hat, liegt bei seinem Anbieter: Dort löschst du es.',
       },
     ],
   },

@@ -235,7 +235,7 @@ export const en = {
       },
       {
         title: 'Not ours to delete',
-        text: 'Purchases and subscriptions, kept by the App Store or Google Play. Emails we sent you stay in your inbox.',
+        text: 'Purchases and subscriptions, kept by the App Store or Google Play. Emails we sent you stay in your inbox. What an AI assistant you connected, such as Claude or ChatGPT, read is with its provider: you delete it there.',
       },
     ],
   },

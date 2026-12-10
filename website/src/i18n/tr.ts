@@ -233,7 +233,7 @@ export const tr: Messages = {
       },
       {
         title: 'Bizim silemeyeceklerimiz',
-        text: 'Satın almalar ve abonelikler; bunları App Store veya Google Play saklar. Sana gönderdiğimiz e-postalar gelen kutunda kalır.',
+        text: 'Satın almalar ve abonelikler; bunları App Store veya Google Play saklar. Sana gönderdiğimiz e-postalar gelen kutunda kalır. Bağladığın Claude veya ChatGPT gibi bir yapay zekâ asistanının okudukları sağlayıcısındadır: onları orada silersin.',
       },
     ],
   },
