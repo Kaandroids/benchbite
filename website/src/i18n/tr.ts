@@ -408,6 +408,9 @@ export const tr: Messages = {
     forgot: 'Şifreni mi unuttun? Uygulamada sıfırla.',
     wrongPassword: 'Bu e-posta ve şifre hiçbir hesapla eşleşmiyor.',
     captcha: "Cloudflare'in bir kontrolü botları uzak tutar.",
+    or: 'veya',
+    continueApple: 'Apple ile devam et',
+    continueGoogle: 'Google ile devam et',
     noAccount:
       'Henüz hesabın yok mu? Asistan bağlamak Premium ile gelir. Hesabını oluştur ve Premium’u Benchbite uygulamasında başlat.',
     allowTitle: '{client} Benchbite hesabına bağlansın mı?',

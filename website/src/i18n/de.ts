@@ -419,6 +419,9 @@ export const de: Messages = {
     forgot: 'Passwort vergessen? Setze es in der App zurück.',
     wrongPassword: 'Diese E-Mail und dieses Passwort passen zu keinem Konto.',
     captcha: 'Eine Prüfung von Cloudflare hält Bots fern.',
+    or: 'oder',
+    continueApple: 'Mit Apple fortfahren',
+    continueGoogle: 'Weiter mit Google',
     noAccount:
       'Noch kein Konto? Einen Assistenten verbinden gehört zu Premium. Erstelle dein Konto und starte Premium in der Benchbite-App.',
     allowTitle: '{client} mit deinem Benchbite-Konto verbinden?',

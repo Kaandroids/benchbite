@@ -406,6 +406,9 @@ export const en = {
     forgot: 'Forgot your password? Reset it in the app.',
     wrongPassword: "This email and password don't match an account.",
     captcha: 'A check by Cloudflare keeps bots out.',
+    or: 'or',
+    continueApple: 'Continue with Apple',
+    continueGoogle: 'Continue with Google',
     noAccount:
       'No account yet? Connecting an assistant comes with Premium. Create your account and start Premium in the Benchbite app.',
     allowTitle: 'Connect {client} to your Benchbite account?',
