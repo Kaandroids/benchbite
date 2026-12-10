@@ -2879,20 +2879,21 @@
       "exerciseLabel": "{{exercise}}, {{sets}}, im Schnitt {{average}} Schläge pro Minute, höchstens {{highest}}"
     },
     "ask": {
+      "from": "Aus {{store}}",
       "notNow": "Nicht jetzt",
       "weight": {
-        "title": "Dein Gewicht aus {{store}}",
-        "body": "Gewichte von deiner Waage oder aus anderen Apps füllen dieses Diagramm von selbst. Ein hier eingetragenes Gewicht hat an seinem Tag Vorrang.",
+        "title": "Dein Gewicht",
+        "body": "Von deiner Waage oder aus anderen Apps",
         "bringIn": "Mein Gewicht übernehmen"
       },
       "steps": {
-        "title": "Deine Schritte aus {{store}}",
-        "body": "Sieh, wie viel du jeden Tag gehst, gezählt von deinem Handy oder deiner Uhr.",
+        "title": "Deine Schritte am Tag",
+        "body": "Gezählt von deinem Handy oder deiner Uhr",
         "bringIn": "Meine Schritte zeigen"
       },
       "workouts": {
-        "title": "Deine anderen Workouts aus {{store}}",
-        "body": "Läufe, Radtouren und Kurse, die deine Uhr oder andere Apps aufgezeichnet haben, erscheinen hier und unter Heute, neben deinen Benchbite-Workouts.",
+        "title": "Deine anderen Workouts",
+        "body": "Läufe, Radtouren und Kurse aus anderen Apps",
         "bringIn": "Meine Workouts zeigen"
       }
     },

@@ -2879,20 +2879,21 @@
       "exerciseLabel": "{{exercise}}, {{sets}}, ortalama dakikada {{average}} atış, en fazla {{highest}}"
     },
     "ask": {
+      "from": "{{store}} üzerinden",
       "notNow": "Şimdi değil",
       "weight": {
-        "title": "Kilon {{store}} üzerinden",
-        "body": "Tartından ya da başka uygulamalardan gelen kilolar bu grafiği kendiliğinden doldurur. Burada girdiğin kilo o gün için geçerli olur.",
+        "title": "Kilon",
+        "body": "Tartından ya da başka uygulamalardan",
         "bringIn": "Kilomu getir"
       },
       "steps": {
-        "title": "Adımların {{store}} üzerinden",
-        "body": "Telefonunun ya da saatinin saydığı adımlarla her gün ne kadar yürüdüğünü gör.",
+        "title": "Günlük adımların",
+        "body": "Telefonunun ya da saatinin saydığı",
         "bringIn": "Adımlarımı göster"
       },
       "workouts": {
-        "title": "{{store}} üzerinden diğer antrenmanların",
-        "body": "Saatinin ya da diğer uygulamaların kaydettiği koşu, bisiklet ve dersler burada ve Bugün’de, Benchbite antrenmanlarının yanında görünür.",
+        "title": "Diğer antrenmanların",
+        "body": "Başka uygulamalardan koşu, bisiklet ve dersler",
         "bringIn": "Antrenmanlarımı göster"
       }
     },

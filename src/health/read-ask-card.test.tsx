@@ -36,7 +36,7 @@ function AskCard({ kind = 'weight' }: { kind?: 'weight' | 'steps' | 'workouts' }
   return <ReadAskCard ask={useReadAsk(kind)} />;
 }
 
-const TITLE = 'Your weight from Apple Health';
+const TITLE = 'Your weight';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -48,6 +48,8 @@ beforeEach(() => {
 
 it('asks for weight, then reads it and hides', async () => {
   await render(<AskCard />);
+  expect(screen.getByText(TITLE)).toBeOnTheScreen();
+  expect(screen.getByText('From Apple Health')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Bring in my weight' }));
 
@@ -90,7 +92,7 @@ it('asks for steps the same way, on their own', async () => {
   setReadSync('steps', null);
   jest.mocked(requestHealthStepsAccess).mockResolvedValue(true);
   await render(<AskCard kind="steps" />);
-  expect(screen.getByText('Your steps from Apple Health')).toBeOnTheScreen();
+  expect(screen.getByText('Your daily steps')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Show my steps' }));
 
@@ -104,7 +106,7 @@ it('asks to show the workouts other apps recorded, and brings them in once allow
   jest.mocked(requestHealthWorkoutsAccess).mockResolvedValue(true);
   jest.mocked(importOutsideWorkouts).mockResolvedValue(true);
   await render(<AskCard kind="workouts" />);
-  expect(screen.getByText('Your other workouts from Apple Health')).toBeOnTheScreen();
+  expect(screen.getByText('Your other workouts')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Show my workouts' }));
   await waitFor(() => expect(readSync('workouts')).toBe('on'));

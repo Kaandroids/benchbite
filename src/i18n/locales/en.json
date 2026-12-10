@@ -2879,20 +2879,21 @@
       "exerciseLabel": "{{exercise}}, {{sets}}, {{average}} beats a minute on average, {{highest}} at most"
     },
     "ask": {
+      "from": "From {{store}}",
       "notNow": "Not now",
       "weight": {
-        "title": "Your weight from {{store}}",
-        "body": "Weights from your scale or other apps fill this chart by themselves. One you enter here wins on its day.",
+        "title": "Your weight",
+        "body": "From your scale or other apps",
         "bringIn": "Bring in my weight"
       },
       "steps": {
-        "title": "Your steps from {{store}}",
-        "body": "See how much you walk each day, counted by your phone or your watch.",
+        "title": "Your daily steps",
+        "body": "Counted by your phone or watch",
         "bringIn": "Show my steps"
       },
       "workouts": {
-        "title": "Your other workouts from {{store}}",
-        "body": "Runs, rides and classes your watch or other apps recorded show here and on Today, next to your Benchbite workouts.",
+        "title": "Your other workouts",
+        "body": "Runs, rides and classes from other apps",
         "bringIn": "Show my workouts"
       }
     },

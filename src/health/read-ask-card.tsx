@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { Button } from '@/components/ui/button';
 import { Card, type CardProps } from '@/components/ui/card';
-import { IconTile } from '@/components/ui/icon-tile';
-import { RoundIconButton } from '@/components/ui/round-icon-button';
+import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
+import { PlanRow } from '@/today/plan-row';
 
 import { useStoreName } from './use-store-name';
 import { READ_LOOKS } from './reads';
@@ -14,8 +14,9 @@ import type { useReadAsk } from './use-read-ask';
 
 /**
  * Asks once whether to read a kind from the health store, for a user who connected it before the
- * kind was read (ADR 0100, 0103); it hides once they answer. The screen holds the asking, to place
- * the cards below it.
+ * kind was read (ADR 0100, 0103); it hides once they answer. A compact row like the plan's cards,
+ * whose round button brings the kind in, with a faint red badge on its corner for not now. The
+ * screen holds the asking, to place the card.
  */
 export function ReadAskCard({
   ask: { kind, asking, busy, bringIn, notNow },
@@ -25,54 +26,79 @@ export function ReadAskCard({
   entering?: CardProps['entering'];
 }) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
+  const { colors } = useTheme();
   const storeName = useStoreName();
   if (!asking) return null;
+  const look = READ_LOOKS[kind];
 
   return (
-    <Card entering={entering}>
-      <View style={[styles.row, { gap: spacing.md, paddingRight: spacing.xl }]}>
-        <IconTile
-          name={READ_LOOKS[kind].icon}
-          size={40}
-          color={READ_LOOKS[kind].color}
-          background={READ_LOOKS[kind].background}
-        />
-        <Text variant="headline" style={styles.flex}>
-          {t(`health.ask.${kind}.title`, { store: storeName })}
-        </Text>
-      </View>
-      <View style={styles.close}>
-        <RoundIconButton
-          icon="close"
-          color="textMuted"
-          background="surface"
-          label={t('health.ask.notNow')}
+    // The badge comes in with the card, so both are in one animated view.
+    <Animated.View entering={entering}>
+      <Card>
+        <PlanRow
+          icon={look.icon}
+          color={look.color}
+          background={look.background}
+          caption={t('health.ask.from', { store: storeName })}
+          title={t(`health.ask.${kind}.title`)}
+          actionIcon="plus"
+          actionLabel={t(`health.ask.${kind}.bringIn`)}
+          onAction={() => void bringIn()}
           disabled={busy}
-          onPress={notNow}
+        >
+          <Text variant="caption" color="textMuted">
+            {t(`health.ask.${kind}.body`)}
+          </Text>
+        </PlanRow>
+      </Card>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('health.ask.notNow')}
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
+        onPress={notNow}
+        hitSlop={10}
+        style={({ pressed }) => [
+          styles.close,
+          { backgroundColor: colors.surface, opacity: busy ? 0.4 : pressed ? 0.6 : 1 },
+        ]}
+      >
+        {/* The faint red, its border and its cross lighter still, so not now stays quiet. */}
+        <View
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.dangerFaintBackground }]}
         />
-      </View>
-      <Text color="textMuted">{t(`health.ask.${kind}.body`)}</Text>
-      <Button
-        label={t(`health.ask.${kind}.bringIn`)}
-        loading={busy}
-        onPress={() => void bringIn()}
-      />
-    </Card>
+        <View
+          style={[StyleSheet.absoluteFill, styles.ring, { borderColor: colors.dangerFaintBorder }]}
+        />
+        <View style={styles.faint}>
+          <Icon name="close" size={11} color="danger" weight="bold" />
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
+const SIZE = 26;
+
 const styles = StyleSheet.create({
+  // On the card's corner, half outside it, on the surface so the screen does not show through.
   close: {
     position: 'absolute',
-    right: 8,
-    top: 8,
-  },
-  flex: {
-    flex: 1,
-  },
-  row: {
+    top: -SIZE / 3,
+    right: -SIZE / 3,
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
     alignItems: 'center',
-    flexDirection: 'row',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  ring: {
+    borderRadius: SIZE / 2,
+    borderWidth: 1.5,
+    opacity: 0.6,
+  },
+  faint: {
+    opacity: 0.6,
   },
 });
