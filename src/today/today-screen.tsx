@@ -145,7 +145,6 @@ export function TodayScreen() {
           />
         ) : null}
         {readingSteps ? <WeekStepsCard entering={cardEntering(2)} today={today} /> : null}
-        <ReadAskCard ask={stepsAsk} entering={cardEntering(2)} />
         {missed.length > 0 ? (
           <MissedCard
             entering={cardEntering(3)}
@@ -165,6 +164,8 @@ export function TodayScreen() {
           entering={cardEntering(4)}
           workouts={outside.filter((workout) => workout.startedOn === todayOn)}
         />
+        {/* Last, under the day's own cards: an offer, not part of the day. */}
+        <ReadAskCard ask={stepsAsk} entering={cardEntering(5)} />
       </>
     );
   }
