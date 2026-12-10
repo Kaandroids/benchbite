@@ -113,6 +113,64 @@ export const tr: Messages = {
     ],
     after:
       'Asistan bundan sonra sen istediğinde verilerini okur ve değiştirir. Onu uygulamada Ayarlar’da, Bağlı asistanlar altında görürsün ve istediğin zaman bağlantısını kesebilirsin.',
+    abilities: 'Neler yapabilir',
+    abilityList: [
+      {
+        title: 'Antrenman',
+        text: 'Planını, hafta hafta antrenmanlarını, rekorlarını ve nabzını okur. Bir antrenmanı ve alternatiflerini oluşturur ya da değiştirir.',
+      },
+      {
+        title: 'Beslenme',
+        text: 'Bir günde ne yediğini okur, bir öğünü anlattığından ya da fotoğrafından kaydeder, bir kaydı düzeltir ya da siler, tarifleri ve favorileri kaydeder.',
+      },
+      {
+        title: 'Kilo ve hedefler',
+        text: 'Kilonu okur ve kaydeder, günlük kalori ve makro hedeflerini okur ya da belirler.',
+      },
+      {
+        title: 'Haftan',
+        text: 'Bir haftayı özetler: yapılan ve kaçırılan antrenmanlar, kalori, protein ve kilo.',
+      },
+    ],
+    limits:
+      'Bir şeyi kaydetmeden, değiştirmeden ya da silmeden önce sana sorması söylenmiştir. Hesabını silemez, aboneliğini değiştiremez, şifreni göremez.',
+    tryAsking: 'Şunları sormayı dene',
+    prompts: [
+      'Bu hafta antrenmanlarım nasıl geçti, neleri kaçırdım?',
+      'Kahvaltıda iki yumurta ve bir dilim kızarmış ekmek yedim. Kaydet.',
+      'Hedefime göre yeterince protein alıyor muyum? Son beş güne bak.',
+      'Push antrenmanımın yalnızca dambılla yapılan bir ev versiyonunu ekle.',
+    ],
+    trouble: 'Bir şey ters giderse',
+    troubleList: [
+      {
+        question: 'Premium gerektiğini söylüyor',
+        answer:
+          'Asistan bağlamak premium’un bir parçası. Uygulamada Ayarlar’dan premium’u başlat, sonra yeniden bağlan.',
+      },
+      {
+        question: 'Giriş tamamlanmıyor',
+        answer:
+          'Uygulamada kullandığın hesabın e-postası ve şifresiyle giriş yap. Apple ya da Google ile mi kaydoldun? Önce uygulamada Ayarlar’dan bir şifre ekle. Misafir olarak kullanıyorsan henüz hesabın yok: önce uygulamada bir hesap oluştur.',
+      },
+      {
+        question: 'Çalışmayı bıraktı ya da yeniden bağlanmamı istiyor',
+        answer:
+          'Benchbite’ı asistanının bağlayıcılarından kaldır ve yukarıdaki adresle yeniden ekle.',
+      },
+      {
+        question: 'Bir yiyeceği ya da egzersizi bulamıyor',
+        answer:
+          'Türkçe, İngilizce ya da Almanca sor veya İngilizce adını söyle. Bulamadığı bir yiyeceğin değerlerini tahmin edip senin yiyeceğin olarak kaydedebilir.',
+      },
+    ],
+    stuck: 'Hâlâ olmadı mı?',
+    stuckBefore: '',
+    stuckLink: 'Destek sayfasından',
+    stuckAfter: ' bize yaz ve hangi asistanı kullandığını söyle.',
+    privacyBefore: 'Bir asistan bağlıyken verilerinin nasıl işlendiği: ',
+    privacyLink: 'gizlilik politikası',
+    privacyAfter: ', bölüm 7a.',
   },
   support: {
     title: 'Nasıl yardımcı olabiliriz?',

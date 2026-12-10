@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { MCP_URL } from '../../functions';
-import { localeStaticPaths, messagesFor, type Locale } from '../../i18n';
+import { localePath, localeStaticPaths, messagesFor, type Locale } from '../../i18n';
 
 export const getStaticPaths = localeStaticPaths;
 
@@ -32,6 +32,50 @@ const { connectHelp: connect } = messagesFor(locale);
       <ol>{connect.chatgptSteps.map((step) => <li>{step}</li>)}</ol>
     </section>
     <p class="muted">{connect.after}</p>
+    <section class="stack">
+      <h2 class="section-title">{connect.abilities}</h2>
+      <div class="grid">
+        {
+          connect.abilityList.map((ability) => (
+            <div class="card ability">
+              <h3>{ability.title}</h3>
+              <p class="muted small">{ability.text}</p>
+            </div>
+          ))
+        }
+      </div>
+      <p class="muted small">{connect.limits}</p>
+    </section>
+    <section class="card steps">
+      <h2>{connect.tryAsking}</h2>
+      <ul class="prompts">{connect.prompts.map((prompt) => <li>{prompt}</li>)}</ul>
+    </section>
+    <section class="stack">
+      <h2 class="section-title">{connect.trouble}</h2>
+      <div class="card faq">
+        {
+          connect.troubleList.map((item, index) => (
+            <details open={index === 0}>
+              <summary>{item.question}</summary>
+              <p class="muted small">{item.answer}</p>
+            </details>
+          ))
+        }
+        <details>
+          <summary>{connect.stuck}</summary>
+          <p class="muted small">
+            {connect.stuckBefore}<a href={localePath(locale, 'support')}>{connect.stuckLink}</a>{
+              connect.stuckAfter
+            }
+          </p>
+        </details>
+      </div>
+      <p class="muted small">
+        {connect.privacyBefore}<a href={localePath(locale, 'privacy')}>{connect.privacyLink}</a>{
+          connect.privacyAfter
+        }
+      </p>
+    </section>
   </main>
 </Layout>
 
@@ -92,6 +136,72 @@ const { connectHelp: connect } = messagesFor(locale);
     cursor: pointer;
     background: var(--track);
     color: inherit;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .ability {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 900;
+  }
+
+  .small {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .prompts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .prompts li {
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--background);
+  }
+
+  .faq {
+    padding-block: 8px;
+  }
+
+  details {
+    padding: 16px 0;
+  }
+
+  details + details {
+    border-top: 2px solid var(--track);
+  }
+
+  summary {
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  details p {
+    margin-top: 8px;
   }
 
   ol {
