@@ -232,3 +232,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0214](0214-declare-purchase-history-for-the-apps-working-only.md)        | Declare purchase history for the app's working only                                     | Accepted                                             |
 | [0215](0215-report-the-edge-functions-errors-to-sentry.md)                | Report the Edge Functions' errors to Sentry                                             | Accepted                                             |
 | [0216](0216-give-the-connector-a-short-address.md)                        | Give the connector a short address                                                      | Accepted                                             |
+| [0217](0217-record-the-assistant-consent-from-auths-grants.md)            | Record the assistant consent from Auth's grants                                         | Accepted                                             |
