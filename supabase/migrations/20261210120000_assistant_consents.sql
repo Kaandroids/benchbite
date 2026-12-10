@@ -71,8 +71,41 @@ $$;
 
 revoke execute on function public.assistant_client_name(uuid) from public, anon, authenticated;
 
--- Records a grant's consent and its end. Auth writes a grant once per user and client, and gives
--- it again by clearing revoked_at and moving granted_at.
+-- Records a consent to connect the client, with the text's current version.
+create function public.add_assistant_consent(user_id uuid, client_id uuid, granted_at timestamptz)
+returns void
+language sql
+set search_path = ''
+as $$
+  insert into public.assistant_consents
+    (user_id, client_id, client_name, consent_version, granted_at)
+  values (add_assistant_consent.user_id, add_assistant_consent.client_id,
+    public.assistant_client_name(add_assistant_consent.client_id),
+    public.assistant_consent_version(), add_assistant_consent.granted_at);
+$$;
+
+revoke execute on function public.add_assistant_consent(uuid, uuid, timestamptz)
+  from public, anon, authenticated;
+
+-- Records the end of the consent to connect the client.
+create function public.add_assistant_consent_withdrawal(
+  user_id uuid, client_id uuid, withdrawn_at timestamptz
+)
+returns void
+language sql
+set search_path = ''
+as $$
+  insert into public.assistant_consent_withdrawals (user_id, client_id, client_name, withdrawn_at)
+  values (add_assistant_consent_withdrawal.user_id, add_assistant_consent_withdrawal.client_id,
+    public.assistant_client_name(add_assistant_consent_withdrawal.client_id),
+    add_assistant_consent_withdrawal.withdrawn_at);
+$$;
+
+revoke execute on function public.add_assistant_consent_withdrawal(uuid, uuid, timestamptz)
+  from public, anon, authenticated;
+
+-- Records a grant's consent and its end. Auth writes a grant once per user and client, gives it
+-- again by clearing revoked_at and moving granted_at, and ends it by setting revoked_at.
 create function public.record_assistant_consent()
 returns trigger
 language plpgsql
@@ -80,34 +113,31 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  given boolean := false;
+  ended_at timestamptz;
 begin
   if tg_op = 'INSERT' then
-    if new.revoked_at is null then
-      insert into public.assistant_consents
-        (user_id, client_id, client_name, consent_version, granted_at)
-      values (new.user_id, new.client_id, public.assistant_client_name(new.client_id),
-        public.assistant_consent_version(), new.granted_at);
-    end if;
+    given := new.revoked_at is null;
   elsif tg_op = 'UPDATE' then
     if old.revoked_at is null and new.revoked_at is not null then
-      insert into public.assistant_consent_withdrawals
-        (user_id, client_id, client_name, withdrawn_at)
-      values (new.user_id, new.client_id, public.assistant_client_name(new.client_id),
-        new.revoked_at);
-    elsif new.revoked_at is null
-      and (old.revoked_at is not null or new.granted_at is distinct from old.granted_at) then
-      insert into public.assistant_consents
-        (user_id, client_id, client_name, consent_version, granted_at)
-      values (new.user_id, new.client_id, public.assistant_client_name(new.client_id),
-        public.assistant_consent_version(), new.granted_at);
+      ended_at := new.revoked_at;
+    else
+      given := new.revoked_at is null
+        and (old.revoked_at is not null or new.granted_at is distinct from old.granted_at);
     end if;
   elsif old.revoked_at is null
     -- Not when the user is being deleted, which deletes the proof with them.
     and exists (select 1 from auth.users u where u.id = old.user_id) then
-    insert into public.assistant_consent_withdrawals
-      (user_id, client_id, client_name, withdrawn_at)
-    values (old.user_id, old.client_id, public.assistant_client_name(old.client_id),
-      clock_timestamp());
+    ended_at := clock_timestamp();
+  end if;
+
+  if given then
+    perform public.add_assistant_consent(new.user_id, new.client_id, new.granted_at);
+  elsif ended_at is not null then
+    perform public.add_assistant_consent_withdrawal(
+      coalesce(new.user_id, old.user_id), coalesce(new.client_id, old.client_id), ended_at
+    );
   end if;
   return null;
 end;
@@ -119,18 +149,44 @@ create trigger record_assistant_consent
   after insert or update or delete on auth.oauth_consents
   for each row execute function public.record_assistant_consent();
 
+-- Auth deletes a client by setting deleted_at, and leaves its grants as they are; the assistant
+-- then no longer works, nor shows in the app to be disconnected. That ends its consents.
+create function public.end_deleted_assistant_consents()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.add_assistant_consent_withdrawal(g.user_id, g.client_id, new.deleted_at)
+  from auth.oauth_consents g
+  where g.client_id = new.id and g.revoked_at is null;
+  return null;
+end;
+$$;
+
+revoke execute on function public.end_deleted_assistant_consents()
+  from public, anon, authenticated;
+
+create trigger end_deleted_assistant_consents
+  after update of deleted_at on auth.oauth_clients
+  for each row
+  when (old.deleted_at is null and new.deleted_at is not null)
+  execute function public.end_deleted_assistant_consents();
+
 -- The grants given before this migration, as consents of no recorded text version, with their
--- ends.
+-- ends, including the end of a client deleted since.
 insert into public.assistant_consents
   (user_id, client_id, client_name, consent_version, granted_at)
 select g.user_id, g.client_id, public.assistant_client_name(g.client_id), 'before-2026-12-10',
   g.granted_at
 from auth.oauth_consents g;
 
-insert into public.assistant_consent_withdrawals (user_id, client_id, client_name, withdrawn_at)
-select g.user_id, g.client_id, public.assistant_client_name(g.client_id), g.revoked_at
+select public.add_assistant_consent_withdrawal(g.user_id, g.client_id,
+  coalesce(g.revoked_at, c.deleted_at))
 from auth.oauth_consents g
-where g.revoked_at is not null;
+join auth.oauth_clients c on c.id = g.client_id
+where g.revoked_at is not null or c.deleted_at is not null;
 
 -- As before (20261207120000_store_purchases.sql), with the assistant consents.
 create or replace function public.export_tables()

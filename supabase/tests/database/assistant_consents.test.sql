@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -106,6 +106,24 @@ select is(
     where user_id = '00000000-0000-0000-0000-00000000000a'),
   2,
   'Deleting the client keeps the consents'
+);
+
+-- Auth deletes a client by setting deleted_at, which ends its active grants' consents.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000c', 'c@example.com');
+insert into auth.oauth_clients
+  (id, registration_type, redirect_uris, grant_types, client_name, token_endpoint_auth_method)
+values ('00000000-0000-0000-0000-0000000000c3', 'dynamic', 'https://example.org/callback',
+  'authorization_code', 'ChatGPT', 'none');
+insert into auth.oauth_consents (id, user_id, client_id, scopes) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000000c',
+    '00000000-0000-0000-0000-0000000000c3', 'openid');
+update auth.oauth_clients set deleted_at = '2026-12-10 13:00+00'
+where id = '00000000-0000-0000-0000-0000000000c3';
+select results_eq(
+  $$ select client_name, withdrawn_at from public.assistant_consent_withdrawals
+     where user_id = '00000000-0000-0000-0000-00000000000c' $$,
+  $$ values ('ChatGPT', '2026-12-10 13:00+00'::timestamptz) $$,
+  'Auth deleting the client records the end of its active grants'' consents'
 );
 
 -- Users read only their own.
