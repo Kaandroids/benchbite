@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, type CardProps } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { IconTile } from '@/components/ui/icon-tile';
+import { PlanRow, type PlanRowProps } from '@/components/ui/plan-row';
 import { Text } from '@/components/ui/text';
 import { MuscleTile } from '@/exercises/muscle-tile';
 import { useTrainedMuscles } from '@/exercises/trained-muscles';
@@ -15,7 +16,6 @@ import type { WeekSession } from '@/workouts/workouts';
 import { openWorkout } from '@/workouts/open';
 
 import { MovedFrom } from './moved-from';
-import { PlanRow, type PlanRowProps } from './plan-row';
 
 type WorkoutCardProps = {
   /** How the card comes in, from the screen that places it. */
