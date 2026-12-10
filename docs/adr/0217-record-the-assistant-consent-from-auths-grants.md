@@ -16,7 +16,7 @@ The consent is given on the website's consent page, and withdrawn through the ap
 A trigger on `auth.oauth_consents` records each consent in `assistant_consents` and each end in `assistant_consent_withdrawals`. Each row keeps the user, the client's id and name, and the time. A consent also keeps the version of the consent page's text, from `assistant_consent_version()`.
 
 - **What counts as a consent:** a grant inserted, or given again, when Auth clears `revoked_at` or moves `granted_at`.
-- **What counts as an end:** `revoked_at` set, or an active grant deleted, unless its user is being deleted.
+- **What counts as an end:** `revoked_at` set, or an active grant deleted, unless its user is being deleted. A client Auth deletes also ends its active grants' consents. Auth only sets the client's `deleted_at` and leaves the grants as they are, so a second trigger on `auth.oauth_clients` records those ends.
 
 Like the other consents, an entry is never changed. Both tables are deleted with the user and listed in the data export. Users read their own; nobody writes them but the trigger.
 
@@ -34,5 +34,6 @@ Grants given before this migration are recorded with the version `before-2026-12
 
 - Every way a grant is given or ends is recorded, including ways added to Auth later, as long as Auth keeps writing `auth.oauth_consents`. A change to that table in a Supabase release could stop the trigger or make it fail. Auth's behaviour is covered by pgTAP tests that write the table as Auth does.
 - The trigger runs inside Auth's transaction, so an error in it would fail the grant. It does nothing that can fail on Auth's input: a client's long name is cut, not refused.
+- `postgres` may create triggers on Auth's tables, but not drop them, as it does not own the tables. A later change goes into the functions the triggers call, which `postgres` owns.
 - The text's version lives in the database, apart from the text. Changing what the page says means a migration too.
 - The privacy policy's § 14 and § 16 now keep the assistant consent's proof like the others.
