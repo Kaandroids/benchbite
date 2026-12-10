@@ -140,9 +140,22 @@ jobs:
       # Auth and API settings come from supabase/config.toml, such as guest sign-ins and confirming
       # email addresses. Only what the file declares is changed. After the functions, so that the
       # Send Email Hook is not switched on before its function is there (ADR 0179).
+      # Sign in with Apple and Google on the consent page (ADR 0218) take a client secret each:
+      # Google's web client's, kept as a secret, and Apple's, signed here with the Sign in with Apple
+      # key, as Apple takes one for at most six months.
       - name: Push the settings
-        run: pnpm supabase config push --yes
+        run: |
+          test -n "$SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET"
+          SUPABASE_AUTH_EXTERNAL_APPLE_SECRET=$(node .github/scripts/apple-client-secret.mjs)
+          echo "::add-mask::$SUPABASE_AUTH_EXTERNAL_APPLE_SECRET"
+          export SUPABASE_AUTH_EXTERNAL_APPLE_SECRET
+          pnpm supabase config push --yes
         env:
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+          APPLE_KEY_ID: K7C28V42XZ
+          APPLE_TEAM_ID: 66LF92GSEG
+          APPLE_SERVICES_ID: com.benchbite.web
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.GOOGLE_WEB_CLIENT_SECRET }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           SEND_EMAIL_HOOK_SECRET: ${{ secrets.SEND_EMAIL_HOOK_SECRET }}
