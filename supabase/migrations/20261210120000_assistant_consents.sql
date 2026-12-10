@@ -1,8 +1,9 @@
 -- The consent to connect an AI assistant, recorded as the other consents are (#898, ADR 0217).
 -- Its only trace was Auth's grant in auth.oauth_consents, which says neither which text the user
--- agreed to nor, once a connection ends, that it was ever given. A trigger on that table records
--- each consent and each withdrawal, so every way a grant is given or ends is kept: the consent
--- page, the app's Disconnect, and a revocation from anywhere else Auth takes it. Like the other
+-- agreed to nor, once a connection ends, that it was ever given. Triggers on Auth's grants and
+-- clients record each consent and each withdrawal, so every way a grant is given or ends is kept:
+-- the consent page, the app's Disconnect, a revocation from anywhere else Auth takes it, and a
+-- client Auth deletes. Like the other
 -- consents, an entry is never changed, and both are deleted with the user.
 
 create table public.assistant_consents (
@@ -28,7 +29,7 @@ create table public.assistant_consent_withdrawals (
 create index assistant_consent_withdrawals_user_id_idx
   on public.assistant_consent_withdrawals (user_id);
 
--- Users read their own; only the trigger below writes them.
+-- Users read their own; only the triggers below write them.
 alter table public.assistant_consents enable row level security;
 alter table public.assistant_consent_withdrawals enable row level security;
 
@@ -175,7 +176,8 @@ create trigger end_deleted_assistant_consents
   execute function public.end_deleted_assistant_consents();
 
 -- The grants given before this migration, as consents of no recorded text version, with their
--- ends, including the end of a client deleted since.
+-- ends, including the end of a client deleted since. The consents are written here, not by
+-- add_assistant_consent(), which takes the text's current version.
 insert into public.assistant_consents
   (user_id, client_id, client_name, consent_version, granted_at)
 select g.user_id, g.client_id, public.assistant_client_name(g.client_id), 'before-2026-12-10',
