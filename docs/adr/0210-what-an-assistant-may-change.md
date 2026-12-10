@@ -36,7 +36,8 @@ stays the app's, where the user trains with the phone or the watch.
   `client_id` of its token, written by a trigger on meals, weight, workouts and own targets. Only a
   change to what the row says moves it: a change from the app clears it, while the database's own
   updates, as a workout held when premium ends, leave it. A workout log keeps no mark, as an
-  assistant does not correct a workout done (dropped after #877). The app is to show it (#849).
+  assistant does not correct a workout done (dropped after #877). The app does not show it yet:
+  #849 became the list of connected assistants (ADR 0212), and a label is a feature of its own.
 - **The role `assistant` gets each change by itself** (#848), as its reads (ADR 0208): through the
   functions the app uses where they hold the rules, granted and tested one by one. Where the tool
   allows less than the app's function, an assistant-only function holds the rules in the database,
@@ -57,8 +58,8 @@ stays the app's, where the user trains with the phone or the watch.
 
 ## Consequences
 
-- An assistant's mistake changes the user's data at once; the user sees it in the app, and the
-  mark names who did it.
+- An assistant's mistake changes the user's data at once; the user sees the change in the app,
+  and the mark keeps which assistant made it.
 - Each new change needs its grants and tests, and a policy for writing that names the role.
 - The consent page asks for more than before; users connected before see the new copy only when
   they connect again.
