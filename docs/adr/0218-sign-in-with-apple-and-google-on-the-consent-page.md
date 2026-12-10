@@ -17,7 +17,7 @@ The website loads no content from third parties, as the privacy policy says, Clo
   - A Services ID, `com.benchbite.web`, is listed first among Apple's client ids, with the Supabase project's callback as its return URL.
   - Apple's client secret is a JWT that Apple takes for at most six months. The deploy signs a new one each time it pushes the settings (`.github/scripts/apple-client-secret.mjs`), with the Sign in with Apple key of ADR 0187, valid for 180 days.
 - **Google:** the existing web client, first among Google's client ids, gets the project's callback as a redirect URI. Its secret is a secret of the production environment, `GOOGLE_WEB_CLIENT_SECRET`.
-- **Auth allows returns only to the consent page,** locally and on the live site (`additional_redirect_urls`).
+- **The return needs no allow-list entry:** the consent page is on the site URL's host, which Auth allows already. An entry for the local site is left out, as `config.toml` is pushed to the hosted project, which would then send its tokens to whatever runs on a visitor's port 4321.
 - **A sign-in with an identity that has no account makes one,** as the app's sign-in does (ADR 0185). The page then shows that connecting needs Premium, which only the app sells.
 
 ## Alternatives considered
