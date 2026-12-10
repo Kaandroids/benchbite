@@ -10,7 +10,7 @@ export type LegalText = 'terms' | 'privacy';
  */
 export const AS_OF: Record<LegalText, string> = {
   terms: '2026-12-09',
-  privacy: '2026-12-09',
+  privacy: '2026-12-10',
 };
 
 /** The language whose version prevails (terms § 13 (2)); the others are translations of it. */
