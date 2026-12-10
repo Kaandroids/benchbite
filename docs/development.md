@@ -372,6 +372,11 @@ challenge; Auth redirects to the page with an `authorization_id`. Under `pnpm pr
 Turnstile widget fails, as only `pnpm dev` uses the test key, but the local stack asks for no
 captcha.
 
+"Continue with Google" on the page works locally once the secret of Google's web client is in
+`supabase/.env` as `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=…` (git ignores the file) and the stack is
+restarted; the web client lists `http://127.0.0.1:54321/auth/v1/callback`. "Continue with Apple"
+cannot be tried locally, as Apple returns only to the hosted project's https callback (ADR 0218).
+
 The connector's MCP server is the function `mcp` (#847), at
 `http://127.0.0.1:54321/functions/v1/mcp` while `pnpm supabase functions serve` runs. Without a
 token it answers 401 with where its metadata is, `.../mcp/oauth-protected-resource`. With an
