@@ -2,7 +2,8 @@
 // for the Services ID, signed with the Sign in with Apple key (ES256). Apple takes one for at most
 // six months, so the deploy signs a new one each time it pushes the settings. Reads
 // APPLE_PRIVATE_KEY (the .p8 file's text), APPLE_KEY_ID, APPLE_TEAM_ID and APPLE_SERVICES_ID, and
-// writes the JWT to standard output, with no newline.
+// writes the JWT to standard output, with no newline. delete-account signs the same kind of JWT in
+// Deno (supabase/functions/_shared/apple.ts): a change to Apple's claims goes into both.
 import { createPrivateKey, sign } from 'node:crypto';
 
 /** Apple's limit is 15,777,000 seconds; 180 days stays under it. */

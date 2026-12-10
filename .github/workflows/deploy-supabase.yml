@@ -22,6 +22,11 @@ jobs:
     # waits for the maintainer's approval.
     if: github.ref == 'refs/heads/main'
     environment: production
+    # The Sign in with Apple key's id and the team's, which are no secrets: delete-account signs with
+    # the key (ADR 0187), and the settings step signs Apple's web client secret (ADR 0218).
+    env:
+      APPLE_KEY_ID: K7C28V42XZ
+      APPLE_TEAM_ID: 66LF92GSEG
     steps:
       # Actions are pinned to commit SHAs because tags can be moved to point at different code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,8 +122,8 @@ jobs:
           umask 077
           test -n "$TURNSTILE_SECRET_KEY"
           test -n "$APPLE_PRIVATE_KEY"
-          printf 'SEND_EMAIL_HOOK_SECRET=%s\nTURNSTILE_SECRET_KEY=%s\nAPPLE_KEY_ID=K7C28V42XZ\nAPPLE_TEAM_ID=66LF92GSEG\nAPPLE_PRIVATE_KEY=%s\nMCP_RESOURCE_URL=https://mcp.benchbite.com\n' \
-            "$SEND_EMAIL_HOOK_SECRET" "$TURNSTILE_SECRET_KEY" "$(printf %s "$APPLE_PRIVATE_KEY" | tr -d '\r\n')" > "$RUNNER_TEMP/secrets.env"
+          printf 'SEND_EMAIL_HOOK_SECRET=%s\nTURNSTILE_SECRET_KEY=%s\nAPPLE_KEY_ID=%s\nAPPLE_TEAM_ID=%s\nAPPLE_PRIVATE_KEY=%s\nMCP_RESOURCE_URL=https://mcp.benchbite.com\n' \
+            "$SEND_EMAIL_HOOK_SECRET" "$TURNSTILE_SECRET_KEY" "$APPLE_KEY_ID" "$APPLE_TEAM_ID" "$(printf %s "$APPLE_PRIVATE_KEY" | tr -d '\r\n')" > "$RUNNER_TEMP/secrets.env"
           pnpm supabase secrets set --env-file "$RUNNER_TEMP/secrets.env" --yes
           rm "$RUNNER_TEMP/secrets.env"
         env:
@@ -152,8 +157,6 @@ jobs:
           pnpm supabase config push --yes
         env:
           APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
-          APPLE_KEY_ID: K7C28V42XZ
-          APPLE_TEAM_ID: 66LF92GSEG
           APPLE_SERVICES_ID: com.benchbite.web
           SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.GOOGLE_WEB_CLIENT_SECRET }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
