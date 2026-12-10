@@ -24,6 +24,8 @@ export type PlanRowProps = {
   /** What screen readers call the button. */
   actionLabel: string;
   onAction: () => void;
+  /** Dims the round button and stops it, as while its action runs. */
+  disabled?: boolean;
 };
 
 /**
@@ -41,6 +43,7 @@ export function PlanRow({
   actionIcon,
   actionLabel,
   onAction,
+  disabled = false,
 }: PlanRowProps) {
   const { spacing } = useTheme();
   return (
@@ -62,6 +65,7 @@ export function PlanRow({
         size={44}
         label={actionLabel}
         onPress={onAction}
+        disabled={disabled}
       />
     </View>
   );
