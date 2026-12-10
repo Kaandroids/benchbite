@@ -88,7 +88,8 @@ $$;
 revoke execute on function public.add_assistant_consent(uuid, uuid, timestamptz)
   from public, anon, authenticated;
 
--- Records the end of the consent to connect the client.
+-- Records the end of the consent to connect the client, if it is still open: a client Auth
+-- deleted ends it, and its grant may still be revoked or deleted after.
 create function public.add_assistant_consent_withdrawal(
   user_id uuid, client_id uuid, withdrawn_at timestamptz
 )
@@ -97,9 +98,18 @@ language sql
 set search_path = ''
 as $$
   insert into public.assistant_consent_withdrawals (user_id, client_id, client_name, withdrawn_at)
-  values (add_assistant_consent_withdrawal.user_id, add_assistant_consent_withdrawal.client_id,
+  select add_assistant_consent_withdrawal.user_id, add_assistant_consent_withdrawal.client_id,
     public.assistant_client_name(add_assistant_consent_withdrawal.client_id),
-    add_assistant_consent_withdrawal.withdrawn_at);
+    add_assistant_consent_withdrawal.withdrawn_at
+  where (
+    select max(c.granted_at) from public.assistant_consents c
+    where c.user_id = add_assistant_consent_withdrawal.user_id
+      and c.client_id = add_assistant_consent_withdrawal.client_id
+  ) > coalesce((
+    select max(w.withdrawn_at) from public.assistant_consent_withdrawals w
+    where w.user_id = add_assistant_consent_withdrawal.user_id
+      and w.client_id = add_assistant_consent_withdrawal.client_id
+  ), '-infinity');
 $$;
 
 revoke execute on function public.add_assistant_consent_withdrawal(uuid, uuid, timestamptz)

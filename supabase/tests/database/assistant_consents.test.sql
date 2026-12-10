@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -114,9 +114,9 @@ insert into auth.oauth_clients
   (id, registration_type, redirect_uris, grant_types, client_name, token_endpoint_auth_method)
 values ('00000000-0000-0000-0000-0000000000c3', 'dynamic', 'https://example.org/callback',
   'authorization_code', 'ChatGPT', 'none');
-insert into auth.oauth_consents (id, user_id, client_id, scopes) values
+insert into auth.oauth_consents (id, user_id, client_id, scopes, granted_at) values
   (gen_random_uuid(), '00000000-0000-0000-0000-00000000000c',
-    '00000000-0000-0000-0000-0000000000c3', 'openid');
+    '00000000-0000-0000-0000-0000000000c3', 'openid', '2026-12-10 12:00+00');
 update auth.oauth_clients set deleted_at = '2026-12-10 13:00+00'
 where id = '00000000-0000-0000-0000-0000000000c3';
 select results_eq(
@@ -124,6 +124,33 @@ select results_eq(
      where user_id = '00000000-0000-0000-0000-00000000000c' $$,
   $$ values ('ChatGPT', '2026-12-10 13:00+00'::timestamptz) $$,
   'Auth deleting the client records the end of its active grants'' consents'
+);
+
+-- Its grant revoked after, or deleted with the client, does not end the consent again.
+update auth.oauth_consents set revoked_at = '2026-12-10 14:00+00'
+where user_id = '00000000-0000-0000-0000-00000000000c';
+select is(
+  (select count(*)::int from public.assistant_consent_withdrawals
+    where user_id = '00000000-0000-0000-0000-00000000000c'),
+  1,
+  'A deleted client''s grant revoked after records no second end'
+);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'd@example.com');
+insert into auth.oauth_clients
+  (id, registration_type, redirect_uris, grant_types, client_name, token_endpoint_auth_method)
+values ('00000000-0000-0000-0000-0000000000c4', 'dynamic', 'https://example.net/callback',
+  'authorization_code', 'Other', 'none');
+insert into auth.oauth_consents (id, user_id, client_id, scopes, granted_at) values
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000000d',
+    '00000000-0000-0000-0000-0000000000c4', 'openid', '2026-12-10 12:00+00');
+update auth.oauth_clients set deleted_at = '2026-12-10 13:00+00'
+where id = '00000000-0000-0000-0000-0000000000c4';
+delete from auth.oauth_clients where id = '00000000-0000-0000-0000-0000000000c4';
+select is(
+  (select count(*)::int from public.assistant_consent_withdrawals
+    where user_id = '00000000-0000-0000-0000-00000000000d'),
+  1,
+  'A deleted client''s grant deleted with it records no second end'
 );
 
 -- Users read only their own.
