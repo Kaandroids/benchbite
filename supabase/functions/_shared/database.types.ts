@@ -361,6 +361,59 @@ export type Database = {
         };
         Relationships: [];
       };
+      assistant_consent_withdrawals: {
+        Row: {
+          client_id: string;
+          client_name: string | null;
+          id: number;
+          user_id: string;
+          withdrawn_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          client_name?: string | null;
+          id?: never;
+          user_id: string;
+          withdrawn_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          client_name?: string | null;
+          id?: never;
+          user_id?: string;
+          withdrawn_at?: string;
+        };
+        Relationships: [];
+      };
+      assistant_consents: {
+        Row: {
+          client_id: string;
+          client_name: string | null;
+          consent_version: string;
+          granted_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          client_name?: string | null;
+          consent_version: string;
+          granted_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          client_id?: string;
+          client_name?: string | null;
+          consent_version?: string;
+          granted_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       auth_email_sends: {
         Row: {
           address_hash: string;
@@ -2704,6 +2757,8 @@ export type Database = {
       };
       archive_exercise: { Args: { archived: boolean; exercise_id: string }; Returns: undefined };
       assert_device_today: { Args: { today: string }; Returns: undefined };
+      assistant_client_name: { Args: { client_id: string }; Returns: string };
+      assistant_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
       budget_period: {
         Args: {
           at: string;
