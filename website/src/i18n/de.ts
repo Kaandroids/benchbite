@@ -233,7 +233,11 @@ export const de: Messages = {
       },
       {
         title: 'Bis zu 45 Tage aufbewahrt',
-        text: 'Kopien der Daten deines Kontos in den Backups unserer Datenbank bis zu 7 Tage und in den Logs unserer Server bis zu 7 Tage sowie die Einträge des E-Mail-Versanddienstes zu den E-Mails, die wir dir geschickt haben, bis zu 28 Tage und in seinen Backups bis zu 14 Tage länger. Dateien wie Fotos sind nicht in den Backups. Die KI hinter Bite gehört nicht zu diesen Diensten: Was sie aufbewahrt, steht in der Datenschutzerklärung. Eine Anfrage auf dieser Seite wird etwa einen Tag lang aufbewahrt. Aufzeichnungen über Besuche dieser Website und über die Prüfung auf Bots enthalten deine IP-Adresse, aber nicht dein Konto; wie lange sie aufbewahrt werden, steht in der Datenschutzerklärung.',
+        text: 'Kopien der Daten deines Kontos in den Backups unserer Datenbank bis zu 7 Tage und in den Logs unserer Server bis zu 7 Tage sowie die Einträge des E-Mail-Versanddienstes zu den E-Mails, die wir dir geschickt haben, bis zu 28 Tage und in seinen Backups bis zu 14 Tage länger. Dateien wie Fotos sind nicht in den Backups. Die KI hinter Bite gehört nicht zu diesen Diensten: Was sie aufbewahrt, steht in der Datenschutzerklärung. Einträge, die begrenzen, wie oft E-Mails und Anfragen gesendet werden können, etwa eine Anfrage auf dieser Seite, werden bis zu 3 Tage aufbewahrt.',
+      },
+      {
+        title: 'Länger aufbewahrt',
+        text: 'E-Mails, die du uns geschrieben hast, bis sechs Monate nach Erledigung deines Anliegens, bei Anfragen zum Datenschutz drei Jahre und bei Käufen und Erstattungen so lange, wie das Steuerrecht es verlangt. Aufzeichnungen über Besuche dieser Website und über die Prüfung auf Bots enthalten deine IP-Adresse, aber nicht dein Konto; wie lange sie aufbewahrt werden, steht in der Datenschutzerklärung.',
       },
       {
         title: 'Nicht von uns zu löschen',
