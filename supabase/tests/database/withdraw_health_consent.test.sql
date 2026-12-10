@@ -51,6 +51,7 @@ grant execute on all functions in schema pg_temp to public;
 create function pg_temp.kept_tables() returns text[] language sql as $$
   select array[
     'account_deletion_codes', 'account_deletion_links', 'account_deletion_tries',
+    'assistant_consent_withdrawals', 'assistant_consents',
     'ai_calls_in_flight', 'auth_email_sends', 'contact_message_sends', 'ai_consent_withdrawals', 'ai_consents', 'ai_usage',
     'coach_media_deletions', 'consent_withdrawal_links', 'custom_foods', 'data_export_links',
     'data_export_runs',
