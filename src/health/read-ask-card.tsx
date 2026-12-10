@@ -6,7 +6,7 @@ import { Card, type CardProps } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
-import { PlanRow } from '@/today/plan-row';
+import { PlanRow } from '@/components/ui/plan-row';
 
 import { useStoreName } from './use-store-name';
 import { READ_LOOKS } from './reads';

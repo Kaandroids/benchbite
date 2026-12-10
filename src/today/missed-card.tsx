@@ -6,7 +6,7 @@ import { useWeekdayFormat } from '@/i18n/dates';
 import { useSessionSize, useWorkoutName } from '@/workouts/format';
 import type { MissedWorkout } from '@/workouts/week-schedule';
 
-import { PlanRow } from './plan-row';
+import { PlanRow } from '@/components/ui/plan-row';
 
 type MissedCardProps = {
   /** This week's missed workouts with the day each was missed on, earliest first; at least one. */

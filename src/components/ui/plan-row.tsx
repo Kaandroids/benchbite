@@ -29,8 +29,9 @@ export type PlanRowProps = {
 };
 
 /**
- * The layout that the cards of the plan on Today share, such as a missed workout and today's: an
- * icon, the caption, the title and what goes under it, and a round button at the end (#333).
+ * A compact card row: an icon, the caption, the title and what goes under it, and a round button
+ * at the end (#333). The cards of the plan on Today share it, such as a missed workout and
+ * today's, and so does the ask to read a kind from the health store.
  */
 export function PlanRow({
   icon,

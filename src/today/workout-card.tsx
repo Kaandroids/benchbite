@@ -15,7 +15,7 @@ import type { WeekSession } from '@/workouts/workouts';
 import { openWorkout } from '@/workouts/open';
 
 import { MovedFrom } from './moved-from';
-import { PlanRow, type PlanRowProps } from './plan-row';
+import { PlanRow, type PlanRowProps } from '@/components/ui/plan-row';
 
 type WorkoutCardProps = {
   /** How the card comes in, from the screen that places it. */
