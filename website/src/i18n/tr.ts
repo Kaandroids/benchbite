@@ -151,7 +151,7 @@ export const tr: Messages = {
       {
         question: 'Giriş tamamlanmıyor',
         answer:
-          'Uygulamada kullandığın hesabın e-postası ve şifresiyle giriş yap. Apple ya da Google ile mi kaydoldun? Önce uygulamada Ayarlar’dan bir şifre ekle. Misafir olarak kullanıyorsan henüz hesabın yok: önce uygulamada bir hesap oluştur.',
+          'Uygulamada kullandığın hesapla giriş yap. Apple ya da Google ile mi kaydoldun? Giriş sayfasında Apple ya da Google ile devam et. Misafir olarak kullanıyorsan henüz hesabın yok: önce uygulamada bir hesap oluştur.',
       },
       {
         question: 'Çalışmayı bıraktı ya da yeniden bağlanmamı istiyor',

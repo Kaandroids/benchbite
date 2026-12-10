@@ -149,7 +149,7 @@ export const en = {
       {
         question: 'Signing in does not finish',
         answer:
-          'Sign in with the email and password of the account you use in the app. Signed up with Apple or Google? Add a password in the app under Settings first. A guest has no account yet: create one in the app first.',
+          'Sign in with the account you use in the app. Signed up with Apple or Google? Continue with Apple or Google on the sign-in page. A guest has no account yet: create one in the app first.',
       },
       {
         question: 'It stopped working, or asks me to connect again',
