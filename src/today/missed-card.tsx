@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
 import { Card, type CardProps } from '@/components/ui/card';
+import { PlanRow } from '@/components/ui/plan-row';
 import { Text } from '@/components/ui/text';
 import { useWeekdayFormat } from '@/i18n/dates';
 import { useSessionSize, useWorkoutName } from '@/workouts/format';
 import type { MissedWorkout } from '@/workouts/week-schedule';
-
-import { PlanRow } from '@/components/ui/plan-row';
 
 type MissedCardProps = {
   /** This week's missed workouts with the day each was missed on, earliest first; at least one. */

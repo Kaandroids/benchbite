@@ -4,9 +4,9 @@ import Animated from 'react-native-reanimated';
 
 import { Card, type CardProps } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
+import { PlanRow } from '@/components/ui/plan-row';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
-import { PlanRow } from '@/components/ui/plan-row';
 
 import { useStoreName } from './use-store-name';
 import { READ_LOOKS } from './reads';
