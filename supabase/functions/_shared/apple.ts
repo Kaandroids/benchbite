@@ -32,7 +32,8 @@ const json64 = (value: unknown) => toBase64Url(new TextEncoder().encode(JSON.str
 
 /**
  * The client secret Apple asks of each request: a JWT signed with ES256 by the key, for the client
- * id, good for five minutes, as it is made for each request.
+ * id, good for five minutes, as it is made for each request. The deploy signs the same kind for the
+ * web sign-in (.github/scripts/apple-client-secret.mjs): a change to Apple's claims goes into both.
  */
 export async function clientSecret(
   key: AppleKey,

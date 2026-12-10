@@ -233,3 +233,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0215](0215-report-the-edge-functions-errors-to-sentry.md)                | Report the Edge Functions' errors to Sentry                                             | Accepted                                             |
 | [0216](0216-give-the-connector-a-short-address.md)                        | Give the connector a short address                                                      | Accepted                                             |
 | [0217](0217-record-the-assistant-consent-from-auths-grants.md)            | Record the assistant consent from Auth's grants                                         | Accepted                                             |
+| [0218](0218-sign-in-with-apple-and-google-on-the-consent-page.md)         | Sign in with Apple and Google on the consent page                                       | Accepted                                             |

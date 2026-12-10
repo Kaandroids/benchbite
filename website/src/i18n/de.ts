@@ -151,7 +151,7 @@ export const de: Messages = {
       {
         question: 'Die Anmeldung wird nicht fertig',
         answer:
-          'Melde dich mit E-Mail und Passwort des Kontos an, das du in der App nutzt. Mit Apple oder Google registriert? Füge zuerst in der App unter Einstellungen ein Passwort hinzu. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
+          'Melde dich mit dem Konto an, das du in der App nutzt. Mit Apple oder Google registriert? Melde dich auf der Anmeldeseite mit Apple oder Google an. Als Gast hast du noch kein Konto: Lege zuerst in der App eines an.',
       },
       {
         question: 'Er funktioniert nicht mehr oder will neu verbunden werden',
@@ -419,6 +419,9 @@ export const de: Messages = {
     forgot: 'Passwort vergessen? Setze es in der App zurück.',
     wrongPassword: 'Diese E-Mail und dieses Passwort passen zu keinem Konto.',
     captcha: 'Eine Prüfung von Cloudflare hält Bots fern.',
+    or: 'oder',
+    continueApple: 'Mit Apple fortfahren',
+    continueGoogle: 'Weiter mit Google',
     noAccount:
       'Noch kein Konto? Einen Assistenten verbinden gehört zu Premium. Erstelle dein Konto und starte Premium in der Benchbite-App.',
     allowTitle: '{client} mit deinem Benchbite-Konto verbinden?',

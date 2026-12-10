@@ -151,7 +151,7 @@ export const tr: Messages = {
       {
         question: 'Giriş tamamlanmıyor',
         answer:
-          'Uygulamada kullandığın hesabın e-postası ve şifresiyle giriş yap. Apple ya da Google ile mi kaydoldun? Önce uygulamada Ayarlar’dan bir şifre ekle. Misafir olarak kullanıyorsan henüz hesabın yok: önce uygulamada bir hesap oluştur.',
+          'Uygulamada kullandığın hesapla giriş yap. Apple ya da Google ile mi kaydoldun? Giriş sayfasında Apple ya da Google ile devam et. Misafir olarak kullanıyorsan henüz hesabın yok: önce uygulamada bir hesap oluştur.',
       },
       {
         question: 'Çalışmayı bıraktı ya da yeniden bağlanmamı istiyor',
@@ -408,6 +408,9 @@ export const tr: Messages = {
     forgot: 'Şifreni mi unuttun? Uygulamada sıfırla.',
     wrongPassword: 'Bu e-posta ve şifre hiçbir hesapla eşleşmiyor.',
     captcha: "Cloudflare'in bir kontrolü botları uzak tutar.",
+    or: 'veya',
+    continueApple: 'Apple ile devam et',
+    continueGoogle: 'Google ile devam et',
     noAccount:
       'Henüz hesabın yok mu? Asistan bağlamak Premium ile gelir. Hesabını oluştur ve Premium’u Benchbite uygulamasında başlat.',
     allowTitle: '{client} Benchbite hesabına bağlansın mı?',

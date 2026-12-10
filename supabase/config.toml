@@ -161,6 +161,9 @@ site_url = "http://localhost:4321"
 # (ADR 0030), so Expo Go's `exp://` URLs are not allowed: any Expo Go project could receive a token.
 # The development build's `benchbite-dev://` (ADR 0096) is left out too: no flow redirects into
 # the app, as accounts are confirmed with codes, and the hosted project has no development build.
+# The consent page's return from Apple and Google (ADR 0218) needs no entry: it is on the site URL's
+# host, which Auth allows already. An entry for the local site would be pushed too, and send the
+# hosted project's tokens to whatever runs on a visitor's port 4321.
 additional_redirect_urls = ["benchbite://**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -354,19 +357,21 @@ max_frequency = "5s"
 [auth.external.google]
 # The app signs in natively with Google's ID token (ADR 0185): Auth only checks that the token is for
 # one of the app's OAuth clients, the web client (Android) and the iOS client of each bundle id, and
-# that it carries the nonce's hash. The secret is for Google's web sign-in, which the app does not use.
+# that it carries the nonce's hash. The consent page signs in through Google's web sign-in with the
+# web client, the first, and its secret (ADR 0218), which the deploy gives.
 enabled = true
 client_id = "431236288905-76kv1ijlqtbv1v59nav1vqqos7h945en.apps.googleusercontent.com,431236288905-i89r3on3untkq27bcht6gu4srrd4hg1k.apps.googleusercontent.com,431236288905-nmd4cg01175tudre2tu3cvpevclsar4q.apps.googleusercontent.com"
-secret = ""
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
 skip_nonce_check = false
 
 [auth.external.apple]
 # The app signs in natively with Apple's ID token (ADR 0184): Auth only checks that the token is
-# for one of the app's bundle ids, the release's and the development build's. The secret is for
-# Apple's web sign-in, which the app does not use.
+# for one of the app's bundle ids, the release's and the development build's. The consent page
+# signs in through Apple's web sign-in with the Services ID, the first, and a secret the deploy
+# signs (ADR 0218).
 enabled = true
-client_id = "com.benchbite.app,com.benchbite.app.dev"
-secret = ""
+client_id = "com.benchbite.web,com.benchbite.app,com.benchbite.app.dev"
+secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 # Overrides the default auth callback URL derived from auth.external_url.
 redirect_uri = ""
 # Overrides the default auth provider URL. Used to support self-hosted gitlab, single-tenant Azure,
