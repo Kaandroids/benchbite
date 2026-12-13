@@ -46,11 +46,7 @@ struct SummaryView: View {
 
   /// From its start to its end on the phone, as "52:10", or "1:02:10" from an hour.
   private var duration: String {
-    let seconds = max(0, Int((workout.endedAt - workout.startedAt) / 1000))
-    let time = Duration.seconds(seconds)
-    return seconds < 3600
-      ? time.formatted(.time(pattern: .minuteSecond))
-      : time.formatted(.time(pattern: .hourMinuteSecond))
+    clock(max(0, Int((workout.endedAt - workout.startedAt) / 1000)))
   }
 }
 
