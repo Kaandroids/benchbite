@@ -247,10 +247,15 @@ private struct ClockTile: View {
     VStack(alignment: .leading, spacing: 0) {
       Group {
         if let startedAt {
-          Text(Date(timeIntervalSince1970: startedAt / 1000), style: .timer)
-            .foregroundStyle(Theme.accent)
+          // Counted here each second rather than with a timer style of Text, which shows only
+          // "< 1 minute" when the screen dims, too coarse for a set of 40 seconds.
+          let start = Date(timeIntervalSince1970: startedAt / 1000)
+          TimelineView(.periodic(from: start, by: 1)) { context in
+            Text(Self.format(max(0, Int(context.date.timeIntervalSince(start)))))
+          }
+          .foregroundStyle(Theme.accent)
         } else {
-          Text(Duration.seconds(0).formatted(.time(pattern: .minuteSecond)))
+          Text(Self.format(0))
         }
       }
       .font(.rounded(26, .heavy))
@@ -264,6 +269,14 @@ private struct ClockTile: View {
         .minimumScaleFactor(0.7)
     }
     .tile()
+  }
+
+  /// 0:40, or 1:02:05 from an hour on.
+  private static func format(_ seconds: Int) -> String {
+    let time = Duration.seconds(seconds)
+    return seconds < 3600
+      ? time.formatted(.time(pattern: .minuteSecond))
+      : time.formatted(.time(pattern: .hourMinuteSecond))
   }
 
   /// "TIME", or "TIME · TARGET 0:40" when there is a target time.
