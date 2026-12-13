@@ -385,7 +385,7 @@ func formatted(_ value: Double?) -> String {
   return value.formatted(.number.precision(.fractionLength(0...2)))
 }
 
-/// A time that ran, as a clock: "0:40", or "1:02:05" from an hour on.
+/// A length of time, as a clock: "0:40", or "1:02:05" from an hour on.
 func clock(_ seconds: Int) -> String {
   let time = Duration.seconds(seconds)
   return seconds < 3600
