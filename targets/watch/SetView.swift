@@ -274,7 +274,7 @@ private struct ClockTile: View {
   /// "TIME", or "TIME · TARGET 0:40" when there is a target time.
   private var label: String {
     guard let target, target > 0 else { return SetField.seconds.unit() }
-    let time = Duration.seconds(target).formatted(.time(pattern: .minuteSecond))
+    let time = clock(Int(target))
     return L10n.t("target", ["unit": SetField.seconds.unit(), "time": time])
   }
 }
