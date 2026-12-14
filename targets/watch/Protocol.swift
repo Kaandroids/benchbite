@@ -385,6 +385,14 @@ func formatted(_ value: Double?) -> String {
   return value.formatted(.number.precision(.fractionLength(0...2)))
 }
 
+/// A length of time, as a clock: "0:40", or "1:02:05" from an hour on.
+func clock(_ seconds: Int) -> String {
+  let time = Duration.seconds(seconds)
+  return seconds < 3600
+    ? time.formatted(.time(pattern: .minuteSecond))
+    : time.formatted(.time(pattern: .hourMinuteSecond))
+}
+
 /// A set of the workout, by its exercise and its place there.
 struct SetIndex: Hashable {
   let exercise: Int
