@@ -3057,7 +3057,7 @@
   },
   "sources": {
     "title": "How we work it out",
-    "intro": "Your targets come from well-known formulas and studies. Here is each one, with its source.",
+    "intro": "Your targets and estimates come from well-known formulas and studies. Here is each one, with its source.",
     "link": "How we work these out",
     "opensSource": "Opens the source in your browser",
     "items": {
@@ -3088,6 +3088,10 @@
       "heartRate": {
         "title": "Heart rate zones",
         "body": "Your highest heart rate as 208 − 0.7 × age, until a workout measures a higher one."
+      },
+      "bodyFat": {
+        "title": "Body fat estimate",
+        "body": "On days you don’t enter it, from your waist, neck and height, and your hips for women: the U.S. Navy circumference method. An estimate; a scale or a scan can measure otherwise."
       }
     },
     "notMedical": {

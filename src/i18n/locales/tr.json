@@ -3057,7 +3057,7 @@
   },
   "sources": {
     "title": "Nasıl hesaplıyoruz",
-    "intro": "Hedeflerin bilinen formüllere ve çalışmalara dayanır. Her biri burada, kaynağıyla birlikte.",
+    "intro": "Hedeflerin ve tahminlerin bilinen formüllere ve çalışmalara dayanır. Her biri burada, kaynağıyla birlikte.",
     "link": "Nasıl hesaplıyoruz",
     "opensSource": "Kaynağı tarayıcıda açar",
     "items": {
@@ -3088,6 +3088,10 @@
       "heartRate": {
         "title": "Nabız bölgeleri",
         "body": "En yüksek nabzın 208 − 0,7 × yaş olarak, bir antrenman daha yükseğini ölçene kadar."
+      },
+      "bodyFat": {
+        "title": "Tahmini vücut yağ oranı",
+        "body": "Girmediğin günlerde bel, boyun ve boyundan, kadınlarda kalçadan da: ABD Donanması'nın çevre ölçüsü yöntemi. Bir tahmindir; bir tartı ya da tarama farklı ölçebilir."
       }
     },
     "notMedical": {

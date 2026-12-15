@@ -3057,7 +3057,7 @@
   },
   "sources": {
     "title": "So rechnen wir",
-    "intro": "Deine Ziele beruhen auf bekannten Formeln und Studien. Hier ist jede davon, mit ihrer Quelle.",
+    "intro": "Deine Ziele und Schätzungen beruhen auf bekannten Formeln und Studien. Hier ist jede davon, mit ihrer Quelle.",
     "link": "So rechnen wir",
     "opensSource": "Öffnet die Quelle im Browser",
     "items": {
@@ -3088,6 +3088,10 @@
       "heartRate": {
         "title": "Herzfrequenzzonen",
         "body": "Deine höchste Herzfrequenz als 208 − 0,7 × Alter, bis ein Training eine höhere misst."
+      },
+      "bodyFat": {
+        "title": "Geschätzter Körperfettanteil",
+        "body": "An Tagen, an denen du ihn nicht einträgst, aus Taille, Hals und Größe, bei Frauen auch der Hüfte: die Umfangsmethode der U.S. Navy. Eine Schätzung; eine Waage oder ein Scan kann anders messen."
       }
     },
     "notMedical": {
