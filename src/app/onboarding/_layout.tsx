@@ -36,6 +36,9 @@ export default function OnboardingLayout() {
           };
         }}
       />
+      {/* The sources of the plan's targets (ADR 0221), within the onboarding: an unguarded root
+          route would be where the app opens when no guarded one matches. */}
+      <Stack.Screen name="sources" />
     </Stack>
   );
 }

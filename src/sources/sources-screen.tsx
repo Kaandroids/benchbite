@@ -116,11 +116,7 @@ export function SourcesScreen() {
   };
 
   return (
-    <Screen
-      // Nothing is behind it when a terms or consent ask took the app's place while it was open.
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      title={t('sources.title')}
-    >
+    <Screen onBack={() => router.back()} title={t('sources.title')}>
       <Text color="textMuted">{t('sources.intro')}</Text>
       {SOURCES.map(({ key, links }) => (
         <Card key={key}>
