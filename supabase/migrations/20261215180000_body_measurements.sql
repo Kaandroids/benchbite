@@ -69,7 +69,7 @@ grant select, insert, delete on public.body_measurements to authenticated;
 -- Only the value: the day and the kind name the row, and the user owns it.
 grant update (value) on public.body_measurements to authenticated;
 
--- Health data, as the weight: none is kept once the consent is withdrawn (ADR 0114).
+-- Health data, as the weight: none is kept once the consent is withdrawn (ADR 0144).
 create trigger body_measurements_need_health_consent
   before insert on public.body_measurements
   for each row execute function public.refuse_write_after_health_withdrawal();
