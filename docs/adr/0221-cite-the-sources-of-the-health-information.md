@@ -26,8 +26,9 @@ none of them.
   "Sources of health information", opens it too.
 - The citations stay as published, in English; the titles and what each figure is for are
   translated. They link to the DOI where there is one, so a moved publisher page still resolves.
-- The screen is outside the routes' guards, as the account screens are, so the onboarding
-  reaches it before it is finished. The mock-up was approved.
+- The app's screen sits with the other screens of the finished onboarding; the onboarding has a
+  copy of its own, `/onboarding/sources`, reached from the plan. An unguarded root route was tried
+  first: the app opened on it when no guarded route matched. The mock-up was approved.
 
 ## Alternatives considered
 
