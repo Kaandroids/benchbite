@@ -94,6 +94,17 @@ describe('MeasurementsSection', () => {
     expect(screen.getByText('How we work these out')).toBeOnTheScreen();
   });
 
+  it('says when body fat could not be loaded, and loads both again', async () => {
+    mockMeasurements(MEASURED);
+    const refetch = jest.fn();
+    jest.mocked(useBodyFat).mockReturnValue({ data: undefined, isError: true, refetch } as never);
+    await render(<MeasurementsSection />);
+    expect(screen.getByText("We couldn't load your measurements.")).toBeOnTheScreen();
+    await act(() => fireEvent.press(screen.getByText('Try again')));
+    expect(refetch).toHaveBeenCalled();
+    expect(jest.mocked(useMeasurements).mock.results[0]?.value.refetch).toHaveBeenCalled();
+  });
+
   it('shows lengths in inches for heights in feet', async () => {
     mockMeasurements(MEASURED, 'ft');
     await render(<MeasurementsSection />);

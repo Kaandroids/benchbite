@@ -76,7 +76,11 @@ export function MeasurementsSection() {
   const close = () => setSheet(null);
 
   let content;
-  if (measurements.isError && measurements.data === undefined) {
+  // Either failing leaves nothing to show: both are loaded again.
+  if (
+    (measurements.isError && measurements.data === undefined) ||
+    (bodyFat.isError && bodyFat.data === undefined)
+  ) {
     content = (
       <View style={{ gap: spacing.xs }}>
         <Text variant="caption" color="textMuted">
@@ -85,7 +89,7 @@ export function MeasurementsSection() {
         <TextLink
           label={t('common.tryAgain')}
           align="start"
-          onPress={() => void measurements.refetch()}
+          onPress={() => void Promise.all([measurements.refetch(), bodyFat.refetch()])}
         />
       </View>
     );
