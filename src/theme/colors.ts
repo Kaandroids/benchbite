@@ -95,6 +95,8 @@ export type ColorTokens = {
   switchThumb: string;
   /** Dims the screen behind a sheet. */
   scrim: string;
+  /** A see-through dark pill over a picture or video, as the exercise video's AI badge. */
+  mediaBadge: string;
   /** The "i" that opens an exercise's details, on `infoBackground`. */
   info: string;
   infoBackground: string;
@@ -164,6 +166,7 @@ export const lightColors: ColorTokens = {
   figureSecondary: '#F7B58B',
   switchThumb: '#FFFFFF',
   scrim: 'rgba(22, 23, 26, 0.45)',
+  mediaBadge: 'rgba(22, 23, 26, 0.72)', // inverseSurface at 72 %, the same in both themes
   info: '#4F83E0',
   infoBackground: '#EAF1FD',
   inverseSurface: '#16171A',
@@ -231,6 +234,7 @@ export const darkColors: ColorTokens = {
   figureSecondary: '#A8663F',
   switchThumb: '#FFFFFF',
   scrim: 'rgba(0, 0, 0, 0.6)',
+  mediaBadge: 'rgba(22, 23, 26, 0.72)', // inverseSurface at 72 %, the same in both themes
   info: '#86AEE0',
   infoBackground: '#1C2C40',
   inverseSurface: '#16171A',
