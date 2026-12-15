@@ -132,6 +132,8 @@ insert into public.water_days (user_id, day, ml)
   values ('00000000-0000-0000-0000-00000000000a', current_date, 500);
 insert into public.step_days (user_id, day, steps)
   values ('00000000-0000-0000-0000-00000000000a', current_date, 8000);
+insert into public.body_measurements (user_id, kind, measured_on, value)
+  values ('00000000-0000-0000-0000-00000000000a', 'waist', current_date, 82.5);
 insert into public.ai_consents (user_id, consent_version)
   values ('00000000-0000-0000-0000-00000000000a', '2026-11-18');
 insert into public.coach_threads (user_id) values ('00000000-0000-0000-0000-00000000000a');
