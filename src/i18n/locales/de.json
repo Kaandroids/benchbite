@@ -2807,7 +2807,6 @@
       "used": "Für Puls und Kalorien deiner Trainings, für Gewicht, Schritte und andere Trainings in deinem Fortschritt und für Bite, wenn du KI erlaubt hast.",
       "agreement": "Wenn du fortfährst, erlaubst du Benchbite, diese Gesundheitsdaten für diese Zwecke zu verarbeiten.",
       "continue": "Weiter",
-      "notNow": "Nicht jetzt",
       "next": {
         "appleHealth": "Als Nächstes fragt Apple, was davon du erlaubst.",
         "healthConnect": "Als Nächstes fragt Health Connect, was davon du erlaubst."
@@ -2824,7 +2823,8 @@
       "title": "Health Connect wird benötigt",
       "body": "Android speichert, was deine Uhr misst, in Health Connect. Lade oder aktualisiere es bei Google Play und komm dann zurück, um es zu verbinden.",
       "open": "Google Play öffnen",
-      "builtIn": "Ab Android 14 ist es bereits eingebaut."
+      "builtIn": "Ab Android 14 ist es bereits eingebaut.",
+      "notNow": "Nicht jetzt"
     },
     "problems": {
       "denied": {

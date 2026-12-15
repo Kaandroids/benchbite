@@ -231,7 +231,7 @@ export function InstallSheet({
       onClose={onClose}
     >
       <Button label={t('health.install.open')} onPress={onInstall} />
-      <Button label={t('health.consent.notNow')} variant="secondary" onPress={onClose} />
+      <Button label={t('health.install.notNow')} variant="secondary" onPress={onClose} />
       <Text variant="caption" color="textMuted" align="center">
         {t('health.install.builtIn')}
       </Text>

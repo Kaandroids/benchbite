@@ -2807,7 +2807,6 @@
       "used": "Your workouts’ heart rate and calories, your weight, steps and other workouts in your progress, and Bite, if you allowed AI.",
       "agreement": "By continuing, you allow Benchbite to process this health data for these purposes.",
       "continue": "Continue",
-      "notNow": "Not now",
       "next": {
         "appleHealth": "Next, Apple asks which of these to allow.",
         "healthConnect": "Next, Health Connect asks which of these to allow."
@@ -2824,7 +2823,8 @@
       "title": "Health Connect is needed",
       "body": "Android keeps what your watch measures in Health Connect. Get or update it from Google Play, then come back here to connect.",
       "open": "Open Google Play",
-      "builtIn": "Android 14 and later have it built in."
+      "builtIn": "Android 14 and later have it built in.",
+      "notNow": "Not now"
     },
     "problems": {
       "denied": {
