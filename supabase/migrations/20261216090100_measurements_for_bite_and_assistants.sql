@@ -365,7 +365,6 @@ begin
         where e.user_id = (select auth.uid()) and e.measured_on = (change ->> 'day')::date;
       end if;
       perform public.refresh_day_nutrition_targets(today);
-    -- The workout it saved, deleted as the app deletes one: the ids its name has now and had not.
     -- Each value as the day had it, or none.
     when 'measurements' then
       delete from public.body_measurements m
@@ -378,6 +377,7 @@ begin
       where m.user_id = (select auth.uid())
         and m.measured_on = (change ->> 'day')::date
         and before ? m.kind::text;
+    -- The workout it saved, deleted as the app deletes one: the ids its name has now and had not.
     when 'new_workout' then
       perform public.delete_workout(w::bigint, today)
       from jsonb_object_keys(after) w
@@ -631,8 +631,8 @@ language plpgsql
 -- Writes proposals, which callers may only read. The changes run as the owner, through
 -- save_workout(), save_own_nutrition_targets(), save_recipe(), the food log's and the
 -- alternatives' functions, which keep to the caller's own rows by auth.uid() themselves, past the
--- tables' policies, and for a note, a recipe and the favourites as changes that keep to the
--- caller's own by auth.uid() too.
+-- tables' policies, and for a note, a recipe, the favourites and the measurements as changes that
+-- keep to the caller's own by auth.uid() too.
 security definer
 set search_path = ''
 as $$
@@ -692,8 +692,8 @@ begin
       if proposal.status <> 'pending' or proposal.expires_at <= now() then
         raise exception 'Proposal already decided or out of date' using errcode = 'BB036';
       end if;
-      -- A weight is of the day it was proposed on, which the card calls today: on a later day it
-      -- is out of date, as log_weight() would refuse it (ADR 0211).
+      -- A weight or measurements are of the day they were proposed on, which the card calls
+      -- today: on a later day they are out of date, as log_weight() would refuse it (ADR 0211).
       if proposal.kind in ('weight', 'measurements')
         and (proposal.change ->> 'day')::date <> decide_coach_proposal.today then
         raise exception 'Proposal out of date' using errcode = 'BB036';
