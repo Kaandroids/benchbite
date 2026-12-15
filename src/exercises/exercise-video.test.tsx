@@ -41,6 +41,16 @@ it('plays the video muted and looping, from the cache, while the screen is in fr
   expect(fakeVideo.player.pause).toHaveBeenCalled();
 });
 
+it('says it was made with AI, also while it plays', async () => {
+  await render(<ExerciseVideo video={VIDEO} onError={jest.fn()} />);
+  expect(screen.getByTestId('video-ai-badge')).toHaveTextContent('AI');
+  expect(
+    screen.getByRole('button', { name: 'How the exercise goes, made with AI' }),
+  ).toBeOnTheScreen();
+  await fireEvent(screen.getByTestId('video-view'), 'layout');
+  expect(screen.getByTestId('video-ai-badge')).toBeOnTheScreen();
+});
+
 it('shows the poster and a spinner until the first frame', async () => {
   await render(<ExerciseVideo video={VIDEO} onError={jest.fn()} />);
   expect(screen.getByTestId('video-poster')).toHaveProp('source', { uri: VIDEO.poster });
@@ -51,13 +61,13 @@ it('shows the poster and a spinner until the first frame', async () => {
 it('pauses and plays on a tap, also while it loads', async () => {
   await render(<ExerciseVideo video={VIDEO} onError={jest.fn()} />);
   // Not playing yet: the player is still loading, and the tap still means pause.
-  await fireEvent.press(screen.getByLabelText('How the exercise goes'));
+  await fireEvent.press(screen.getByLabelText('How the exercise goes, made with AI'));
   expect(fakeVideo.player.pause).toHaveBeenCalledTimes(1);
-  expect(screen.getByLabelText('How the exercise goes')).toHaveProp(
+  expect(screen.getByLabelText('How the exercise goes, made with AI')).toHaveProp(
     'accessibilityHint',
     'Plays the video',
   );
-  await fireEvent.press(screen.getByLabelText('How the exercise goes'));
+  await fireEvent.press(screen.getByLabelText('How the exercise goes, made with AI'));
   expect(fakeVideo.player.play).toHaveBeenCalledTimes(2);
 });
 
@@ -65,7 +75,7 @@ it('waits for a tap with Reduce Motion on', async () => {
   jest.mocked(useReducedMotion).mockReturnValue(true);
   await render(<ExerciseVideo video={VIDEO} onError={jest.fn()} />);
   expect(fakeVideo.player.play).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByLabelText('How the exercise goes'));
+  await fireEvent.press(screen.getByLabelText('How the exercise goes, made with AI'));
   expect(fakeVideo.player.play).toHaveBeenCalledTimes(1);
 });
 
@@ -87,7 +97,7 @@ it('plays on when the app comes back to the screen, unless it was paused by a ta
   await act(() => listeners.forEach((listener) => listener('active')));
   expect(fakeVideo.player.play).toHaveBeenCalledTimes(2);
 
-  await fireEvent.press(screen.getByLabelText('How the exercise goes'));
+  await fireEvent.press(screen.getByLabelText('How the exercise goes, made with AI'));
   await act(() => listeners.forEach((listener) => listener('active')));
   expect(fakeVideo.player.play).toHaveBeenCalledTimes(2);
 });

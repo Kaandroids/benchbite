@@ -7,6 +7,7 @@ import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, View } from 
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
 
 import type { ExerciseVideo as Video } from './video';
@@ -15,7 +16,8 @@ import type { ExerciseVideo as Video } from './video';
  * How an exercise goes (ADR 0176): its video, muted and looping, in place of the muscle map. It
  * plays while the screen is in front, again when the app comes back to it, from the phone's cache
  * after the first time, and a tap pauses or plays it. Its poster shows until the first frame, and
- * with Reduce Motion on it waits for a tap. `onError` tells the screen to show the map instead.
+ * with Reduce Motion on it waits for a tap. A badge says it was made with AI. `onError` tells the
+ * screen to show the map instead.
  */
 export function ExerciseVideo({ video, onError }: { video: Video; onError: () => void }) {
   const { t } = useTranslation();
@@ -79,7 +81,7 @@ export function ExerciseVideo({ video, onError }: { video: Video; onError: () =>
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('exercise.video')}
+      accessibilityLabel={`${t('exercise.video')}, ${t('exercise.madeWithAi')}`}
       accessibilityHint={paused ? t('exercise.playVideo') : t('exercise.pauseVideo')}
       onPress={toggle}
       style={[
@@ -105,6 +107,17 @@ export function ExerciseVideo({ video, onError }: { video: Video; onError: () =>
       {!firstFrame && !paused ? (
         <ActivityIndicator style={styles.spinner} size="small" color={colors.textMuted} />
       ) : null}
+      {/* Says the video was made with AI (ADR 0220): over it, so it shows while it plays. */}
+      <View
+        testID="video-ai-badge"
+        pointerEvents="none"
+        style={[styles.badge, { backgroundColor: colors.inverseSurface }]}
+      >
+        <Icon name="sparkles" size={11} color="onInverse" weight="bold" />
+        <Text variant="captionStrong" color="onInverse" style={styles.badgeText}>
+          {t('exercise.aiBadge')}
+        </Text>
+      </View>
       {paused ? (
         <View style={styles.center} pointerEvents="none">
           <View style={[styles.play, { backgroundColor: colors.surface }]}>
@@ -129,6 +142,23 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 10,
     bottom: 10,
+  },
+  // Dark and a little see-through, so it reads on any frame and hides little of it.
+  badge: {
+    position: 'absolute',
+    left: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    opacity: 0.72,
+  },
+  badgeText: {
+    fontSize: 12,
+    lineHeight: 16,
   },
   center: {
     ...StyleSheet.absoluteFill,
