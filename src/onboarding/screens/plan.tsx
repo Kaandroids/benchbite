@@ -130,7 +130,7 @@ export function PlanStep() {
       <Card entering={FadeInDown.delay(150).duration(400)}>
         <Text variant="headline">{t('onboarding.plan.nutrition')}</Text>
         <MacroTargets targets={targets} />
-        <SourcesLink />
+        <SourcesLink href="/onboarding/sources" />
       </Card>
 
       <Card entering={FadeInDown.delay(300).duration(400)}>

@@ -46,3 +46,9 @@ it('opens the sources from a link under the figures', async () => {
   await fireEvent.press(screen.getByText('How we work these out'));
   expect(router.push).toHaveBeenCalledWith('/sources');
 });
+
+it('keeps the onboarding within its own routes', async () => {
+  await render(<SourcesLink href="/onboarding/sources" />);
+  await fireEvent.press(screen.getByText('How we work these out'));
+  expect(router.push).toHaveBeenCalledWith('/onboarding/sources');
+});
