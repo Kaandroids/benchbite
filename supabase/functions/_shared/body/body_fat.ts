@@ -5,7 +5,7 @@
 export type Sex = 'female' | 'male' | 'unspecified';
 
 /** The body fat the database keeps, in percent: an estimate outside it is not given. */
-const BODY_FAT_RANGE = { min: 2, max: 75 } as const;
+export const BODY_FAT_RANGE = { min: 2, max: 75 } as const;
 
 /**
  * Body fat in percent from the circumferences and the height, in centimetres, by the U.S. Navy

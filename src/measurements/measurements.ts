@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 
+import { Constants } from '@/lib/database.types';
+import { createDeviceChoice } from '@/lib/device-choice';
 import { readItem, writeItem } from '@/lib/device-storage';
 import { createListeners } from '@/lib/listeners';
 import { supabase } from '@/lib/supabase';
 import {
+  BODY_FAT_RANGE,
   bodyFatDays,
   type BodyFatDay,
   type Measurement,
@@ -14,22 +17,14 @@ import {
 
 export type { BodyFatDay, Measurement, MeasurementKind };
 
-/** Every kind of measurement, in the order they are listed (#916, ADR 0222). */
-export const MEASUREMENT_KINDS: readonly MeasurementKind[] = [
-  'waist',
-  'hips',
-  'chest',
-  'neck',
-  'upper_arm',
-  'thigh',
-  'calf',
-  'body_fat',
-];
+/** Every kind of measurement, in the order of the database's enum, which lists them (#916, ADR 0222). */
+export const MEASUREMENT_KINDS: readonly MeasurementKind[] =
+  Constants.public.Enums.body_measurement;
 
 /** The lengths a measurement may have in centimetres, and body fat in percent, as the database. */
 export const MEASUREMENT_RANGE = {
   length: { min: 10, max: 250 },
-  bodyFat: { min: 2, max: 75 },
+  bodyFat: BODY_FAT_RANGE,
 } as const;
 
 export const MEASUREMENTS_KEY = ['body-measurements'];
@@ -190,22 +185,20 @@ export function useDeleteMeasurement() {
 // What the phone remembers of the measurements: whether they are open on the weight card, and the
 // kinds the user hid. They belong to the device, as the look of the app does.
 
-const OPEN_KEY = 'progress.measurementsOpen';
 const HIDDEN_KEY = 'progress.hiddenMeasurements';
 /** Hidden until chosen: few people measure their calves. */
 const HIDDEN_BY_DEFAULT: readonly MeasurementKind[] = ['calf'];
 
-const openListeners = createListeners();
+const open = createDeviceChoice('progress.measurementsOpen', ['closed', 'open'] as const, 'closed');
 const hiddenListeners = createListeners();
 
 /** Whether the measurements are open on the weight card; closed until opened. */
 export function useMeasurementsOpen() {
-  return useSyncExternalStore(openListeners.subscribe, () => readItem(OPEN_KEY) === 'open');
+  return open.useChoice() === 'open';
 }
 
-export function setMeasurementsOpen(open: boolean) {
-  writeItem(OPEN_KEY, open ? 'open' : null);
-  openListeners.notify();
+export function setMeasurementsOpen(isOpen: boolean) {
+  open.set(isOpen ? 'open' : 'closed');
 }
 
 /** The kinds shown, in their order: all but those hidden. */

@@ -1,4 +1,4 @@
-import { lengthToCm, type LengthUnit } from '@/i18n/units';
+import { lengthToCm, toTenth, type LengthUnit } from '@/i18n/units';
 
 import { MEASUREMENT_RANGE, type MeasurementKind } from './measurements';
 
@@ -6,7 +6,7 @@ import { MEASUREMENT_RANGE, type MeasurementKind } from './measurements';
 export function keptValue(kind: MeasurementKind, typed: number, length: LengthUnit): number | null {
   if (kind === 'body_fat') {
     const { min, max } = MEASUREMENT_RANGE.bodyFat;
-    return typed >= min && typed <= max ? Math.round(typed * 10) / 10 : null;
+    return typed >= min && typed <= max ? toTenth(typed) : null;
   }
   const cm = lengthToCm(length, typed);
   const { min, max } = MEASUREMENT_RANGE.length;
