@@ -841,6 +841,50 @@ describe('what Bite proposes as an assistant changes it (ADR 0211)', () => {
     expect(screen.getByText('Applied: 82.4 kg logged today')).toBeOnTheScreen();
   });
 
+  it('shows today’s measurements with the last of each, and body fat as estimated', async () => {
+    await render(
+      <ProposalCard
+        card={{
+          kind: 'measurements',
+          id: 34,
+          day: TODAY,
+          values: [
+            { kind: 'waist', value: 82, last: { value: 82.5, day: YESTERDAY } },
+            { kind: 'upper_arm', value: 37, last: null },
+          ],
+          bodyFat: { value: 13.9, last: 14.1 },
+        }}
+        state={pending}
+      />,
+    );
+
+    expect(screen.getByText('Measurements')).toBeOnTheScreen();
+    expect(screen.getByText('82 cm')).toBeOnTheScreen();
+    expect(screen.getByLabelText('was 82.5 cm')).toBeOnTheScreen();
+    expect(screen.getByText('37 cm')).toBeOnTheScreen();
+    expect(screen.getByText('13.9 %')).toBeOnTheScreen();
+    expect(screen.getByLabelText('was 14.1 %')).toBeOnTheScreen();
+    expect(screen.getByText(/worked out from your waist, neck and height/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Log them' })).toBeOnTheScreen();
+  });
+
+  it('sums up logged measurements', async () => {
+    await render(
+      <ProposalCard
+        card={{
+          kind: 'measurements',
+          id: 34,
+          day: TODAY,
+          values: [{ kind: 'body_fat', value: 17, last: null }],
+          bodyFat: null,
+        }}
+        state={{ ...pending, status: 'applied' }}
+      />,
+    );
+
+    expect(screen.getByText('Applied: 1 measurement logged today')).toBeOnTheScreen();
+  });
+
   it('shows a new workout with its days, sets and rest, to add', async () => {
     await render(
       <ProposalCard

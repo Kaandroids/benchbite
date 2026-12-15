@@ -19,6 +19,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { Was } from '@/components/ui/was';
 import { daysBetween, fromIsoDate, useShortDateFormat, useWeekdayFormat } from '@/i18n/dates';
 import { useNumberFormat, useWeightLabel } from '@/i18n/units';
+import { useMeasurementFormat } from '@/measurements/measurement-format';
 import { useWeightUnit } from '@/profile/units';
 import { useWorkoutUnit } from '@/sets/workout-unit';
 import { useDayName } from '@/nutrition/day-name';
@@ -171,6 +172,8 @@ function applyLabel(card: Proposal) {
       return 'bite.recipeChange.apply';
     case 'weight':
       return 'bite.proposal.logIt';
+    case 'measurements':
+      return 'bite.proposal.logThem';
     case 'new_workout':
       return 'bite.proposal.addToPlan';
     case 'workout_archive':
@@ -212,6 +215,8 @@ function ProposalBody({ card }: { card: Proposal }) {
       return <FavouritesChange card={card} />;
     case 'weight':
       return <WeightLog card={card} />;
+    case 'measurements':
+      return <MeasurementsLog card={card} />;
     case 'new_workout':
       return <NewWorkout card={card} />;
     case 'workout_archive':
@@ -557,6 +562,82 @@ function WeightLog({ card }: { card: WeightProposal }) {
           </Text>
         ) : null}
       </View>
+    </>
+  );
+}
+
+type MeasurementsProposal = Extract<Proposal, { kind: 'measurements' }>;
+
+/**
+ * The user's body measurements of today (ADR 0223), each with the last one before it, struck
+ * through, and body fat as they make it, when it is estimated.
+ */
+function MeasurementsLog({ card }: { card: MeasurementsProposal }) {
+  const { t } = useTranslation();
+  const { colors, spacing } = useTheme();
+  const format = useMeasurementFormat();
+  const rows = [
+    ...card.values.map(({ kind, value, last }) => ({
+      kind,
+      estimated: false,
+      now: format.withUnit(kind, value),
+      was: last ? format.withUnit(kind, last.value) : null,
+    })),
+    ...(card.bodyFat
+      ? [
+          {
+            kind: 'body_fat' as const,
+            estimated: true,
+            now: format.withUnit('body_fat', card.bodyFat.value),
+            was: card.bodyFat.last === null ? null : format.withUnit('body_fat', card.bodyFat.last),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <>
+      <Header title={t('measurements.title')} tag={t('bite.proposal.today')} />
+      <View>
+        {rows.map((row) => (
+          <View
+            key={row.kind}
+            style={[
+              styles.row,
+              styles.measurement,
+              { gap: spacing.sm, borderTopColor: colors.border },
+            ]}
+          >
+            <Text variant="bodyStrong" style={styles.flex}>
+              {t(`measurements.kinds.${row.kind}`)}
+              {row.estimated ? (
+                <Text variant="captionStrong" color="textMuted">
+                  {` ${t('measurements.estimated')}`}
+                </Text>
+              ) : null}
+            </Text>
+            <Text variant="label">{row.now}</Text>
+            {row.was ? (
+              <Text
+                variant="caption"
+                color="textMuted"
+                style={[styles.was, styles.struck]}
+                accessibilityLabel={t('bite.proposal.measurementWas', { value: row.was })}
+              >
+                {row.was}
+              </Text>
+            ) : (
+              <View style={styles.was} />
+            )}
+          </View>
+        ))}
+      </View>
+      <Text variant="caption" color="textMuted">
+        {t(
+          card.bodyFat
+            ? 'bite.proposal.measurementsNoteEstimate'
+            : 'bite.proposal.measurementsNote',
+        )}
+      </Text>
     </>
   );
 }
@@ -931,6 +1012,8 @@ function useSummary() {
     switch (card.kind) {
       case 'weight':
         return t('bite.proposal.summary.weight', { weight: weightLabel(card.weightKg, unit) });
+      case 'measurements':
+        return t('bite.proposal.summary.measurements', { count: card.values.length });
       case 'new_workout':
         return t('bite.proposal.summary.newWorkout', { workout: card.name });
       case 'workout_archive':
@@ -1358,6 +1441,14 @@ function useFoodLogDetail() {
 const styles = StyleSheet.create({
   struck: {
     textDecorationLine: 'line-through',
+  },
+  measurement: {
+    minHeight: 40,
+    borderTopWidth: 1,
+  },
+  was: {
+    width: 72,
+    textAlign: 'right',
   },
   flex: {
     flex: 1,
