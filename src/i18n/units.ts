@@ -48,6 +48,24 @@ export function paceToKg(unit: WeightUnit, value: number): number {
   return toHundredth(unit === 'kg' ? value : value * KG_PER_LB);
 }
 
+/**
+ * The unit of the body's measurements, which follows the unit of height (#916): inches for those
+ * who give their height in feet and inches.
+ */
+export type LengthUnit = 'cm' | 'in';
+
+export const lengthUnitOf = (height: HeightUnit): LengthUnit => (height === 'ft' ? 'in' : 'cm');
+
+/** A length in centimetres, in the given unit with one decimal. */
+export function lengthIn(unit: LengthUnit, cm: number): number {
+  return toTenth(unit === 'cm' ? cm : cm / CM_PER_INCH);
+}
+
+/** A length given in the unit, in centimetres with the one decimal they are stored with. */
+export function lengthToCm(unit: LengthUnit, value: number): number {
+  return toTenth(unit === 'cm' ? value : value * CM_PER_INCH);
+}
+
 /** A height in feet and inches, in centimetres with one decimal. */
 export function feetAndInchesToCm(feet: number, inches: number): number {
   return toTenth((feet * 12 + inches) * CM_PER_INCH);

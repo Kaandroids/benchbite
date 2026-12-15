@@ -7,6 +7,9 @@ import {
   defaultUnits,
   feetAndInchesToCm,
   heightToFeetAndInches,
+  lengthIn,
+  lengthToCm,
+  lengthUnitOf,
   paceIn,
   paceToKg,
   useNumberFormat,
@@ -142,6 +145,31 @@ describe('height conversions', () => {
       for (let inches = 0; inches < 12; inches++) {
         expect(heightToFeetAndInches(feetAndInchesToCm(feet, inches))).toEqual({ feet, inches });
       }
+    }
+  });
+});
+
+describe('length conversions', () => {
+  it('follows the unit of height', () => {
+    expect(lengthUnitOf('cm')).toBe('cm');
+    expect(lengthUnitOf('ft')).toBe('in');
+  });
+
+  it('shows centimetres as they are, or in inches with one decimal', () => {
+    expect(lengthIn('cm', 82.5)).toBe(82.5);
+    // 82.5 / 2.54 = 32.48
+    expect(lengthIn('in', 82.5)).toBe(32.5);
+  });
+
+  it('keeps a length given in inches in centimetres with one decimal', () => {
+    // 32.5 × 2.54 = 82.55
+    expect(lengthToCm('in', 32.5)).toBe(82.6);
+    expect(lengthToCm('cm', 82.54)).toBe(82.5);
+  });
+
+  it('round-trips a tenth of an inch through centimetres', () => {
+    for (let tenths = 40; tenths <= 980; tenths++) {
+      expect(lengthIn('in', lengthToCm('in', tenths / 10))).toBe(tenths / 10);
     }
   });
 });
