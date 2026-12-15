@@ -1,0 +1,122 @@
+import { supabase } from '@/lib/supabase';
+import { act, renderHook, waitFor } from '@/test/render';
+
+import {
+  seriesChange,
+  seriesOf,
+  setMeasurementsOpen,
+  setShownKinds,
+  useLogMeasurements,
+  useMeasurementsOpen,
+  useShownKinds,
+  type Measurement,
+} from './measurements';
+
+jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
+
+const upsert = jest.fn();
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  upsert.mockResolvedValue({ error: null });
+  jest.mocked(supabase.from).mockReturnValue({ upsert } as never);
+});
+
+const measurements: Measurement[] = [
+  { kind: 'waist', measuredOn: '2026-11-01', value: 86 },
+  { kind: 'neck', measuredOn: '2026-11-01', value: 38 },
+  { kind: 'chest', measuredOn: '2026-11-01', value: 100 },
+  { kind: 'waist', measuredOn: '2026-12-13', value: 82.5 },
+  { kind: 'body_fat', measuredOn: '2026-11-20', value: 18.9 },
+];
+
+describe('seriesOf', () => {
+  it('takes one kind’s measurements', () => {
+    expect(seriesOf('waist', measurements, null)).toEqual([
+      { measuredOn: '2026-11-01', value: 86, estimated: false },
+      { measuredOn: '2026-12-13', value: 82.5, estimated: false },
+    ]);
+  });
+
+  it('adds the estimated days to body fat, given the sex and height', () => {
+    expect(seriesOf('body_fat', measurements, { sex: 'male', heightCm: 180 })).toEqual([
+      { measuredOn: '2026-11-01', value: 16.9, estimated: true },
+      { measuredOn: '2026-11-20', value: 18.9, estimated: false },
+      { measuredOn: '2026-12-13', value: 14.1, estimated: true },
+    ]);
+  });
+
+  it('keeps only the body fat entered without them', () => {
+    expect(seriesOf('body_fat', measurements, null)).toEqual([
+      { measuredOn: '2026-11-20', value: 18.9, estimated: false },
+    ]);
+  });
+});
+
+describe('seriesChange', () => {
+  it('is the change from the first value to the last', () => {
+    expect(seriesChange(seriesOf('waist', measurements, null))).toBe(-3.5);
+  });
+
+  it('is null with fewer than two', () => {
+    expect(seriesChange(seriesOf('chest', measurements, null))).toBeNull();
+  });
+});
+
+describe('useLogMeasurements', () => {
+  it('logs the values given for the day, replacing that day’s', async () => {
+    const { result } = await renderHook(() => useLogMeasurements());
+    await act(() =>
+      result.current.mutateAsync({ day: '2026-12-15', values: { waist: 82, body_fat: 17 } }),
+    );
+    expect(supabase.from).toHaveBeenCalledWith('body_measurements');
+    expect(upsert).toHaveBeenCalledWith(
+      [
+        { kind: 'waist', measured_on: '2026-12-15', value: 82 },
+        { kind: 'body_fat', measured_on: '2026-12-15', value: 17 },
+      ],
+      { onConflict: 'user_id,kind,measured_on' },
+    );
+  });
+
+  it('sends nothing without a value', async () => {
+    const { result } = await renderHook(() => useLogMeasurements());
+    await act(() => result.current.mutateAsync({ day: '2026-12-15', values: {} }));
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('fails when the database refuses', async () => {
+    upsert.mockResolvedValue({ error: new Error('refused') });
+    const { result } = await renderHook(() => useLogMeasurements());
+    await act(() => result.current.mutate({ day: '2026-12-15', values: { waist: 82 } }));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('what the phone remembers', () => {
+  it('keeps the measurements closed until opened', async () => {
+    const { result } = await renderHook(() => useMeasurementsOpen());
+    expect(result.current).toBe(false);
+    await act(() => setMeasurementsOpen(true));
+    expect(result.current).toBe(true);
+    await act(() => setMeasurementsOpen(false));
+    expect(result.current).toBe(false);
+  });
+
+  it('shows every kind but the calf until chosen, then the ones chosen', async () => {
+    const { result } = await renderHook(() => useShownKinds());
+    expect(result.current).toEqual([
+      'waist',
+      'hips',
+      'chest',
+      'neck',
+      'upper_arm',
+      'thigh',
+      'body_fat',
+    ]);
+    await act(() => setShownKinds(['waist', 'calf']));
+    expect(result.current).toEqual(['waist', 'calf']);
+    await act(() => setShownKinds([]));
+    expect(result.current).toEqual([]);
+  });
+});

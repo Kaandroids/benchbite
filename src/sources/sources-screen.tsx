@@ -87,11 +87,26 @@ export const SOURCES = [
       },
     ],
   },
+  {
+    key: 'bodyFat',
+    // The report for men, and the one for women.
+    links: [
+      {
+        citation: 'Hodgdon & Beckett, 1984. Naval Health Research Center, report 84-11 (men)',
+        url: 'https://apps.dtic.mil/sti/tr/pdf/ADA143890.pdf',
+      },
+      {
+        citation: 'Hodgdon & Beckett, 1984. Naval Health Research Center, report 84-29 (women)',
+        url: 'https://apps.dtic.mil/sti/tr/pdf/ADA146456.pdf',
+      },
+    ],
+  },
 ] as const;
 
 /**
- * How Benchbite works out the targets and the heart rate zones, with a link to each source (App
- * Review guideline 1.4.1): opened from the plan, the daily goals, the zones and the settings' Help.
+ * How Benchbite works out the targets, the heart rate zones and the body fat it estimates, with a
+ * link to each source (App Review guideline 1.4.1): opened from the plan, the daily goals, the
+ * zones, the body measurements and the settings' Help.
  */
 export function SourcesScreen() {
   const { t } = useTranslation();
@@ -113,6 +128,7 @@ export function SourcesScreen() {
     protein: t('sources.items.protein.body'),
     fatCarbs: t('sources.items.fatCarbs.body'),
     heartRate: t('sources.items.heartRate.body'),
+    bodyFat: t('sources.items.bodyFat.body'),
   };
 
   return (

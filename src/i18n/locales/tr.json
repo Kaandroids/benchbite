@@ -3057,7 +3057,7 @@
   },
   "sources": {
     "title": "Nasıl hesaplıyoruz",
-    "intro": "Hedeflerin bilinen formüllere ve çalışmalara dayanır. Her biri burada, kaynağıyla birlikte.",
+    "intro": "Hedeflerin ve tahminlerin bilinen formüllere ve çalışmalara dayanır. Her biri burada, kaynağıyla birlikte.",
     "link": "Nasıl hesaplıyoruz",
     "opensSource": "Kaynağı tarayıcıda açar",
     "items": {
@@ -3088,11 +3088,72 @@
       "heartRate": {
         "title": "Nabız bölgeleri",
         "body": "En yüksek nabzın 208 − 0,7 × yaş olarak, bir antrenman daha yükseğini ölçene kadar."
+      },
+      "bodyFat": {
+        "title": "Tahmini vücut yağ oranı",
+        "body": "Girmediğin günlerde bel, boyun ve boyundan, kadınlarda kalçadan da: ABD Donanması'nın çevre ölçüsü yöntemi. Bir tahmindir; bir tartı ya da tarama farklı ölçebilir."
       }
     },
     "notMedical": {
       "title": "Tıbbi tavsiye değildir",
       "body": "Bunlar sağlıklı yetişkinler için tahminlerdir. Hamileysen, bir sağlık sorunun varsa ya da yeme bozukluğu yaşadıysan önce bir doktorla konuş."
     }
+  },
+  "measurements": {
+    "title": "Ölçüler",
+    "openHint": "Vücut ölçülerini bu kartta gösterir",
+    "closeHint": "Vücut ölçülerini gizler",
+    "loadError": "Ölçülerin yüklenemedi.",
+    "empty": "Bel, kol ve diğer ölçüler tartının göstermediğini gösterir; örneğin kas kazanırken yağ kaybetmeyi. Bir iki haftada bir, sabah ölç.",
+    "logTitle": "Ölçüleri kaydet",
+    "log": "Kaydet",
+    "lastLogged": "Son kayıt: {{date}}",
+    "notLogged": "Henüz kaydedilmedi",
+    "estimated": "tahmini",
+    "estimatedTag": "Tahmini",
+    "entered": "Girilen",
+    "down": "ilk kayda göre {{value}} az",
+    "up": "ilk kayda göre {{value}} fazla",
+    "kinds": {
+      "waist": "Bel",
+      "hips": "Kalça",
+      "chest": "Göğüs",
+      "neck": "Boyun",
+      "upper_arm": "Üst kol",
+      "thigh": "Uyluk",
+      "calf": "Baldır",
+      "body_fat": "Vücut yağı"
+    },
+    "today": "Bugün, {{date}}",
+    "dayLabel": "Gün: {{day}}. Günü değiştirir",
+    "choose": "Seç",
+    "noneShown": "Hiç ölçü seçili değil. Kaydetmek istediklerini seç.",
+    "last": "Son: {{value}}, {{date}}",
+    "estimateNow": "Şu anki tahmin: {{value}}",
+    "fieldLabel": "{{name}} ({{unit}})",
+    "range": "Bu değer doğru görünmüyor. Değeri ve birimini kontrol et.",
+    "bodyFatRange": "Vücut yağ oranı %2 ile %75 arasında olur.",
+    "bodyFatNote": "Vücut yağını boş bırakırsan bel, boyun ve boyundan tahmin edilir. Boş alanlar son değerlerini korur.",
+    "bodyFatNoEstimate": "Boş alanlar son değerlerini korur. Vücut yağı yalnızca cinsiyetini belirttiysen tahmin edilir.",
+    "save": "Kaydet",
+    "saveError": "Ölçülerin kaydedilemedi. Bağlantını kontrol edip tekrar dene.",
+    "chooseTitle": "Ölçüleri seç",
+    "chooseNote": "Kapattıkların gizlenir; kaydettiklerin kalır.",
+    "neckNote": "Bel ve boyla birlikte vücut yağını tahmin eder",
+    "done": "Tamam",
+    "noneYet": "Henüz kayıt yok",
+    "noneYetMessage": "İlerleme sekmesindeki kilo kartından kaydedebilirsin.",
+    "changeSince": "{{date}} tarihinden beri {{value}}",
+    "noneInRange": "Bu aralıkta kayıt yok.",
+    "chart_one": "{{name}}, {{count}} kayıt",
+    "chart_other": "{{name}}, {{count}} kayıt boyunca",
+    "rangeLabel": "{{name}} aralığı",
+    "howEstimated": "Nasıl tahmin ediliyor",
+    "howEstimatedBody": "Vücut yağı girmediğin günlerde, ABD Donanması formülüyle bel, boyun ve boyundan, kadınlarda kalçadan da hesaplanır. Girdiğin bir değer, örneğin bir tartıdan, onun yerine kullanılır.",
+    "howEstimatedNoSex": "Vücut yağı, kadınlar ve erkekler için farklı olan ABD Donanması formülüyle bel, boyun ve boydan tahmin edilebilir. Cinsiyetini belirtmek istemediğin için yalnızca girdiklerin gösterilir.",
+    "entries": "Kayıtlar",
+    "entriesNote": "Düzeltmek ya da silmek için bir kayda dokun.",
+    "editHint": "Kaydı düzeltmek ya da silmek için açar",
+    "delete": "Sil"
   }
 }

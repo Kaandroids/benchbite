@@ -3057,7 +3057,7 @@
   },
   "sources": {
     "title": "How we work it out",
-    "intro": "Your targets come from well-known formulas and studies. Here is each one, with its source.",
+    "intro": "Your targets and estimates come from well-known formulas and studies. Here is each one, with its source.",
     "link": "How we work these out",
     "opensSource": "Opens the source in your browser",
     "items": {
@@ -3088,11 +3088,72 @@
       "heartRate": {
         "title": "Heart rate zones",
         "body": "Your highest heart rate as 208 − 0.7 × age, until a workout measures a higher one."
+      },
+      "bodyFat": {
+        "title": "Body fat estimate",
+        "body": "On days you don’t enter it, from your waist, neck and height, and your hips for women: the U.S. Navy circumference method. An estimate; a scale or a scan can measure otherwise."
       }
     },
     "notMedical": {
       "title": "Not medical advice",
       "body": "These are estimates for healthy adults. If you’re pregnant, have a health condition or have had an eating disorder, talk to a doctor first."
     }
+  },
+  "measurements": {
+    "title": "Measurements",
+    "openHint": "Shows your body measurements in this card",
+    "closeHint": "Hides your body measurements",
+    "loadError": "We couldn't load your measurements.",
+    "empty": "Your waist, arms and more show what the scale doesn’t, such as losing fat while building muscle. Measure once a week or two, in the morning.",
+    "logTitle": "Log measurements",
+    "log": "Log",
+    "lastLogged": "Last logged {{date}}",
+    "notLogged": "Not logged yet",
+    "estimated": "estimated",
+    "estimatedTag": "Estimated",
+    "entered": "Entered",
+    "down": "down {{value}} since the first",
+    "up": "up {{value}} since the first",
+    "kinds": {
+      "waist": "Waist",
+      "hips": "Hips",
+      "chest": "Chest",
+      "neck": "Neck",
+      "upper_arm": "Upper arm",
+      "thigh": "Thigh",
+      "calf": "Calf",
+      "body_fat": "Body fat"
+    },
+    "today": "Today, {{date}}",
+    "dayLabel": "Day: {{day}}. Changes the day",
+    "choose": "Choose",
+    "noneShown": "No measurements are chosen. Choose the ones to log.",
+    "last": "Last: {{value}}, {{date}}",
+    "estimateNow": "Estimate now: {{value}}",
+    "fieldLabel": "{{name}} in {{unit}}",
+    "range": "That doesn’t look right. Check the value and its unit.",
+    "bodyFatRange": "Body fat is between 2 and 75 %.",
+    "bodyFatNote": "Leave body fat empty to have it estimated from your waist, neck and height. Empty fields keep their last value.",
+    "bodyFatNoEstimate": "Empty fields keep their last value. Body fat is estimated only when you’ve told us your sex.",
+    "save": "Save",
+    "saveError": "We couldn't save your measurements. Check your connection and try again.",
+    "chooseTitle": "Choose measurements",
+    "chooseNote": "The ones you turn off are hidden; what you logged stays.",
+    "neckNote": "With your waist and height, it estimates body fat",
+    "done": "Done",
+    "noneYet": "Nothing logged yet",
+    "noneYetMessage": "Log it from the weight card in the Progress tab.",
+    "changeSince": "{{value}} since {{date}}",
+    "noneInRange": "Nothing logged in this range.",
+    "chart_one": "{{name}}, {{count}} entry",
+    "chart_other": "{{name}} over {{count}} entries",
+    "rangeLabel": "{{name}} over",
+    "howEstimated": "How it’s estimated",
+    "howEstimatedBody": "On days you don’t enter body fat, it’s worked out from your waist, neck and height, and your hips for women, with the U.S. Navy formula. A value you enter, such as from a scale, is used instead.",
+    "howEstimatedNoSex": "Body fat can be estimated from your waist, neck and height with the U.S. Navy formula, which differs for women and men. As you’d rather not say your sex, only what you enter is shown.",
+    "entries": "Entries",
+    "entriesNote": "Tap an entry to correct or delete it.",
+    "editHint": "Opens the entry to correct or delete it",
+    "delete": "Delete"
   }
 }

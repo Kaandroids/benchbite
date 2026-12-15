@@ -12,6 +12,8 @@ import { useStoreName } from '@/health/use-store-name';
 import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
 import { useWeightFormat, weightIn, type WeightUnit } from '@/i18n/units';
 import { clamp } from '@/lib/math';
+import { MeasurementsSection, MeasurementsToggle } from '@/measurements/measurements-section';
+import { useMeasurementsOpen } from '@/measurements/measurements';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
 import { fonts, useTheme } from '@/theme';
 import { WEIGHT_RANGE_KG } from '@/weight/range';
@@ -46,7 +48,7 @@ type WeightCardProps = {
 /**
  * The latest weight, with buttons to change today's weight a tenth of a kilogram at a time, how
  * much it changed and a chart of it over a range, with the target weight. The change is saved
- * shortly after the last press.
+ * shortly after the last press. A button above them opens the body measurements below (#916).
  */
 export function WeightCard({ latest, unit, today, goal = null, entering }: WeightCardProps) {
   const { t } = useTranslation();
@@ -58,6 +60,7 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
   const sinceDay = useMonthDayFormat(today);
   const storeName = useStoreName();
   const logWeight = useLogWeight();
+  const measurementsOpen = useMeasurementsOpen();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
   const history = useWeightHistory(range, today);
   const [draftKg, setDraftKg] = useState<number | null>(null);
@@ -145,7 +148,12 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
     <Card entering={entering}>
       {shownKg === undefined ? (
         <>
-          <Text variant="headline">{t('weight.title')}</Text>
+          <View style={[styles.row, { gap: spacing.md }]}>
+            <Text variant="headline" style={styles.latest}>
+              {t('weight.title')}
+            </Text>
+            <MeasurementsToggle />
+          </View>
           <Text color="textMuted">{t('weight.none')}</Text>
         </>
       ) : (
@@ -186,13 +194,16 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
               </Text>
             )}
           </View>
-          <StepButtons
-            variant="joined"
-            onDecrease={() => change(-STEP_KG)}
-            onIncrease={() => change(STEP_KG)}
-            decreaseLabel={t('weight.decrease')}
-            increaseLabel={t('weight.increase')}
-          />
+          <View style={[styles.actions, { gap: spacing.sm }]}>
+            <MeasurementsToggle />
+            <StepButtons
+              variant="joined"
+              onDecrease={() => change(-STEP_KG)}
+              onIncrease={() => change(STEP_KG)}
+              decreaseLabel={t('weight.decrease')}
+              increaseLabel={t('weight.increase')}
+            />
+          </View>
         </View>
       )}
       {logWeight.isError ? <Text color="danger">{t('weight.saveError')}</Text> : null}
@@ -207,6 +218,7 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
           onRangeChange={setRange}
         />
       ) : null}
+      {measurementsOpen ? <MeasurementsSection /> : null}
     </Card>
   );
 }
@@ -219,6 +231,9 @@ const styles = StyleSheet.create({
   latest: {
     flex: 1,
     gap: 2,
+  },
+  actions: {
+    alignItems: 'flex-end',
   },
   value: {
     fontFamily: fonts.black,

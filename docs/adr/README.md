@@ -237,3 +237,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0219](0219-continue-to-the-health-permission-without-not-now.md)         | Continue to the health permission without Not now                                       | Accepted                                             |
 | [0220](0220-label-the-exercise-videos-as-made-with-ai.md)                 | Label the exercise videos as made with AI                                               | Accepted                                             |
 | [0221](0221-cite-the-sources-of-the-health-information.md)                | Cite the sources of the health information                                              | Accepted                                             |
+| [0222](0222-keep-body-measurements-beside-the-weight.md)                  | Keep body measurements beside the weight                                                | Accepted                                             |

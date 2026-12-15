@@ -11,7 +11,12 @@ const BOTTOM = 26;
 const AXIS = 40;
 const END = 8;
 
-export type ChartPoint = { date: Date; value: number };
+export type ChartPoint = {
+  date: Date;
+  value: number;
+  /** Drawn as a ring, for a value worked out rather than measured, such as estimated body fat. */
+  hollow?: boolean;
+};
 
 /** How values step on the axis: by any round number, by whole numbers, or by round times. */
 export type Scale = 'decimal' | 'whole' | 'time';
@@ -231,8 +236,8 @@ export function ProgressChart({
                 cx={x(index)}
                 cy={y(point.value)}
                 r={index === points.length - 1 ? 5 : 4}
-                fill={colors.primary}
-                stroke={colors.surface}
+                fill={point.hollow ? colors.surface : colors.primary}
+                stroke={point.hollow ? colors.primary : colors.surface}
                 strokeWidth={2}
               />
             ),

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Units, WeightUnit } from '@/i18n/units';
+import type { HeightUnit, Units, WeightUnit } from '@/i18n/units';
 import { readVersioned, writeVersioned } from '@/lib/device-storage';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
@@ -69,6 +69,11 @@ export function useUnits() {
 /** The unit of every weight, in workouts and of the body (ADR 0188). */
 export function useWeightUnit() {
   return useQuery({ ...unitsQuery, select: (units: Units): WeightUnit => units.weight });
+}
+
+/** The unit of height, which the body's measurements follow too (#916). */
+export function useHeightUnit() {
+  return useQuery({ ...unitsQuery, select: (units: Units): HeightUnit => units.height });
 }
 
 /**
