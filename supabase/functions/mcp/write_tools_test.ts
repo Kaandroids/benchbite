@@ -683,3 +683,42 @@ Deno.test('asks for at least one measurement, and says one out of range', async 
     { error: 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.' },
   );
 });
+
+Deno.test(
+  'logs measurements without body fat when none is worked out, or it cannot be read',
+  async () => {
+    const none = measurementsDatabase({ error: null }, null);
+    assertEquals(
+      await tool('log_body_measurements').call({ unit: 'cm', chest: 101 }, none.context),
+      { day: '2026-12-08', logged: { chestCm: 101 }, bodyFat: null },
+    );
+
+    const asked: unknown[] = [];
+    const supabase = {
+      from: () => ({ upsert: () => Promise.resolve({ error: null }) }),
+      rpc: (name: string) => {
+        asked.push(name);
+        return {
+          maybeSingle: () =>
+            Promise.resolve({ data: null, error: { code: '08006', message: 'down' } }),
+        };
+      },
+    };
+    const context = { supabase, language: 'en', workoutUnit: 'kg', today: '2026-12-08' };
+    assertEquals(
+      await tool('log_body_measurements').call(
+        { unit: 'cm', calf: 38 },
+        context as unknown as ReadContext,
+      ),
+      { day: '2026-12-08', logged: { calfCm: 38 }, bodyFat: null },
+    );
+    assertEquals(asked, ['body_fat_days']);
+  },
+);
+
+Deno.test('says a day ahead of the user is refused for measurements too', async () => {
+  const { context } = measurementsDatabase({ error: { code: 'BB071', message: 'ahead' } }, null);
+  assertEquals(await tool('log_body_measurements').call({ unit: 'cm', waist: 82 }, context), {
+    error: "Give the user's own date as today.",
+  });
+});
