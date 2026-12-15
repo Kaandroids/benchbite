@@ -3066,19 +3066,19 @@
       },
       "activity": {
         "title": "Your daily activity",
-        "body": "Calories at rest times an activity factor of 1.2 to 1.725, from how active you are and how often you train."
+        "body": "Calories at rest times an activity factor of {{min}} to {{max}}, from how active you are and how often you train."
       },
       "pace": {
         "title": "Pace of weight change",
-        "body": "About 7,700 kcal per kilogram. An ideal pace loses at most 1 % of your weight a week, or gains at most 0.5 %."
+        "body": "About 7,700 kcal per kilogram. An ideal pace loses at most {{lose}} % of your weight a week, or gains at most {{gain}} %."
       },
       "lowest": {
         "title": "The lowest calories",
-        "body": "Never below 1,200 kcal a day for women and 1,500 for men without a doctor."
+        "body": "Never below 1,200 kcal a day for women, 1,500 for men and 1,350 when you’d rather not say, without a doctor."
       },
       "protein": {
         "title": "Protein",
-        "body": "1.8 g per kilogram of body weight, within the 1.4–2.0 g recommended for people who train."
+        "body": "1.8 g per kilogram of body weight, of your target weight when you lose toward a lower one, and at most 40 % of the calories; within the 1.4–2.0 g recommended for people who train."
       },
       "fatCarbs": {
         "title": "Fat and carbs",

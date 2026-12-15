@@ -3066,19 +3066,19 @@
       },
       "activity": {
         "title": "Deine Aktivität",
-        "body": "Die Kalorien in Ruhe mal einem Aktivitätsfaktor von 1,2 bis 1,725, je nachdem, wie aktiv du bist und wie oft du trainierst."
+        "body": "Die Kalorien in Ruhe mal einem Aktivitätsfaktor von {{min}} bis {{max}}, je nachdem, wie aktiv du bist und wie oft du trainierst."
       },
       "pace": {
         "title": "Tempo der Gewichtsänderung",
-        "body": "Etwa 7.700 kcal pro Kilogramm. Ein ideales Tempo verliert höchstens 1 % deines Gewichts pro Woche oder nimmt höchstens 0,5 % zu."
+        "body": "Etwa 7.700 kcal pro Kilogramm. Ein ideales Tempo verliert höchstens {{lose}} % deines Gewichts pro Woche oder nimmt höchstens {{gain}} % zu."
       },
       "lowest": {
         "title": "Die wenigsten Kalorien",
-        "body": "Ohne Arzt nie unter 1.200 kcal am Tag für Frauen und 1.500 für Männer."
+        "body": "Ohne Arzt nie unter 1.200 kcal am Tag für Frauen, 1.500 für Männer und 1.350, wenn du es lieber nicht sagst."
       },
       "protein": {
         "title": "Eiweiß",
-        "body": "1,8 g pro Kilogramm Körpergewicht, innerhalb der 1,4–2,0 g, die für Trainierende empfohlen werden."
+        "body": "1,8 g pro Kilogramm Körpergewicht, beim Abnehmen von deinem Zielgewicht aus, und höchstens 40 % der Kalorien; innerhalb der 1,4–2,0 g, die für Trainierende empfohlen werden."
       },
       "fatCarbs": {
         "title": "Fett und Kohlenhydrate",
