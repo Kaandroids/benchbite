@@ -48,14 +48,14 @@ type SheetProps = {
 };
 
 /**
- * The frame of a sheet before the system asks: what it is about, then Continue, Not now and what
- * the system asks next.
+ * The frame of a sheet before the system asks: what it is about, then Continue and what the system
+ * asks next. It offers no Not now: App Review wants a message before a health permission always to
+ * lead on to the system's request (guideline 5.1.1(iv)), which is where the user says no.
  */
 function AskSheet({
   title,
   body,
   next,
-  continueLabel,
   busy,
   onContinue,
   onClose,
@@ -64,8 +64,6 @@ function AskSheet({
   title: string;
   body: string;
   next: string;
-  /** The main button's label, Continue unless the sheet asks for a consent. */
-  continueLabel?: string;
   busy: boolean;
   onContinue: () => void;
   onClose: () => void;
@@ -75,17 +73,7 @@ function AskSheet({
   return (
     <BiteSheet title={title} body={body} onClose={onClose}>
       {children}
-      <Button
-        label={continueLabel ?? t('health.consent.continue')}
-        loading={busy}
-        onPress={onContinue}
-      />
-      <Button
-        label={t('health.consent.notNow')}
-        variant="secondary"
-        disabled={busy}
-        onPress={onClose}
-      />
+      <Button label={t('health.consent.continue')} loading={busy} onPress={onContinue} />
       <Text variant="caption" color="textMuted" align="center">
         {next}
       </Text>
@@ -111,7 +99,6 @@ export function ConsentSheet({
       title={t('health.consent.title', { store: name })}
       body={t('health.consent.body')}
       next={t(`health.consent.next.${store}`)}
-      continueLabel={t('health.consent.agree')}
       busy={busy}
       onContinue={onConnect}
       onClose={onClose}
