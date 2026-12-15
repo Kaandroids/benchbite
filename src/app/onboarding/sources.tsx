@@ -1,7 +1,4 @@
-import { SectionErrorBoundary } from '@/components/error-screen';
 import { SourcesScreen } from '@/sources/sources-screen';
 
-// In place of the screen when it fails as it draws (ADR 0150).
-export const ErrorBoundary = SectionErrorBoundary;
-
+// Errors are left to the onboarding layout's boundary, which offers no Today to go to yet.
 export default SourcesScreen;
