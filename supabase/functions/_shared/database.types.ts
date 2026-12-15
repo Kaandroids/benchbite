@@ -436,6 +436,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      body_measurements: {
+        Row: {
+          created_at: string;
+          kind: Database['public']['Enums']['body_measurement'];
+          measured_on: string;
+          updated_at: string;
+          user_id: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kind: Database['public']['Enums']['body_measurement'];
+          measured_on: string;
+          updated_at?: string;
+          user_id?: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          kind?: Database['public']['Enums']['body_measurement'];
+          measured_on?: string;
+          updated_at?: string;
+          user_id?: string;
+          value?: number;
+        };
+        Relationships: [];
+      };
       coach_meal_cards: {
         Row: {
           created_at: string;
@@ -4058,6 +4086,8 @@ export type Database = {
       app_platform: 'ios' | 'android';
       billing_period: 'monthly' | 'yearly';
       bite_expression: 'neutral' | 'happy' | 'sad' | 'angry' | 'surprised';
+      body_measurement:
+        'waist' | 'hips' | 'chest' | 'neck' | 'upper_arm' | 'thigh' | 'calf' | 'body_fat';
       coach_interruption: 'failed' | 'refused' | 'stopped' | 'cut';
       coach_meal_card_status: 'pending' | 'logged' | 'undone';
       coach_note_category:
@@ -4372,6 +4402,16 @@ export const Constants = {
       app_platform: ['ios', 'android'],
       billing_period: ['monthly', 'yearly'],
       bite_expression: ['neutral', 'happy', 'sad', 'angry', 'surprised'],
+      body_measurement: [
+        'waist',
+        'hips',
+        'chest',
+        'neck',
+        'upper_arm',
+        'thigh',
+        'calf',
+        'body_fat',
+      ],
       coach_interruption: ['failed', 'refused', 'stopped', 'cut'],
       coach_meal_card_status: ['pending', 'logged', 'undone'],
       coach_note_category: ['allergy', 'health', 'injury', 'training', 'food', 'goal', 'lifestyle'],
