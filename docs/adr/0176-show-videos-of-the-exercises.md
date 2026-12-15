@@ -1,6 +1,6 @@
 # 0176. Show videos of the exercises
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0220
 - **Date:** 2026-11-28
 
 ## Context
