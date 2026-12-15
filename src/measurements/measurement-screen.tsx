@@ -1,0 +1,366 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { allLoaded, LoadState } from '@/components/load-state';
+import { ProgressChart } from '@/components/progress-chart';
+import { RangeControl } from '@/components/range-control';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Icon } from '@/components/ui/icon';
+import { MessageView } from '@/components/ui/message-view';
+import { Note } from '@/components/ui/note';
+import { Screen } from '@/components/ui/screen';
+import { Sheet, SheetTitle } from '@/components/ui/sheet';
+import { Tag } from '@/components/ui/tag';
+import { Text } from '@/components/ui/text';
+import { TextLink } from '@/components/ui/text-link';
+import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
+import { useNumberFormat } from '@/i18n/units';
+import { rangeStart, type ProgressRange } from '@/lib/ranges';
+import { parseDecimal } from '@/lib/math';
+import { SourcesLink } from '@/sources/sources-link';
+import { fonts, typography, useTheme } from '@/theme';
+
+import { keptValue } from './kept-value';
+import { shownValue, unitOf, useMeasurementFormat } from './measurement-format';
+import {
+  seriesChange,
+  seriesOf,
+  useBodyFatBasis,
+  useCorrectMeasurement,
+  useDeleteMeasurement,
+  useMeasurements,
+  type MeasurementKind,
+  type Series,
+} from './measurements';
+
+/**
+ * One measurement's history (#916): its latest value and change, a chart over a range and every
+ * entry, newest first, each to correct or delete. Body fat shows the days it was estimated too,
+ * as rings, with how it is estimated.
+ */
+export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const measurements = useMeasurements();
+  const basis = useBodyFatBasis();
+  const format = useMeasurementFormat();
+  const { format: formatNumber } = useNumberFormat();
+  const monthDay = useMonthDayFormat(new Date());
+  const longDate = useDateFormat('medium');
+  const [range, setRange] = useState<ProgressRange>('threeMonths');
+  const [editing, setEditing] = useState<{ measuredOn: string; value: number } | null>(null);
+  const title = t(`measurements.kinds.${kind}`);
+
+  if (!allLoaded([measurements, basis])) {
+    return (
+      <Screen onBack={() => router.back()} title={title}>
+        <LoadState queries={[measurements, basis]} />
+      </Screen>
+    );
+  }
+  const series = seriesOf(kind, measurements.data ?? [], basis.data ?? null);
+  const latest = series[series.length - 1];
+  if (!latest) {
+    return (
+      <Screen onBack={() => router.back()} title={title}>
+        <MessageView
+          icon="person"
+          title={t('measurements.noneYet')}
+          message={t('measurements.noneYetMessage')}
+        />
+      </Screen>
+    );
+  }
+
+  const unit = unitOf(kind, format.length);
+  const change = seriesChange(series);
+  const from = toIsoDate(rangeStart(range, new Date()));
+  const inRange = series.filter((day) => day.measuredOn >= from);
+  const number = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
+
+  return (
+    <Screen onBack={() => router.back()} title={title}>
+      <Card>
+        <View style={[styles.row, { gap: spacing.sm }]}>
+          <Text style={styles.value}>
+            {format.number(kind, latest.value)}{' '}
+            <Text variant="headline" color="textMuted">
+              {unit}
+            </Text>
+          </Text>
+          {latest.estimated ? <Tag label={t('measurements.estimatedTag')} tone="info" /> : null}
+        </View>
+        {change !== null && change !== 0 ? (
+          <View style={[styles.row, { gap: spacing.xs }]}>
+            <Icon name={change < 0 ? 'arrowDown' : 'arrowUp'} size={14} color="textMuted" />
+            <Text variant="captionStrong" color="textMuted">
+              {t('measurements.changeSince', {
+                value: format.withUnit(kind, Math.abs(change)),
+                date: monthDay(fromIsoDate(series[0]?.measuredOn ?? latest.measuredOn)),
+              })}
+            </Text>
+          </View>
+        ) : null}
+        {inRange.length === 0 ? (
+          <Text variant="caption" color="textMuted">
+            {t('measurements.noneInRange')}
+          </Text>
+        ) : (
+          <ProgressChart
+            points={inRange.map((day) => ({
+              date: fromIsoDate(day.measuredOn),
+              value: shownValue(kind, format.length, day.value),
+              hollow: day.estimated,
+            }))}
+            formatValue={(value) => `${number(value)} ${unit}`}
+            formatTick={number}
+            scale="decimal"
+            byDate
+            labelLast={false}
+            description={t('measurements.chart', { name: title, count: inRange.length })}
+          />
+        )}
+        {kind === 'body_fat' ? <Legend /> : null}
+        <RangeControl
+          value={range}
+          onChange={setRange}
+          accessibilityLabel={t('measurements.rangeLabel', { name: title })}
+        />
+      </Card>
+
+      {kind === 'body_fat' ? (
+        <View style={{ gap: spacing.sm }}>
+          <Note tone="info" title={t('measurements.howEstimated')}>
+            {t(
+              basis.data?.sex === 'unspecified'
+                ? 'measurements.howEstimatedNoSex'
+                : 'measurements.howEstimatedBody',
+            )}
+          </Note>
+          <SourcesLink />
+        </View>
+      ) : null}
+
+      <Entries
+        series={series}
+        format={(value) => format.withUnit(kind, value)}
+        date={(iso) => longDate(fromIsoDate(iso))}
+        onEdit={setEditing}
+      />
+      {editing ? (
+        <EditMeasurementSheet kind={kind} entry={editing} onClose={() => setEditing(null)} />
+      ) : null}
+    </Screen>
+  );
+}
+
+/** What the dots and rings of body fat's chart are. */
+function Legend() {
+  const { t } = useTranslation();
+  const { colors, spacing } = useTheme();
+  return (
+    <View style={[styles.row, { gap: spacing.lg }]}>
+      <View style={[styles.row, { gap: spacing.xs }]}>
+        <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+        <Text variant="caption" color="textMuted">
+          {t('measurements.entered')}
+        </Text>
+      </View>
+      <View style={[styles.row, { gap: spacing.xs }]}>
+        <View style={[styles.dot, styles.ring, { borderColor: colors.primary }]} />
+        <Text variant="caption" color="textMuted">
+          {t('measurements.estimatedTag')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Every entry, newest first; one entered opens to be corrected or deleted, an estimate does not. */
+function Entries({
+  series,
+  format,
+  date,
+  onEdit,
+}: {
+  series: Series;
+  format: (value: number) => string;
+  date: (iso: string) => string;
+  onEdit: (entry: { measuredOn: string; value: number }) => void;
+}) {
+  const { t } = useTranslation();
+  const { colors, spacing } = useTheme();
+  return (
+    <Card>
+      <Text variant="label" accessibilityRole="header">
+        {t('measurements.entries')}
+      </Text>
+      <View>
+        {[...series].reverse().map((entry) => {
+          const content = (
+            <>
+              <Text variant="bodyStrong" style={styles.flex}>
+                {date(entry.measuredOn)}
+                {entry.estimated ? (
+                  <Text variant="captionStrong" color="textMuted">
+                    {` ${t('measurements.estimated')}`}
+                  </Text>
+                ) : null}
+              </Text>
+              <Text variant="label">{format(entry.value)}</Text>
+              {entry.estimated ? null : <Icon name="forward" size={14} color="placeholder" />}
+            </>
+          );
+          const style = [
+            styles.row,
+            styles.entry,
+            { gap: spacing.sm, borderTopColor: colors.track },
+          ];
+          return entry.estimated ? (
+            <View key={entry.measuredOn} style={style}>
+              {content}
+            </View>
+          ) : (
+            <Pressable
+              key={entry.measuredOn}
+              accessibilityRole="button"
+              accessibilityHint={t('measurements.editHint')}
+              onPress={() => onEdit(entry)}
+              style={({ pressed }) => [style, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              {content}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text variant="caption" color="textMuted">
+        {t('measurements.entriesNote')}
+      </Text>
+    </Card>
+  );
+}
+
+/** Corrects one entered measurement, or deletes it. */
+function EditMeasurementSheet({
+  kind,
+  entry,
+  onClose,
+}: {
+  kind: MeasurementKind;
+  entry: { measuredOn: string; value: number };
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors, radii, spacing } = useTheme();
+  const format = useMeasurementFormat();
+  const longDate = useDateFormat('medium');
+  const correct = useCorrectMeasurement();
+  const remove = useDeleteMeasurement();
+  const [typed, setTyped] = useState(format.number(kind, entry.value));
+  const [invalid, setInvalid] = useState(false);
+  const name = t(`measurements.kinds.${kind}`);
+  const unit = unitOf(kind, format.length);
+
+  const save = () => {
+    const number = parseDecimal(typed);
+    const value = number === null ? null : keptValue(kind, number, format.length);
+    setInvalid(value === null);
+    if (value === null) {
+      return;
+    }
+    correct
+      .mutateAsync({ kind, measuredOn: entry.measuredOn, value })
+      .then(onClose)
+      .catch(() => {});
+  };
+
+  return (
+    <Sheet onClose={onClose}>
+      <View style={{ gap: spacing.xs }}>
+        <SheetTitle>{name}</SheetTitle>
+        <Text color="textMuted">{longDate(fromIsoDate(entry.measuredOn))}</Text>
+      </View>
+      <View
+        style={[
+          styles.row,
+          styles.field,
+          {
+            gap: spacing.sm,
+            paddingHorizontal: spacing.md,
+            borderRadius: radii.md,
+            backgroundColor: colors.surface,
+            borderColor: invalid ? colors.danger : colors.border,
+          },
+        ]}
+      >
+        <TextInput
+          accessibilityLabel={t('measurements.fieldLabel', { name, unit })}
+          value={typed}
+          onChangeText={setTyped}
+          keyboardType="decimal-pad"
+          selectTextOnFocus
+          autoFocus
+          maxLength={5}
+          style={[typography.headline, styles.flex, { color: colors.text }]}
+        />
+        <Text variant="bodyStrong" color="textMuted">
+          {unit}
+        </Text>
+      </View>
+      {invalid ? (
+        <Text variant="caption" color="danger">
+          {t(kind === 'body_fat' ? 'measurements.bodyFatRange' : 'measurements.range')}
+        </Text>
+      ) : null}
+      {correct.isError || remove.isError ? (
+        <Text color="danger">{t('measurements.saveError')}</Text>
+      ) : null}
+      <Button label={t('measurements.save')} loading={correct.isPending} onPress={save} />
+      <TextLink
+        label={t('measurements.delete')}
+        tone="danger"
+        disabled={remove.isPending}
+        onPress={() => {
+          remove
+            .mutateAsync({ kind, measuredOn: entry.measuredOn })
+            .then(onClose)
+            .catch(() => {});
+        }}
+      />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  flex: {
+    flex: 1,
+  },
+  value: {
+    fontFamily: fonts.black,
+    fontSize: 32,
+    lineHeight: 38,
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  ring: {
+    borderWidth: 2,
+  },
+  entry: {
+    minHeight: 48,
+    borderTopWidth: 1,
+  },
+  field: {
+    minHeight: 52,
+    borderWidth: 1.5,
+  },
+});
