@@ -91,6 +91,7 @@ export const ICONS = {
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   shield: { ios: 'lock.shield', android: 'shield', web: 'shield' },
   snack: { ios: 'carrot', android: 'nutrition', web: 'nutrition' },
+  sparkles: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
   speed: { ios: 'speedometer', android: 'speed', web: 'speed' },
   snowflake: { ios: 'snowflake', android: 'ac_unit', web: 'ac_unit' },
   stop: { ios: 'stop.fill', android: 'stop', web: 'stop' },
