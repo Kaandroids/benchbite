@@ -326,7 +326,7 @@
       "connectedOn": "{{date}} tarihinde bağlandı",
       "disconnect": "Bağlantıyı kes",
       "disconnectLabel": "{{name}} bağlantısını kes",
-      "note": "Sen istediğinde öğünlerini, kilonu, antrenmanlarını ve hedeflerini okuyup değiştirirler.",
+      "note": "Sen istediğinde öğünlerini, kilonu, vücut ölçülerini, antrenmanlarını ve hedeflerini okuyup değiştirirler.",
       "disconnectTitle": "{{name}} bağlantısı kesilsin mi?",
       "disconnectBody": "{{name}} en geç bir saat içinde Benchbite verilerine erişimini kaybeder. Yeniden kullanmak için {{name}} içinde tekrar bağla.",
       "stays": "Kaydettikleri ve değiştirdikleri Benchbite’ta kalır.",
