@@ -40,7 +40,7 @@ $$;
 revoke execute on function public.check_body_measurement_day() from public, anon, authenticated;
 
 create trigger body_measurements_check_day
-  before insert on public.body_measurements
+  before insert or update of measured_on on public.body_measurements
   for each row execute function public.check_body_measurement_day();
 
 create trigger body_measurements_updated_at
@@ -66,8 +66,8 @@ create policy "Users delete their own body measurements"
 
 revoke all on public.body_measurements from anon, authenticated;
 grant select, insert, delete on public.body_measurements to authenticated;
--- Only the value: the day and the kind name the row, and the user owns it.
-grant update (value) on public.body_measurements to authenticated;
+-- Not the owner. The kind and the day too, as an upsert sets every column it sends.
+grant update (kind, measured_on, value) on public.body_measurements to authenticated;
 
 -- Health data, as the weight: none is kept once the consent is withdrawn (ADR 0144).
 create trigger body_measurements_need_health_consent

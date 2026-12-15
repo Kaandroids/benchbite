@@ -29,10 +29,12 @@ select throws_ok(
   null,
   'One of each kind a day'
 );
+-- As the app's upsert sends it: every column it gives is set again.
 select lives_ok(
   $$ insert into public.body_measurements (kind, measured_on, value)
-     values ('waist', current_date, 83)
-     on conflict (user_id, kind, measured_on) do update set value = excluded.value $$,
+     values ('waist', current_date, 83), ('hips', current_date, 96)
+     on conflict (user_id, kind, measured_on) do update
+       set kind = excluded.kind, measured_on = excluded.measured_on, value = excluded.value $$,
   'A later one that day replaces it'
 );
 select results_eq(
@@ -62,10 +64,10 @@ select throws_ok(
   'No day still to come'
 );
 select throws_ok(
-  $$ update public.body_measurements set measured_on = current_date - 1 where kind = 'neck' $$,
-  '42501',
+  $$ update public.body_measurements set measured_on = current_date + 2 where kind = 'neck' $$,
+  'BB071',
   null,
-  'Only the value can be corrected'
+  'Nor moved to a day still to come'
 );
 select lives_ok(
   $$ delete from public.body_measurements where kind = 'body_fat' $$,
@@ -89,7 +91,7 @@ select throws_ok(
 reset role;
 select results_eq(
   $$ select kind::text, value from public.body_measurements order by kind $$,
-  $$ values ('neck', 38.0), ('waist', 83.0) $$,
+  $$ values ('hips', 96.0), ('neck', 38.0), ('waist', 83.0) $$,
   'Others can neither change nor delete them'
 );
 
