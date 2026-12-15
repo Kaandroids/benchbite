@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 
 import { addDays, toIsoDate } from '@/i18n/dates';
@@ -110,11 +110,17 @@ export function seriesChange(series: Series): number | null {
   return Math.round((last.value - first.value) * 10) / 10;
 }
 
-/** Loads the measurements again once one is logged, corrected or deleted. */
+/**
+ * Loads the measurements again once one is logged, corrected or deleted, here or by Bite's card;
+ * body fat with them, as it is worked out from them.
+ */
+export function reloadMeasurements(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: MEASUREMENTS_KEY });
+}
+
 function useReload() {
   const queryClient = useQueryClient();
-  // Body fat with them, as it is worked out from them.
-  return () => queryClient.invalidateQueries({ queryKey: MEASUREMENTS_KEY });
+  return () => reloadMeasurements(queryClient);
 }
 
 /**

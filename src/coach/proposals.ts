@@ -17,7 +17,7 @@ import { reloadDay } from '@/nutrition/entries';
 import { reloadFoods } from '@/nutrition/quick-foods';
 import { reloadTargets } from '@/nutrition/targets';
 import { reloadAfterWeight } from '@/weight/weights';
-import { MEASUREMENTS_KEY } from '@/measurements/measurements';
+import { reloadMeasurements } from '@/measurements/measurements';
 import { reloadPlan } from '@/workouts/workouts';
 
 import { cardFailure, cardStatesKey, toolResultField } from './cards';
@@ -174,7 +174,7 @@ function reloadChanged(queryClient: QueryClient, card: ShownProposal) {
     case 'weight':
       return reloadAfterWeight(queryClient);
     case 'measurements':
-      return queryClient.invalidateQueries({ queryKey: MEASUREMENTS_KEY });
+      return reloadMeasurements(queryClient);
   }
 }
 
