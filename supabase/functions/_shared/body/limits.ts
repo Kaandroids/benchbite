@@ -15,7 +15,8 @@ export type PaceLevel = 'ideal' | 'ambitious' | 'aggressive';
 /**
  * The weekly change, as a share of body weight in percent, up to which a pace is ideal and then
  * ambitious (Helms et al., 2014): losing up to 1 % a week keeps muscle, up to 1.5 % is doable;
- * gaining more than 0.5 % a week adds mostly fat.
+ * gaining more than 0.5 % a week adds mostly fat. The sources screen (ADR 0221) states the ideal
+ * limits from these values.
  */
 export const PACE_LEVELS = { losing: [1, 1.5], gaining: [0.5, 1] } as const;
 

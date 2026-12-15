@@ -352,7 +352,10 @@
       "contactNote": "Questions, ideas, anything else",
       "contactHint": "Opens a form to write to us",
       "bugNote": "Something isn’t working",
-      "bugHint": "Opens a form to report a bug"
+      "bugHint": "Opens a form to report a bug",
+      "sourcesTitle": "Sources of health information",
+      "sourcesNote": "How we work out your targets",
+      "sourcesHint": "Opens the sources"
     }
   },
   "loadError": {
@@ -3050,6 +3053,46 @@
       "guestReply": "We’ll reply to this address. Your message goes with your guest profile and the app’s language.",
       "sentText": "Thanks! We’ll reply to {{email}}, usually within two working days.",
       "done": "Done"
+    }
+  },
+  "sources": {
+    "title": "How we work it out",
+    "intro": "Your targets come from well-known formulas and studies. Here is each one, with its source.",
+    "link": "How we work these out",
+    "opensSource": "Opens the source in your browser",
+    "items": {
+      "rest": {
+        "title": "Calories at rest",
+        "body": "What your body burns at rest, from your weight, height, age and sex: the Mifflin-St Jeor equation."
+      },
+      "activity": {
+        "title": "Your daily activity",
+        "body": "Calories at rest times an activity multiplier of {{min}} to {{max}}, the levels commonly used with this equation, from how active you are and how often you train. The report explains how daily activity raises the energy you need."
+      },
+      "pace": {
+        "title": "Pace of weight change",
+        "body": "About 7,700 kcal per kilogram. An ideal pace loses at most {{lose}} % of your weight a week, or gains at most {{gain}} %."
+      },
+      "lowest": {
+        "title": "The lowest calories",
+        "body": "Never below 1,200 kcal a day for women, 1,500 for men and 1,350 when you’d rather not say, without a doctor."
+      },
+      "protein": {
+        "title": "Protein",
+        "body": "1.8 g per kilogram of body weight, of your target weight when you lose toward a lower one, and at most 40 % of the calories; within the 1.4–2.0 g recommended for people who train."
+      },
+      "fatCarbs": {
+        "title": "Fat and carbs",
+        "body": "Fat makes 25 % of the calories, within the 20–35 % recommended; carbs make the rest."
+      },
+      "heartRate": {
+        "title": "Heart rate zones",
+        "body": "Your highest heart rate as 208 − 0.7 × age, until a workout measures a higher one."
+      }
+    },
+    "notMedical": {
+      "title": "Not medical advice",
+      "body": "These are estimates for healthy adults. If you’re pregnant, have a health condition or have had an eating disorder, talk to a doctor first."
     }
   }
 }

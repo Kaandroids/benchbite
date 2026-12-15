@@ -33,6 +33,7 @@ import {
   type TargetBasis,
 } from './targets';
 import { readTargetsForm, targetsFormOf, type TargetsForm } from './targets-form';
+import { SourcesLink } from '@/sources/sources-link';
 
 type Mode = 'calculated' | 'own';
 
@@ -135,6 +136,7 @@ function GoalsBody({ calculated, own, basis }: GoalsBodyProps) {
             <Text variant="caption" color="textMuted">
               {t('nutrition.goals.note')}
             </Text>
+            <SourcesLink />
             {useCalculated.isError ? <FormError>{t('nutrition.goals.saveError')}</FormError> : null}
           </>
         ) : (

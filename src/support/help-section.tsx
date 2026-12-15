@@ -6,7 +6,10 @@ import { View } from 'react-native';
 import { SettingRow } from '@/components/ui/setting-row';
 import { useTheme } from '@/theme';
 
-/** The settings' Help (ADR 0180): the ways to write to support and to report a bug. */
+/**
+ * The settings' Help (ADR 0180): the ways to write to support and to report a bug, and the sources
+ * of the health information (ADR 0221).
+ */
 export function HelpSection() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -25,6 +28,13 @@ export function HelpSection() {
         hint={t('settings.help.bugHint')}
         icon={{ name: 'bug', color: 'snack', background: 'snackBackground' }}
         onPress={() => router.push('/bug-report')}
+      />
+      <SettingRow
+        label={t('settings.help.sourcesTitle')}
+        note={t('settings.help.sourcesNote')}
+        hint={t('settings.help.sourcesHint')}
+        icon={{ name: 'document', color: 'info', background: 'infoBackground' }}
+        onPress={() => router.push('/sources')}
       />
     </View>
   );

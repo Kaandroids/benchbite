@@ -352,7 +352,10 @@
       "contactNote": "Fragen, Ideen, alles andere",
       "contactHint": "Öffnet ein Formular, um uns zu schreiben",
       "bugNote": "Etwas funktioniert nicht",
-      "bugHint": "Öffnet ein Formular, um einen Fehler zu melden"
+      "bugHint": "Öffnet ein Formular, um einen Fehler zu melden",
+      "sourcesTitle": "Quellen der Gesundheitsangaben",
+      "sourcesNote": "So rechnen wir deine Ziele",
+      "sourcesHint": "Öffnet die Quellen"
     }
   },
   "loadError": {
@@ -3050,6 +3053,46 @@
       "guestReply": "Wir antworten an diese Adresse. Deine Nachricht geht mit deinem Gastprofil und der Sprache der App an uns.",
       "sentText": "Danke! Wir antworten an {{email}}, meist innerhalb von zwei Werktagen.",
       "done": "Fertig"
+    }
+  },
+  "sources": {
+    "title": "So rechnen wir",
+    "intro": "Deine Ziele beruhen auf bekannten Formeln und Studien. Hier ist jede davon, mit ihrer Quelle.",
+    "link": "So rechnen wir",
+    "opensSource": "Öffnet die Quelle im Browser",
+    "items": {
+      "rest": {
+        "title": "Kalorien in Ruhe",
+        "body": "Was dein Körper in Ruhe verbraucht, aus Gewicht, Größe, Alter und Geschlecht: die Mifflin-St-Jeor-Formel."
+      },
+      "activity": {
+        "title": "Deine Aktivität",
+        "body": "Die Kalorien in Ruhe mal einem Aktivitätsfaktor von {{min}} bis {{max}}, den mit dieser Formel üblichen Stufen, je nachdem, wie aktiv du bist und wie oft du trainierst. Der Bericht erklärt, wie Bewegung im Alltag den Energiebedarf erhöht."
+      },
+      "pace": {
+        "title": "Tempo der Gewichtsänderung",
+        "body": "Etwa 7.700 kcal pro Kilogramm. Ein ideales Tempo verliert höchstens {{lose}} % deines Gewichts pro Woche oder nimmt höchstens {{gain}} % zu."
+      },
+      "lowest": {
+        "title": "Die wenigsten Kalorien",
+        "body": "Ohne Arzt nie unter 1.200 kcal am Tag für Frauen, 1.500 für Männer und 1.350, wenn du es lieber nicht sagst."
+      },
+      "protein": {
+        "title": "Eiweiß",
+        "body": "1,8 g pro Kilogramm Körpergewicht, beim Abnehmen von deinem Zielgewicht aus, und höchstens 40 % der Kalorien; innerhalb der 1,4–2,0 g, die für Trainierende empfohlen werden."
+      },
+      "fatCarbs": {
+        "title": "Fett und Kohlenhydrate",
+        "body": "Fett macht 25 % der Kalorien aus, innerhalb der empfohlenen 20–35 %; Kohlenhydrate den Rest."
+      },
+      "heartRate": {
+        "title": "Herzfrequenzzonen",
+        "body": "Deine höchste Herzfrequenz als 208 − 0,7 × Alter, bis ein Training eine höhere misst."
+      }
+    },
+    "notMedical": {
+      "title": "Keine medizinische Beratung",
+      "body": "Das sind Schätzungen für gesunde Erwachsene. Wenn du schwanger bist, eine Erkrankung oder eine Essstörung hattest, sprich zuerst mit einem Arzt."
     }
   }
 }

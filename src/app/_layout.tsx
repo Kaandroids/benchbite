@@ -197,6 +197,9 @@ function RootNavigator() {
               swiped away (ADR 0091); they close with their own button. */}
           <Stack.Screen name="account/create" options={{ gestureEnabled: false }} />
           <Stack.Screen name="account/login" options={{ gestureEnabled: false }} />
+          {/* The sources of the targets and zones (ADR 0221), from the onboarding's plan before it is
+              finished, and from the goals, the zones and the settings' Help. */}
+          <Stack.Screen name="sources" />
           <Stack.Screen name="dev/components" />
           <Stack.Screen name="dev/trial-ending" />
           <Stack.Screen name="dev/special-offer" />
