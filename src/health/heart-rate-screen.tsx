@@ -17,6 +17,7 @@ import { useMaxHeartRate } from './max-heart-rate';
 import { exerciseHeartRates } from './exercise-heart-rates';
 import { exerciseLanes, setBands } from './set-bands';
 import { heartRateZones, type ZoneNumber } from '@shared/heart_rate';
+import { SourcesLink } from '@/sources/sources-link';
 
 /** Each zone's colour: calm blue to red, apart in lightness too, as the app's other tokens are. */
 const ZONE_COLORS: Record<ZoneNumber, keyof ColorTokens> = {
@@ -243,6 +244,7 @@ function Zones({
             ? t('health.heartRate.zonesMeasured', { max: format(max) })
             : t('health.heartRate.zonesEstimated', { max: format(max) })}
         </Text>
+        <SourcesLink />
       </View>
       {zones.map((zone) => {
         const range =

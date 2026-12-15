@@ -23,6 +23,7 @@ import { planDays } from '../plan-days';
 import { stepHref } from '../steps';
 import { useStep } from '../use-step';
 import { WeightChart } from './weight-chart';
+import { SourcesLink } from '@/sources/sources-link';
 
 /** Exercise names shown per session before "+n more". */
 const NAMES_SHOWN = 4;
@@ -129,6 +130,7 @@ export function PlanStep() {
       <Card entering={FadeInDown.delay(150).duration(400)}>
         <Text variant="headline">{t('onboarding.plan.nutrition')}</Text>
         <MacroTargets targets={targets} />
+        <SourcesLink />
       </Card>
 
       <Card entering={FadeInDown.delay(300).duration(400)}>
