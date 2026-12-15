@@ -6,6 +6,8 @@ import { FOOD_QUERY_LENGTH } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type Food, food } from '../_shared/meal/test-foods.ts';
 import type { ToolContext } from './tools.ts';
+import { addDays } from '../_shared/coach/day.ts';
+import { READ_ROW_LIMIT } from '../_shared/coach/read_tools.ts';
 import { MAX_FOOD_LOG_CHANGES, PROPOSAL_KINDS, runTool, toolDefinitions } from './tools.ts';
 
 const context = {
@@ -2603,4 +2605,38 @@ Deno.test('proposes body fat as measured, without an estimate', async () => {
     ['propose_coach_change', 'body_fat_days', 'order'],
   );
   assertEquals((result as { proposal: { bodyFat: unknown } }).proposal.bodyFat, null);
+});
+
+Deno.test('leaves out a day a read cut, and says so', async () => {
+  const { context } = measurementsContext({ body_fat_days: { data: [] } });
+  // Seven a day, newest first, for more days than one read gives whole.
+  const rows = Array.from({ length: READ_ROW_LIMIT }, (_, i) => ({
+    kind: 'waist',
+    value: 80,
+    measured_on: addDays('2026-10-30', -Math.floor(i / 7)),
+  }));
+  (context.supabase as unknown as { from: unknown }).from = () => {
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      neq: () => builder,
+      gte: () => builder,
+      lte: () => builder,
+      order: () => builder,
+      maybeSingle: () => Promise.resolve({ data: { height_unit: 'cm' }, error: null }),
+      then: (resolve: (value: unknown) => void) => resolve({ data: rows, error: null }),
+    };
+    return builder;
+  };
+  const result = (await runTool(
+    'get_body_measurements',
+    { from: '2025-11-01', to: '2026-10-30' },
+    context,
+  )) as { note: string; measurements: { day: string }[] };
+  const cut = rows.at(-1)!.measured_on;
+  assertEquals(
+    result.measurements.some((day) => day.day === cut),
+    false,
+  );
+  assertEquals(result.measurements.at(0)?.day, addDays(cut, 1));
+  assertEquals(result.note.includes(cut), true);
 });

@@ -59,9 +59,10 @@ revoke execute on function public.navy_body_fat(public.sex, numeric, numeric, nu
 -- day, else, on a day the waist, neck or hips were measured, the estimate from the latest of each
 -- up to that day. With `lengths`, in centimetres or percent by kind, `to_day` reads as if they
 -- were logged that day, as a card shows them before they are. A day without either is left out.
--- No client calls it: made-up lengths would tell the sex and height it reads, so an assistant gets
--- only the days as logged, through body_fat_days(), and the card's lengths go through
--- body_fat_preview(), which only the user's own sign-in may call.
+-- No client calls it: made-up lengths would tell the sex and height it reads, unseen, so an
+-- assistant gets only the days as logged, through body_fat_days(), and the card's lengths go
+-- through body_fat_preview(), which only the user's own sign-in may call. What an assistant logs
+-- shows, as its own (ADR 0223).
 create function public.body_fat_on_days(from_day date, to_day date, lengths jsonb)
 returns table (day date, value numeric, estimated boolean)
 language sql

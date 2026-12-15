@@ -166,7 +166,7 @@ select throws_ok(
   $$ select * from public.body_fat_preview(current_date, '{"waist": 90, "neck": 38}') $$,
   '42501',
   null,
-  'nor of lengths made up, which would tell the sex and height'
+  'nor, unseen, of lengths made up, which would tell the sex and height'
 );
 select throws_ok(
   $$ select * from public.body_fat_on_days(current_date, current_date, '{"waist": 90}') $$,

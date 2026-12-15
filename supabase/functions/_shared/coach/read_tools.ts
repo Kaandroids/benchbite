@@ -41,6 +41,9 @@ const MAX_DAYS = 31;
 /** The most days one look at the body measurements may cover: a year, as they are few. */
 const MAX_MEASUREMENT_DAYS = 366;
 
+/** The most rows one read gives (`max_rows` in config.toml). */
+export const READ_ROW_LIMIT = 1000;
+
 /** The shortest a search may be. */
 const QUERY_MIN = 2;
 
@@ -421,13 +424,20 @@ export const READ_TOOLS = [
         supabase.rpc('body_fat_days', { from_day: from, to_day: to }),
         lengthUnit(supabase),
       ]);
+      const measured = read(rows);
+      // As many rows as one read gives: the oldest day may be cut, so it is left out, and said.
+      const cut = measured.length >= READ_ROW_LIMIT ? measured.at(-1)?.measured_on : undefined;
       const byDay = new Map<string, Record<string, number | string>>();
-      for (const row of read(rows)) {
+      for (const row of measured) {
+        if (row.measured_on === cut) break;
         const day = byDay.get(row.measured_on) ?? { day: row.measured_on };
         day[lengthKey(row.kind, unit)] = lengthIn(unit, row.value);
         byDay.set(row.measured_on, day);
       }
       return {
+        ...(cut && {
+          note: `More measurements than one read gives: these start after ${cut}. Ask for the days up to ${cut} on their own.`,
+        }),
         measurements: [...byDay.values()].reverse(),
         bodyFat: read(bodyFat).map((day) => ({
           day: day.day,
