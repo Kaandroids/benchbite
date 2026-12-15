@@ -21,9 +21,10 @@ same Not now.
   text's version becomes 2026-12-15, and the privacy policy names the button.
 - The sheet pointing Android 9 to 13 to Google Play for Health Connect keeps Not now: it asks for
   no permission.
-- The cards asking to read a kind on Today, History and Progress (ADR 0100, 0103) keep their Not
-  now for now: only a user who connected the store before that kind was read sees them, so a new
-  install from the store, as App Review uses, does not.
+- The cards asking to read a kind on Today, History and Progress (ADR 0100, 0103, 0106) keep
+  their Not now for now. On iPhone only a user who connected Apple Health before that kind was
+  read sees them, so a new install, as App Review uses, does not; on Android they also follow a
+  kind left off in Health Connect's dialog.
 
 ## Alternatives considered
 
