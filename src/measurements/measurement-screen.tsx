@@ -259,12 +259,18 @@ function EditMeasurementSheet({
   const longDate = useDateFormat('medium');
   const correct = useCorrectMeasurement();
   const remove = useDeleteMeasurement();
-  const [typed, setTyped] = useState(format.number(kind, entry.value));
+  const shown = format.number(kind, entry.value);
+  const [typed, setTyped] = useState(shown);
   const [invalid, setInvalid] = useState(false);
   const name = t(`measurements.kinds.${kind}`);
   const unit = unitOf(kind, format.length);
 
   const save = () => {
+    // Unchanged, it stays as kept: inches rounded to a tenth would not give the same centimetres.
+    if (typed === shown) {
+      onClose();
+      return;
+    }
     const number = parseDecimal(typed);
     const value = number === null ? null : keptValue(kind, number, format.length);
     setInvalid(value === null);

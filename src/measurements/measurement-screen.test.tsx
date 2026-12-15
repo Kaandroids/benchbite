@@ -80,6 +80,16 @@ it('corrects an entry in centimetres', async () => {
   expect(correct).toHaveBeenCalledWith({ kind: 'waist', measuredOn: iso(2), value: 81 });
 });
 
+it('keeps an entry saved unchanged as it is, also in inches', async () => {
+  mock([{ kind: 'waist', measuredOn: iso(2), value: 10 }]);
+  jest.mocked(useHeightUnit).mockReturnValue({ data: 'ft' } as never);
+  await render(<MeasurementScreen kind="waist" />);
+  await act(() => fireEvent.press(screen.getByRole('button', { name: /3\.9 in/ })));
+  await act(() => fireEvent.press(screen.getByText('Save')));
+  expect(correct).not.toHaveBeenCalled();
+  expect(screen.queryByText(/doesn’t look right/)).toBeNull();
+});
+
 it('deletes an entry', async () => {
   mock([{ kind: 'waist', measuredOn: iso(2), value: 82.5 }]);
   await render(<MeasurementScreen kind="waist" />);
