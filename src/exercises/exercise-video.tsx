@@ -111,7 +111,11 @@ export function ExerciseVideo({ video, onError }: { video: Video; onError: () =>
       <View
         testID="video-ai-badge"
         pointerEvents="none"
-        style={[styles.badge, { backgroundColor: colors.inverseSurface }]}
+        style={[
+          styles.badge,
+          // About 72 % of the dark, so the frame shows through it and the text stays white.
+          { backgroundColor: `${colors.inverseSurface}B8`, borderRadius: radii.full },
+        ]}
       >
         <Icon name="sparkles" size={11} color="onInverse" weight="bold" />
         <Text variant="captionStrong" color="onInverse" style={styles.badgeText}>
@@ -153,8 +157,6 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
-    opacity: 0.72,
   },
   badgeText: {
     fontSize: 12,
