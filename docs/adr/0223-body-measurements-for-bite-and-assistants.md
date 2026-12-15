@@ -21,17 +21,17 @@ user's sex nor their height (ADR 0208, #888).
   undo, back to what the day had. Each value shows with the last of its kind, and body fat shows as
   the values would estimate it. Only builds that show the card are offered the tool (ADR 0211).
   Deleting stays the app's, for both.
-- **Body fat is worked out in the database:** `body_fat_days()` gives the caller's body fat on
-  each day. It reads their sex and height as its owner and gives only the result, so an assistant
-  gets the estimate without what it comes from (the maintainer's choice). The app reads it too, in
-  place of the shared module of ADR 0222, so the app, Bite and the connector cannot disagree. A
-  card asks it with the values it proposes, as if they were logged.
+- **Body fat is worked out in the database:** `body_fat_on_days()` works it out from the
+  user's measurements, sex and height, which it reads as its owner; no client calls it.
+  `body_fat_days()` gives the caller's body fat on each day as logged, to the app, Bite and
+  assistants (the maintainer's choice), so they cannot disagree; it replaces the shared module of
+  ADR 0222. `body_fat_preview()` gives it as if a card's values were logged, for Bite's card only:
+  an assistant may not call it, as made-up lengths would tell it the sex and height outright.
 
 ## Alternatives considered
 
-- **Only the body fat the user entered for assistants.** Gives away nothing of the sex. But
-  assistants would know less than Bite, against ADR 0211, and the estimate tells little of the sex
-  on its own.
+- **Only the body fat the user entered for assistants.** Gives away nothing of the sex or height.
+  But assistants would know less than Bite, against ADR 0211.
 - **The estimate in TypeScript, shared by the app and the functions (ADR 0222).** The Edge
   Functions cannot read the sex as the assistant, so they would need it from a function an
   assistant could call directly too.
@@ -40,5 +40,9 @@ user's sex nor their height (ADR 0208, #888).
 
 ## Consequences
 
+- With the waist, neck and hips beside an estimated body fat, an assistant can work the height
+  out, and the sex from which formula fits. It gets no more than that from the logged values.
+- `body_fat_preview()` and `body_fat_on_days()` stay closed to assistants;
+  `measurements_for_ai.test.sql` checks it.
 - A change to the formula is made in `navy_body_fat()` alone, which the sources screen cites.
 - The app needs a request to read body fat, as it reads the measurements, so they load together.
