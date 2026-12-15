@@ -83,7 +83,7 @@ it('says what connecting adds, and asks before the system does', async () => {
   expect(screen.getByText('Used for')).toBeOnTheScreen();
   expect(
     screen.getByText(
-      'By agreeing, you allow Benchbite to process this health data for these purposes.',
+      'By continuing, you allow Benchbite to process this health data for these purposes.',
     ),
   ).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Read the privacy policy' })).toBeOnTheScreen();
@@ -94,7 +94,7 @@ it('says what connecting adds, and asks before the system does', async () => {
 it('connects once the system allowed it', async () => {
   await render(<HealthSection />);
   await fireEvent.press(row());
-  await fireEvent.press(await screen.findByRole('button', { name: 'Agree and continue' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
 
   expect(giveHealthAppConsent).toHaveBeenCalledWith('appleHealth');
   expect(requestHealthAccess).toHaveBeenCalled();
@@ -108,16 +108,18 @@ it('leaves weight to be asked for alone when the system allowed the rest without
   jest.mocked(healthWeightAllowed).mockResolvedValue(false);
   await render(<HealthSection />);
   await fireEvent.press(row());
-  await fireEvent.press(await screen.findByRole('button', { name: 'Agree and continue' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
 
   expect(await screen.findByText('Connected')).toBeOnTheScreen();
   expect(readSync('weight')).toBeNull();
 });
 
-it('connects nothing when the last question is declined', async () => {
+it('offers no Not now, and connects nothing when the sheet is closed', async () => {
   await render(<HealthSection />);
   await fireEvent.press(row());
-  await fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
 
   expect(requestHealthAccess).not.toHaveBeenCalled();
   expect(giveHealthAppConsent).not.toHaveBeenCalled();
@@ -129,7 +131,7 @@ it('says where to allow it when the system refused', async () => {
   jest.mocked(requestHealthAccess).mockResolvedValue(false);
   await render(<HealthSection />);
   await fireEvent.press(row());
-  await fireEvent.press(await screen.findByRole('button', { name: 'Agree and continue' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
 
   expect(
     await screen.findByText(
@@ -144,7 +146,7 @@ it('asks the system nothing when the consent could not be recorded', async () =>
   jest.mocked(giveHealthAppConsent).mockRejectedValueOnce(new Error('offline'));
   await render(<HealthSection />);
   await fireEvent.press(row());
-  await fireEvent.press(await screen.findByRole('button', { name: 'Agree and continue' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
 
   expect(await screen.findByText('That didn’t work. Try again in a moment.')).toBeOnTheScreen();
   expect(requestHealthAccess).not.toHaveBeenCalled();
@@ -156,7 +158,7 @@ it('says so when asking fails, and stays unconnected', async () => {
   jest.mocked(requestHealthAccess).mockRejectedValue(new Error('no entitlement'));
   await render(<HealthSection />);
   await fireEvent.press(row());
-  await fireEvent.press(await screen.findByRole('button', { name: 'Agree and continue' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
 
   expect(await screen.findByText('That didn’t work. Try again in a moment.')).toBeOnTheScreen();
   expect(isHealthConnected()).toBe(false);
