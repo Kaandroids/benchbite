@@ -22,7 +22,6 @@ import type {
 } from '../_shared/coach/chat.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import {
-  lengthKey,
   MEASUREMENT_ARGS,
   MEASUREMENT_RANGE,
   type MeasurementKind,
