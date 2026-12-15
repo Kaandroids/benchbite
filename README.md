@@ -50,8 +50,8 @@
   and keeps a notebook of what matters, such as an injury. Bite turns a meal described or
   photographed into a card to add with a tap, and proposes changes to workouts, targets, the food
   log, recipes, favourites and its notes as cards the user applies or undoes.
-- **Progress and streaks.** Weight over time, monthly summaries, and a daily streak with freezes
-  for the days life gets in the way.
+- **Progress and streaks.** Weight and body measurements over time, with body fat estimated from
+  them, monthly summaries, and a daily streak with freezes for the days life gets in the way.
 - **Free, with a premium plan to come.** The plan, logging and the health apps are free. Bite and
   more workouts are planned for premium, with a free trial for accounts; purchases open with the
   release.
