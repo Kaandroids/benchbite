@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 import type { Database } from '../database.types.ts';
-import { lengthToCm, toTenth } from '../units.ts';
+import { lengthToCm, type LengthUnit, toTenth } from '../units.ts';
 
 export type MeasurementKind = Database['public']['Enums']['body_measurement'];
 
@@ -57,4 +57,13 @@ export function measurementValues(args: MeasurementArgs): Partial<Record<Measure
     values.body_fat = toTenth(args.bodyFatPercent);
   }
   return values;
+}
+
+/** The ranges the database keeps, as a refusal tells them. */
+export const MEASUREMENT_RANGE = 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.';
+
+/** A length's field named with its unit, as "waistCm" or "upperArmIn", by the tools' names. */
+export function lengthKey(kind: MeasurementKind, unit: LengthUnit): string {
+  const name = Object.entries(LENGTHS).find(([, each]) => each === kind)?.[0] ?? kind;
+  return `${name}${unit === 'in' ? 'In' : 'Cm'}`;
 }

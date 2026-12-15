@@ -18,6 +18,7 @@ import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
 import { heartRateZones } from '../heart_rate.ts';
 import { lengthIn, type LengthUnit, lengthUnitOf } from '../units.ts';
+import { lengthKey } from './measurements.ts';
 import { alternativeName, workoutName } from './workout.ts';
 
 /** What a read tool needs to run. */
@@ -497,10 +498,6 @@ export async function lengthUnit(supabase: Client): Promise<LengthUnit> {
   if (error) throw error;
   return lengthUnitOf(data?.height_unit ?? 'cm');
 }
-
-/** A measurement's field named with its unit, as "waistCm" or "upperArmIn". */
-export const lengthKey = (kind: string, unit: LengthUnit) =>
-  `${kind.replace(/_(.)/g, (_, c: string) => c.toUpperCase())}${unit === 'in' ? 'In' : 'Cm'}`;
 
 /** The unit the user weighs themselves in, as the profile says; kilograms without one. */
 export async function bodyWeightUnit(supabase: Client): Promise<WeightUnit> {

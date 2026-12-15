@@ -6,7 +6,7 @@
 // security decide; and each change is marked as the assistant's (assistant_client_id).
 import { z } from 'zod';
 
-import { lengthKey, type ReadContext } from '../_shared/coach/read_tools.ts';
+import { type ReadContext } from '../_shared/coach/read_tools.ts';
 import {
   NAME_A_RECIPE_CHANGE,
   namesARecipeChange,
@@ -55,7 +55,9 @@ import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 import { logError } from '../_shared/supabase.ts';
 import { bodyWeightToKg, lengthIn } from '../_shared/units.ts';
 import {
+  lengthKey,
   MEASUREMENT_ARGS,
+  MEASUREMENT_RANGE,
   type MeasurementKind,
   measurementValues,
 } from '../_shared/coach/measurements.ts';
@@ -118,8 +120,8 @@ const MEASUREMENT_REFUSALS = {
   meanings: {
     BB063: NO_CONSENT,
     BB071: "Give the user's own date as today.",
-    '23514': 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.',
-    '22003': 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.',
+    '23514': MEASUREMENT_RANGE,
+    '22003': MEASUREMENT_RANGE,
   },
   otherwise: 'The measurements could not be logged just now. Try again in a moment.',
   log: 'Body measurements of the connector could not be logged',
@@ -131,7 +133,7 @@ function lengthsOut(values: Partial<Record<MeasurementKind, number>>, unit: 'cm'
     Object.entries(values).map(([kind, value]) =>
       kind === 'body_fat'
         ? ['bodyFatPercent', value]
-        : [lengthKey(kind, unit), lengthIn(unit, value)],
+        : [lengthKey(kind as MeasurementKind, unit), lengthIn(unit, value)],
     ),
   );
 }

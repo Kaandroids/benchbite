@@ -22,7 +22,9 @@ import type {
 } from '../_shared/coach/chat.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
 import {
+  lengthKey,
   MEASUREMENT_ARGS,
+  MEASUREMENT_RANGE,
   type MeasurementKind,
   measurementValues,
 } from '../_shared/coach/measurements.ts';
@@ -356,8 +358,8 @@ const MEASUREMENT_REFUSALS = {
   meanings: {
     BB038: REFUSALS.meanings.BB038,
     '22023': 'Give at least one measurement, each a number.',
-    '23514': 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.',
-    '22003': 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.',
+    '23514': MEASUREMENT_RANGE,
+    '22003': MEASUREMENT_RANGE,
   },
   otherwise: 'The measurements could not be proposed just now.',
   log: 'A measurements proposal could not be made',
