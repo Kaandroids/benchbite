@@ -30,6 +30,7 @@ Deno.test('tells the model of each tool with its arguments', () => {
       'search_exercises',
       'get_workouts',
       'get_weight',
+      'get_body_measurements',
       'get_targets',
       'get_recipe',
       'propose_workout_change',
@@ -1128,6 +1129,7 @@ Deno.test('offers Bite no tool that proposes a change the app has no card for', 
     'note',
     'note_archive',
     'weight',
+    'measurements',
     'new_workout',
     'workout_archive',
     'recipe_change',
@@ -2006,14 +2008,17 @@ const ALL_CARDS = new Set([
   'workout_archive',
   'workout_settings',
   'recipe_change',
+  'measurements',
 ] as const);
 
 Deno.test("offers the newer cards' tools only to builds that show them", async () => {
   const names = (cards?: Set<CardFeature>) => toolDefinitions(cards).map((t) => t.name);
   assertEquals(names().includes('propose_weight_log'), false);
   assertEquals(names().includes('propose_recipe_change'), false);
-  assertEquals(names(ALL_CARDS).slice(-4), [
+  assertEquals(names().includes('propose_measurements_log'), false);
+  assertEquals(names(ALL_CARDS).slice(-5), [
     'propose_weight_log',
+    'propose_measurements_log',
     'propose_new_workout',
     'propose_workout_archive',
     'propose_recipe_change',
@@ -2456,4 +2461,140 @@ Deno.test('keeps an ingredient a recipe has by its name, though no search finds 
     },
     { name: 'Apple mash', grams: 120, kcal: 72, wasGrams: 150 },
   ]);
+});
+
+/**
+ * A database with the user's measurements before today, their unit of height, and what each rpc
+ * answers, by its name.
+ */
+function measurementsContext(rpcs: Record<string, { data?: unknown; error?: unknown }>) {
+  const calls: { name: string; args: unknown }[] = [];
+  const rows: Record<string, Row[]> = {
+    body_measurements: [
+      { kind: 'waist', value: 83, measured_on: '2026-10-28' },
+      { kind: 'waist', value: 84, measured_on: '2026-10-14' },
+      { kind: 'neck', value: 38, measured_on: '2026-10-14' },
+    ],
+    profiles: [{ height_unit: 'ft' }],
+  };
+  const query = (table: string) => {
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: () => builder,
+      neq: () => builder,
+      in: () => builder,
+      lt: () => builder,
+      gte: () => builder,
+      lte: () => builder,
+      order: () => builder,
+      maybeSingle: () => Promise.resolve({ data: rows[table]?.[0] ?? null, error: null }),
+      then: (resolve: (value: unknown) => void) =>
+        resolve({ data: rows[table] ?? [], error: null }),
+    };
+    return builder;
+  };
+  const supabase = {
+    from: query,
+    rpc: (name: string, args: unknown) => {
+      calls.push({ name, args });
+      const answer = { data: null, error: null, ...rpcs[name] };
+      return Object.assign(Promise.resolve(answer), {
+        maybeSingle: () =>
+          Promise.resolve({
+            ...answer,
+            data: Array.isArray(answer.data) ? (answer.data[0] ?? null) : answer.data,
+          }),
+      });
+    },
+  };
+  return {
+    context: { ...context, supabase, cards: ALL_CARDS } as unknown as ToolContext,
+    calls,
+  };
+}
+
+Deno.test("reads the user's measurements in their unit, and body fat as worked out", async () => {
+  const { context, calls } = measurementsContext({
+    body_fat_days: { data: [{ day: '2026-10-28', value: 15.6, estimated: true }] },
+  });
+  assertEquals(
+    await runTool('get_body_measurements', { from: '2026-10-01', to: '2026-10-30' }, context),
+    {
+      measurements: [
+        { day: '2026-10-28', waistIn: 32.7 },
+        { day: '2026-10-14', waistIn: 33.1, neckIn: 15 },
+      ],
+      bodyFat: [{ day: '2026-10-28', percent: 15.6, estimated: true }],
+    },
+  );
+  assertEquals(calls, [
+    { name: 'body_fat_days', args: { from_day: '2026-10-01', to_day: '2026-10-30' } },
+  ]);
+  const tooLong = await runTool(
+    'get_body_measurements',
+    { from: '2025-01-01', to: '2026-10-30' },
+    context,
+  );
+  assertEquals(typeof (tooLong as { error: string }).error, 'string');
+});
+
+Deno.test(
+  'proposes today’s measurements in cm, each with the last, and body fat as estimated',
+  async () => {
+    const { context, calls } = measurementsContext({
+      propose_coach_change: { data: 61 },
+      body_fat_days: { data: [{ day: '2026-10-28', value: 15.3, estimated: true }] },
+    });
+    const result = await runTool(
+      'propose_measurements_log',
+      { unit: 'cm', waist: 82, upperArm: 37 },
+      context,
+    );
+    assertEquals(calls, [
+      {
+        name: 'propose_coach_change',
+        args: {
+          thread_id: 7,
+          kind: 'measurements',
+          change: { values: { waist: 82, upper_arm: 37 } },
+          today: '2026-10-30',
+        },
+      },
+      {
+        name: 'body_fat_days',
+        args: {
+          from_day: '2026-10-30',
+          to_day: '2026-10-30',
+          lengths: { waist: 82, upper_arm: 37 },
+        },
+      },
+      { name: 'body_fat_days', args: { from_day: '1900-01-01', to_day: '2026-10-29' } },
+    ]);
+    assertEquals(result, {
+      proposal: {
+        kind: 'measurements',
+        id: 61,
+        day: '2026-10-30',
+        values: [
+          { kind: 'waist', value: 82, last: { value: 83, day: '2026-10-28' } },
+          { kind: 'upper_arm', value: 37, last: null },
+        ],
+        bodyFat: { value: 15.3, last: 15.3 },
+      },
+    });
+  },
+);
+
+Deno.test('proposes body fat as measured, without an estimate', async () => {
+  const { context, calls } = measurementsContext({ propose_coach_change: { data: 62 } });
+  const result = await runTool(
+    'propose_measurements_log',
+    { unit: 'cm', bodyFatPercent: 17 },
+    context,
+  );
+  assertEquals(
+    calls.map((call) => call.name),
+    ['propose_coach_change', 'body_fat_days'],
+  );
+  assertEquals((result as { proposal: { bodyFat: unknown } }).proposal.bodyFat, null);
 });

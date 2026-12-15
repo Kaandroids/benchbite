@@ -6,7 +6,7 @@
 // security decide; and each change is marked as the assistant's (assistant_client_id).
 import { z } from 'zod';
 
-import { type ReadContext } from '../_shared/coach/read_tools.ts';
+import { lengthKey, type ReadContext } from '../_shared/coach/read_tools.ts';
 import {
   NAME_A_RECIPE_CHANGE,
   namesARecipeChange,
@@ -53,7 +53,12 @@ import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type LogItem, logItemOfRef } from '../_shared/meal/log.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 import { logError } from '../_shared/supabase.ts';
-import { bodyWeightToKg } from '../_shared/units.ts';
+import { bodyWeightToKg, lengthIn } from '../_shared/units.ts';
+import {
+  MEASUREMENT_ARGS,
+  type MeasurementKind,
+  measurementValues,
+} from '../_shared/coach/measurements.ts';
 
 /** How many grams a meal entry holds, as the database allows. */
 const GRAMS = z.number().gt(0).max(MAX_SERVING_GRAMS);
@@ -107,6 +112,29 @@ const MEAL_REFUSALS = {
   otherwise: 'The meal could not be changed just now. Try again in a moment.',
   log: 'A meal of the connector could not be changed',
 } satisfies Refusals;
+
+/** The database's refusals of body measurements. */
+const MEASUREMENT_REFUSALS = {
+  meanings: {
+    BB063: NO_CONSENT,
+    BB071: "Give the user's own date as today.",
+    '23514': 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.',
+    '22003': 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.',
+  },
+  otherwise: 'The measurements could not be logged just now. Try again in a moment.',
+  log: 'Body measurements of the connector could not be logged',
+} satisfies Refusals;
+
+/** The values logged, in the unit they were given in, by the names the tool takes. */
+function lengthsOut(values: Partial<Record<MeasurementKind, number>>, unit: 'cm' | 'in') {
+  return Object.fromEntries(
+    Object.entries(values).map(([kind, value]) =>
+      kind === 'body_fat'
+        ? ['bodyFatPercent', value]
+        : [lengthKey(kind, unit), lengthIn(unit, value)],
+    ),
+  );
+}
 
 /** The weights the database keeps. */
 const WEIGHT_RANGE = 'A weight is 30 to 300 kg.';
@@ -709,6 +737,38 @@ export const WRITE_TOOLS = [
         const { error } = await supabase.rpc('log_weight', { weight_kg: kg, today });
         if (error) return refusal(error, WEIGHT_REFUSALS);
         return { day: today, weightKg: kg };
+      },
+    }),
+  },
+  {
+    destructive: false,
+    tool: writeTool({
+      name: 'log_body_measurements',
+      description:
+        "Logs the user's body measurements today, each in place of the one of its kind logged today already; the others keep their last value. Give the lengths in cm or in, as the user said them, and body fat in percent only when they measured it; left out, it is estimated from the waist, neck and height. Says the body fat today after it.",
+      args: MEASUREMENT_ARGS,
+      run: async (args, { supabase, today }) => {
+        const values = measurementValues(args);
+        const { error } = await supabase.from('body_measurements').upsert(
+          Object.entries(values).map(([kind, value]) => ({
+            kind: kind as MeasurementKind,
+            measured_on: today,
+            value,
+          })),
+          { onConflict: 'user_id,kind,measured_on' },
+        );
+        if (error) return refusal(error, MEASUREMENT_REFUSALS);
+        const bodyFat = await supabase
+          .rpc('body_fat_days', { from_day: today, to_day: today })
+          .maybeSingle();
+        if (bodyFat.error) logError('Could not read the body fat after logging', bodyFat.error);
+        return {
+          day: today,
+          logged: lengthsOut(values, args.unit),
+          bodyFat: bodyFat.data
+            ? { percent: bodyFat.data.value, estimated: bodyFat.data.estimated }
+            : null,
+        };
       },
     }),
   },

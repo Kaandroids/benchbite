@@ -600,3 +600,86 @@ Deno.test("changes no recipe that is not the user's, nor puts a recipe in one", 
   const nothing = await tool('change_recipe').call({ ref: 'recipe:12' }, context);
   assertEquals(typeof (nothing as { error: string }).error, 'string');
 });
+
+/** A database that keeps the measurements upserted and gives `bodyFat` as today's body fat. */
+function measurementsDatabase(upserted: { error: unknown }, bodyFat: unknown) {
+  const asked: unknown[] = [];
+  const supabase = {
+    from: (table: string) => ({
+      upsert: (rows: unknown, options: unknown) => {
+        asked.push(['upsert', table, rows, options]);
+        return Promise.resolve(upserted);
+      },
+    }),
+    rpc: (name: string, args: unknown) => {
+      asked.push(['rpc', name, args]);
+      return { maybeSingle: () => Promise.resolve({ data: bodyFat, error: null }) };
+    },
+  };
+  const context = { supabase, language: 'en', workoutUnit: 'kg', today: '2026-12-08' };
+  return { context: context as unknown as ReadContext, asked };
+}
+
+Deno.test(
+  "logs today's body measurements in cm, from inches too, with the body fat after",
+  async () => {
+    const { context, asked } = measurementsDatabase(
+      { error: null },
+      { day: '2026-12-08', value: 14.1, estimated: true },
+    );
+    assertEquals(
+      await tool('log_body_measurements').call(
+        { unit: 'in', waist: 32.5, upperArm: 14.5 },
+        context,
+      ),
+      {
+        day: '2026-12-08',
+        logged: { waistIn: 32.5, upperArmIn: 14.5 },
+        bodyFat: { percent: 14.1, estimated: true },
+      },
+    );
+    assertEquals(asked, [
+      [
+        'upsert',
+        'body_measurements',
+        [
+          { kind: 'waist', measured_on: '2026-12-08', value: 82.6 },
+          { kind: 'upper_arm', measured_on: '2026-12-08', value: 36.8 },
+        ],
+        { onConflict: 'user_id,kind,measured_on' },
+      ],
+      ['rpc', 'body_fat_days', { from_day: '2026-12-08', to_day: '2026-12-08' }],
+    ]);
+  },
+);
+
+Deno.test('logs body fat as measured', async () => {
+  const { context, asked } = measurementsDatabase(
+    { error: null },
+    { day: '2026-12-08', value: 17, estimated: false },
+  );
+  assertEquals(
+    await tool('log_body_measurements').call({ unit: 'cm', bodyFatPercent: 17.04 }, context),
+    {
+      day: '2026-12-08',
+      logged: { bodyFatPercent: 17 },
+      bodyFat: { percent: 17, estimated: false },
+    },
+  );
+  assertEquals((asked[0] as unknown[])[2], [
+    { kind: 'body_fat', measured_on: '2026-12-08', value: 17 },
+  ]);
+});
+
+Deno.test('asks for at least one measurement, and says one out of range', async () => {
+  const { context, asked } = measurementsDatabase({ error: null }, null);
+  const none = await tool('log_body_measurements').call({ unit: 'cm' }, context);
+  assertEquals(typeof (none as { error: string }).error, 'string');
+  assertEquals(asked, []);
+
+  const refused = measurementsDatabase({ error: { code: '23514', message: 'check' } }, null);
+  assertEquals(
+    await tool('log_body_measurements').call({ unit: 'cm', waist: 400 }, refused.context),
+    { error: 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.' },
+  );
+});

@@ -951,6 +951,10 @@ function proposalText(proposal: ProposalCard): string {
   if (proposal.kind === 'weight') {
     return `(Proposed logging the weight ${proposal.weightKg} kg on ${proposal.day}.)`;
   }
+  if (proposal.kind === 'measurements') {
+    const values = proposal.values.map((v) => `${v.kind} ${v.value}`).join(', ');
+    return `(Proposed logging the body measurements on ${proposal.day}, in cm and body fat in %: ${values}.)`;
+  }
   if (proposal.kind === 'new_workout') {
     const exercises = proposal.exercises
       .map((e) => `${e.name} ${e.sets} × ${targetText(e.target)}, rest ${e.restSeconds} s`)
