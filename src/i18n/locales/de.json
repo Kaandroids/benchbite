@@ -2304,9 +2304,11 @@
       "propose_favourites": "Bereite eine Änderung deiner Favoriten vor…",
       "get_workout_heart_rate": "Schaue mir deinen Puls an…",
       "propose_weight_log": "Bereite dein Gewicht vor…",
+      "propose_measurements_log": "Bereite deine Maße vor…",
       "propose_new_workout": "Bereite ein neues Workout vor…",
       "propose_workout_archive": "Bereite das Archivieren eines Workouts vor…",
       "get_weight": "Schaue mir dein Gewicht an…",
+      "get_body_measurements": "Schaue mir deine Maße an…",
       "get_targets": "Schaue mir deine Ziele an…",
       "get_recipe": "Schaue mir dein Rezept an…",
       "propose_recipe_change": "Bereite eine Änderung deines Rezepts vor…"
@@ -2480,7 +2482,9 @@
         "alternative": "{{workout}} verwendet jetzt {{name}}",
         "weight": "{{weight}} heute eingetragen",
         "newWorkout": "{{workout}} zu deinem Plan hinzugefügt",
-        "archive": "{{workout}} archiviert"
+        "archive": "{{workout}} archiviert",
+        "measurements_one": "{{count}} Maß heute eingetragen",
+        "measurements_other": "{{count}} Maße heute eingetragen"
       },
       "refusals": {
         "changed": "Das hat sich inzwischen geändert – frag Bite noch einmal",
@@ -2504,7 +2508,11 @@
       "sets_other": "{{count}} Sätze",
       "ownSets": "Deine Sätze: {{sets}}",
       "workoutArchiveTitle": "{{workout}} archivieren?",
-      "workoutArchiveText": "{{workout}} verlässt deinen Plan, seine Workouts und Rekorde bleiben. Du kannst es im Archiv unter Workouts zurückholen."
+      "workoutArchiveText": "{{workout}} verlässt deinen Plan, seine Workouts und Rekorde bleiben. Du kannst es im Archiv unter Workouts zurückholen.",
+      "logThem": "Eintragen",
+      "measurementWas": "vorher {{value}}",
+      "measurementsNote": "Durchgestrichen: der letzte Wert.",
+      "measurementsNoteEstimate": "Durchgestrichen: der letzte Wert. Das Körperfett wird aus Taille, Hals und Größe berechnet."
     },
     "mealCard": {
       "add": "Hinzufügen",
