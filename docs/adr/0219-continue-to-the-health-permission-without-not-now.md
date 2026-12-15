@@ -21,6 +21,9 @@ same Not now.
   text's version becomes 2026-12-15, and the privacy policy names the button.
 - The sheet pointing Android 9 to 13 to Google Play for Health Connect keeps Not now: it asks for
   no permission.
+- The cards asking to read a kind on Today, History and Progress (ADR 0100, 0103) keep their Not
+  now for now: only a user who connected the store before that kind was read sees them, so a new
+  install from the store, as App Review uses, does not.
 
 ## Alternatives considered
 
@@ -32,4 +35,6 @@ same Not now.
 ## Consequences
 
 - The sheets pass guideline 5.1.1(iv); the recorded consents show which text was given.
+- Guideline 5.1.1(iv) may still apply to those cards once a new kind is read and installed apps
+  show them.
 - A user who opens the sheet by mistake closes it with the scrim, or says no to the system.
