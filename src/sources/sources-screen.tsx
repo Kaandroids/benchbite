@@ -1,3 +1,4 @@
+import { PACE_LEVELS } from '@shared/body/limits';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -7,6 +8,8 @@ import { Icon } from '@/components/ui/icon';
 import { Note } from '@/components/ui/note';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { ACTIVITY_FACTORS } from '@/body/body';
+import { useNumberFormat } from '@/i18n/units';
 import { useTheme } from '@/theme';
 
 /**
@@ -59,6 +62,24 @@ export const SOURCES = [
 export function SourcesScreen() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const { format } = useNumberFormat();
+  const factors = Object.values(ACTIVITY_FACTORS);
+  // The figures the app keeps as constants come from them, so that the text cannot drift.
+  const bodies: Record<(typeof SOURCES)[number]['key'], string> = {
+    rest: t('sources.items.rest.body'),
+    activity: t('sources.items.activity.body', {
+      min: format(Math.min(...factors)),
+      max: format(Math.max(...factors)),
+    }),
+    pace: t('sources.items.pace.body', {
+      lose: format(PACE_LEVELS.losing[0]),
+      gain: format(PACE_LEVELS.gaining[0]),
+    }),
+    lowest: t('sources.items.lowest.body'),
+    protein: t('sources.items.protein.body'),
+    fatCarbs: t('sources.items.fatCarbs.body'),
+    heartRate: t('sources.items.heartRate.body'),
+  };
 
   return (
     <Screen onBack={() => router.back()} title={t('sources.title')}>
@@ -69,7 +90,7 @@ export function SourcesScreen() {
             <Text variant="bodyStrong" accessibilityRole="header">
               {t(`sources.items.${key}.title`)}
             </Text>
-            <Text>{t(`sources.items.${key}.body`)}</Text>
+            <Text>{bodies[key]}</Text>
             <Pressable
               accessibilityRole="link"
               accessibilityHint={t('sources.opensSource')}

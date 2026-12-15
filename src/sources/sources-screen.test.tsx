@@ -23,6 +23,14 @@ it('says what each figure is and where it comes from', async () => {
   expect(screen.getByText('Not medical advice')).toBeOnTheScreen();
 });
 
+it('states the activity factors and pace limits from the app’s own constants', async () => {
+  await render(<SourcesScreen />);
+  expect(screen.getByText(/an activity factor of 1\.2 to 1\.725,/)).toBeOnTheScreen();
+  expect(
+    screen.getByText(/loses at most 1 % of your weight a week, or gains at most 0\.5 %/),
+  ).toBeOnTheScreen();
+});
+
 it('opens each source in the browser', async () => {
   await render(<SourcesScreen />);
   for (const link of screen.getAllByRole('link')) {

@@ -251,7 +251,7 @@ export function weightGoal(answers: {
 /**
  * How much each level of daily movement multiplies the calories burnt at rest. They mirror
  * `activity_factors` in calculate_nutrition_targets(), which nutrition_targets.test.sql pins to
- * the same values; change both.
+ * the same values, and the sources screen's text (ADR 0221) gives their range; change all.
  */
 export const ACTIVITY_FACTORS: Record<ActivityLevel, number> = {
   sedentary: 1.2,
