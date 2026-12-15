@@ -2799,9 +2799,24 @@ export type Database = {
       assistant_client_name: { Args: { client_id: string }; Returns: string };
       assistant_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
       body_fat_days: {
-        Args: { from_day: string; lengths?: Json; to_day: string };
+        Args: { from_day: string; to_day: string };
         Returns: {
           day: string;
+          estimated: boolean;
+          value: number;
+        }[];
+      };
+      body_fat_on_days: {
+        Args: { from_day: string; lengths: Json; to_day: string };
+        Returns: {
+          day: string;
+          estimated: boolean;
+          value: number;
+        }[];
+      };
+      body_fat_preview: {
+        Args: { day: string; lengths: Json };
+        Returns: {
           estimated: boolean;
           value: number;
         }[];

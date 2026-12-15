@@ -38,7 +38,7 @@ const readTool = <A extends z.ZodType>(definition: CoachTool<A, ReadContext>) =>
 const MAX_DAYS = 31;
 
 /** The most days one look at the body measurements may cover: a year, as they are few. */
-export const MAX_MEASUREMENT_DAYS = 366;
+const MAX_MEASUREMENT_DAYS = 366;
 
 /** The shortest a search may be. */
 const QUERY_MIN = 2;
@@ -415,7 +415,8 @@ export const READ_TOOLS = [
           .neq('kind', 'body_fat')
           .gte('measured_on', from)
           .lte('measured_on', to)
-          .order('measured_on'),
+          // Newest first, so that a range with more rows than a read gives loses its oldest.
+          .order('measured_on', { ascending: false }),
         supabase.rpc('body_fat_days', { from_day: from, to_day: to }),
         lengthUnit(supabase),
       ]);
@@ -426,7 +427,7 @@ export const READ_TOOLS = [
         byDay.set(row.measured_on, day);
       }
       return {
-        measurements: [...byDay.values()],
+        measurements: [...byDay.values()].reverse(),
         bodyFat: read(bodyFat).map((day) => ({
           day: day.day,
           percent: day.value,

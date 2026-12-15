@@ -62,7 +62,7 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('assistant', p.oid, 'execute')),
   array[
-    'apply_assistant_change(coach_proposal_kind,jsonb,date)', 'body_fat_days(date,date,jsonb)',
+    'apply_assistant_change(coach_proposal_kind,jsonb,date)', 'body_fat_days(date,date)',
     'change_workout(bigint,jsonb,date)', 'check_app_version()', 'day_nutrition(date,date,date)',
     'day_training(date,date,date)',
     'fitted_food_values(numeric,numeric,numeric,numeric)', 'food_name_key(text)',

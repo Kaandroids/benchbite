@@ -1005,10 +1005,13 @@ const TOOLS = [
         // Body fat as the card makes it, when it is estimated: what the day's values give.
         'body_fat' in values
           ? Promise.resolve({ data: null, error: null })
-          : supabase
-              .rpc('body_fat_days', { from_day: today, to_day: today, lengths: values })
-              .maybeSingle(),
-        supabase.rpc('body_fat_days', { from_day: '1900-01-01', to_day: addDays(today, -1) }),
+          : supabase.rpc('body_fat_preview', { day: today, lengths: values }).maybeSingle(),
+        // The latest day before today only, as a long history passes the rows a read gives.
+        supabase
+          .rpc('body_fat_days', { from_day: '1900-01-01', to_day: addDays(today, -1) })
+          .order('day', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
       ]);
       if (proposed.error) return refused(proposed.error, MEASUREMENT_REFUSALS);
       if (earlier.error) logError('Could not read the last measurements for a card', earlier.error);
@@ -1027,7 +1030,7 @@ const TOOLS = [
         values: kinds.map((kind) => ({ kind, value: values[kind]!, last: lastOf(kind) })),
         bodyFat:
           bodyFat.data?.estimated === true
-            ? { value: bodyFat.data.value, last: bodyFatBefore.data?.at(-1)?.value ?? null }
+            ? { value: bodyFat.data.value, last: bodyFatBefore.data?.value ?? null }
             : null,
       };
       return { proposal };

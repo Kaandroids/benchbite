@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -121,8 +121,8 @@ select results_eq(
   'An entered value wins'
 );
 select results_eq(
-  $$ select value from public.body_fat_days(current_date, current_date, '{"waist": 82.5}') $$,
-  $$ values (14.1) $$,
+  $$ select value, estimated from public.body_fat_preview(current_date, '{"waist": 82.5}') $$,
+  $$ values (14.1, true) $$,
   'A card reads it as if its values were logged'
 );
 
@@ -162,6 +162,18 @@ select results_eq(
   $$ values (13.7, true) $$,
   'but the body fat estimated from it'
 );
+select throws_ok(
+  $$ select * from public.body_fat_preview(current_date, '{"waist": 90, "neck": 38}') $$,
+  '42501',
+  null,
+  'nor of lengths made up, which would tell the sex and height'
+);
+select throws_ok(
+  $$ select * from public.body_fat_on_days(current_date, current_date, '{"waist": 90}') $$,
+  '42501',
+  null,
+  'by any way'
+);
 
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b', 'assistant');
 select is_empty($$ select * from public.body_measurements $$,
@@ -172,6 +184,15 @@ insert into public.body_measurements (kind, measured_on, value)
   values ('waist', current_date, 80), ('neck', current_date, 36), ('hips', current_date, 95);
 select is_empty($$ select * from public.body_fat_days(current_date - 1, current_date) $$,
   'Without the sex, no estimate');
+
+-- The formula, as the app showed it before (ADR 0222).
+reset role;
+select is(public.navy_body_fat('male', 180, 82.5, 38, null), 14.1, 'A man''s from waist and neck');
+select is(public.navy_body_fat('female', 165, 72, 32, 98), 27.4, 'A woman''s with her hips');
+select is(public.navy_body_fat('female', 165, 72, 32, null), null, 'not without them');
+select is(public.navy_body_fat('male', 180, 38, 40, null), null,
+  'None for a neck as wide as the waist');
+select is(public.navy_body_fat('male', 180, 45, 44, null), null, 'None outside 2 to 75 %');
 
 select * from finish();
 rollback;

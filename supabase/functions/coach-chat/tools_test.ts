@@ -2498,13 +2498,19 @@ function measurementsContext(rpcs: Record<string, { data?: unknown; error?: unkn
     rpc: (name: string, args: unknown) => {
       calls.push({ name, args });
       const answer = { data: null, error: null, ...rpcs[name] };
-      return Object.assign(Promise.resolve(answer), {
+      const call = Object.assign(Promise.resolve(answer), {
+        order: (column: string, options: unknown) => {
+          calls.push({ name: 'order', args: [column, options] });
+          return call;
+        },
+        limit: () => call,
         maybeSingle: () =>
           Promise.resolve({
             ...answer,
             data: Array.isArray(answer.data) ? (answer.data[0] ?? null) : answer.data,
           }),
       });
+      return call;
     },
   };
   return {
@@ -2520,9 +2526,10 @@ Deno.test("reads the user's measurements in their unit, and body fat as worked o
   assertEquals(
     await runTool('get_body_measurements', { from: '2026-10-01', to: '2026-10-30' }, context),
     {
+      // Oldest first, though read newest first.
       measurements: [
-        { day: '2026-10-28', waistIn: 32.7 },
         { day: '2026-10-14', waistIn: 33.1, neckIn: 15 },
+        { day: '2026-10-28', waistIn: 32.7 },
       ],
       bodyFat: [{ day: '2026-10-28', percent: 15.6, estimated: true }],
     },
@@ -2543,6 +2550,7 @@ Deno.test(
   async () => {
     const { context, calls } = measurementsContext({
       propose_coach_change: { data: 61 },
+      body_fat_preview: { data: [{ value: 13.9, estimated: true }] },
       body_fat_days: { data: [{ day: '2026-10-28', value: 15.3, estimated: true }] },
     });
     const result = await runTool(
@@ -2561,14 +2569,12 @@ Deno.test(
         },
       },
       {
-        name: 'body_fat_days',
-        args: {
-          from_day: '2026-10-30',
-          to_day: '2026-10-30',
-          lengths: { waist: 82, upper_arm: 37 },
-        },
+        name: 'body_fat_preview',
+        args: { day: '2026-10-30', lengths: { waist: 82, upper_arm: 37 } },
       },
       { name: 'body_fat_days', args: { from_day: '1900-01-01', to_day: '2026-10-29' } },
+      // The latest day before today only.
+      { name: 'order', args: ['day', { ascending: false }] },
     ]);
     assertEquals(result, {
       proposal: {
@@ -2579,7 +2585,7 @@ Deno.test(
           { kind: 'waist', value: 82, last: { value: 83, day: '2026-10-28' } },
           { kind: 'upper_arm', value: 37, last: null },
         ],
-        bodyFat: { value: 15.3, last: 15.3 },
+        bodyFat: { value: 13.9, last: 15.3 },
       },
     });
   },
@@ -2594,7 +2600,7 @@ Deno.test('proposes body fat as measured, without an estimate', async () => {
   );
   assertEquals(
     calls.map((call) => call.name),
-    ['propose_coach_change', 'body_fat_days'],
+    ['propose_coach_change', 'body_fat_days', 'order'],
   );
   assertEquals((result as { proposal: { bodyFat: unknown } }).proposal.bodyFat, null);
 });

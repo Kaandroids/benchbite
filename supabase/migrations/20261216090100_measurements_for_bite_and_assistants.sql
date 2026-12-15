@@ -59,7 +59,10 @@ revoke execute on function public.navy_body_fat(public.sex, numeric, numeric, nu
 -- day, else, on a day the waist, neck or hips were measured, the estimate from the latest of each
 -- up to that day. With `lengths`, in centimetres or percent by kind, `to_day` reads as if they
 -- were logged that day, as a card shows them before they are. A day without either is left out.
-create function public.body_fat_days(from_day date, to_day date, lengths jsonb default '{}')
+-- No client calls it: made-up lengths would tell the sex and height it reads, so an assistant gets
+-- only the days as logged, through body_fat_days(), and the card's lengths go through
+-- body_fat_preview(), which only the user's own sign-in may call.
+create function public.body_fat_on_days(from_day date, to_day date, lengths jsonb)
 returns table (day date, value numeric, estimated boolean)
 language sql
 stable
@@ -106,8 +109,40 @@ as $$
   order by d.day;
 $$;
 
-revoke execute on function public.body_fat_days(date, date, jsonb) from public, anon;
-grant execute on function public.body_fat_days(date, date, jsonb) to authenticated, assistant;
+revoke execute on function public.body_fat_on_days(date, date, jsonb)
+  from public, anon, authenticated;
+
+-- The caller's body fat on each day from one day to another, as logged.
+create function public.body_fat_days(from_day date, to_day date)
+returns table (day date, value numeric, estimated boolean)
+language sql
+stable
+-- As body_fat_on_days(), which no client calls.
+security definer
+set search_path = ''
+as $$
+  select * from public.body_fat_on_days(from_day, to_day, '{}');
+$$;
+
+revoke execute on function public.body_fat_days(date, date) from public, anon;
+grant execute on function public.body_fat_days(date, date) to authenticated, assistant;
+
+-- The caller's body fat on `day` as if `lengths` were logged that day, as Bite's card shows it
+-- before the user applies it: null when it would not be estimated. Not for an assistant, which
+-- could ask it of made-up lengths.
+create function public.body_fat_preview(day date, lengths jsonb)
+returns table (value numeric, estimated boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.value, b.estimated
+  from public.body_fat_on_days(body_fat_preview.day, body_fat_preview.day, lengths) b;
+$$;
+
+revoke execute on function public.body_fat_preview(date, jsonb) from public, anon;
+grant execute on function public.body_fat_preview(date, jsonb) to authenticated;
 
 -- As before (20261209180200_recipe_change_proposals.sql), and the measurements of today, as the
 -- day has them.
