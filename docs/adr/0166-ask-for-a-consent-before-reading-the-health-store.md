@@ -1,6 +1,6 @@
 # 0166. Ask for a consent before reading the health store
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0219
 - **Date:** 2026-11-24
 
 ## Context

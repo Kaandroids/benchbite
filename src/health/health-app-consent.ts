@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import type { HealthStore } from './types';
 
 /** The version of the consent sheet's text, recorded with each consent. */
-export const HEALTH_APP_CONSENT_VERSION = '2026-11-23';
+export const HEALTH_APP_CONSENT_VERSION = '2026-12-15';
 
 const SERVER_NAMES = { appleHealth: 'apple_health', healthConnect: 'health_connect' } as const;
 
