@@ -14,44 +14,78 @@ import { useTheme } from '@/theme';
 
 /**
  * Each figure the targets and zones are worked out with, and the work it comes from (ADR 0221).
- * The citations stay as published, in English; what each figure is for is translated.
+ * The citations stay as published, in English; what each figure is for is translated. A figure
+ * may rest on more than one.
  */
 export const SOURCES = [
   {
     key: 'rest',
-    citation: 'Mifflin et al., 1990. American Journal of Clinical Nutrition',
-    url: 'https://doi.org/10.1093/ajcn/51.2.241',
+    links: [
+      {
+        citation: 'Mifflin et al., 1990. American Journal of Clinical Nutrition',
+        url: 'https://doi.org/10.1093/ajcn/51.2.241',
+      },
+    ],
   },
   {
     key: 'activity',
-    citation: 'FAO/WHO/UNU, 2004. Human energy requirements',
-    url: 'https://www.fao.org/4/y5686e/y5686e00.htm',
+    links: [
+      {
+        citation: 'FAO/WHO/UNU, 2004. Human energy requirements',
+        url: 'https://www.fao.org/4/y5686e/y5686e00.htm',
+      },
+    ],
   },
   {
     key: 'pace',
-    citation: 'Helms et al., 2014. Journal of the International Society of Sports Nutrition',
-    url: 'https://doi.org/10.1186/1550-2783-11-20',
+    // Helms for losing, Iraki for gaining.
+    links: [
+      {
+        citation: 'Helms et al., 2014. Journal of the International Society of Sports Nutrition',
+        url: 'https://doi.org/10.1186/1550-2783-11-20',
+      },
+      {
+        citation: 'Iraki et al., 2019. Sports',
+        url: 'https://doi.org/10.3390/sports7070154',
+      },
+    ],
   },
   {
     key: 'lowest',
-    citation: 'NHLBI, 1998. Clinical guidelines on overweight and obesity in adults',
-    url: 'https://www.ncbi.nlm.nih.gov/books/NBK2003/',
+    links: [
+      {
+        citation: 'NHLBI, 1998. Clinical guidelines on overweight and obesity in adults',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK2003/',
+      },
+    ],
   },
   {
     key: 'protein',
-    citation: 'Jäger et al., 2017. ISSN position stand: protein and exercise',
-    url: 'https://doi.org/10.1186/s12970-017-0177-8',
+    links: [
+      {
+        citation: 'Jäger et al., 2017. ISSN position stand: protein and exercise',
+        url: 'https://doi.org/10.1186/s12970-017-0177-8',
+      },
+    ],
   },
   {
     key: 'fatCarbs',
-    citation:
-      'Institute of Medicine, 2005. Dietary Reference Intakes for energy and macronutrients',
-    url: 'https://doi.org/10.17226/10490',
+    links: [
+      {
+        citation:
+          'Institute of Medicine, 2005. Dietary Reference Intakes for energy and macronutrients',
+        url: 'https://doi.org/10.17226/10490',
+      },
+    ],
   },
   {
     key: 'heartRate',
-    citation: 'Tanaka et al., 2001. Journal of the American College of Cardiology',
-    url: 'https://doi.org/10.1016/S0735-1097(00)01054-8',
+    links: [
+      {
+        citation: 'Tanaka et al., 2001. Journal of the American College of Cardiology',
+        url: 'https://doi.org/10.1016/S0735-1097(00)01054-8',
+      },
+    ],
   },
 ] as const;
 
@@ -82,30 +116,37 @@ export function SourcesScreen() {
   };
 
   return (
-    <Screen onBack={() => router.back()} title={t('sources.title')}>
+    <Screen
+      // Nothing is behind it when a terms or consent ask took the app's place while it was open.
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      title={t('sources.title')}
+    >
       <Text color="textMuted">{t('sources.intro')}</Text>
-      {SOURCES.map(({ key, citation, url }) => (
+      {SOURCES.map(({ key, links }) => (
         <Card key={key}>
           <View style={{ gap: spacing.xs }}>
             <Text variant="bodyStrong" accessibilityRole="header">
               {t(`sources.items.${key}.title`)}
             </Text>
             <Text>{bodies[key]}</Text>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityHint={t('sources.opensSource')}
-              onPress={() => void Linking.openURL(url)}
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.source,
-                { gap: spacing.xs, opacity: pressed ? 0.6 : 1 },
-              ]}
-            >
-              <Text variant="captionStrong" color="primaryText" style={styles.flex}>
-                {citation}
-              </Text>
-              <Icon name="link" size={14} color="primaryText" />
-            </Pressable>
+            {links.map(({ citation, url }) => (
+              <Pressable
+                key={url}
+                accessibilityRole="link"
+                accessibilityHint={t('sources.opensSource')}
+                onPress={() => void Linking.openURL(url)}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.source,
+                  { gap: spacing.xs, opacity: pressed ? 0.6 : 1 },
+                ]}
+              >
+                <Text variant="captionStrong" color="primaryText" style={styles.flex}>
+                  {citation}
+                </Text>
+                <Icon name="link" size={14} color="primaryText" />
+              </Pressable>
+            ))}
           </View>
         </Card>
       ))}

@@ -3066,7 +3066,7 @@
       },
       "activity": {
         "title": "Deine Aktivität",
-        "body": "Die Kalorien in Ruhe mal einem Aktivitätsfaktor von {{min}} bis {{max}}, je nachdem, wie aktiv du bist und wie oft du trainierst."
+        "body": "Die Kalorien in Ruhe mal einem Aktivitätsfaktor von {{min}} bis {{max}}, den mit dieser Formel üblichen Stufen, je nachdem, wie aktiv du bist und wie oft du trainierst. Der Bericht erklärt, wie Bewegung im Alltag den Energiebedarf erhöht."
       },
       "pace": {
         "title": "Tempo der Gewichtsänderung",

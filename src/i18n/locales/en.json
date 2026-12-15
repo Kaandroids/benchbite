@@ -3066,7 +3066,7 @@
       },
       "activity": {
         "title": "Your daily activity",
-        "body": "Calories at rest times an activity factor of {{min}} to {{max}}, from how active you are and how often you train."
+        "body": "Calories at rest times an activity multiplier of {{min}} to {{max}}, the levels commonly used with this equation, from how active you are and how often you train. The report explains how daily activity raises the energy you need."
       },
       "pace": {
         "title": "Pace of weight change",

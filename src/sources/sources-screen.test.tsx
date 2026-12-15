@@ -25,7 +25,7 @@ it('says what each figure is and where it comes from', async () => {
 
 it('states the activity factors and pace limits from the app’s own constants', async () => {
   await render(<SourcesScreen />);
-  expect(screen.getByText(/an activity factor of 1\.2 to 1\.725,/)).toBeOnTheScreen();
+  expect(screen.getByText(/an activity multiplier of 1\.2 to 1\.725,/)).toBeOnTheScreen();
   expect(
     screen.getByText(/loses at most 1 % of your weight a week, or gains at most 0\.5 %/),
   ).toBeOnTheScreen();
@@ -37,7 +37,7 @@ it('opens each source in the browser', async () => {
     await fireEvent.press(link);
   }
   expect(jest.mocked(Linking.openURL).mock.calls.map(([url]) => url)).toEqual(
-    SOURCES.map((source) => source.url),
+    SOURCES.flatMap((source) => source.links.map((link) => link.url)),
   );
 });
 

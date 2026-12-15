@@ -15,7 +15,9 @@ none of them.
 
 - A screen, "How we work it out" (`/sources`), lists each figure with what it is for and its
   source, which opens in the browser: Mifflin-St Jeor (1990) for the calories at rest, FAO/WHO/UNU
-  (2004) for the activity factors, Helms et al. (2014) for the pace, NHLBI (1998) for the lowest
+  (2004) for how activity raises energy needs, with the activity multipliers named as the levels
+  commonly used with Mifflin-St Jeor, Helms et al. (2014) for the pace of losing and Iraki et al.
+  (2019) for that of gaining, NHLBI (1998) for the lowest
   calories, Jäger et al. (2017) for protein, the Institute of Medicine (2005) for fat and carbs,
   and Tanaka et al. (2001) for the highest heart rate. It ends with the note that this is not
   medical advice.
@@ -37,5 +39,8 @@ none of them.
 ## Consequences
 
 - A new formula or limit needs its source added to the screen in the same pull request.
-- The screen's figures repeat those of `calculate_nutrition_targets()` and the shared limits; a
-  change to one has to change the other.
+- The activity factors and pace limits are filled in from `ACTIVITY_FACTORS` and `PACE_LEVELS`.
+  The calorie floors (1,200, 1,500, 1,350), protein (1.8 g per kilogram, at most 40 % of the
+  calories), fat (25 %) and 7,700 kcal per kilogram are text that has to follow
+  `calorie_floor()` and `calculate_nutrition_targets()`: a migration redefining them changes the
+  screen's text too.

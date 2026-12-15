@@ -3066,7 +3066,7 @@
       },
       "activity": {
         "title": "Günlük hareketin",
-        "body": "Dinlenirken yakılan kalori çarpı {{min}} ile {{max}} arası bir aktivite katsayısı; ne kadar hareketli olduğuna ve ne sıklıkla antrenman yaptığına göre."
+        "body": "Dinlenirken yakılan kalori çarpı {{min}} ile {{max}} arası bir aktivite çarpanı; bu denklemle yaygın kullanılan seviyeler, ne kadar hareketli olduğuna ve ne sıklıkla antrenman yaptığına göre. Rapor, günlük hareketin enerji ihtiyacını nasıl artırdığını açıklar."
       },
       "pace": {
         "title": "Kilo değişim hızı",
