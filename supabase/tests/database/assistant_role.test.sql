@@ -53,16 +53,16 @@ select is(
        when 'delete' then has_table_privilege('assistant', c.oid, 'delete')
        else has_any_column_privilege('assistant', c.oid, w.kind)
      end),
-  array['custom_foods insert', 'meal_entries delete', 'meal_entries insert',
-    'meal_entries update'],
-  'The role writes only the meals, and an own food for an estimated one (ADR 0210)'
+  array['body_measurements insert', 'body_measurements update', 'custom_foods insert',
+    'meal_entries delete', 'meal_entries insert', 'meal_entries update'],
+  'The role writes only the meals, an own food for an estimated one (ADR 0210) and the body measurements (ADR 0223)'
 );
 select is(
   (select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('assistant', p.oid, 'execute')),
   array[
-    'apply_assistant_change(coach_proposal_kind,jsonb,date)',
+    'apply_assistant_change(coach_proposal_kind,jsonb,date)', 'body_fat_days(date,date,jsonb)',
     'change_workout(bigint,jsonb,date)', 'check_app_version()', 'day_nutrition(date,date,date)',
     'day_training(date,date,date)',
     'fitted_food_values(numeric,numeric,numeric,numeric)', 'food_name_key(text)',
@@ -77,7 +77,7 @@ select is(
     'target_kind(exercises)',
     'training_history(date,date,date)'
   ],
-  'The role calls only the functions of the connector (ADR 0208, ADR 0210, ADR 0211, ADR 0212)'
+  'The role calls only the functions of the connector (ADR 0208, ADR 0210, ADR 0211, ADR 0212, ADR 0223)'
 );
 select is(
   (select array_agg(attname::text order by attname) from pg_attribute
@@ -92,7 +92,7 @@ select is(
   (select array_agg(tablename::text order by tablename) from pg_policies
    where schemaname = 'public' and cmd = 'SELECT' and 'assistant' = any(roles)),
   array[
-    'custom_foods', 'favourite_foods', 'logged_sets', 'meal_entries', 'profiles',
+    'body_measurements', 'custom_foods', 'favourite_foods', 'logged_sets', 'meal_entries', 'profiles',
     'recipe_ingredients', 'recipes', 'weight_entries', 'workout_alternatives', 'workout_exercises',
     'workout_logs', 'workouts'
   ],
