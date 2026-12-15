@@ -6,7 +6,7 @@
 import { LATEST_RECORDS } from '../_shared/coach/read_tools.ts';
 import { LOGGABLE_DAYS } from '../_shared/meal/limits.ts';
 
-export const INSTRUCTIONS = `Benchbite tracks a user's training and eating. These tools read the user's own data, which they allowed you to read, and change their meals, weight, workouts and targets when they ask you to.
+export const INSTRUCTIONS = `Benchbite tracks a user's training and eating. These tools read the user's own data, which they allowed you to read, and change their meals, weight, body measurements, workouts and targets when they ask you to.
 
 Dates and days
 - Dates are YYYY-MM-DD. Give each tool the user's own date as \`today\`, in their time zone: it tells a missed workout from one still to come.
