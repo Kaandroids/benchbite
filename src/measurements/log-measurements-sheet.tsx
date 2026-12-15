@@ -23,7 +23,7 @@ import { keptValue } from './kept-value';
 import { unitOf, useMeasurementFormat } from './measurement-format';
 import {
   seriesOf,
-  useBodyFatBasis,
+  useBodyFat,
   useLogMeasurements,
   useMeasurements,
   useShownKinds,
@@ -52,7 +52,7 @@ export function LogMeasurementsSheet({
   const { height } = useWindowDimensions();
   const shown = useShownKinds();
   const measurements = useMeasurements();
-  const basis = useBodyFatBasis();
+  const bodyFat = useBodyFat();
   const format = useMeasurementFormat();
   const monthDay = useMonthDayFormat();
   const log = useLogMeasurements();
@@ -150,7 +150,7 @@ export function LogMeasurementsSheet({
           keyboardShouldPersistTaps="handled"
         >
           {shown.map((kind) => {
-            const series = seriesOf(kind, all, basis.data ?? null);
+            const series = seriesOf(kind, all, bodyFat.data ?? null);
             const latest = series[series.length - 1];
             const name = t(`measurements.kinds.${kind}`);
             const unit = unitOf(kind, format.length);
@@ -219,7 +219,7 @@ export function LogMeasurementsSheet({
           {shown.includes('body_fat') ? (
             <Text variant="caption" color="textMuted" style={{ paddingTop: spacing.sm }}>
               {t(
-                basis.data?.sex === 'unspecified'
+                bodyFat.data?.estimates === false
                   ? 'measurements.bodyFatNoEstimate'
                   : 'measurements.bodyFatNote',
               )}

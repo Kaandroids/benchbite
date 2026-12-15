@@ -28,7 +28,7 @@ import { shownValue, unitOf, useMeasurementFormat } from './measurement-format';
 import {
   seriesChange,
   seriesOf,
-  useBodyFatBasis,
+  useBodyFat,
   useCorrectMeasurement,
   useDeleteMeasurement,
   useMeasurements,
@@ -45,7 +45,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const measurements = useMeasurements();
-  const basis = useBodyFatBasis();
+  const bodyFat = useBodyFat();
   const format = useMeasurementFormat();
   const { format: formatNumber } = useNumberFormat();
   const monthDay = useMonthDayFormat(new Date());
@@ -54,14 +54,14 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
   const [editing, setEditing] = useState<{ measuredOn: string; value: number } | null>(null);
   const title = t(`measurements.kinds.${kind}`);
 
-  if (!allLoaded([measurements, basis])) {
+  if (!allLoaded([measurements, bodyFat])) {
     return (
       <Screen onBack={() => router.back()} title={title}>
-        <LoadState queries={[measurements, basis]} />
+        <LoadState queries={[measurements, bodyFat]} />
       </Screen>
     );
   }
-  const series = seriesOf(kind, measurements.data ?? [], basis.data ?? null);
+  const series = seriesOf(kind, measurements.data ?? [], bodyFat.data ?? null);
   const latest = series[series.length - 1];
   if (!latest) {
     return (
@@ -135,7 +135,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
         <View style={{ gap: spacing.sm }}>
           <Note tone="info" title={t('measurements.howEstimated')}>
             {t(
-              basis.data?.sex === 'unspecified'
+              bodyFat.data?.estimates === false
                 ? 'measurements.howEstimatedNoSex'
                 : 'measurements.howEstimatedBody',
             )}

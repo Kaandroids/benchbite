@@ -1,21 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { Constants } from '@/lib/database.types';
+import { addDays, toIsoDate } from '@/i18n/dates';
+import { Constants, type Database } from '@/lib/database.types';
 import { createDeviceChoice } from '@/lib/device-choice';
 import { readItem, writeItem } from '@/lib/device-storage';
 import { createListeners } from '@/lib/listeners';
 import { supabase } from '@/lib/supabase';
-import {
-  BODY_FAT_RANGE,
-  bodyFatDays,
-  type BodyFatDay,
-  type Measurement,
-  type MeasurementKind,
-  type Sex,
-} from '@shared/body/body_fat';
 
-export type { BodyFatDay, Measurement, MeasurementKind };
+export type MeasurementKind = Database['public']['Enums']['body_measurement'];
+
+/** A measurement as kept: its kind, its day (YYYY-MM-DD) and its value in cm or percent. */
+export type Measurement = { kind: MeasurementKind; measuredOn: string; value: number };
 
 /** Every kind of measurement, in the order of the database's enum, which lists them (#916, ADR 0222). */
 export const MEASUREMENT_KINDS: readonly MeasurementKind[] =
@@ -24,7 +20,7 @@ export const MEASUREMENT_KINDS: readonly MeasurementKind[] =
 /** The lengths a measurement may have in centimetres, and body fat in percent, as the database. */
 export const MEASUREMENT_RANGE = {
   length: { min: 10, max: 250 },
-  bodyFat: BODY_FAT_RANGE,
+  bodyFat: { min: 2, max: 75 },
 } as const;
 
 export const MEASUREMENTS_KEY = ['body-measurements'];
@@ -46,40 +42,58 @@ export function useMeasurements() {
   });
 }
 
-/**
- * The sex and height that body fat is estimated from, or null without a profile. Only the year of
- * birth and the like stay unread.
- */
-export function useBodyFatBasis() {
-  return useQuery({
-    queryKey: [...MEASUREMENTS_KEY, 'basis'],
-    queryFn: async (): Promise<{ sex: Sex; heightCm: number } | null> => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('sex, height_cm')
-        .maybeSingle();
-      if (error) {
-        throw error;
-      }
-      return data ? { sex: data.sex, heightCm: data.height_cm } : null;
-    },
-  });
-}
-
 /** One kind's measurements, oldest first, as a day's body fat for body fat, estimated or not. */
 export type Series = { measuredOn: string; value: number; estimated: boolean }[];
 
 /**
- * The measurements of one kind, oldest first. Body fat takes the days it was estimated too, from
- * the sex and height in `basis`; without them only the ones entered.
+ * The user's body fat on each day, entered or else estimated, as the database works it out for the
+ * app, Bite and the connector alike (body_fat_days(), ADR 0223); and whether it estimates any,
+ * which it does not without the sex.
+ */
+export type BodyFat = { days: Series; estimates: boolean };
+
+/** Every day's body fat of the signed-in user, oldest first, and whether any is estimated. */
+export function useBodyFat() {
+  return useQuery({
+    queryKey: [...MEASUREMENTS_KEY, 'body-fat'],
+    queryFn: async (): Promise<BodyFat> => {
+      const [days, profile] = await Promise.all([
+        // Every day up to today's, which may be a day ahead of the server's.
+        supabase.rpc('body_fat_days', {
+          from_day: '1900-01-01',
+          to_day: toIsoDate(addDays(new Date(), 1)),
+        }),
+        supabase.from('profiles').select('sex').maybeSingle(),
+      ]);
+      if (days.error) {
+        throw days.error;
+      }
+      if (profile.error) {
+        throw profile.error;
+      }
+      return {
+        days: days.data.map((day) => ({
+          measuredOn: day.day,
+          value: day.value,
+          estimated: day.estimated,
+        })),
+        estimates: profile.data !== null && profile.data.sex !== 'unspecified',
+      };
+    },
+  });
+}
+
+/**
+ * The measurements of one kind, oldest first. Body fat takes its days from `bodyFat`, estimated
+ * ones too; until they load, only the ones entered.
  */
 export function seriesOf(
   kind: MeasurementKind,
   measurements: readonly Measurement[],
-  basis: { sex: Sex; heightCm: number } | null,
+  bodyFat: BodyFat | null,
 ): Series {
-  if (kind === 'body_fat' && basis) {
-    return bodyFatDays(measurements, basis);
+  if (kind === 'body_fat' && bodyFat) {
+    return bodyFat.days;
   }
   return measurements
     .filter((measurement) => measurement.kind === kind)
@@ -99,7 +113,8 @@ export function seriesChange(series: Series): number | null {
 /** Loads the measurements again once one is logged, corrected or deleted. */
 function useReload() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: [...MEASUREMENTS_KEY, 'all'] });
+  // Body fat with them, as it is worked out from them.
+  return () => queryClient.invalidateQueries({ queryKey: MEASUREMENTS_KEY });
 }
 
 /**
