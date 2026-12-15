@@ -326,7 +326,7 @@
       "connectedOn": "Connected on {{date}}",
       "disconnect": "Disconnect",
       "disconnectLabel": "Disconnect {{name}}",
-      "note": "They read and change your meals, weight, workouts and targets when you ask them to.",
+      "note": "They read and change your meals, weight, body measurements, workouts and targets when you ask them to.",
       "disconnectTitle": "Disconnect {{name}}?",
       "disconnectBody": "{{name}} loses access to your Benchbite data within the hour at the latest. To use it again, connect it in {{name}} once more.",
       "stays": "What it logged or changed stays in Benchbite.",
@@ -2304,9 +2304,11 @@
       "propose_favourites": "Preparing a change to your favourites…",
       "get_workout_heart_rate": "Looking at your heart rate…",
       "propose_weight_log": "Preparing your weight…",
+      "propose_measurements_log": "Preparing your measurements…",
       "propose_new_workout": "Preparing a new workout…",
       "propose_workout_archive": "Preparing to archive a workout…",
       "get_weight": "Looking at your weight…",
+      "get_body_measurements": "Looking at your measurements…",
       "get_targets": "Looking at your targets…",
       "get_recipe": "Looking at your recipe…",
       "propose_recipe_change": "Preparing a change to your recipe…"
@@ -2480,7 +2482,9 @@
         "alternative": "{{workout}} now uses {{name}}",
         "weight": "{{weight}} logged today",
         "newWorkout": "{{workout}} added to your plan",
-        "archive": "{{workout}} archived"
+        "archive": "{{workout}} archived",
+        "measurements_one": "{{count}} measurement logged today",
+        "measurements_other": "{{count}} measurements logged today"
       },
       "refusals": {
         "changed": "This changed since — ask Bite again",
@@ -2504,7 +2508,11 @@
       "sets_other": "{{count}} sets",
       "ownSets": "Your sets: {{sets}}",
       "workoutArchiveTitle": "Archive {{workout}}?",
-      "workoutArchiveText": "{{workout}} leaves your plan, and its workouts and records stay. You can bring it back from the archive in Workouts."
+      "workoutArchiveText": "{{workout}} leaves your plan, and its workouts and records stay. You can bring it back from the archive in Workouts.",
+      "logThem": "Log them",
+      "measurementWas": "was {{value}}",
+      "measurementsNote": "Struck through: the last of each.",
+      "measurementsNoteEstimate": "Struck through: the last of each. Body fat is worked out from your waist, neck and height."
     },
     "mealCard": {
       "add": "Add",

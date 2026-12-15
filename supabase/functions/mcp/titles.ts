@@ -13,6 +13,7 @@ export const TOOL_TITLES: Record<string, string> = {
   search_exercises: 'Search exercises',
   get_workouts: 'Read the workout plan',
   get_weight: 'Read weight',
+  get_body_measurements: 'Read body measurements',
   get_targets: 'Read daily targets',
   get_recipe: 'Read a recipe',
   log_meal: 'Log a meal',
@@ -28,4 +29,5 @@ export const TOOL_TITLES: Record<string, string> = {
   change_recipe: 'Change a recipe',
   change_favourites: 'Change favourite foods and recipes',
   log_weight: 'Log weight',
+  log_body_measurements: 'Log body measurements',
 };

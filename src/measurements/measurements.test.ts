@@ -6,13 +6,14 @@ import {
   seriesOf,
   setMeasurementsOpen,
   setShownKinds,
+  useBodyFat,
   useLogMeasurements,
   useMeasurementsOpen,
   useShownKinds,
   type Measurement,
 } from './measurements';
 
-jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
+jest.mock('@/lib/supabase', () => ({ supabase: { from: jest.fn(), rpc: jest.fn() } }));
 
 const upsert = jest.fn();
 
@@ -38,15 +39,15 @@ describe('seriesOf', () => {
     ]);
   });
 
-  it('adds the estimated days to body fat, given the sex and height', () => {
-    expect(seriesOf('body_fat', measurements, { sex: 'male', heightCm: 180 })).toEqual([
+  it('takes body fat’s days as the database works them out', () => {
+    const days = [
       { measuredOn: '2026-11-01', value: 16.9, estimated: true },
       { measuredOn: '2026-11-20', value: 18.9, estimated: false },
-      { measuredOn: '2026-12-13', value: 14.1, estimated: true },
-    ]);
+    ];
+    expect(seriesOf('body_fat', measurements, { days, estimates: true })).toBe(days);
   });
 
-  it('keeps only the body fat entered without them', () => {
+  it('keeps only the body fat entered until they load', () => {
     expect(seriesOf('body_fat', measurements, null)).toEqual([
       { measuredOn: '2026-11-20', value: 18.9, estimated: false },
     ]);
@@ -60,6 +61,27 @@ describe('seriesChange', () => {
 
   it('is null with fewer than two', () => {
     expect(seriesChange(seriesOf('chest', measurements, null))).toBeNull();
+  });
+});
+
+describe('useBodyFat', () => {
+  it('reads every day’s body fat, and whether the sex lets it be estimated', async () => {
+    jest.mocked(supabase.rpc).mockResolvedValue({
+      data: [{ day: '2026-12-13', value: 14.1, estimated: true }],
+      error: null,
+    } as never);
+    const maybeSingle = jest.fn().mockResolvedValue({ data: { sex: 'unspecified' }, error: null });
+    jest.mocked(supabase.from).mockReturnValue({ select: () => ({ maybeSingle }) } as never);
+    const { result } = await renderHook(() => useBodyFat());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(supabase.rpc).toHaveBeenCalledWith('body_fat_days', {
+      from_day: '1900-01-01',
+      to_day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    expect(result.current.data).toEqual({
+      days: [{ measuredOn: '2026-12-13', value: 14.1, estimated: true }],
+      estimates: false,
+    });
   });
 });
 

@@ -326,7 +326,7 @@
       "connectedOn": "{{date}} tarihinde bağlandı",
       "disconnect": "Bağlantıyı kes",
       "disconnectLabel": "{{name}} bağlantısını kes",
-      "note": "Sen istediğinde öğünlerini, kilonu, antrenmanlarını ve hedeflerini okuyup değiştirirler.",
+      "note": "Sen istediğinde öğünlerini, kilonu, vücut ölçülerini, antrenmanlarını ve hedeflerini okuyup değiştirirler.",
       "disconnectTitle": "{{name}} bağlantısı kesilsin mi?",
       "disconnectBody": "{{name}} en geç bir saat içinde Benchbite verilerine erişimini kaybeder. Yeniden kullanmak için {{name}} içinde tekrar bağla.",
       "stays": "Kaydettikleri ve değiştirdikleri Benchbite’ta kalır.",
@@ -2304,9 +2304,11 @@
       "propose_favourites": "Favorilerindeki değişikliği hazırlıyorum…",
       "get_workout_heart_rate": "Nabzına bakıyorum…",
       "propose_weight_log": "Kilonu hazırlıyorum…",
+      "propose_measurements_log": "Ölçülerini hazırlıyorum…",
       "propose_new_workout": "Yeni bir antrenman hazırlıyorum…",
       "propose_workout_archive": "Bir antrenmanı arşivlemeyi hazırlıyorum…",
       "get_weight": "Kilona bakıyorum…",
+      "get_body_measurements": "Ölçülerine bakıyorum…",
       "get_targets": "Hedeflerine bakıyorum…",
       "get_recipe": "Tarifine bakıyorum…",
       "propose_recipe_change": "Tarifindeki değişikliği hazırlıyorum…"
@@ -2480,7 +2482,9 @@
         "alternative": "{{workout}} artık {{name}} kullanıyor",
         "weight": "{{weight}} bugün kaydedildi",
         "newWorkout": "{{workout}} planına eklendi",
-        "archive": "{{workout}} arşivlendi"
+        "archive": "{{workout}} arşivlendi",
+        "measurements_one": "Bugün {{count}} ölçü kaydedildi",
+        "measurements_other": "Bugün {{count}} ölçü kaydedildi"
       },
       "refusals": {
         "changed": "Bu o zamandan beri değişti — Bite'a yeniden sor",
@@ -2504,7 +2508,11 @@
       "sets_other": "{{count}} set",
       "ownSets": "Setlerin: {{sets}}",
       "workoutArchiveTitle": "{{workout}} arşivlensin mi?",
-      "workoutArchiveText": "{{workout}} planından çıkar; antrenmanları ve rekorları kalır. Antrenmanlar’daki arşivden geri alabilirsin."
+      "workoutArchiveText": "{{workout}} planından çıkar; antrenmanları ve rekorları kalır. Antrenmanlar’daki arşivden geri alabilirsin.",
+      "logThem": "Kaydet",
+      "measurementWas": "önceki {{value}}",
+      "measurementsNote": "Üstü çizili: her birinin son değeri.",
+      "measurementsNoteEstimate": "Üstü çizili: her birinin son değeri. Vücut yağı bel, boyun ve boyundan hesaplanır."
     },
     "mealCard": {
       "add": "Ekle",

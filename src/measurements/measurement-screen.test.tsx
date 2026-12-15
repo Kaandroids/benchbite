@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@/test/render';
 
 import { MeasurementScreen } from './measurement-screen';
 import {
-  useBodyFatBasis,
+  useBodyFat,
   useCorrectMeasurement,
   useDeleteMeasurement,
   useMeasurements,
@@ -16,7 +16,7 @@ jest.mock('@/profile/units', () => ({ useHeightUnit: jest.fn() }));
 jest.mock('./measurements', () => ({
   ...jest.requireActual('./measurements'),
   useMeasurements: jest.fn(),
-  useBodyFatBasis: jest.fn(),
+  useBodyFat: jest.fn(),
   useCorrectMeasurement: jest.fn(),
   useDeleteMeasurement: jest.fn(),
 }));
@@ -24,13 +24,12 @@ jest.mock('./measurements', () => ({
 const correct = jest.fn();
 const remove = jest.fn();
 
-function mock(data: Measurement[], sex: 'male' | 'unspecified' = 'male') {
+type Day = { measuredOn: string; value: number; estimated: boolean };
+
+function mock(data: Measurement[], days: Day[] = [], estimates = true) {
   const loaded = { data, isSuccess: true, isError: false, isPending: false, refetch: jest.fn() };
   jest.mocked(useMeasurements).mockReturnValue(loaded as never);
-  jest.mocked(useBodyFatBasis).mockReturnValue({
-    ...loaded,
-    data: { sex, heightCm: 180 },
-  } as never);
+  jest.mocked(useBodyFat).mockReturnValue({ ...loaded, data: { days, estimates } } as never);
   jest.mocked(useHeightUnit).mockReturnValue({ data: 'cm' } as never);
 }
 
@@ -99,10 +98,13 @@ it('deletes an entry', async () => {
 });
 
 it('marks body fat estimated and says how, without letting an estimate be edited', async () => {
-  mock([
-    { kind: 'waist', measuredOn: iso(2), value: 82.5 },
-    { kind: 'neck', measuredOn: iso(2), value: 38 },
-  ]);
+  mock(
+    [
+      { kind: 'waist', measuredOn: iso(2), value: 82.5 },
+      { kind: 'neck', measuredOn: iso(2), value: 38 },
+    ],
+    [{ measuredOn: iso(2), value: 14.1, estimated: true }],
+  );
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getAllByText('Estimated').length).toBeGreaterThan(0);
   expect(screen.getByText('How it’s estimated')).toBeOnTheScreen();
@@ -111,7 +113,11 @@ it('marks body fat estimated and says how, without letting an estimate be edited
 });
 
 it('says why there is no estimate without the sex', async () => {
-  mock([{ kind: 'body_fat', measuredOn: iso(2), value: 19 }], 'unspecified');
+  mock(
+    [{ kind: 'body_fat', measuredOn: iso(2), value: 19 }],
+    [{ measuredOn: iso(2), value: 19, estimated: false }],
+    false,
+  );
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getByText(/only what you enter is shown/)).toBeOnTheScreen();
 });

@@ -20,7 +20,7 @@ import {
   seriesChange,
   seriesOf,
   setMeasurementsOpen,
-  useBodyFatBasis,
+  useBodyFat,
   useMeasurements,
   useMeasurementsOpen,
   useShownKinds,
@@ -68,7 +68,7 @@ export function MeasurementsSection() {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const measurements = useMeasurements();
-  const basis = useBodyFatBasis();
+  const bodyFat = useBodyFat();
   const shown = useShownKinds();
   const format = useMeasurementFormat();
   const monthDay = useMonthDayFormat();
@@ -76,7 +76,11 @@ export function MeasurementsSection() {
   const close = () => setSheet(null);
 
   let content;
-  if (measurements.isError && measurements.data === undefined) {
+  // Either failing leaves nothing to show: both are loaded again.
+  if (
+    (measurements.isError && measurements.data === undefined) ||
+    (bodyFat.isError && bodyFat.data === undefined)
+  ) {
     content = (
       <View style={{ gap: spacing.xs }}>
         <Text variant="caption" color="textMuted">
@@ -85,11 +89,11 @@ export function MeasurementsSection() {
         <TextLink
           label={t('common.tryAgain')}
           align="start"
-          onPress={() => void measurements.refetch()}
+          onPress={() => void Promise.all([measurements.refetch(), bodyFat.refetch()])}
         />
       </View>
     );
-  } else if (measurements.data === undefined || basis.data === undefined) {
+  } else if (measurements.data === undefined || bodyFat.data === undefined) {
     content = <ActivityIndicator color={colors.primary} accessibilityLabel={t('common.loading')} />;
   } else if (measurements.data.length === 0) {
     content = (
@@ -107,7 +111,7 @@ export function MeasurementsSection() {
     const all = measurements.data;
     const last = all[all.length - 1];
     const rows = shown.map((kind) => {
-      const series = seriesOf(kind, all, basis.data ?? null);
+      const series = seriesOf(kind, all, bodyFat.data ?? null);
       return { kind, latest: series[series.length - 1], change: seriesChange(series) };
     });
     content = (

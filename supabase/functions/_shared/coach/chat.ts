@@ -34,9 +34,11 @@ export const COACH_TOOLS = [
   'propose_new_workout',
   'propose_workout_archive',
   'get_weight',
+  'get_body_measurements',
   'get_targets',
   'get_recipe',
   'propose_recipe_change',
+  'propose_measurements_log',
 ] as const;
 
 export type CoachToolName = (typeof COACH_TOOLS)[number];
@@ -132,6 +134,7 @@ export const CARD_FEATURES = [
   'workout_archive',
   'workout_settings',
   'recipe_change',
+  'measurements',
 ] as const;
 
 export type CardFeature = (typeof CARD_FEATURES)[number];
@@ -259,6 +262,13 @@ export type CardWorkout = { name: string | null; type: string | null };
 /** An alternative of a workout as a card names it: by its name, or its place for one without. */
 export type CardAlternative = { name: string | null; position: number };
 
+/** A body measurement on a card (ADR 0223): its kind, value and the last one before the day. */
+export type CardMeasurement = {
+  kind: Database['public']['Enums']['body_measurement'];
+  value: number;
+  last: { value: number; day: string } | null;
+};
+
 /**
  * A change Bite proposed (ADR 0058), as its card shows it, in data the app words and formats
  * itself, as the card is kept with the message: exercises swapped in a workout, named in the
@@ -365,6 +375,17 @@ export type ProposalCard =
       last: { weightKg: number; day: string } | null;
     }
   | {
+      /**
+       * The user's body measurements of a day (ADR 0223), in centimetres or percent, each with
+       * the last one before it; and body fat as they make it, when it is estimated.
+       */
+      kind: 'measurements';
+      id: number;
+      day: string;
+      values: CardMeasurement[];
+      bodyFat: { value: number; last: number | null } | null;
+    }
+  | {
       /** A new workout for the plan (ADR 0211). */
       kind: 'new_workout';
       id: number;
@@ -435,6 +456,7 @@ export const SHOWN_PROPOSAL_KINDS = [
   'new_workout',
   'workout_archive',
   'recipe_change',
+  'measurements',
 ] as const satisfies readonly ProposalCard['kind'][];
 
 /**

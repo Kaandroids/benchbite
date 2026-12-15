@@ -6,6 +6,8 @@ import { FOOD_QUERY_LENGTH } from '../_shared/foods.ts';
 import { MAX_ESTIMATE_ITEMS } from '../_shared/meal/estimate.ts';
 import { type Food, food } from '../_shared/meal/test-foods.ts';
 import type { ToolContext } from './tools.ts';
+import { addDays } from '../_shared/coach/day.ts';
+import { READ_ROW_LIMIT } from '../_shared/coach/read_tools.ts';
 import { MAX_FOOD_LOG_CHANGES, PROPOSAL_KINDS, runTool, toolDefinitions } from './tools.ts';
 
 const context = {
@@ -30,6 +32,7 @@ Deno.test('tells the model of each tool with its arguments', () => {
       'search_exercises',
       'get_workouts',
       'get_weight',
+      'get_body_measurements',
       'get_targets',
       'get_recipe',
       'propose_workout_change',
@@ -1128,6 +1131,7 @@ Deno.test('offers Bite no tool that proposes a change the app has no card for', 
     'note',
     'note_archive',
     'weight',
+    'measurements',
     'new_workout',
     'workout_archive',
     'recipe_change',
@@ -2006,14 +2010,17 @@ const ALL_CARDS = new Set([
   'workout_archive',
   'workout_settings',
   'recipe_change',
+  'measurements',
 ] as const);
 
 Deno.test("offers the newer cards' tools only to builds that show them", async () => {
   const names = (cards?: Set<CardFeature>) => toolDefinitions(cards).map((t) => t.name);
   assertEquals(names().includes('propose_weight_log'), false);
   assertEquals(names().includes('propose_recipe_change'), false);
-  assertEquals(names(ALL_CARDS).slice(-4), [
+  assertEquals(names().includes('propose_measurements_log'), false);
+  assertEquals(names(ALL_CARDS).slice(-5), [
     'propose_weight_log',
+    'propose_measurements_log',
     'propose_new_workout',
     'propose_workout_archive',
     'propose_recipe_change',
@@ -2456,4 +2463,269 @@ Deno.test('keeps an ingredient a recipe has by its name, though no search finds 
     },
     { name: 'Apple mash', grams: 120, kcal: 72, wasGrams: 150 },
   ]);
+});
+
+/**
+ * A database with the user's measurements before today, their unit of height, and what each rpc
+ * answers, by its name.
+ */
+function measurementsContext(rpcs: Record<string, { data?: unknown; error?: unknown }>) {
+  const calls: { name: string; args: unknown }[] = [];
+  const rows: Record<string, Row[]> = {
+    body_measurements: [
+      { kind: 'waist', value: 83, measured_on: '2026-10-28' },
+      { kind: 'waist', value: 84, measured_on: '2026-10-14' },
+      { kind: 'neck', value: 38, measured_on: '2026-10-14' },
+    ],
+    profiles: [{ height_unit: 'ft' }],
+  };
+  const query = (table: string) => {
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: () => builder,
+      neq: () => builder,
+      in: () => builder,
+      lt: () => builder,
+      gte: () => builder,
+      lte: () => builder,
+      order: () => builder,
+      maybeSingle: () => Promise.resolve({ data: rows[table]?.[0] ?? null, error: null }),
+      then: (resolve: (value: unknown) => void) =>
+        resolve({ data: rows[table] ?? [], error: null }),
+    };
+    return builder;
+  };
+  const supabase = {
+    from: query,
+    rpc: (name: string, args: unknown) => {
+      calls.push({ name, args });
+      const answer = { data: null, error: null, ...rpcs[name] };
+      const call = Object.assign(Promise.resolve(answer), {
+        order: (column: string, options: unknown) => {
+          calls.push({ name: 'order', args: [column, options] });
+          return call;
+        },
+        limit: () => call,
+        maybeSingle: () =>
+          Promise.resolve({
+            ...answer,
+            data: Array.isArray(answer.data) ? (answer.data[0] ?? null) : answer.data,
+          }),
+      });
+      return call;
+    },
+  };
+  return {
+    context: { ...context, supabase, cards: ALL_CARDS } as unknown as ToolContext,
+    calls,
+  };
+}
+
+Deno.test("reads the user's measurements in their unit, and body fat as worked out", async () => {
+  const { context, calls } = measurementsContext({
+    body_fat_days: { data: [{ day: '2026-10-28', value: 15.6, estimated: true }] },
+  });
+  assertEquals(
+    await runTool('get_body_measurements', { from: '2026-10-01', to: '2026-10-30' }, context),
+    {
+      // Oldest first, though read newest first.
+      measurements: [
+        { day: '2026-10-14', waistIn: 33.1, neckIn: 15 },
+        { day: '2026-10-28', waistIn: 32.7 },
+      ],
+      bodyFat: [{ day: '2026-10-28', percent: 15.6, estimated: true }],
+    },
+  );
+  assertEquals(calls, [
+    { name: 'body_fat_days', args: { from_day: '2026-10-01', to_day: '2026-10-30' } },
+  ]);
+  const tooLong = await runTool(
+    'get_body_measurements',
+    { from: '2025-01-01', to: '2026-10-30' },
+    context,
+  );
+  assertEquals(typeof (tooLong as { error: string }).error, 'string');
+});
+
+Deno.test(
+  'proposes today’s measurements in cm, each with the last, and body fat as estimated',
+  async () => {
+    const { context, calls } = measurementsContext({
+      propose_coach_change: { data: 61 },
+      body_fat_preview: { data: [{ value: 13.9, estimated: true }] },
+      body_fat_days: { data: [{ day: '2026-10-28', value: 15.3, estimated: true }] },
+    });
+    const result = await runTool(
+      'propose_measurements_log',
+      { unit: 'cm', waist: 82, upperArm: 37 },
+      context,
+    );
+    assertEquals(calls, [
+      {
+        name: 'propose_coach_change',
+        args: {
+          thread_id: 7,
+          kind: 'measurements',
+          change: { values: { waist: 82, upper_arm: 37 } },
+          today: '2026-10-30',
+        },
+      },
+      {
+        name: 'body_fat_preview',
+        args: { day: '2026-10-30', lengths: { waist: 82, upper_arm: 37 } },
+      },
+      { name: 'body_fat_days', args: { from_day: '1900-01-01', to_day: '2026-10-29' } },
+      // The latest day before today only.
+      { name: 'order', args: ['day', { ascending: false }] },
+    ]);
+    assertEquals(result, {
+      proposal: {
+        kind: 'measurements',
+        id: 61,
+        day: '2026-10-30',
+        values: [
+          { kind: 'waist', value: 82, last: { value: 83, day: '2026-10-28' } },
+          { kind: 'upper_arm', value: 37, last: null },
+        ],
+        bodyFat: { value: 13.9, last: 15.3 },
+      },
+    });
+  },
+);
+
+Deno.test('proposes body fat as measured, without an estimate', async () => {
+  const { context, calls } = measurementsContext({ propose_coach_change: { data: 62 } });
+  const result = await runTool(
+    'propose_measurements_log',
+    { unit: 'cm', bodyFatPercent: 17 },
+    context,
+  );
+  assertEquals(
+    calls.map((call) => call.name),
+    ['propose_coach_change', 'body_fat_days', 'order'],
+  );
+  assertEquals((result as { proposal: { bodyFat: unknown } }).proposal.bodyFat, null);
+});
+
+Deno.test('leaves out a day a read cut, and says so', async () => {
+  const { context } = measurementsContext({ body_fat_days: { data: [] } });
+  // Seven a day, newest first, for more days than one read gives whole.
+  const rows = Array.from({ length: READ_ROW_LIMIT }, (_, i) => ({
+    kind: 'waist',
+    value: 80,
+    measured_on: addDays('2026-10-30', -Math.floor(i / 7)),
+  }));
+  (context.supabase as unknown as { from: unknown }).from = () => {
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      neq: () => builder,
+      gte: () => builder,
+      lte: () => builder,
+      order: () => builder,
+      maybeSingle: () => Promise.resolve({ data: { height_unit: 'cm' }, error: null }),
+      then: (resolve: (value: unknown) => void) => resolve({ data: rows, error: null }),
+    };
+    return builder;
+  };
+  const result = (await runTool(
+    'get_body_measurements',
+    { from: '2025-11-01', to: '2026-10-30' },
+    context,
+  )) as { note: string; measurements: { day: string }[] };
+  const cut = rows.at(-1)!.measured_on;
+  assertEquals(
+    result.measurements.some((day) => day.day === cut),
+    false,
+  );
+  assertEquals(result.measurements.at(0)?.day, addDays(cut, 1));
+  assertEquals(result.note.includes(cut), true);
+});
+
+Deno.test(
+  'says why measurements could not be proposed, and makes the card without what failed to read',
+  async () => {
+    const refused = measurementsContext({
+      propose_coach_change: { error: { code: '23514', message: 'check' } },
+    });
+    assertEquals(
+      await runTool('propose_measurements_log', { unit: 'cm', waist: 400 }, refused.context),
+      { error: 'A length is 10 to 250 cm (4 to 98 in), and body fat 2 to 75 %.' },
+    );
+
+    const { context: failing } = measurementsContext({
+      propose_coach_change: { data: 63 },
+      body_fat_preview: { error: { code: '08006', message: 'down' } },
+      body_fat_days: { error: { code: '08006', message: 'down' } },
+    });
+    (failing.supabase as unknown as { from: unknown }).from = () => {
+      const builder: Record<string, unknown> = {
+        select: () => builder,
+        in: () => builder,
+        lt: () => builder,
+        order: () => builder,
+        then: (resolve: (value: unknown) => void) =>
+          resolve({ data: null, error: { code: '08006', message: 'down' } }),
+      };
+      return builder;
+    };
+    const result = await runTool('propose_measurements_log', { unit: 'in', waist: 32.5 }, failing);
+    assertEquals(result, {
+      proposal: {
+        kind: 'measurements',
+        id: 63,
+        day: '2026-10-30',
+        values: [{ kind: 'waist', value: 82.6, last: null }],
+        bodyFat: null,
+      },
+    });
+  },
+);
+
+Deno.test(
+  'reads measurements in cm without a profile, and refuses a range the wrong way round',
+  async () => {
+    const { context } = measurementsContext({ body_fat_days: { data: [] } });
+    (context.supabase as unknown as { from: unknown }).from = (table: string) => {
+      const builder: Record<string, unknown> = {
+        select: () => builder,
+        neq: () => builder,
+        gte: () => builder,
+        lte: () => builder,
+        order: () => builder,
+        maybeSingle: () => Promise.resolve({ data: null, error: null }),
+        then: (resolve: (value: unknown) => void) =>
+          resolve({
+            data:
+              table === 'body_measurements'
+                ? [{ kind: 'upper_arm', value: 36.5, measured_on: '2026-10-28' }]
+                : [],
+            error: null,
+          }),
+      };
+      return builder;
+    };
+    assertEquals(
+      await runTool('get_body_measurements', { from: '2026-10-01', to: '2026-10-30' }, context),
+      { measurements: [{ day: '2026-10-28', upperArmCm: 36.5 }], bodyFat: [] },
+    );
+    const backwards = await runTool(
+      'get_body_measurements',
+      { from: '2026-10-30', to: '2026-10-01' },
+      context,
+    );
+    assertEquals(typeof (backwards as { error: string }).error, 'string');
+  },
+);
+
+Deno.test('proposes an estimate without a body fat before it', async () => {
+  const { context } = measurementsContext({
+    propose_coach_change: { data: 64 },
+    body_fat_preview: { data: [{ value: 14.1, estimated: true }] },
+    body_fat_days: { data: [] },
+  });
+  const result = await runTool('propose_measurements_log', { unit: 'cm', neck: 38 }, context);
+  assertEquals((result as { proposal: { bodyFat: unknown } }).proposal.bodyFat, {
+    value: 14.1,
+    last: null,
+  });
 });

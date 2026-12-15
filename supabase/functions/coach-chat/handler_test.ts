@@ -1722,6 +1722,44 @@ Deno.test('tells Bite which note changes it proposed earlier', async () => {
   });
 });
 
+Deno.test('tells Bite which measurements it proposed earlier', async () => {
+  const model = new FakeModel([{ type: 'text', text: '[[happy]] Sure.' }]);
+  const proposal = {
+    kind: 'measurements',
+    id: 46,
+    day: '2026-10-30',
+    values: [
+      { kind: 'waist', value: 82, last: null },
+      { kind: 'upper_arm', value: 37, last: null },
+    ],
+    bodyFat: null,
+  };
+  const { ctx } = context(
+    model,
+    {},
+    {
+      coach_threads: [{ id: 7 }],
+      coach_messages: [
+        {
+          role: 'bite',
+          expression: 'neutral',
+          content: [
+            { type: 'toolResult', name: 'propose_measurements_log', result: { proposal } },
+            { type: 'text', text: '' },
+          ],
+        },
+      ],
+    },
+  );
+
+  await events(await handleChatRequest(ask({ ...MESSAGE, threadId: 7 }), ctx));
+
+  assertEquals(model.requests[0].messages[0].parts[0], {
+    type: 'text',
+    text: '[[neutral]] (Proposed logging the body measurements on 2026-10-30, in cm and body fat in %: waist 82, upper_arm 37.)',
+  });
+});
+
 const MEAL_CARD = {
   id: 51,
   day: '2026-10-30',

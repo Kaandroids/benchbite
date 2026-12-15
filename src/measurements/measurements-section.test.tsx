@@ -7,7 +7,7 @@ import { MeasurementsSection, MeasurementsToggle } from './measurements-section'
 import {
   setMeasurementsOpen,
   setShownKinds,
-  useBodyFatBasis,
+  useBodyFat,
   useLogMeasurements,
   useMeasurements,
   type Measurement,
@@ -19,7 +19,7 @@ jest.mock('@/profile/units', () => ({ useHeightUnit: jest.fn() }));
 jest.mock('./measurements', () => ({
   ...jest.requireActual('./measurements'),
   useMeasurements: jest.fn(),
-  useBodyFatBasis: jest.fn(),
+  useBodyFat: jest.fn(),
   useLogMeasurements: jest.fn(),
 }));
 
@@ -31,9 +31,14 @@ function mockMeasurements(data: Measurement[] | undefined, heightUnit: 'cm' | 'f
     isError: false,
     refetch: jest.fn(),
   } as never);
-  jest.mocked(useBodyFatBasis).mockReturnValue({
-    data: { sex: 'male', heightCm: 180 },
-  } as never);
+  // As body_fat_days() estimates it from MEASURED.
+  const days = data?.length
+    ? [
+        { measuredOn: '2026-09-14', value: 16.9, estimated: true },
+        { measuredOn: '2026-12-13', value: 14.1, estimated: true },
+      ]
+    : [];
+  jest.mocked(useBodyFat).mockReturnValue({ data: { days, estimates: true } } as never);
   jest.mocked(useHeightUnit).mockReturnValue({ data: heightUnit } as never);
 }
 
@@ -87,6 +92,17 @@ describe('MeasurementsSection', () => {
     ).toBeOnTheScreen();
     // The estimate is cited.
     expect(screen.getByText('How we work these out')).toBeOnTheScreen();
+  });
+
+  it('says when body fat could not be loaded, and loads both again', async () => {
+    mockMeasurements(MEASURED);
+    const refetch = jest.fn();
+    jest.mocked(useBodyFat).mockReturnValue({ data: undefined, isError: true, refetch } as never);
+    await render(<MeasurementsSection />);
+    expect(screen.getByText("We couldn't load your measurements.")).toBeOnTheScreen();
+    await act(() => fireEvent.press(screen.getByText('Try again')));
+    expect(refetch).toHaveBeenCalled();
+    expect(jest.mocked(useMeasurements).mock.results[0]?.value.refetch).toHaveBeenCalled();
   });
 
   it('shows lengths in inches for heights in feet', async () => {

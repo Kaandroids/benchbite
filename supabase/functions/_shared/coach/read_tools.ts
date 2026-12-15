@@ -17,6 +17,8 @@ import { favouriteFoods, isSameFood } from './own_foods.ts';
 import { type CoachTool, defineTool } from './tool.ts';
 import { type WeightUnit, weightIn } from './units.ts';
 import { heartRateZones } from '../heart_rate.ts';
+import { lengthIn, type LengthUnit, lengthUnitOf } from '../units.ts';
+import { lengthKey } from './measurements.ts';
 import { alternativeName, workoutName } from './workout.ts';
 
 /** What a read tool needs to run. */
@@ -35,6 +37,12 @@ const readTool = <A extends z.ZodType>(definition: CoachTool<A, ReadContext>) =>
 
 /** The most days one look at the history may cover. */
 const MAX_DAYS = 31;
+
+/** The most days one look at the body measurements may cover: a year, as they are few. */
+const MAX_MEASUREMENT_DAYS = 366;
+
+/** The most rows one read gives (`max_rows` in config.toml). */
+export const READ_ROW_LIMIT = 1000;
 
 /** The shortest a search may be. */
 const QUERY_MIN = 2;
@@ -388,6 +396,58 @@ export const READ_TOOLS = [
     },
   }),
   readTool({
+    name: 'get_body_measurements',
+    description:
+      "The user's body measurements, from one day to another: each day's waist, hips, chest, neck, upper arm, thigh and calf that they measured, in the unit they measure in, as each field's name says; and their body fat on each day, in percent, the one they entered or else one estimated from their waist, neck and height, and hips for women, by the U.S. Navy method, as `estimated` says. Not their sex or height, which the app keeps. Read it before log_body_measurements, which replaces the day's.",
+    args: z.object({
+      from: DAY.describe('The first day, YYYY-MM-DD.'),
+      to: DAY.describe(
+        `The last day, YYYY-MM-DD, at most ${MAX_MEASUREMENT_DAYS} days after the first.`,
+      ),
+    }),
+    run: async ({ from, to }, { supabase }) => {
+      const days = daysBetween(from, to);
+      if (days < 0 || days > MAX_MEASUREMENT_DAYS) {
+        return {
+          error: `Give a range of at most ${MAX_MEASUREMENT_DAYS} days, the first day first.`,
+        };
+      }
+      const [rows, bodyFat, unit] = await Promise.all([
+        supabase
+          .from('body_measurements')
+          .select('kind, measured_on, value')
+          .neq('kind', 'body_fat')
+          .gte('measured_on', from)
+          .lte('measured_on', to)
+          // Newest first, so that a range with more rows than a read gives loses its oldest.
+          .order('measured_on', { ascending: false }),
+        supabase.rpc('body_fat_days', { from_day: from, to_day: to }),
+        lengthUnit(supabase),
+      ]);
+      const measured = read(rows);
+      // As many rows as one read gives: the oldest day may be cut, so it is left out, and said.
+      const cut = measured.length >= READ_ROW_LIMIT ? measured.at(-1)?.measured_on : undefined;
+      const byDay = new Map<string, Record<string, number | string>>();
+      for (const row of measured) {
+        if (row.measured_on === cut) break;
+        const day = byDay.get(row.measured_on) ?? { day: row.measured_on };
+        day[lengthKey(row.kind, unit)] = lengthIn(unit, row.value);
+        byDay.set(row.measured_on, day);
+      }
+      return {
+        ...(cut && {
+          note: `More measurements than one read gives: these start after ${cut}. Ask for the days up to ${cut} on their own.`,
+        }),
+        measurements: [...byDay.values()].reverse(),
+        bodyFat: read(bodyFat).map((day) => ({
+          day: day.day,
+          percent: day.value,
+          estimated: day.estimated,
+        })),
+      };
+    },
+  }),
+  readTool({
     name: 'get_targets',
     description:
       "The user's daily targets today, calories (kcal) and grams of protein, carbs and fat; whether they are the user's own or the ones the app calculates; and what the app calculates them from: the goal, the pace a week the user chose and how active they are. Not their age, height or sex, which the app keeps. Read it before set_targets, which replaces all four.",
@@ -441,6 +501,13 @@ export const READ_TOOLS = [
     },
   }),
 ];
+
+/** The unit the user measures their body in, which follows their height's; centimetres without one. */
+export async function lengthUnit(supabase: Client): Promise<LengthUnit> {
+  const { data, error } = await supabase.from('profiles').select('height_unit').maybeSingle();
+  if (error) throw error;
+  return lengthUnitOf(data?.height_unit ?? 'cm');
+}
 
 /** The unit the user weighs themselves in, as the profile says; kilograms without one. */
 export async function bodyWeightUnit(supabase: Client): Promise<WeightUnit> {

@@ -432,14 +432,14 @@ export const de: Messages = {
     canTitle: '{client} kann dann',
     can: [
       'deine Workouts, Rekorde, deinen Puls und deinen Verlauf sehen',
-      'deine Mahlzeiten, Ziele und dein Gewicht sehen',
-      'Mahlzeiten eintragen, korrigieren und löschen, Rezepte speichern und ändern, Favoriten speichern und dein Gewicht eintragen',
+      'deine Mahlzeiten, Ziele, dein Gewicht und deine Körpermaße mit deinem Körperfett sehen',
+      'Mahlzeiten eintragen, korrigieren und löschen, Rezepte speichern und ändern, Favoriten speichern und dein Gewicht und deine Körpermaße eintragen',
       'Workouts und ihre Alternativen erstellen, ändern und archivieren und deine Ziele ändern',
     ],
     cannot:
       'Er kann kein Workout starten, beenden oder nachträglich korrigieren, kein Workout und kein Rezept löschen und dein Abo nicht ändern.',
     provider:
-      'Deine Workouts, Mahlzeiten und dein Gewicht gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} oder in den Einstellungen von Benchbite trennen.',
+      'Deine Workouts, Mahlzeiten, dein Gewicht und deine Körpermaße gehen an das Unternehmen hinter {client} und werden nach dessen Bedingungen verarbeitet. Du kannst die Verbindung jederzeit in {client} oder in den Einstellungen von Benchbite trennen.',
     allow: 'Erlauben',
     deny: 'Nicht erlauben',
     privacy: 'Wie Benchbite mit deinen Daten umgeht:',

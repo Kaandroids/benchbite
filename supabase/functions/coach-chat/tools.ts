@@ -21,6 +21,12 @@ import type {
   ProposalCard,
 } from '../_shared/coach/chat.ts';
 import { addDays, DAY } from '../_shared/coach/day.ts';
+import {
+  MEASUREMENT_ARGS,
+  MEASUREMENT_RANGE,
+  type MeasurementKind,
+  measurementValues,
+} from '../_shared/coach/measurements.ts';
 import { favouriteFoods, isSameFood } from '../_shared/coach/own_foods.ts';
 import {
   ENTRY_FOOD,
@@ -344,6 +350,18 @@ const WEIGHT_REFUSALS = {
   },
   otherwise: 'The weight could not be proposed just now.',
   log: 'A weight proposal could not be made',
+} satisfies Refusals;
+
+/** The database's refusals of a measurements proposal. */
+const MEASUREMENT_REFUSALS = {
+  meanings: {
+    BB038: REFUSALS.meanings.BB038,
+    '22023': 'Give at least one measurement, each a number.',
+    '23514': MEASUREMENT_RANGE,
+    '22003': MEASUREMENT_RANGE,
+  },
+  otherwise: 'The measurements could not be proposed just now.',
+  log: 'A measurements proposal could not be made',
 } satisfies Refusals;
 
 /** The database's refusals of a meal card. */
@@ -958,6 +976,63 @@ const TOOLS = [
         weightKg,
         day: today,
         last: last.data ? { weightKg: last.data.weight_kg, day: last.data.measured_on } : null,
+      };
+      return { proposal };
+    },
+  }),
+  tool({
+    name: 'propose_measurements_log',
+    proposes: 'measurements',
+    needs: 'measurements',
+    description:
+      "Proposes logging the user's body measurements today, each in place of the one of its kind logged today already, which the user applies; it changes nothing itself, and the kinds left out keep their last value. Give the lengths in cm or in, as the user said them, and body fat in percent only when they measured it; left out, it is estimated from the waist, neck and height.",
+    args: MEASUREMENT_ARGS,
+    run: async (args, { supabase, today, threadId }) => {
+      const values = measurementValues(args);
+      const kinds = Object.keys(values) as MeasurementKind[];
+      const [proposed, earlier, bodyFat, bodyFatBefore] = await Promise.all([
+        supabase.rpc('propose_coach_change', {
+          thread_id: threadId,
+          kind: 'measurements',
+          change: { values },
+          today,
+        }),
+        supabase
+          .from('body_measurements')
+          .select('kind, value, measured_on')
+          .in('kind', kinds)
+          .lt('measured_on', today)
+          .order('measured_on', { ascending: false }),
+        // Body fat as the card makes it, when it is estimated: what the day's values give.
+        'body_fat' in values
+          ? Promise.resolve({ data: null, error: null })
+          : supabase.rpc('body_fat_preview', { day: today, lengths: values }).maybeSingle(),
+        // The latest day before today only, as a long history passes the rows a read gives.
+        supabase
+          .rpc('body_fat_days', { from_day: '1900-01-01', to_day: addDays(today, -1) })
+          .order('day', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
+      if (proposed.error) return refused(proposed.error, MEASUREMENT_REFUSALS);
+      if (earlier.error) logError('Could not read the last measurements for a card', earlier.error);
+      if (bodyFat.error) logError('Could not estimate the body fat for a card', bodyFat.error);
+      if (bodyFatBefore.error) {
+        logError('Could not read the last body fat for a card', bodyFatBefore.error);
+      }
+      const lastOf = (kind: MeasurementKind) => {
+        const row = earlier.data?.find((r) => r.kind === kind);
+        return row ? { value: row.value, day: row.measured_on } : null;
+      };
+      const proposal: ProposalCard = {
+        kind: 'measurements',
+        id: proposed.data,
+        day: today,
+        values: kinds.map((kind) => ({ kind, value: values[kind]!, last: lastOf(kind) })),
+        bodyFat:
+          bodyFat.data?.estimated === true
+            ? { value: bodyFat.data.value, last: bodyFatBefore.data?.value ?? null }
+            : null,
       };
       return { proposal };
     },
