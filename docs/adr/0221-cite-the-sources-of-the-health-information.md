@@ -24,8 +24,8 @@ none of them.
   "Sources of health information", opens it too.
 - The citations stay as published, in English; the titles and what each figure is for are
   translated. They link to the DOI where there is one, so a moved publisher page still resolves.
-- The screen is at the root of the routes, as the licences are, so the onboarding reaches it
-  before an account exists. The mock-up was approved.
+- The screen is outside the routes' guards, as the account screens are, so the onboarding
+  reaches it before it is finished. The mock-up was approved.
 
 ## Alternatives considered
 
