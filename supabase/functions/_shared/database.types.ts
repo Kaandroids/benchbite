@@ -438,6 +438,7 @@ export type Database = {
       };
       body_measurements: {
         Row: {
+          assistant_client_id: string | null;
           created_at: string;
           kind: Database['public']['Enums']['body_measurement'];
           measured_on: string;
@@ -447,6 +448,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          assistant_client_id?: string | null;
           created_at?: string;
           kind: Database['public']['Enums']['body_measurement'];
           measured_on: string;
@@ -455,6 +457,7 @@ export type Database = {
           value: number;
         };
         Update: {
+          assistant_client_id?: string | null;
           created_at?: string;
           kind?: Database['public']['Enums']['body_measurement'];
           measured_on?: string;
@@ -2795,6 +2798,14 @@ export type Database = {
       assert_device_today: { Args: { today: string }; Returns: undefined };
       assistant_client_name: { Args: { client_id: string }; Returns: string };
       assistant_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
+      body_fat_days: {
+        Args: { from_day: string; lengths?: Json; to_day: string };
+        Returns: {
+          day: string;
+          estimated: boolean;
+          value: number;
+        }[];
+      };
       budget_period: {
         Args: {
           at: string;
@@ -3520,6 +3531,16 @@ export type Database = {
         }[];
       };
       my_strength_kcal_per_minute: { Args: Record<PropertyKey, never>; Returns: number };
+      navy_body_fat: {
+        Args: {
+          height_cm: number;
+          hips_cm: number;
+          neck_cm: number;
+          sex: Database['public']['Enums']['sex'];
+          waist_cm: number;
+        };
+        Returns: number;
+      };
       new_account_deletion_code: {
         Args: { p_code_hash: string; p_email: string; p_user: string };
         Returns: string;
@@ -4108,7 +4129,8 @@ export type Database = {
         | 'weight'
         | 'new_workout'
         | 'workout_archive'
-        | 'recipe_change';
+        | 'recipe_change'
+        | 'measurements';
       coach_proposal_status: 'pending' | 'applied' | 'kept' | 'undone' | 'replaced';
       coach_role: 'user' | 'bite';
       equipment:
@@ -4432,6 +4454,7 @@ export const Constants = {
         'new_workout',
         'workout_archive',
         'recipe_change',
+        'measurements',
       ],
       coach_proposal_status: ['pending', 'applied', 'kept', 'undone', 'replaced'],
       coach_role: ['user', 'bite'],
