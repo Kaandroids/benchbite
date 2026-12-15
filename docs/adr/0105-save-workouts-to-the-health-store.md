@@ -1,6 +1,6 @@
 # 0105. Save workouts to the health store
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0219
 - **Date:** 2026-11-09
 
 ## Context
