@@ -419,14 +419,14 @@ export const en = {
     canTitle: '{client} will be able to',
     can: [
       'See your workouts, records, heart rate and history',
-      'See your meals, targets and weight',
-      'Add, correct and delete meals, save and change recipes, save favourites, and log your weight',
+      'See your meals, targets, weight and body measurements, with your body fat',
+      'Add, correct and delete meals, save and change recipes, save favourites, and log your weight and body measurements',
       'Create, change and archive workouts and their alternatives, and change your targets',
     ],
     cannot:
       'It cannot start, finish or correct a workout, delete a workout or a recipe, or change your subscription.',
     provider:
-      'Your workouts, meals and weight go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}, or in Benchbite’s settings.',
+      'Your workouts, meals, weight and body measurements go to the company that runs {client}, and are handled under its terms. You can disconnect it any time in {client}, or in Benchbite’s settings.',
     allow: 'Allow',
     deny: "Don't allow",
     privacy: 'How Benchbite handles your data:',

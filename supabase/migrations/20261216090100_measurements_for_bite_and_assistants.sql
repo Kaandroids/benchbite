@@ -694,3 +694,13 @@ begin
   return proposal.status;
 end;
 $$;
+
+-- The consent page now says an assistant sees and logs the body measurements, with body fat.
+create or replace function public.assistant_consent_version()
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select '2026-12-15';
+$$;
