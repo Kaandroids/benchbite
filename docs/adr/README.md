@@ -234,3 +234,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0216](0216-give-the-connector-a-short-address.md)                        | Give the connector a short address                                                      | Accepted                                             |
 | [0217](0217-record-the-assistant-consent-from-auths-grants.md)            | Record the assistant consent from Auth's grants                                         | Accepted                                             |
 | [0218](0218-sign-in-with-apple-and-google-on-the-consent-page.md)         | Sign in with Apple and Google on the consent page                                       | Accepted                                             |
+| [0221](0221-cite-the-sources-of-the-health-information.md)                | Cite the sources of the health information                                              | Accepted                                             |
