@@ -238,3 +238,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0220](0220-label-the-exercise-videos-as-made-with-ai.md)                 | Label the exercise videos as made with AI                                               | Accepted                                             |
 | [0221](0221-cite-the-sources-of-the-health-information.md)                | Cite the sources of the health information                                              | Accepted                                             |
 | [0222](0222-keep-body-measurements-beside-the-weight.md)                  | Keep body measurements beside the weight                                                | Accepted                                             |
+| [0223](0223-body-measurements-for-bite-and-assistants.md)                 | Body measurements for Bite and assistants                                               | Accepted                                             |
