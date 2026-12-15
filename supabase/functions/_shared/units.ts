@@ -4,6 +4,8 @@
 
 export type WeightUnit = 'kg' | 'lb';
 export type HeightUnit = 'cm' | 'ft';
+/** The unit of the body's measurements, inches for heights in feet and inches (ADR 0222). */
+export type LengthUnit = 'cm' | 'in';
 
 export const KG_PER_LB = 0.45359237;
 export const CM_PER_INCH = 2.54;
@@ -37,3 +39,15 @@ export function heightToFeetAndInches(cm: number): { feet: number; inches: numbe
 /** A body weight given in the unit, in kilograms to the tenth log_weight() keeps, rounded once. */
 export const bodyWeightToKg = (unit: WeightUnit, weight: number) =>
   toTenth(unit === 'lb' ? weight * KG_PER_LB : weight);
+
+export const lengthUnitOf = (height: HeightUnit): LengthUnit => (height === 'ft' ? 'in' : 'cm');
+
+/** A length in centimetres, in the given unit with one decimal. */
+export function lengthIn(unit: LengthUnit, cm: number): number {
+  return toTenth(unit === 'cm' ? cm : cm / CM_PER_INCH);
+}
+
+/** A length given in the unit, in centimetres with the one decimal they are stored with. */
+export function lengthToCm(unit: LengthUnit, value: number): number {
+  return toTenth(unit === 'cm' ? value : value * CM_PER_INCH);
+}
