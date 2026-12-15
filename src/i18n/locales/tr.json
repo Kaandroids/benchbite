@@ -352,7 +352,10 @@
       "contactNote": "Sorular, fikirler, aklındaki her şey",
       "contactHint": "Bize yazman için bir form açar",
       "bugNote": "Bir şey çalışmıyor",
-      "bugHint": "Hata bildirmen için bir form açar"
+      "bugHint": "Hata bildirmen için bir form açar",
+      "sourcesTitle": "Sağlık bilgilerinin kaynakları",
+      "sourcesNote": "Hedeflerini nasıl hesaplıyoruz",
+      "sourcesHint": "Kaynakları açar"
     }
   },
   "loadError": {
@@ -3049,6 +3052,46 @@
       "guestReply": "Yanıtı bu adrese göndereceğiz. Mesajın misafir profilinle ve uygulamanın diliyle birlikte gider.",
       "sentText": "Teşekkürler! Genellikle iki iş günü içinde {{email}} adresine yanıt vereceğiz.",
       "done": "Tamam"
+    }
+  },
+  "sources": {
+    "title": "Nasıl hesaplıyoruz",
+    "intro": "Hedeflerin bilinen formüllere ve çalışmalara dayanır. Her biri burada, kaynağıyla birlikte.",
+    "link": "Nasıl hesaplıyoruz",
+    "opensSource": "Kaynağı tarayıcıda açar",
+    "items": {
+      "rest": {
+        "title": "Dinlenirken kalori",
+        "body": "Vücudunun dinlenirken yaktığı, kilona, boyuna, yaşına ve cinsiyetine göre: Mifflin-St Jeor denklemi."
+      },
+      "activity": {
+        "title": "Günlük hareketin",
+        "body": "Dinlenirken yakılan kalori çarpı 1,2 ile 1,725 arası bir aktivite katsayısı; ne kadar hareketli olduğuna ve ne sıklıkla antrenman yaptığına göre."
+      },
+      "pace": {
+        "title": "Kilo değişim hızı",
+        "body": "Kilogram başına yaklaşık 7.700 kcal. İdeal bir hız haftada kilonun en fazla %1’ini verir ya da en fazla %0,5 alır."
+      },
+      "lowest": {
+        "title": "En düşük kalori",
+        "body": "Doktor olmadan kadınlar için günde 1.200, erkekler için 1.500 kcal’nin altına asla inilmez."
+      },
+      "protein": {
+        "title": "Protein",
+        "body": "Vücut ağırlığının kilogramı başına 1,8 g; antrenman yapanlara önerilen 1,4–2,0 g aralığında."
+      },
+      "fatCarbs": {
+        "title": "Yağ ve karbonhidrat",
+        "body": "Yağ kalorinin %25’ini oluşturur, önerilen %20–35 aralığında; gerisi karbonhidrattır."
+      },
+      "heartRate": {
+        "title": "Nabız bölgeleri",
+        "body": "En yüksek nabzın 208 − 0,7 × yaş olarak, bir antrenman daha yükseğini ölçene kadar."
+      }
+    },
+    "notMedical": {
+      "title": "Tıbbi tavsiye değildir",
+      "body": "Bunlar sağlıklı yetişkinler için tahminlerdir. Hamileysen, bir sağlık sorunun varsa ya da yeme bozukluğu yaşadıysan önce bir doktorla konuş."
     }
   }
 }

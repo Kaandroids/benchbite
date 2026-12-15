@@ -176,6 +176,8 @@ function RootNavigator() {
             {/* The licences and credits, opened from the settings. */}
             <Stack.Screen name="licences/index" />
             <Stack.Screen name="licences/[licence]" />
+            {/* The sources of the targets and zones, from the plan, goals, zones and Help. */}
+            <Stack.Screen name="sources" />
             {/* The contact form and the bug report, opened from the settings' Help (ADR 0180). */}
             <Stack.Screen name="contact" />
             <Stack.Screen name="bug-report" />
