@@ -3176,7 +3176,7 @@
     "howEstimatedNoSex": "Vücut yağı, kadınlar ve erkekler için farklı olan ABD Donanması formülüyle bel, boyun ve boydan tahmin edilebilir. Cinsiyetini belirtmek istemediğin için yalnızca girdiklerin gösterilir.",
     "entries": "Kayıtlar",
     "entriesNote": "Düzeltmek ya da silmek için bir kayda dokun.",
-    "entriesNoteFromHealth": "Düzeltmek ya da silmek için bir kayda dokun. Düzelttiğin bir kayıt girdiğin gibi kalır.",
+    "entriesNoteFromHealth": "Düzeltmek için bir kayda, silmek için kendi girdiğin bir kayda dokun. Düzelttiğin bir kayıt girdiğin gibi kalır.",
     "editHint": "Kaydı düzeltmek ya da silmek için açar",
     "delete": "Sil"
   }

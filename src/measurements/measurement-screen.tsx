@@ -53,7 +53,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
   const longDate = useDateFormat('medium');
   const sourceName = useSourceName();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
-  const [editing, setEditing] = useState<{ measuredOn: string; value: number } | null>(null);
+  const [editing, setEditing] = useState<EditedEntry | null>(null);
   const title = t(`measurements.kinds.${kind}`);
 
   if (!allLoaded([measurements, bodyFat])) {
@@ -213,7 +213,7 @@ function Entries({
   source: (entry: Series[number]) => string;
   format: (value: number) => string;
   date: (iso: string) => string;
-  onEdit: (entry: { measuredOn: string; value: number }) => void;
+  onEdit: (entry: EditedEntry) => void;
 }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
@@ -281,14 +281,20 @@ function Entries({
   );
 }
 
-/** Corrects one entered measurement, or deletes it. */
+/** An entry opened to be corrected, and whether the health store gave it. */
+type EditedEntry = { measuredOn: string; value: number; fromHealth: boolean };
+
+/**
+ * Corrects one kept measurement, or deletes one the user logged. One from the health store is only
+ * corrected: deleted, the next read would bring it back (ADR 0224), while a correction stays.
+ */
 function EditMeasurementSheet({
   kind,
   entry,
   onClose,
 }: {
   kind: MeasurementKind;
-  entry: { measuredOn: string; value: number };
+  entry: EditedEntry;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -363,17 +369,19 @@ function EditMeasurementSheet({
         <Text color="danger">{t('measurements.saveError')}</Text>
       ) : null}
       <Button label={t('measurements.save')} loading={correct.isPending} onPress={save} />
-      <TextLink
-        label={t('measurements.delete')}
-        tone="danger"
-        disabled={remove.isPending}
-        onPress={() => {
-          remove
-            .mutateAsync({ kind, measuredOn: entry.measuredOn })
-            .then(onClose)
-            .catch(() => {});
-        }}
-      />
+      {entry.fromHealth ? null : (
+        <TextLink
+          label={t('measurements.delete')}
+          tone="danger"
+          disabled={remove.isPending}
+          onPress={() => {
+            remove
+              .mutateAsync({ kind, measuredOn: entry.measuredOn })
+              .then(onClose)
+              .catch(() => {});
+          }}
+        />
+      )}
     </Sheet>
   );
 }

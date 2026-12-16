@@ -3176,7 +3176,7 @@
     "howEstimatedNoSex": "Das Körperfett lässt sich mit der Formel der U.S. Navy aus Taille, Hals und Größe schätzen, die sich für Frauen und Männer unterscheidet. Da du dein Geschlecht nicht angeben möchtest, wird nur gezeigt, was du einträgst.",
     "entries": "Einträge",
     "entriesNote": "Tipp auf einen Eintrag, um ihn zu korrigieren oder zu löschen.",
-    "entriesNoteFromHealth": "Tipp auf einen Eintrag, um ihn zu korrigieren oder zu löschen. Was du korrigierst, bleibt so, wie du es eingetragen hast.",
+    "entriesNoteFromHealth": "Tipp auf einen Eintrag, um ihn zu korrigieren, oder auf einen eigenen, um ihn zu löschen. Was du korrigierst, bleibt so, wie du es eingetragen hast.",
     "editHint": "Öffnet den Eintrag zum Korrigieren oder Löschen",
     "delete": "Löschen"
   }

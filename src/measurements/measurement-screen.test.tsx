@@ -139,7 +139,7 @@ it('says where the store’s values came from, and that a correction stays', asy
   expect(screen.getAllByText('Withings')).toHaveLength(1);
   expect(
     screen.getByText(
-      'Tap an entry to correct or delete it. One you correct stays as you entered it.',
+      'Tap an entry to correct it, or one you logged to delete it. A correction stays as you entered it.',
     ),
   ).toBeOnTheScreen();
 });
@@ -151,4 +151,12 @@ it('says where body fat from the store came from', async () => {
   );
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getByText(/, from your health app$/)).toBeOnTheScreen();
+});
+
+it('corrects an entry from the health store but offers no delete, as the store would bring it back', async () => {
+  mock([{ kind: 'waist', measuredOn: iso(2), value: 82.4, fromHealth: true, source: 'Withings' }]);
+  await render(<MeasurementScreen kind="waist" />);
+  await act(() => fireEvent.press(screen.getByRole('button', { name: /Withings/ })));
+  expect(screen.getByText('Save')).toBeOnTheScreen();
+  expect(screen.queryByText('Delete')).toBeNull();
 });

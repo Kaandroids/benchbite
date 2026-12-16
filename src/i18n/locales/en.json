@@ -3176,7 +3176,7 @@
     "howEstimatedNoSex": "Body fat can be estimated from your waist, neck and height with the U.S. Navy formula, which differs for women and men. As you’d rather not say your sex, only what you enter is shown.",
     "entries": "Entries",
     "entriesNote": "Tap an entry to correct or delete it.",
-    "entriesNoteFromHealth": "Tap an entry to correct or delete it. One you correct stays as you entered it.",
+    "entriesNoteFromHealth": "Tap an entry to correct it, or one you logged to delete it. A correction stays as you entered it.",
     "editHint": "Opens the entry to correct or delete it",
     "delete": "Delete"
   }
