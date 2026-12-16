@@ -156,6 +156,7 @@
         "android.permission.health.READ_HEART_RATE",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
         "android.permission.health.READ_WEIGHT",
+        "android.permission.health.READ_BODY_FAT",
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_EXERCISE",
         "android.permission.health.WRITE_EXERCISE",
@@ -210,7 +211,7 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Benchbite reads the heart rate and active calories of your workouts, to show how hard they were, and your weight and steps, to keep your progress up to date. It also reads the workouts other apps recorded, to show them next to yours and so that one your watch recorded is not saved twice.",
+          "NSHealthShareUsageDescription": "Benchbite reads the heart rate and active calories of your workouts, to show how hard they were, and your weight, body fat, waist and steps, to keep your progress up to date. It also reads the workouts other apps recorded, to show them next to yours and so that one your watch recorded is not saved twice.",
           "NSHealthUpdateUsageDescription": "When you turn it on, Benchbite saves each workout you finish, with its time and active calories, to Apple Health.",
           "background": false
         }

@@ -2813,11 +2813,15 @@
       "caloriesWhen": "während Workouts",
       "weight": "Gewicht",
       "weightWhen": "eins pro Tag, ab den letzten 30 Tagen",
+      "measurements": "Körperfett und Taille",
+      "measurementsWhen": "je eins pro Tag, ab den letzten 30 Tagen",
+      "bodyFat": "Körperfett",
+      "bodyFatWhen": "eins pro Tag, ab den letzten 30 Tagen",
       "steps": "Schritte",
       "stepsWhen": "eine Summe pro Tag",
-      "keeps": "Gespeichert werden die durchschnittliche und höchste Herzfrequenz und die Kalorien jedes Workouts, ein Gewicht und eine Schrittzahl pro Tag sowie die Workouts anderer Apps, mit deinem Konto. In {{store}} wird nur geschrieben, wenn du das Speichern von Workouts einschaltest. Du kannst die Verbindung in den Einstellungen trennen.",
+      "keeps": "Gespeichert werden die durchschnittliche und höchste Herzfrequenz und die Kalorien jedes Workouts, ein Gewicht, Körpermaße und eine Schrittzahl pro Tag sowie die Workouts anderer Apps, mit deinem Konto. In {{store}} wird nur geschrieben, wenn du das Speichern von Workouts einschaltest. Du kannst die Verbindung in den Einstellungen trennen.",
       "usedTitle": "Wofür",
-      "used": "Für Puls und Kalorien deiner Trainings, für Gewicht, Schritte und andere Trainings in deinem Fortschritt und für Bite, wenn du KI erlaubt hast.",
+      "used": "Für Puls und Kalorien deiner Trainings, für Gewicht, Körpermaße, Schritte und andere Trainings in deinem Fortschritt und für Bite, wenn du KI erlaubt hast.",
       "agreement": "Wenn du fortfährst, erlaubst du Benchbite, diese Gesundheitsdaten für diese Zwecke zu verarbeiten.",
       "continue": "Weiter",
       "next": {
@@ -2897,6 +2901,16 @@
         "title": "Dein Gewicht",
         "body": "Von deiner Waage oder aus anderen Apps",
         "bringIn": "Mein Gewicht übernehmen"
+      },
+      "measurements": {
+        "title": "Dein Körperfett und deine Taille",
+        "body": "Von deiner Waage oder aus anderen Apps",
+        "bringIn": "Mein Körperfett und meine Taille übernehmen"
+      },
+      "bodyFat": {
+        "title": "Dein Körperfett",
+        "body": "Von deiner Waage oder aus anderen Apps",
+        "bringIn": "Mein Körperfett übernehmen"
       },
       "steps": {
         "title": "Deine Schritte am Tag",
@@ -3118,6 +3132,9 @@
     "lastLogged": "Zuletzt eingetragen am {{date}}",
     "notLogged": "Noch nicht eingetragen",
     "estimated": "geschätzt",
+    "fromHealth": "Aus {{store}}",
+    "fromToday": "Heute, von {{source}}",
+    "fromOn": "{{date}}, von {{source}}",
     "estimatedTag": "Geschätzt",
     "entered": "Eingetragen",
     "down": "{{value}} weniger als beim ersten Mal",
@@ -3161,6 +3178,7 @@
     "howEstimatedNoSex": "Das Körperfett lässt sich mit der Formel der U.S. Navy aus Taille, Hals und Größe schätzen, die sich für Frauen und Männer unterscheidet. Da du dein Geschlecht nicht angeben möchtest, wird nur gezeigt, was du einträgst.",
     "entries": "Einträge",
     "entriesNote": "Tipp auf einen Eintrag, um ihn zu korrigieren oder zu löschen.",
+    "entriesNoteFromHealth": "Tipp auf einen Eintrag, um ihn zu korrigieren oder zu löschen. Was du korrigierst, bleibt so, wie du es eingetragen hast.",
     "editHint": "Öffnet den Eintrag zum Korrigieren oder Löschen",
     "delete": "Löschen"
   }

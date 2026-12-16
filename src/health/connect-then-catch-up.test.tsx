@@ -85,7 +85,7 @@ it('records the consent before the system asks', async () => {
   await waitFor(() => expect(requestAccess).toHaveBeenCalled());
   expect(supabase.rpc).toHaveBeenCalledWith(
     'give_health_app_consent',
-    expect.objectContaining({ consent_version: '2026-12-15' }),
+    expect.objectContaining({ consent_version: '2026-12-16' }),
   );
   const [given] = jest.mocked(supabase.rpc).mock.invocationCallOrder;
   const [asked] = jest.mocked(requestAccess).mock.invocationCallOrder;
