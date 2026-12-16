@@ -21,8 +21,8 @@ fat, and no waist (#918).
   changes it: the app writes the rows directly, and so do its older builds, which cannot be made to
   send the mark (ADR 0157); Bite's cards and an assistant's writes count as the user's too. Only
   the import says, for its own writes, that they are the store's. So a value the user corrects stays
-  theirs; one they delete comes back with the next read while it is within the 30 days, as a
-  weight does.
+  theirs. A value from the store is corrected but not deleted in the app: deleted, it would come
+  back with the next read while it is within the 30 days, as the store still holds it.
 - **Body fat on a day:** entered, else from the store, else the U.S. Navy estimate (ADR 0222). An
   entered or a store's value is a row, which wins over the estimate already.
 - **In the app:** a value from the store is marked with the small heart the weight card uses, and

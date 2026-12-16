@@ -40,6 +40,7 @@ jest.mock('./health-app-consent', () => ({
 jest.mock('./health', () => ({
   healthStore: 'appleHealth',
   healthAvailability: jest.fn(),
+  healthMeasurementsAllowed: jest.fn(() => Promise.resolve(true)),
   healthStepsAllowed: jest.fn(),
   healthStillAllowed: jest.fn(),
   healthWeightAllowed: jest.fn(),
@@ -80,6 +81,7 @@ it('says what connecting adds, and asks before the system does', async () => {
   expect(screen.getByText('Heart rate')).toBeOnTheScreen();
   expect(screen.getByText('Active calories')).toBeOnTheScreen();
   expect(screen.getByText('Weight')).toBeOnTheScreen();
+  expect(screen.getByText('Body fat and waist')).toBeOnTheScreen();
   expect(screen.getByText('Used for')).toBeOnTheScreen();
   expect(
     screen.getByText(
@@ -101,6 +103,7 @@ it('connects once the system allowed it', async () => {
   expect(await screen.findByText('Connected')).toBeOnTheScreen();
   expect(isHealthConnected()).toBe(true);
   expect(readSync('weight')).toBe('on');
+  expect(readSync('measurements')).toBe('on');
   expect(readSync('steps')).toBe('on');
 });
 

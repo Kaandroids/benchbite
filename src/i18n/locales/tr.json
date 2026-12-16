@@ -374,9 +374,6 @@
     "none": "Henüz kilo girmedin.",
     "loggedToday": "Bugün girildi",
     "loggedOn": "{{date}} tarihinde girildi",
-    "fromToday": "Bugün, {{source}} üzerinden",
-    "fromOn": "{{date}}, {{source}} üzerinden",
-    "healthApp": "sağlık uygulaman",
     "saveError": "Kilonu kaydedemedik. Bağlantını kontrol edip tekrar dene.",
     "decrease": "Kiloyu azalt",
     "increase": "Kiloyu artır",
@@ -2796,6 +2793,9 @@
   "health": {
     "appleHealth": "Apple Health",
     "healthConnect": "Health Connect",
+    "healthApp": "sağlık uygulaman",
+    "fromToday": "Bugün, {{source}} üzerinden",
+    "fromOn": "{{date}}, {{source}} üzerinden",
     "connected": "Bağlı",
     "notConnected": "Bağlı değil",
     "rowHint": "Bağlayacağın ya da bağlantıyı keseceğin yeri açar",
@@ -2813,11 +2813,15 @@
       "caloriesWhen": "antrenman sırasında",
       "weight": "Kilo",
       "weightWhen": "günde bir, son 30 günden itibaren",
+      "measurements": "Vücut yağı ve bel",
+      "measurementsWhen": "her birinden günde bir, son 30 günden itibaren",
+      "bodyFat": "Vücut yağı",
+      "bodyFatWhen": "günde bir, son 30 günden itibaren",
       "steps": "Adımlar",
       "stepsWhen": "her gün için bir toplam",
-      "keeps": "Her antrenmanın ortalama ve en yüksek nabzını ve kalorisini, günde bir kilo ve adım sayısını ve diğer uygulamaların kaydettiği antrenmanları hesabınla birlikte saklar. {{store}} içine yalnızca antrenmanları kaydetmeyi açarsan yazar. Bağlantıyı Ayarlar’dan kesebilirsin.",
+      "keeps": "Her antrenmanın ortalama ve en yüksek nabzını ve kalorisini, günde bir kilo, vücut ölçüleri ve adım sayısını ve diğer uygulamaların kaydettiği antrenmanları hesabınla birlikte saklar. {{store}} içine yalnızca antrenmanları kaydetmeyi açarsan yazar. Bağlantıyı Ayarlar’dan kesebilirsin.",
       "usedTitle": "Ne için",
-      "used": "Antrenmanlarının nabzı ve kalorisi, ilerlemendeki kilon, adımların ve diğer antrenmanların için, yapay zekâya izin verdiysen Bite için de.",
+      "used": "Antrenmanlarının nabzı ve kalorisi, ilerlemendeki kilon, vücut ölçülerin, adımların ve diğer antrenmanların için, yapay zekâya izin verdiysen Bite için de.",
       "agreement": "Devam ederek Benchbite’ın bu sağlık verilerini bu amaçlarla işlemesine izin verirsin.",
       "continue": "Devam",
       "next": {
@@ -2897,6 +2901,16 @@
         "title": "Kilon",
         "body": "Tartından ya da başka uygulamalardan",
         "bringIn": "Kilomu getir"
+      },
+      "measurements": {
+        "title": "Vücut yağın ve belin",
+        "body": "Tartından ya da başka uygulamalardan",
+        "bringIn": "Vücut yağımı ve belimi getir"
+      },
+      "bodyFat": {
+        "title": "Vücut yağın",
+        "body": "Tartından ya da başka uygulamalardan",
+        "bringIn": "Vücut yağımı getir"
       },
       "steps": {
         "title": "Günlük adımların",
@@ -3118,6 +3132,7 @@
     "lastLogged": "Son kayıt: {{date}}",
     "notLogged": "Henüz kaydedilmedi",
     "estimated": "tahmini",
+    "fromHealth": "{{store}} üzerinden",
     "estimatedTag": "Tahmini",
     "entered": "Girilen",
     "down": "ilk kayda göre {{value}} az",
@@ -3161,6 +3176,7 @@
     "howEstimatedNoSex": "Vücut yağı, kadınlar ve erkekler için farklı olan ABD Donanması formülüyle bel, boyun ve boydan tahmin edilebilir. Cinsiyetini belirtmek istemediğin için yalnızca girdiklerin gösterilir.",
     "entries": "Kayıtlar",
     "entriesNote": "Düzeltmek ya da silmek için bir kayda dokun.",
+    "entriesNoteFromHealth": "Düzeltmek için bir kayda, silmek için kendi girdiğin bir kayda dokun. Düzelttiğin bir kayıt girdiğin gibi kalır.",
     "editHint": "Kaydı düzeltmek ya da silmek için açar",
     "delete": "Sil"
   }

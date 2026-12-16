@@ -35,7 +35,7 @@ export function useHealthConnected(): boolean {
  * What is read from the store apart from the heart rate and calories of Benchbite's workouts, each
  * asked for on its own (ADR 0100, 0103, 0106).
  */
-export const HEALTH_READS = ['weight', 'steps', 'workouts'] as const;
+export const HEALTH_READS = ['weight', 'measurements', 'steps', 'workouts'] as const;
 export type HealthRead = (typeof HEALTH_READS)[number];
 
 /**

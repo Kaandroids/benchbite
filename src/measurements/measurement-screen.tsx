@@ -16,6 +16,7 @@ import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Tag } from '@/components/ui/tag';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
 import { useNumberFormat } from '@/i18n/units';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
@@ -50,8 +51,9 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
   const { format: formatNumber } = useNumberFormat();
   const monthDay = useMonthDayFormat(new Date());
   const longDate = useDateFormat('medium');
+  const sourceName = useSourceName();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
-  const [editing, setEditing] = useState<{ measuredOn: string; value: number } | null>(null);
+  const [editing, setEditing] = useState<EditedEntry | null>(null);
   const title = t(`measurements.kinds.${kind}`);
 
   if (!allLoaded([measurements, bodyFat])) {
@@ -93,6 +95,21 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
           </Text>
           {latest.estimated ? <Tag label={t('measurements.estimatedTag')} tone="info" /> : null}
         </View>
+        {latest.fromHealth ? (
+          // Taken from the health store (#918, ADR 0224): where it came from, as on the weight card.
+          <View style={[styles.row, { gap: spacing.xs }]}>
+            <Icon name="heart" size={14} color="snack" />
+            <Text variant="caption" color="textMuted">
+              {t(
+                latest.measuredOn === toIsoDate(new Date()) ? 'health.fromToday' : 'health.fromOn',
+                {
+                  date: monthDay(fromIsoDate(latest.measuredOn)),
+                  source: sourceName(latest.source),
+                },
+              )}
+            </Text>
+          </View>
+        ) : null}
         {change !== null && change !== 0 ? (
           <View style={[styles.row, { gap: spacing.xs }]}>
             <Icon name={change < 0 ? 'arrowDown' : 'arrowUp'} size={14} color="textMuted" />
@@ -146,6 +163,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
 
       <Entries
         series={series}
+        source={(entry) => sourceName(entry.source)}
         format={(value) => format.withUnit(kind, value)}
         date={(iso) => longDate(fromIsoDate(iso))}
         onEdit={setEditing}
@@ -179,17 +197,23 @@ function Legend() {
   );
 }
 
-/** Every entry, newest first; one entered opens to be corrected or deleted, an estimate does not. */
+/**
+ * Every entry, newest first, with where one from the health store came from; one kept opens to be
+ * corrected or deleted, an estimate does not.
+ */
 function Entries({
   series,
+  source,
   format,
   date,
   onEdit,
 }: {
   series: Series;
+  /** The app or scale an entry from the health store came from, in words. */
+  source: (entry: Series[number]) => string;
   format: (value: number) => string;
   date: (iso: string) => string;
-  onEdit: (entry: { measuredOn: string; value: number }) => void;
+  onEdit: (entry: EditedEntry) => void;
 }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
@@ -202,14 +226,24 @@ function Entries({
         {[...series].reverse().map((entry) => {
           const content = (
             <>
-              <Text variant="bodyStrong" style={styles.flex}>
-                {date(entry.measuredOn)}
-                {entry.estimated ? (
-                  <Text variant="captionStrong" color="textMuted">
-                    {` ${t('measurements.estimated')}`}
-                  </Text>
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">
+                  {date(entry.measuredOn)}
+                  {entry.estimated ? (
+                    <Text variant="captionStrong" color="textMuted">
+                      {` ${t('measurements.estimated')}`}
+                    </Text>
+                  ) : null}
+                </Text>
+                {entry.fromHealth ? (
+                  <View style={[styles.row, { gap: spacing.xs }]}>
+                    <Icon name="heart" size={11} color="snack" />
+                    <Text variant="caption" color="textMuted">
+                      {source(entry)}
+                    </Text>
+                  </View>
                 ) : null}
-              </Text>
+              </View>
               <Text variant="label">{format(entry.value)}</Text>
               {entry.estimated ? null : <Icon name="forward" size={14} color="placeholder" />}
             </>
@@ -237,20 +271,30 @@ function Entries({
         })}
       </View>
       <Text variant="caption" color="textMuted">
-        {t('measurements.entriesNote')}
+        {t(
+          series.some((entry) => entry.fromHealth)
+            ? 'measurements.entriesNoteFromHealth'
+            : 'measurements.entriesNote',
+        )}
       </Text>
     </Card>
   );
 }
 
-/** Corrects one entered measurement, or deletes it. */
+/** An entry opened to be corrected, and whether the health store gave it. */
+type EditedEntry = { measuredOn: string; value: number; fromHealth: boolean };
+
+/**
+ * Corrects one kept measurement, or deletes one the user logged. One from the health store is only
+ * corrected: deleted, the next read would bring it back (ADR 0224), while a correction stays.
+ */
 function EditMeasurementSheet({
   kind,
   entry,
   onClose,
 }: {
   kind: MeasurementKind;
-  entry: { measuredOn: string; value: number };
+  entry: EditedEntry;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -325,17 +369,19 @@ function EditMeasurementSheet({
         <Text color="danger">{t('measurements.saveError')}</Text>
       ) : null}
       <Button label={t('measurements.save')} loading={correct.isPending} onPress={save} />
-      <TextLink
-        label={t('measurements.delete')}
-        tone="danger"
-        disabled={remove.isPending}
-        onPress={() => {
-          remove
-            .mutateAsync({ kind, measuredOn: entry.measuredOn })
-            .then(onClose)
-            .catch(() => {});
-        }}
-      />
+      {entry.fromHealth ? null : (
+        <TextLink
+          label={t('measurements.delete')}
+          tone="danger"
+          disabled={remove.isPending}
+          onPress={() => {
+            remove
+              .mutateAsync({ kind, measuredOn: entry.measuredOn })
+              .then(onClose)
+              .catch(() => {});
+          }}
+        />
+      )}
     </Sheet>
   );
 }

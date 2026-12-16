@@ -6,6 +6,7 @@ import {
   type HealthAvailability,
   type HealthStore,
   type KeptFigures,
+  type MeasurementReading,
   type OutsideWorkout,
   type StepDay,
   type StoredWorkouts,
@@ -42,6 +43,16 @@ export const requestWeightAccess = (): Promise<boolean> => Promise.resolve(false
 
 /** The weighings since a time, in no set order. */
 export const weightsSince = (_from: Date): Promise<WeightReading[]> => Promise.resolve([]);
+
+/** Whether body measurements may be read, where the system says so. */
+export const measurementsAllowed = (): Promise<boolean> => Promise.resolve(false);
+
+/** Asks for body measurements alone, for a user who connected before they were read; whether allowed. */
+export const requestMeasurementsAccess = (): Promise<boolean> => Promise.resolve(false);
+
+/** The body fat and waist measured since a time, in no set order. */
+export const measurementsSince = (_from: Date): Promise<MeasurementReading[]> =>
+  Promise.resolve([]);
 
 /** Whether steps may be read, where the system says so. */
 export const stepsAllowed = (): Promise<boolean> => Promise.resolve(false);

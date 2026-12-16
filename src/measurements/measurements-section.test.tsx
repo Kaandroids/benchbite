@@ -43,9 +43,9 @@ function mockMeasurements(data: Measurement[] | undefined, heightUnit: 'cm' | 'f
 }
 
 const MEASURED: Measurement[] = [
-  { kind: 'waist', measuredOn: '2026-09-14', value: 86 },
-  { kind: 'neck', measuredOn: '2026-09-14', value: 38 },
-  { kind: 'waist', measuredOn: '2026-12-13', value: 82.5 },
+  { kind: 'waist', measuredOn: '2026-09-14', value: 86, fromHealth: false, source: null },
+  { kind: 'neck', measuredOn: '2026-09-14', value: 38, fromHealth: false, source: null },
+  { kind: 'waist', measuredOn: '2026-12-13', value: 82.5, fromHealth: false, source: null },
 ];
 
 beforeEach(() => {
@@ -164,5 +164,27 @@ describe('logging', () => {
     await openLog();
     expect(screen.getByText('Last: 82.5 cm, December 13')).toBeOnTheScreen();
     expect(screen.getByText('Estimate now: 14.1 %')).toBeOnTheScreen();
+  });
+});
+
+describe('MeasurementsSection with the health store', () => {
+  it('marks a value the store gave with a heart, and says what it means', async () => {
+    mockMeasurements([
+      ...MEASURED,
+      { kind: 'waist', measuredOn: '2026-12-15', value: 82, fromHealth: true, source: 'Withings' },
+    ]);
+    await render(<MeasurementsSection />);
+    expect(
+      screen.getByRole('button', {
+        name: 'Waist, 82 cm, From your health app, down 4 since the first',
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('From your health app')).toBeOnTheScreen();
+  });
+
+  it('says nothing of the store when no value came from it', async () => {
+    mockMeasurements(MEASURED);
+    await render(<MeasurementsSection />);
+    expect(screen.queryByText('From your health app')).toBeNull();
   });
 });

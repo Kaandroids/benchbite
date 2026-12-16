@@ -34,6 +34,20 @@ export const NO_WORKOUT_STATS: WorkoutStats = {
 /** A weighing the store holds: when, how much, and the app or scale that measured it. */
 export type WeightReading = { at: Date; weightKg: number; source: string | null };
 
+/** The body measurements the store holds (#918, ADR 0224): body fat, and waist on iOS alone. */
+export type StoreMeasurementKind = 'body_fat' | 'waist';
+
+/**
+ * A body measurement the store holds: when, which, its value in percent for body fat and in
+ * centimetres for the waist, and the app or scale that measured it.
+ */
+export type MeasurementReading = {
+  at: Date;
+  kind: StoreMeasurementKind;
+  value: number;
+  source: string | null;
+};
+
 /** The steps the store counted on a day, as YYYY-MM-DD by the phone's clock. */
 export type StepDay = { day: string; steps: number };
 

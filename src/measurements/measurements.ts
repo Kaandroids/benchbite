@@ -10,8 +10,17 @@ import { supabase } from '@/lib/supabase';
 
 export type MeasurementKind = Database['public']['Enums']['body_measurement'];
 
-/** A measurement as kept: its kind, its day (YYYY-MM-DD) and its value in cm or percent. */
-export type Measurement = { kind: MeasurementKind; measuredOn: string; value: number };
+/**
+ * A measurement as kept: its kind, its day (YYYY-MM-DD), its value in cm or percent, and whether the
+ * health store gave it, with the app or scale that measured it (#918, ADR 0224).
+ */
+export type Measurement = {
+  kind: MeasurementKind;
+  measuredOn: string;
+  value: number;
+  fromHealth: boolean;
+  source: string | null;
+};
 
 /** Every kind of measurement, in the order of the database's enum, which lists them (#916, ADR 0222). */
 export const MEASUREMENT_KINDS: readonly MeasurementKind[] =
@@ -32,25 +41,43 @@ export function useMeasurements() {
     queryFn: async (): Promise<Measurement[]> => {
       const { data, error } = await supabase
         .from('body_measurements')
-        .select('kind, measured_on, value')
+        .select('kind, measured_on, value, from_health, source')
         .order('measured_on');
       if (error) {
         throw error;
       }
-      return data.map((row) => ({ kind: row.kind, measuredOn: row.measured_on, value: row.value }));
+      return data.map((row) => ({
+        kind: row.kind,
+        measuredOn: row.measured_on,
+        value: row.value,
+        fromHealth: row.from_health,
+        source: row.source,
+      }));
     },
   });
 }
 
-/** One kind's measurements, oldest first, as a day's body fat for body fat, estimated or not. */
-export type Series = { measuredOn: string; value: number; estimated: boolean }[];
+/**
+ * One kind's measurements, oldest first, as a day's body fat for body fat, estimated or not; each
+ * with whether the health store gave it, and from which app or scale.
+ */
+export type Series = {
+  measuredOn: string;
+  value: number;
+  estimated: boolean;
+  fromHealth: boolean;
+  source: string | null;
+}[];
 
 /**
  * The user's body fat on each day, entered or else estimated, as the database works it out for the
  * app, Bite and the connector alike (body_fat_days(), ADR 0223); and whether it estimates any,
  * which it does not without the sex.
  */
-export type BodyFat = { days: Series; estimates: boolean };
+export type BodyFat = {
+  days: { measuredOn: string; value: number; estimated: boolean }[];
+  estimates: boolean;
+};
 
 /** Every day's body fat of the signed-in user, oldest first, and whether any is estimated. */
 export function useBodyFat() {
@@ -85,19 +112,29 @@ export function useBodyFat() {
 
 /**
  * The measurements of one kind, oldest first. Body fat takes its days from `bodyFat`, estimated
- * ones too; until they load, only the ones entered.
+ * ones too, and where an entered one came from from the measurements; until they load, only the
+ * ones kept.
  */
 export function seriesOf(
   kind: MeasurementKind,
   measurements: readonly Measurement[],
   bodyFat: BodyFat | null,
 ): Series {
+  const kept = measurements.filter((measurement) => measurement.kind === kind);
   if (kind === 'body_fat' && bodyFat) {
-    return bodyFat.days;
+    const byDay = new Map(kept.map((measurement) => [measurement.measuredOn, measurement]));
+    return bodyFat.days.map((day) => {
+      const row = day.estimated ? undefined : byDay.get(day.measuredOn);
+      return { ...day, fromHealth: row?.fromHealth ?? false, source: row?.source ?? null };
+    });
   }
-  return measurements
-    .filter((measurement) => measurement.kind === kind)
-    .map(({ measuredOn, value }) => ({ measuredOn, value, estimated: false }));
+  return kept.map(({ measuredOn, value, fromHealth, source }) => ({
+    measuredOn,
+    value,
+    estimated: false,
+    fromHealth,
+    source,
+  }));
 }
 
 /** How much a series changed from its first value to its last, or null with fewer than two. */

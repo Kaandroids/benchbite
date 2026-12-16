@@ -9,6 +9,7 @@ import { closeThen } from '@/components/ui/sheet';
 import { PillButton } from '@/components/ui/pill-button';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, useMonthDayFormat } from '@/i18n/dates';
 import { SourcesLink } from '@/sources/sources-link';
 import { useTheme } from '@/theme';
@@ -72,6 +73,9 @@ export function MeasurementsSection() {
   const shown = useShownKinds();
   const format = useMeasurementFormat();
   const monthDay = useMonthDayFormat();
+  const sourceName = useSourceName();
+  // What the heart beside a value from the health store means (#918, ADR 0224).
+  const fromHealthLabel = t('measurements.fromHealth', { store: sourceName(null) });
   const [sheet, setSheet] = useState<'log' | 'choose' | null>(null);
   const close = () => setSheet(null);
 
@@ -140,11 +144,20 @@ export function MeasurementsSection() {
               kind={kind}
               value={latest ? format.withUnit(kind, latest.value) : null}
               estimated={latest?.estimated ?? false}
+              fromHealthLabel={latest?.fromHealth ? fromHealthLabel : null}
               change={change}
               formatChange={(value) => format.number(kind, Math.abs(value))}
             />
           ))}
         </View>
+        {rows.some(({ latest }) => latest?.fromHealth) ? (
+          <View style={[styles.row, { gap: spacing.xs }]}>
+            <Icon name="heart" size={12} color="snack" />
+            <Text variant="caption" color="textMuted">
+              {fromHealthLabel}
+            </Text>
+          </View>
+        ) : null}
         {shown.includes('body_fat') ? <SourcesLink /> : null}
       </>
     );
@@ -177,12 +190,21 @@ type MeasurementRowProps = {
   /** The latest value with its unit, or null before the first. */
   value: string | null;
   estimated: boolean;
+  /** Where the latest value came from, when the health store gave it, which a heart marks. */
+  fromHealthLabel: string | null;
   /** The change since the first, in centimetres or percent; null before a second. */
   change: number | null;
   formatChange: (value: number) => string;
 };
 
-function MeasurementRow({ kind, value, estimated, change, formatChange }: MeasurementRowProps) {
+function MeasurementRow({
+  kind,
+  value,
+  estimated,
+  fromHealthLabel,
+  change,
+  formatChange,
+}: MeasurementRowProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const name = t(`measurements.kinds.${kind}`);
@@ -195,6 +217,7 @@ function MeasurementRow({ kind, value, estimated, change, formatChange }: Measur
         name,
         value ?? t('measurements.notLogged'),
         estimated ? t('measurements.estimated') : null,
+        fromHealthLabel,
         changed !== null
           ? t(changed < 0 ? 'measurements.down' : 'measurements.up', {
               value: formatChange(changed),
@@ -210,14 +233,17 @@ function MeasurementRow({ kind, value, estimated, change, formatChange }: Measur
         { gap: spacing.sm, borderTopColor: colors.track, opacity: pressed ? 0.6 : 1 },
       ]}
     >
-      <Text variant="bodyStrong" style={styles.flex}>
-        {name}
-        {estimated ? (
-          <Text variant="captionStrong" color="textMuted">
-            {` ${t('measurements.estimated')}`}
-          </Text>
-        ) : null}
-      </Text>
+      <View style={[styles.row, styles.flex, { gap: spacing.xs }]}>
+        <Text variant="bodyStrong">
+          {name}
+          {estimated ? (
+            <Text variant="captionStrong" color="textMuted">
+              {` ${t('measurements.estimated')}`}
+            </Text>
+          ) : null}
+        </Text>
+        {fromHealthLabel ? <Icon name="heart" size={13} color="snack" /> : null}
+      </View>
       {changed !== null ? (
         <View style={[styles.row, { gap: 2 }]}>
           <Icon name={changed < 0 ? 'arrowDown' : 'arrowUp'} size={12} color="textMuted" />
