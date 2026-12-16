@@ -86,13 +86,15 @@ jest.mock('react-native-health-connect', () => ({
 beforeEach(() => jest.clearAllMocks());
 
 describe('Apple Health', () => {
-  it('asks to read heart rate, active energy, body mass, steps and workouts, and nothing to write', async () => {
+  it('asks to read heart rate, active energy, body mass, body fat, waist, steps and workouts, and nothing to write', async () => {
     expect(await ios.requestAccess()).toBe(true);
     expect(requestAuthorization).toHaveBeenCalledWith({
       toRead: [
         'HKQuantityTypeIdentifierHeartRate',
         'HKQuantityTypeIdentifierActiveEnergyBurned',
         'HKQuantityTypeIdentifierBodyMass',
+        'HKQuantityTypeIdentifierBodyFatPercentage',
+        'HKQuantityTypeIdentifierWaistCircumference',
         'HKQuantityTypeIdentifierStepCount',
         'HKWorkoutTypeIdentifier',
       ],
@@ -120,6 +122,42 @@ describe('Apple Health', () => {
     expect(queryQuantitySamples).toHaveBeenCalledWith(
       'HKQuantityTypeIdentifierBodyMass',
       expect.objectContaining({ unit: 'kg', filter: { date: { startDate: FROM } } }),
+    );
+  });
+
+  it('asks for body fat and waist alone, for a connection made before they were read', async () => {
+    expect(await ios.requestMeasurementsAccess()).toBe(true);
+    expect(requestAuthorization).toHaveBeenCalledWith({
+      toRead: [
+        'HKQuantityTypeIdentifierBodyFatPercentage',
+        'HKQuantityTypeIdentifierWaistCircumference',
+      ],
+    });
+  });
+
+  it('reads body fat in percent and the waist in centimetres, with the app that wrote them', async () => {
+    const at = new Date('2026-12-16T06:12:00Z');
+    jest
+      .mocked(queryQuantitySamples)
+      .mockImplementation(((type: string) =>
+        Promise.resolve(
+          type === 'HKQuantityTypeIdentifierBodyFatPercentage'
+            ? [{ startDate: at, quantity: 0.176, sourceRevision: { source: { name: 'Withings' } } }]
+            : [{ startDate: at, quantity: 82.4, sourceRevision: { source: { name: '' } } }],
+        )) as never);
+
+    const read = await ios.measurementsSince(FROM);
+    expect(read).toEqual([
+      { at, kind: 'body_fat', value: expect.closeTo(17.6), source: 'Withings' },
+      { at, kind: 'waist', value: 82.4, source: null },
+    ]);
+    expect(queryQuantitySamples).toHaveBeenCalledWith(
+      'HKQuantityTypeIdentifierBodyFatPercentage',
+      expect.objectContaining({ unit: '%', filter: { date: { startDate: FROM } } }),
+    );
+    expect(queryQuantitySamples).toHaveBeenCalledWith(
+      'HKQuantityTypeIdentifierWaistCircumference',
+      expect.objectContaining({ unit: 'cm', filter: { date: { startDate: FROM } } }),
     );
   });
 });
@@ -213,7 +251,7 @@ describe('Health Connect', () => {
     }
   });
 
-  it('asks for its five types, and counts as allowed with heart rate', async () => {
+  it('asks for its six types, and counts as allowed with heart rate', async () => {
     jest
       .mocked(getGrantedPermissions)
       .mockResolvedValue([{ accessType: 'read', recordType: 'ActiveCaloriesBurned' }]);
@@ -222,6 +260,7 @@ describe('Health Connect', () => {
       { accessType: 'read', recordType: 'HeartRate' },
       { accessType: 'read', recordType: 'ActiveCaloriesBurned' },
       { accessType: 'read', recordType: 'Weight' },
+      { accessType: 'read', recordType: 'BodyFat' },
       { accessType: 'read', recordType: 'Steps' },
       { accessType: 'read', recordType: 'ExerciseSession' },
     ]);
@@ -262,6 +301,38 @@ describe('Health Connect', () => {
     expect(await android.weightsSince(FROM)).toEqual([
       { at: new Date('2026-11-08T06:12:00Z'), weightKg: 84.4, source: 'Zepp' },
     ]);
+  });
+
+  it('asks for body fat alone, as Health Connect has no waist', async () => {
+    jest.mocked(getGrantedPermissions).mockResolvedValue([]);
+    expect(await android.requestMeasurementsAccess()).toBe(false);
+    expect(requestPermission).toHaveBeenCalledWith([{ accessType: 'read', recordType: 'BodyFat' }]);
+  });
+
+  it('reads body fat in percent, with the app that wrote it', async () => {
+    jest
+      .mocked(getGrantedPermissions)
+      .mockResolvedValue([{ accessType: 'read', recordType: 'BodyFat' }]);
+    jest.mocked(readRecords).mockResolvedValue({
+      records: [
+        {
+          time: '2026-12-16T06:12:00Z',
+          percentage: 17.6,
+          metadata: { dataOrigin: 'com.huami.watch.hmwatchmanager' },
+        },
+      ],
+    } as never);
+
+    expect(await android.measurementsSince(FROM)).toEqual([
+      { at: new Date('2026-12-16T06:12:00Z'), kind: 'body_fat', value: 17.6, source: 'Zepp' },
+    ]);
+    expect(readRecords).toHaveBeenCalledWith('BodyFat', expect.anything());
+  });
+
+  it('reads no body fat when it may not be read', async () => {
+    jest.mocked(getGrantedPermissions).mockResolvedValue([]);
+    expect(await android.measurementsSince(FROM)).toEqual([]);
+    expect(readRecords).not.toHaveBeenCalled();
   });
 
   it('reads no weight when it may not be read', async () => {

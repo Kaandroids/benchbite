@@ -34,6 +34,7 @@ import {
   type HealthAvailability,
   type HealthStore,
   type KeptFigures,
+  type MeasurementReading,
   type OutsideWorkout,
   type StepDay,
   type StoredWorkouts,
@@ -47,6 +48,7 @@ const PERMISSIONS = [
   { accessType: 'read', recordType: 'HeartRate' },
   { accessType: 'read', recordType: 'ActiveCaloriesBurned' },
   { accessType: 'read', recordType: 'Weight' },
+  { accessType: 'read', recordType: 'BodyFat' },
   { accessType: 'read', recordType: 'Steps' },
   { accessType: 'read', recordType: 'ExerciseSession' },
 ] as const;
@@ -187,6 +189,31 @@ export async function weightsSince(from: Date): Promise<WeightReading[]> {
   return records.map((record) => ({
     at: new Date(record.time),
     weightKg: record.weight.inKilograms,
+    source: sourceName(record.metadata?.dataOrigin),
+  }));
+}
+
+export const measurementsAllowed = () => allowedToRead('BodyFat');
+
+export async function requestMeasurementsAccess(): Promise<boolean> {
+  if (!(await initialize())) return false;
+  await requestPermission([{ accessType: 'read', recordType: 'BodyFat' }]);
+  return measurementsAllowed();
+}
+
+// Health Connect has body fat, in percent, and no waist.
+export async function measurementsSince(from: Date): Promise<MeasurementReading[]> {
+  if (!(await initialize()) || !(await measurementsAllowed())) return [];
+  const { records } = await readRecords('BodyFat', {
+    timeRangeFilter: { operator: 'after', startTime: from.toISOString() },
+    // Newest first, so a page that cannot hold them all leaves out the oldest.
+    ascendingOrder: false,
+    pageSize: 1000,
+  });
+  return records.map((record) => ({
+    at: new Date(record.time),
+    kind: 'body_fat' as const,
+    value: record.percentage,
     source: sourceName(record.metadata?.dataOrigin),
   }));
 }

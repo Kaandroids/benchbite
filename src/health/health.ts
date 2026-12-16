@@ -4,6 +4,8 @@
 export {
   availability as healthAvailability,
   installStore as installHealthStore,
+  measurementsAllowed as healthMeasurementsAllowed,
+  requestMeasurementsAccess as requestHealthMeasurementsAccess,
   requestStepsAccess as requestHealthStepsAccess,
   requestWeightAccess as requestHealthWeightAccess,
   requestWorkoutsAccess as requestHealthWorkoutsAccess,
@@ -19,6 +21,7 @@ export {
 export type {
   HealthAvailability,
   HealthStore,
+  MeasurementReading,
   StepDay,
   WeightReading,
   WorkoutStats,

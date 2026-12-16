@@ -33,6 +33,7 @@ import {
   type HealthAvailability,
   type HealthStore,
   type KeptFigures,
+  type MeasurementReading,
   type OutsideWorkout,
   type StepDay,
   type StoredWorkouts,
@@ -44,9 +45,11 @@ import {
 const HEART_RATE = 'HKQuantityTypeIdentifierHeartRate';
 const ACTIVE_ENERGY = 'HKQuantityTypeIdentifierActiveEnergyBurned';
 const BODY_MASS = 'HKQuantityTypeIdentifierBodyMass';
+const BODY_FAT = 'HKQuantityTypeIdentifierBodyFatPercentage';
+const WAIST = 'HKQuantityTypeIdentifierWaistCircumference';
 const STEP_COUNT = 'HKQuantityTypeIdentifierStepCount';
 const WORKOUT = 'HKWorkoutTypeIdentifier';
-const READS = [HEART_RATE, ACTIVE_ENERGY, BODY_MASS, STEP_COUNT, WORKOUT] as const;
+const READS = [HEART_RATE, ACTIVE_ENERGY, BODY_MASS, BODY_FAT, WAIST, STEP_COUNT, WORKOUT] as const;
 
 /** The metadata a saved workout and its calories are known by, and the calories it was saved with. */
 const EXTERNAL_ID = 'HKExternalUUID';
@@ -135,6 +138,36 @@ export async function weightsSince(from: Date): Promise<WeightReading[]> {
     weightKg: sample.quantity,
     source: sample.sourceRevision.source.name || null,
   }));
+}
+
+export const measurementsAllowed = (): Promise<boolean> => Promise.resolve(true);
+
+export async function requestMeasurementsAccess(): Promise<boolean> {
+  await requestAuthorization({ toRead: [BODY_FAT, WAIST] });
+  return true;
+}
+
+// HealthKit gives a percentage as a fraction, 0.18 for 18 %.
+export async function measurementsSince(from: Date): Promise<MeasurementReading[]> {
+  const filter = { date: { startDate: from } };
+  const [bodyFat, waist] = await Promise.all([
+    queryQuantitySamples(BODY_FAT, { filter, unit: '%', ascending: true, limit: 0 }),
+    queryQuantitySamples(WAIST, { filter, unit: 'cm', ascending: true, limit: 0 }),
+  ]);
+  return [
+    ...bodyFat.map((sample) => ({
+      at: sample.startDate,
+      kind: 'body_fat' as const,
+      value: sample.quantity * 100,
+      source: sample.sourceRevision.source.name || null,
+    })),
+    ...waist.map((sample) => ({
+      at: sample.startDate,
+      kind: 'waist' as const,
+      value: sample.quantity,
+      source: sample.sourceRevision.source.name || null,
+    })),
+  ];
 }
 
 export const stepsAllowed = (): Promise<boolean> => Promise.resolve(true);
