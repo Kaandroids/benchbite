@@ -24,18 +24,18 @@ beforeEach(() => {
 });
 
 const measurements: Measurement[] = [
-  { kind: 'waist', measuredOn: '2026-11-01', value: 86 },
-  { kind: 'neck', measuredOn: '2026-11-01', value: 38 },
-  { kind: 'chest', measuredOn: '2026-11-01', value: 100 },
-  { kind: 'waist', measuredOn: '2026-12-13', value: 82.5 },
-  { kind: 'body_fat', measuredOn: '2026-11-20', value: 18.9 },
+  { kind: 'waist', measuredOn: '2026-11-01', value: 86, fromHealth: false, source: null },
+  { kind: 'neck', measuredOn: '2026-11-01', value: 38, fromHealth: false, source: null },
+  { kind: 'chest', measuredOn: '2026-11-01', value: 100, fromHealth: false, source: null },
+  { kind: 'waist', measuredOn: '2026-12-13', value: 82.5, fromHealth: false, source: null },
+  { kind: 'body_fat', measuredOn: '2026-11-20', value: 18.9, fromHealth: false, source: null },
 ];
 
 describe('seriesOf', () => {
   it('takes one kind’s measurements', () => {
     expect(seriesOf('waist', measurements, null)).toEqual([
-      { measuredOn: '2026-11-01', value: 86, estimated: false },
-      { measuredOn: '2026-12-13', value: 82.5, estimated: false },
+      { measuredOn: '2026-11-01', value: 86, estimated: false, fromHealth: false, source: null },
+      { measuredOn: '2026-12-13', value: 82.5, estimated: false, fromHealth: false, source: null },
     ]);
   });
 
@@ -44,12 +44,45 @@ describe('seriesOf', () => {
       { measuredOn: '2026-11-01', value: 16.9, estimated: true },
       { measuredOn: '2026-11-20', value: 18.9, estimated: false },
     ];
-    expect(seriesOf('body_fat', measurements, { days, estimates: true })).toBe(days);
+    expect(seriesOf('body_fat', measurements, { days, estimates: true })).toEqual([
+      { measuredOn: '2026-11-01', value: 16.9, estimated: true, fromHealth: false, source: null },
+      { measuredOn: '2026-11-20', value: 18.9, estimated: false, fromHealth: false, source: null },
+    ]);
+  });
+
+  it('marks the days the health store gave, with their source', () => {
+    const fromStore: Measurement[] = [
+      {
+        kind: 'body_fat',
+        measuredOn: '2026-12-15',
+        value: 17.6,
+        fromHealth: true,
+        source: 'Withings',
+      },
+      { kind: 'waist', measuredOn: '2026-12-15', value: 82, fromHealth: true, source: null },
+    ];
+    expect(
+      seriesOf('body_fat', fromStore, {
+        days: [{ measuredOn: '2026-12-15', value: 17.6, estimated: false }],
+        estimates: true,
+      }),
+    ).toEqual([
+      {
+        measuredOn: '2026-12-15',
+        value: 17.6,
+        estimated: false,
+        fromHealth: true,
+        source: 'Withings',
+      },
+    ]);
+    expect(seriesOf('waist', fromStore, null)).toEqual([
+      { measuredOn: '2026-12-15', value: 82, estimated: false, fromHealth: true, source: null },
+    ]);
   });
 
   it('keeps only the body fat entered until they load', () => {
     expect(seriesOf('body_fat', measurements, null)).toEqual([
-      { measuredOn: '2026-11-20', value: 18.9, estimated: false },
+      { measuredOn: '2026-11-20', value: 18.9, estimated: false, fromHealth: false, source: null },
     ]);
   });
 });

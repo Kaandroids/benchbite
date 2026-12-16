@@ -1,17 +1,20 @@
-// How each kind read from the store apart from Benchbite's workouts is read (ADR 0100, 0103, 0106):
-// whether the system lets it be read, asking for it alone, and taking it in. A new kind goes in
+// How each kind read from the store apart from Benchbite's workouts is read (ADR 0100, 0103, 0106,
+// 0224): whether the system lets it be read, asking for it alone, and taking it in. A new kind goes in
 // HEALTH_READS, here and in READ_LOOKS; the types name what is missing.
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { HealthRead } from './connection';
 import {
+  healthMeasurementsAllowed,
   healthStepsAllowed,
   healthWeightAllowed,
   healthWorkoutsAllowed,
+  requestHealthMeasurementsAccess,
   requestHealthStepsAccess,
   requestHealthWeightAccess,
   requestHealthWorkoutsAccess,
 } from './health';
+import { importHealthMeasurements } from './measurements-import';
 import { importOutsideWorkouts } from './outside-workouts-import';
 import { importHealthSteps } from './steps-import';
 import { importHealthWeights } from './weight-import';
@@ -30,6 +33,11 @@ export const READ_KINDS: Record<HealthRead, ReadKind> = {
     allowed: healthWeightAllowed,
     request: requestHealthWeightAccess,
     bringIn: importHealthWeights,
+  },
+  measurements: {
+    allowed: healthMeasurementsAllowed,
+    request: requestHealthMeasurementsAccess,
+    bringIn: importHealthMeasurements,
   },
   steps: {
     allowed: healthStepsAllowed,
