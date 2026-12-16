@@ -8,8 +8,9 @@ import { PlanRow } from '@/components/ui/plan-row';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
 
+import { healthStore } from './health';
+import { READ_LOOKS, readTexts } from './reads';
 import { useStoreName } from './use-store-name';
-import { READ_LOOKS } from './reads';
 import type { useReadAsk } from './use-read-ask';
 
 /**
@@ -30,6 +31,7 @@ export function ReadAskCard({
   const storeName = useStoreName();
   if (!asking) return null;
   const look = READ_LOOKS[kind];
+  const texts = readTexts(kind, healthStore);
 
   return (
     // The badge comes in with the card, so both are in one animated view.
@@ -40,14 +42,14 @@ export function ReadAskCard({
           color={look.color}
           background={look.background}
           caption={t('health.ask.from', { store: storeName })}
-          title={t(`health.ask.${kind}.title`)}
+          title={t(`health.ask.${texts}.title`)}
           actionIcon="plus"
-          actionLabel={t(`health.ask.${kind}.bringIn`)}
+          actionLabel={t(`health.ask.${texts}.bringIn`)}
           onAction={() => void bringIn()}
           disabled={busy}
         >
           <Text variant="caption" color="textMuted">
-            {t(`health.ask.${kind}.body`)}
+            {t(`health.ask.${texts}.body`)}
           </Text>
         </PlanRow>
       </Card>

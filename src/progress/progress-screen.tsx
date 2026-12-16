@@ -37,9 +37,11 @@ export function ProgressScreen() {
   const today = new Date();
   const queryClient = useQueryClient();
   const weightAsk = useReadAsk('weight');
+  const measurementsAsk = useReadAsk('measurements');
   const readingSteps = useReading('steps');
-  // Each card comes in after the one above it, below the ask for weight while it shows.
-  let position = weightAsk.asking ? 1 : 0;
+  // One ask at a time, the weight's first; the cards come in after it while it shows.
+  const ask = weightAsk.asking ? weightAsk : measurementsAsk;
+  let position = ask.asking ? 1 : 0;
   const nextEntering = () => cardEntering(position++);
   const queries = [latestWeight, weightUnit];
   // Pulling down loads again what the cards load themselves too: the weights, meals, workouts and records.
@@ -73,7 +75,7 @@ export function ProgressScreen() {
       </TabHeader>
       {allLoaded(queries) ? (
         <>
-          <ReadAskCard ask={weightAsk} entering={cardEntering(0)} />
+          <ReadAskCard ask={ask} entering={cardEntering(0)} />
           <WeightCard
             entering={nextEntering()}
             latest={latestWeight.data ?? null}

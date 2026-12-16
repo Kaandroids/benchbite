@@ -16,7 +16,7 @@ import { openWebsite } from '@/lib/open-website';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { HEALTH_READS, type HealthRead } from './connection';
-import { READ_LOOKS } from './reads';
+import { READ_LOOKS, readTexts } from './reads';
 import type { HealthStore } from './types';
 
 /** What the user is asked to allow, as the consent sheet lists it. */
@@ -33,6 +33,10 @@ const CONSENT_ROWS: {
     return { key, icon, color, background };
   }),
 ];
+
+/** The texts a consent row is named by, as readTexts() for what is read apart from workouts. */
+const consentTexts = (key: (typeof CONSENT_ROWS)[number]['key'], store: HealthStore) =>
+  key === 'heartRate' || key === 'calories' ? key : readTexts(key, store);
 
 /** What saving workouts writes, and what it leaves out, as the write sheet lists it. */
 const WRITE_ROWS: { key: 'workout' | 'fromNow' | 'notTwice'; icon: IconName; good: boolean }[] = [
@@ -115,9 +119,9 @@ export function ConsentSheet({
           >
             <IconTile name={icon} size={36} color={color} background={background} />
             <View style={styles.flex}>
-              <Text variant="label">{t(`health.consent.${key}`)}</Text>
+              <Text variant="label">{t(`health.consent.${consentTexts(key, store)}`)}</Text>
               <Text variant="caption" color="textMuted">
-                {t(`health.consent.${key}When`)}
+                {t(`health.consent.${consentTexts(key, store)}When`)}
               </Text>
             </View>
           </View>

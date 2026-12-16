@@ -2,10 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { setHealthConnected, setReadSync, readSync } from './connection';
 import {
+  requestHealthMeasurementsAccess,
   requestHealthStepsAccess,
   requestHealthWeightAccess,
   requestHealthWorkoutsAccess,
 } from './health';
+import { importHealthMeasurements } from './measurements-import';
 import { importOutsideWorkouts } from './outside-workouts-import';
 import { ReadAskCard } from './read-ask-card';
 import { useReadAsk } from './use-read-ask';
@@ -24,15 +26,17 @@ jest.mock('expo-sqlite/kv-store', () => {
 });
 jest.mock('./health', () => ({
   healthStore: 'appleHealth',
+  requestHealthMeasurementsAccess: jest.fn(),
   requestHealthStepsAccess: jest.fn(),
   requestHealthWeightAccess: jest.fn(),
   requestHealthWorkoutsAccess: jest.fn(),
 }));
 jest.mock('./weight-import', () => ({ importHealthWeights: jest.fn() }));
+jest.mock('./measurements-import', () => ({ importHealthMeasurements: jest.fn() }));
 jest.mock('./steps-import', () => ({ importHealthSteps: jest.fn() }));
 jest.mock('./outside-workouts-import', () => ({ importOutsideWorkouts: jest.fn() }));
 
-function AskCard({ kind = 'weight' }: { kind?: 'weight' | 'steps' | 'workouts' }) {
+function AskCard({ kind = 'weight' }: { kind?: 'weight' | 'measurements' | 'steps' | 'workouts' }) {
   return <ReadAskCard ask={useReadAsk(kind)} />;
 }
 
@@ -111,4 +115,16 @@ it('asks to show the workouts other apps recorded, and brings them in once allow
   await fireEvent.press(screen.getByRole('button', { name: 'Show my workouts' }));
   await waitFor(() => expect(readSync('workouts')).toBe('on'));
   expect(importOutsideWorkouts).toHaveBeenCalled();
+});
+
+it('asks for body fat and waist, and brings them in once allowed', async () => {
+  setReadSync('measurements', null);
+  jest.mocked(requestHealthMeasurementsAccess).mockResolvedValue(true);
+  jest.mocked(importHealthMeasurements).mockResolvedValue(true);
+  await render(<AskCard kind="measurements" />);
+  expect(screen.getByText('Your body fat and waist')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Bring in my body fat and waist' }));
+  await waitFor(() => expect(readSync('measurements')).toBe('on'));
+  expect(importHealthMeasurements).toHaveBeenCalled();
 });
