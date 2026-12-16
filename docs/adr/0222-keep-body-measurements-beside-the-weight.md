@@ -1,6 +1,6 @@
 # 0222. Keep body measurements beside the weight
 
-- **Status:** Accepted, amended by ADR-0223
+- **Status:** Accepted, amended by ADR-0223, ADR-0224
 - **Date:** 2026-12-15
 
 ## Context

@@ -440,8 +440,10 @@ export type Database = {
         Row: {
           assistant_client_id: string | null;
           created_at: string;
+          from_health: boolean;
           kind: Database['public']['Enums']['body_measurement'];
           measured_on: string;
+          source: string | null;
           updated_at: string;
           user_id: string;
           value: number;
@@ -450,8 +452,10 @@ export type Database = {
         Insert: {
           assistant_client_id?: string | null;
           created_at?: string;
+          from_health?: boolean;
           kind: Database['public']['Enums']['body_measurement'];
           measured_on: string;
+          source?: string | null;
           updated_at?: string;
           user_id?: string;
           value: number;
@@ -459,8 +463,10 @@ export type Database = {
         Update: {
           assistant_client_id?: string | null;
           created_at?: string;
+          from_health?: boolean;
           kind?: Database['public']['Enums']['body_measurement'];
           measured_on?: string;
+          source?: string | null;
           updated_at?: string;
           user_id?: string;
           value?: number;
@@ -3246,6 +3252,7 @@ export type Database = {
         Args: { finished: string; samples: number[]; started: string };
         Returns: number[];
       };
+      import_body_measurements: { Args: { measurements: Json; today: string }; Returns: number };
       import_outside_workouts: {
         Args: {
           health_store: Database['public']['Enums']['health_store'];
