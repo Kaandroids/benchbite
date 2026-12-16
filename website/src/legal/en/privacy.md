@@ -23,7 +23,7 @@ For your training plan and your calorie and nutrient targets, we ask in the setu
 
 ## 5. Training, nutrition and progress
 
-We process what you log in Benchbite in order to show it to you and evaluate it: workouts with sets, weights and times, your records and streak, meals, water, your weight and body measurements, with the body fat estimated from them, your own foods, recipes, exercises and photos of your own exercises. Where this data allows conclusions about your health, we process it based on your consent under section 4, and otherwise to perform the contract of use. Photos of your own exercises are kept in private storage that only you can access.
+We process what you log in Benchbite in order to show it to you and evaluate it: workouts with sets, weights and times, your records and streak, meals, water, your weight and body measurements, with your body fat, entered or estimated from them, your own foods, recipes, exercises and photos of your own exercises. Where this data allows conclusions about your health, we process it based on your consent under section 4, and otherwise to perform the contract of use. Photos of your own exercises are kept in private storage that only you can access.
 
 ## 6. Apple Health, Health Connect and watches
 

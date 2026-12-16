@@ -23,7 +23,7 @@ Antrenman planın ve kalori ve besin değeri hedeflerin için kurulumda hedefini
 
 ## 5. Antrenman, beslenme ve gelişim
 
-Benchbite’ta kaydettiklerini sana göstermek ve değerlendirmek için işleriz: setler, ağırlıklar ve sürelerle antrenmanlar, rekorların ve serin, öğünler, su, kilon ve vücut ölçülerin ile bunlardan tahmin edilen vücut yağın, kendi gıdaların, tariflerin, egzersizlerin ve kendi egzersizlerinin fotoğrafları. Bu veriler sağlığın hakkında çıkarım yapmaya olanak verdiği ölçüde bunları 4. bölümdeki rızana dayanarak, bunun dışında kullanım sözleşmesinin ifası için işleriz. Kendi egzersizlerinin fotoğrafları yalnızca senin erişebildiğin özel bir depolama alanında durur.
+Benchbite’ta kaydettiklerini sana göstermek ve değerlendirmek için işleriz: setler, ağırlıklar ve sürelerle antrenmanlar, rekorların ve serin, öğünler, su, kilon ve vücut ölçülerin ile girilen ya da bunlardan tahmin edilen vücut yağın, kendi gıdaların, tariflerin, egzersizlerin ve kendi egzersizlerinin fotoğrafları. Bu veriler sağlığın hakkında çıkarım yapmaya olanak verdiği ölçüde bunları 4. bölümdeki rızana dayanarak, bunun dışında kullanım sözleşmesinin ifası için işleriz. Kendi egzersizlerinin fotoğrafları yalnızca senin erişebildiğin özel bir depolama alanında durur.
 
 ## 6. Apple Health, Health Connect ve saatler
 

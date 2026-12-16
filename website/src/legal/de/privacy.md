@@ -23,7 +23,7 @@ Für deinen Trainingsplan und deine Kalorien- und Nährwertziele fragen wir in d
 
 ## 5. Training, Ernährung und Verlauf
 
-Was du in Benchbite festhältst, verarbeiten wir, um es dir anzuzeigen und auszuwerten: Trainings mit Sätzen, Gewichten und Zeiten, deine Rekorde und Serie, Mahlzeiten, Wasser, dein Gewicht und deine Körpermaße mit dem daraus geschätzten Körperfett, eigene Lebensmittel, Rezepte, Übungen und Fotos eigener Übungen. Soweit diese Daten Rückschlüsse auf deine Gesundheit erlauben, verarbeiten wir sie auf Grundlage deiner Einwilligung nach Abschnitt 4, im Übrigen zur Erfüllung des Nutzungsvertrags. Fotos eigener Übungen liegen in einem privaten Speicher, der nur dir zugänglich ist.
+Was du in Benchbite festhältst, verarbeiten wir, um es dir anzuzeigen und auszuwerten: Trainings mit Sätzen, Gewichten und Zeiten, deine Rekorde und Serie, Mahlzeiten, Wasser, dein Gewicht und deine Körpermaße mit deinem Körperfett, eingetragen oder daraus geschätzt, eigene Lebensmittel, Rezepte, Übungen und Fotos eigener Übungen. Soweit diese Daten Rückschlüsse auf deine Gesundheit erlauben, verarbeiten wir sie auf Grundlage deiner Einwilligung nach Abschnitt 4, im Übrigen zur Erfüllung des Nutzungsvertrags. Fotos eigener Übungen liegen in einem privaten Speicher, der nur dir zugänglich ist.
 
 ## 6. Apple Health, Health Connect und Uhren
 
