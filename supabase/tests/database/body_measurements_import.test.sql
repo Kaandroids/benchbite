@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -136,6 +136,17 @@ select is(
   'With none'
 );
 
+select is(
+  pg_temp.import(jsonb_build_array(pg_temp.m(59, 'waist', 80.0))),
+  1,
+  'A day 59 days back is still kept'
+);
+select throws_ok(
+  $$ select public.import_body_measurements(
+       (select jsonb_agg(pg_temp.m(0, 'waist', 80)) from generate_series(1, 121)), current_date) $$,
+  '22023', null,
+  'More than 120 are refused'
+);
 select throws_ok(
   $$ select public.import_body_measurements('{}'::jsonb, current_date) $$,
   '22023', null,
