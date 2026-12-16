@@ -9,6 +9,7 @@ import { closeThen } from '@/components/ui/sheet';
 import { PillButton } from '@/components/ui/pill-button';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { useStoreName } from '@/health/use-store-name';
 import { fromIsoDate, useMonthDayFormat } from '@/i18n/dates';
 import { SourcesLink } from '@/sources/sources-link';
 import { useTheme } from '@/theme';
@@ -72,6 +73,7 @@ export function MeasurementsSection() {
   const shown = useShownKinds();
   const format = useMeasurementFormat();
   const monthDay = useMonthDayFormat();
+  const storeName = useStoreName();
   const [sheet, setSheet] = useState<'log' | 'choose' | null>(null);
   const close = () => setSheet(null);
 
@@ -140,11 +142,21 @@ export function MeasurementsSection() {
               kind={kind}
               value={latest ? format.withUnit(kind, latest.value) : null}
               estimated={latest?.estimated ?? false}
+              fromHealth={latest?.fromHealth ?? false}
               change={change}
               formatChange={(value) => format.number(kind, Math.abs(value))}
             />
           ))}
         </View>
+        {rows.some(({ latest }) => latest?.fromHealth) ? (
+          // What the heart beside a value from the health store means (#918, ADR 0224).
+          <View style={[styles.row, { gap: spacing.xs }]}>
+            <Icon name="heart" size={12} color="snack" />
+            <Text variant="caption" color="textMuted">
+              {t('measurements.fromHealth', { store: storeName ?? t('weight.healthApp') })}
+            </Text>
+          </View>
+        ) : null}
         {shown.includes('body_fat') ? <SourcesLink /> : null}
       </>
     );
@@ -177,13 +189,23 @@ type MeasurementRowProps = {
   /** The latest value with its unit, or null before the first. */
   value: string | null;
   estimated: boolean;
+  /** Whether the health store gave the latest value, which a heart beside the name marks. */
+  fromHealth: boolean;
   /** The change since the first, in centimetres or percent; null before a second. */
   change: number | null;
   formatChange: (value: number) => string;
 };
 
-function MeasurementRow({ kind, value, estimated, change, formatChange }: MeasurementRowProps) {
+function MeasurementRow({
+  kind,
+  value,
+  estimated,
+  fromHealth,
+  change,
+  formatChange,
+}: MeasurementRowProps) {
   const { t } = useTranslation();
+  const storeName = useStoreName();
   const { colors, spacing } = useTheme();
   const name = t(`measurements.kinds.${kind}`);
   // No change says nothing, so it is left out with the arrow it would need.
@@ -195,6 +217,9 @@ function MeasurementRow({ kind, value, estimated, change, formatChange }: Measur
         name,
         value ?? t('measurements.notLogged'),
         estimated ? t('measurements.estimated') : null,
+        fromHealth
+          ? t('measurements.fromHealth', { store: storeName ?? t('weight.healthApp') })
+          : null,
         changed !== null
           ? t(changed < 0 ? 'measurements.down' : 'measurements.up', {
               value: formatChange(changed),
@@ -210,14 +235,17 @@ function MeasurementRow({ kind, value, estimated, change, formatChange }: Measur
         { gap: spacing.sm, borderTopColor: colors.track, opacity: pressed ? 0.6 : 1 },
       ]}
     >
-      <Text variant="bodyStrong" style={styles.flex}>
-        {name}
-        {estimated ? (
-          <Text variant="captionStrong" color="textMuted">
-            {` ${t('measurements.estimated')}`}
-          </Text>
-        ) : null}
-      </Text>
+      <View style={[styles.row, styles.flex, { gap: spacing.xs }]}>
+        <Text variant="bodyStrong">
+          {name}
+          {estimated ? (
+            <Text variant="captionStrong" color="textMuted">
+              {` ${t('measurements.estimated')}`}
+            </Text>
+          ) : null}
+        </Text>
+        {fromHealth ? <Icon name="heart" size={13} color="snack" /> : null}
+      </View>
       {changed !== null ? (
         <View style={[styles.row, { gap: 2 }]}>
           <Icon name={changed < 0 ? 'arrowDown' : 'arrowUp'} size={12} color="textMuted" />

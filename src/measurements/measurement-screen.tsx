@@ -16,6 +16,7 @@ import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Tag } from '@/components/ui/tag';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { useStoreName } from '@/health/use-store-name';
 import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
 import { useNumberFormat } from '@/i18n/units';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
@@ -50,6 +51,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
   const { format: formatNumber } = useNumberFormat();
   const monthDay = useMonthDayFormat(new Date());
   const longDate = useDateFormat('medium');
+  const storeName = useStoreName();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
   const [editing, setEditing] = useState<{ measuredOn: string; value: number } | null>(null);
   const title = t(`measurements.kinds.${kind}`);
@@ -93,6 +95,22 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
           </Text>
           {latest.estimated ? <Tag label={t('measurements.estimatedTag')} tone="info" /> : null}
         </View>
+        {latest.fromHealth ? (
+          // Taken from the health store (#918, ADR 0224): where it came from, as on the weight card.
+          <View style={[styles.row, { gap: spacing.xs }]}>
+            <Icon name="heart" size={14} color="snack" />
+            <Text variant="caption" color="textMuted">
+              {latest.measuredOn === toIsoDate(new Date())
+                ? t('measurements.fromToday', {
+                    source: latest.source ?? storeName ?? t('weight.healthApp'),
+                  })
+                : t('measurements.fromOn', {
+                    date: monthDay(fromIsoDate(latest.measuredOn)),
+                    source: latest.source ?? storeName ?? t('weight.healthApp'),
+                  })}
+            </Text>
+          </View>
+        ) : null}
         {change !== null && change !== 0 ? (
           <View style={[styles.row, { gap: spacing.xs }]}>
             <Icon name={change < 0 ? 'arrowDown' : 'arrowUp'} size={14} color="textMuted" />
@@ -146,6 +164,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
 
       <Entries
         series={series}
+        source={(entry) => entry.source ?? storeName ?? t('weight.healthApp')}
         format={(value) => format.withUnit(kind, value)}
         date={(iso) => longDate(fromIsoDate(iso))}
         onEdit={setEditing}
@@ -179,14 +198,20 @@ function Legend() {
   );
 }
 
-/** Every entry, newest first; one entered opens to be corrected or deleted, an estimate does not. */
+/**
+ * Every entry, newest first, with where one from the health store came from; one kept opens to be
+ * corrected or deleted, an estimate does not.
+ */
 function Entries({
   series,
+  source,
   format,
   date,
   onEdit,
 }: {
   series: Series;
+  /** The app or scale an entry from the health store came from, in words. */
+  source: (entry: Series[number]) => string;
   format: (value: number) => string;
   date: (iso: string) => string;
   onEdit: (entry: { measuredOn: string; value: number }) => void;
@@ -202,14 +227,24 @@ function Entries({
         {[...series].reverse().map((entry) => {
           const content = (
             <>
-              <Text variant="bodyStrong" style={styles.flex}>
-                {date(entry.measuredOn)}
-                {entry.estimated ? (
-                  <Text variant="captionStrong" color="textMuted">
-                    {` ${t('measurements.estimated')}`}
-                  </Text>
+              <View style={styles.flex}>
+                <Text variant="bodyStrong">
+                  {date(entry.measuredOn)}
+                  {entry.estimated ? (
+                    <Text variant="captionStrong" color="textMuted">
+                      {` ${t('measurements.estimated')}`}
+                    </Text>
+                  ) : null}
+                </Text>
+                {entry.fromHealth ? (
+                  <View style={[styles.row, { gap: spacing.xs }]}>
+                    <Icon name="heart" size={11} color="snack" />
+                    <Text variant="caption" color="textMuted">
+                      {source(entry)}
+                    </Text>
+                  </View>
                 ) : null}
-              </Text>
+              </View>
               <Text variant="label">{format(entry.value)}</Text>
               {entry.estimated ? null : <Icon name="forward" size={14} color="placeholder" />}
             </>
@@ -237,7 +272,11 @@ function Entries({
         })}
       </View>
       <Text variant="caption" color="textMuted">
-        {t('measurements.entriesNote')}
+        {t(
+          series.some((entry) => entry.fromHealth)
+            ? 'measurements.entriesNoteFromHealth'
+            : 'measurements.entriesNote',
+        )}
       </Text>
     </Card>
   );
