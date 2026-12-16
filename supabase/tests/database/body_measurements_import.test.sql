@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -140,6 +140,11 @@ select is(
   pg_temp.import(jsonb_build_array(pg_temp.m(59, 'waist', 80.0))),
   1,
   'A day 59 days back is still kept'
+);
+select lives_ok(
+  $$ select public.import_body_measurements(
+       (select jsonb_agg(pg_temp.m(0, 'waist', 80)) from generate_series(1, 120)), current_date) $$,
+  'Exactly 120 are taken'
 );
 select throws_ok(
   $$ select public.import_body_measurements(
