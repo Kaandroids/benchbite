@@ -8,7 +8,7 @@ import { Card, type CardProps } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { StepButtons } from '@/components/ui/step-buttons';
 import { Text } from '@/components/ui/text';
-import { useStoreName } from '@/health/use-store-name';
+import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
 import { useWeightFormat, weightIn, type WeightUnit } from '@/i18n/units';
 import { clamp } from '@/lib/math';
@@ -58,7 +58,7 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
   const monthDay = useMonthDayFormat();
   // A day of an earlier year, as the first weight of the Year range may be, says its year.
   const sinceDay = useMonthDayFormat(today);
-  const storeName = useStoreName();
+  const sourceName = useSourceName();
   const logWeight = useLogWeight();
   const measurementsOpen = useMeasurementsOpen();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
@@ -178,9 +178,9 @@ export function WeightCard({ latest, unit, today, goal = null, entering }: Weigh
               <View style={[styles.row, { gap: spacing.xs }]}>
                 <Icon name="heart" size={14} color="snack" />
                 <Text variant="caption" color="textMuted">
-                  {t(loggedToday ? 'weight.fromToday' : 'weight.fromOn', {
+                  {t(loggedToday ? 'health.fromToday' : 'health.fromOn', {
                     date: formatDate(fromIsoDate(latest.measuredOn)),
-                    source: latest.source ?? storeName ?? t('weight.healthApp'),
+                    source: sourceName(latest.source),
                   })}
                 </Text>
               </View>

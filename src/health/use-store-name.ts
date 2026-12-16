@@ -22,3 +22,13 @@ export function useSourceThrough() {
       : t('health.watch.throughStore', { store });
   };
 }
+
+/**
+ * The app or scale a value from the store came from, by its name: the store when it named none,
+ * or "your health app" where the phone has no store.
+ */
+export function useSourceName() {
+  const { t } = useTranslation();
+  const store = useStoreName();
+  return (source: string | null): string => source ?? store ?? t('health.healthApp');
+}

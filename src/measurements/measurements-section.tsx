@@ -9,7 +9,7 @@ import { closeThen } from '@/components/ui/sheet';
 import { PillButton } from '@/components/ui/pill-button';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
-import { useStoreName } from '@/health/use-store-name';
+import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, useMonthDayFormat } from '@/i18n/dates';
 import { SourcesLink } from '@/sources/sources-link';
 import { useTheme } from '@/theme';
@@ -73,7 +73,9 @@ export function MeasurementsSection() {
   const shown = useShownKinds();
   const format = useMeasurementFormat();
   const monthDay = useMonthDayFormat();
-  const storeName = useStoreName();
+  const sourceName = useSourceName();
+  // What the heart beside a value from the health store means (#918, ADR 0224).
+  const fromHealthLabel = t('measurements.fromHealth', { store: sourceName(null) });
   const [sheet, setSheet] = useState<'log' | 'choose' | null>(null);
   const close = () => setSheet(null);
 
@@ -142,18 +144,17 @@ export function MeasurementsSection() {
               kind={kind}
               value={latest ? format.withUnit(kind, latest.value) : null}
               estimated={latest?.estimated ?? false}
-              fromHealth={latest?.fromHealth ?? false}
+              fromHealthLabel={latest?.fromHealth ? fromHealthLabel : null}
               change={change}
               formatChange={(value) => format.number(kind, Math.abs(value))}
             />
           ))}
         </View>
         {rows.some(({ latest }) => latest?.fromHealth) ? (
-          // What the heart beside a value from the health store means (#918, ADR 0224).
           <View style={[styles.row, { gap: spacing.xs }]}>
             <Icon name="heart" size={12} color="snack" />
             <Text variant="caption" color="textMuted">
-              {t('measurements.fromHealth', { store: storeName ?? t('weight.healthApp') })}
+              {fromHealthLabel}
             </Text>
           </View>
         ) : null}
@@ -189,8 +190,8 @@ type MeasurementRowProps = {
   /** The latest value with its unit, or null before the first. */
   value: string | null;
   estimated: boolean;
-  /** Whether the health store gave the latest value, which a heart beside the name marks. */
-  fromHealth: boolean;
+  /** Where the latest value came from, when the health store gave it, which a heart marks. */
+  fromHealthLabel: string | null;
   /** The change since the first, in centimetres or percent; null before a second. */
   change: number | null;
   formatChange: (value: number) => string;
@@ -200,12 +201,11 @@ function MeasurementRow({
   kind,
   value,
   estimated,
-  fromHealth,
+  fromHealthLabel,
   change,
   formatChange,
 }: MeasurementRowProps) {
   const { t } = useTranslation();
-  const storeName = useStoreName();
   const { colors, spacing } = useTheme();
   const name = t(`measurements.kinds.${kind}`);
   // No change says nothing, so it is left out with the arrow it would need.
@@ -217,9 +217,7 @@ function MeasurementRow({
         name,
         value ?? t('measurements.notLogged'),
         estimated ? t('measurements.estimated') : null,
-        fromHealth
-          ? t('measurements.fromHealth', { store: storeName ?? t('weight.healthApp') })
-          : null,
+        fromHealthLabel,
         changed !== null
           ? t(changed < 0 ? 'measurements.down' : 'measurements.up', {
               value: formatChange(changed),
@@ -244,7 +242,7 @@ function MeasurementRow({
             </Text>
           ) : null}
         </Text>
-        {fromHealth ? <Icon name="heart" size={13} color="snack" /> : null}
+        {fromHealthLabel ? <Icon name="heart" size={13} color="snack" /> : null}
       </View>
       {changed !== null ? (
         <View style={[styles.row, { gap: 2 }]}>

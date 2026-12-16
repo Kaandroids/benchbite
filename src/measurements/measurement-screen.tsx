@@ -16,7 +16,7 @@ import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Tag } from '@/components/ui/tag';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
-import { useStoreName } from '@/health/use-store-name';
+import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n/dates';
 import { useNumberFormat } from '@/i18n/units';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
@@ -51,7 +51,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
   const { format: formatNumber } = useNumberFormat();
   const monthDay = useMonthDayFormat(new Date());
   const longDate = useDateFormat('medium');
-  const storeName = useStoreName();
+  const sourceName = useSourceName();
   const [range, setRange] = useState<ProgressRange>('threeMonths');
   const [editing, setEditing] = useState<{ measuredOn: string; value: number } | null>(null);
   const title = t(`measurements.kinds.${kind}`);
@@ -100,14 +100,13 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
           <View style={[styles.row, { gap: spacing.xs }]}>
             <Icon name="heart" size={14} color="snack" />
             <Text variant="caption" color="textMuted">
-              {latest.measuredOn === toIsoDate(new Date())
-                ? t('measurements.fromToday', {
-                    source: latest.source ?? storeName ?? t('weight.healthApp'),
-                  })
-                : t('measurements.fromOn', {
-                    date: monthDay(fromIsoDate(latest.measuredOn)),
-                    source: latest.source ?? storeName ?? t('weight.healthApp'),
-                  })}
+              {t(
+                latest.measuredOn === toIsoDate(new Date()) ? 'health.fromToday' : 'health.fromOn',
+                {
+                  date: monthDay(fromIsoDate(latest.measuredOn)),
+                  source: sourceName(latest.source),
+                },
+              )}
             </Text>
           </View>
         ) : null}
@@ -164,7 +163,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
 
       <Entries
         series={series}
-        source={(entry) => entry.source ?? storeName ?? t('weight.healthApp')}
+        source={(entry) => sourceName(entry.source)}
         format={(value) => format.withUnit(kind, value)}
         date={(iso) => longDate(fromIsoDate(iso))}
         onEdit={setEditing}
