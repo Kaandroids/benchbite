@@ -10,9 +10,11 @@ names a new version of the terms or of a consent (ADR 0156, ADR 0158, ADR 0159).
 
 - **The privacy policy** takes its new date in `AS_OF` in `index.ts`. If the change alters what
   the health data or AI consent covers, that consent takes a new version too: new wording in a
-  build, then its row, as `docs/deployment.md` describes.
-- **The terms** take their new date too, and then a new version on the server, as
-  `docs/deployment.md` describes in "Supported versions and the texts' versions": publish the text
-  first, then add the row with a summary of what changed in each language of the app.
+  build, then, once it is in the stores, its row in a pull request of its own.
+- **The terms** take their new date too, and in the same pull request a migration adding their new
+  version, with a summary of what changed in each language of the app (ADR 0225).
+
+`docs/deployment.md` describes both in "Supported versions and the texts' versions", with the
+order of the deploys.
 
 A fix that changes no rights or duties, such as a typo, needs no new version.
