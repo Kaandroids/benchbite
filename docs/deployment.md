@@ -94,7 +94,8 @@ the text a new date in `website/src/legal/index.ts`
 onboarding ([ADR 0158](adr/0158-ask-again-when-the-terms-or-a-consent-change.md)): until the day
 they apply with "Later", which brings the question back the next day, and from that day until they
 accept. Write the summary in every language of the app; it is what the screen shows as "What
-changed".
+changed". Raise the version in `src/requirements/built-with.ts` too: it asks no one, but the
+next build carries it until the server answers.
 
 A new version of `health_consent` stops every user at their next start until they agree again or
 withdraw, and one of `ai_consent` closes Bite and meal photos for each user until they consent
