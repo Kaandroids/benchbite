@@ -74,22 +74,25 @@ whose video is not there.
 
 The app asks the server when it opens which versions of it are still supported and which version
 of the terms and of each consent is current
-([ADR 0156](adr/0156-keep-what-a-build-holds-to-on-the-server.md)). Both change in the dashboard's
-SQL editor, without a deploy or a release:
+([ADR 0156](adr/0156-keep-what-a-build-holds-to-on-the-server.md)). Both change by a migration
+in a pull request, never by hand
+([ADR 0225](adr/0225-change-the-versions-by-migrations.md)), and take effect with Deploy Supabase:
 
 ```sql
 -- Builds below 1.4.0 are no longer supported on iOS.
 update public.supported_app_versions set lowest_version = '1.4.0' where platform = 'ios';
 
--- New terms, announced now and applying in 30 days, with what changed in each language.
+-- New terms, applying on 1 March, with what changed in each language.
 insert into public.agreement_versions (agreement, version, applies_at, summary)
-values ('terms', '2027-02-01', now() + interval '30 days',
+values ('terms', '2027-02-01', '2027-03-01',
   '{"en": "…", "de": "…", "tr": "…"}');
 ```
 
-The agreements are `terms`, `health_consent` and `ai_consent`. Publish the new text on the website
-before its row: the app links to it. The texts are `website/src/legal/<locale>/<text>.md`; give
-the text a new date in `website/src/legal/index.ts`
+The agreements are `terms`, `health_consent` and `ai_consent`. New terms come with their migration
+in the pull request that changes their text, with a day to apply some weeks ahead. Publish the
+text before the row takes effect, as the app links to it: after the merge, run Deploy Website
+before Deploy Supabase. The texts are `website/src/legal/<locale>/<text>.md`; give the text a new
+date in `website/src/legal/index.ts`
 ([ADR 0206](adr/0206-publish-the-legal-texts-as-markdown-on-the-website.md)). New terms are then asked of every user who finished the
 onboarding ([ADR 0158](adr/0158-ask-again-when-the-terms-or-a-consent-change.md)): until the day
 they apply with "Later", which brings the question back the next day, and from that day until they
@@ -101,7 +104,13 @@ withdraw, and one of `ai_consent` closes Bite and meal photos for each user unti
 again at their next use
 ([ADR 0159](adr/0159-ask-for-the-consents-again-where-they-are-needed.md)). A consent's wording is
 shown by the app itself: add the row only once the build with the new wording is in the stores,
-and raise the lowest supported version to that build.
+in a pull request of its own, and raise the lowest supported version to that build.
+
+For each new version, raise the matching version in `src/requirements/built-with.ts` too, in the
+same pull request: it asks no one, but the next build carries it until the server answers.
+
+In an emergency a row can be changed in the dashboard's SQL editor, followed at once by a
+migration making the same change.
 
 Raise the lowest supported version only once the newer build is in the stores. A build below it
 shows "Update Benchbite" in place of the app, with a button to its store (#687), and the backend

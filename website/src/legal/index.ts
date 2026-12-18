@@ -5,8 +5,8 @@ import type { Locale } from '../i18n';
 export type LegalText = 'terms' | 'privacy';
 
 /**
- * The date each text is as of, shown above it. A new date goes with a changed text; terms that
- * users must accept again also need the server's row for the new version (ADR 0158).
+ * The date each text is as of, shown above it. Changed terms also need a new version on the
+ * server: see README.md.
  */
 export const AS_OF: Record<LegalText, string> = {
   terms: '2026-12-09',

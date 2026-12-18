@@ -1,6 +1,6 @@
 # 0156. Keep what a build holds to on the server
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0225
 - **Date:** 2026-11-20
 
 ## Context
