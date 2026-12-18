@@ -1,6 +1,6 @@
 # 0153. Call Gemini on Vertex AI in the EU
 
-- **Status:** Accepted, amended by ADR-0154
+- **Status:** Accepted, amended by ADR-0154 and ADR-0226
 - **Date:** 2026-11-19
 
 ## Context
