@@ -55,14 +55,14 @@ values ('test-flash', '2000-01-01', 0.75, 0.075, 3.75);
 create temporary table calls (name text primary key, call_id uuid) on commit drop;
 grant select, insert, update on calls to authenticated, service_role;
 
--- Prices, Vertex AI's (ADR 0153): Gemini 3.8 Flash costs twice as much from 2027.
+-- Prices, Vertex AI's (ADR 0153): Gemini 3.8 Flash's doubled on 2026-12-18.
 select is(
-  (public.ai_model_price('gemini-3.8-flash', '2026-12-31 23:59:59+00')).output_usd,
+  (public.ai_model_price('gemini-3.8-flash', '2026-12-17 23:59:59+00')).output_usd,
   4.1250::numeric,
   'A price holds until the next one starts'
 );
 select is(
-  (public.ai_model_price('gemini-3.8-flash', '2027-01-01 00:00:00+00')).output_usd,
+  (public.ai_model_price('gemini-3.8-flash', '2026-12-18 00:00:00+00')).output_usd,
   8.2500::numeric,
   'and the next one holds from its start'
 );
@@ -181,7 +181,7 @@ select throws_ok(
 -- A call that started before a price change is priced, and counted, as of its start.
 insert into public.ai_calls_in_flight (call_id, user_id, feature, model, started_at, reserved_usd)
 values ('00000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-00000000000d', 'review',
-  'gemini-3.8-flash', '2026-12-31 23:59:50+00', 0);
+  'gemini-3.8-flash', '2026-12-17 23:59:50+00', 0);
 select is(
   public.record_ai_usage('00000000-0000-0000-0000-0000000000ff', 0, 0, 1000000, 0),
   4.125000::numeric,
@@ -189,7 +189,7 @@ select is(
 );
 select is(
   (select created_at from public.ai_usage where call_id = '00000000-0000-0000-0000-0000000000ff'),
-  '2026-12-31 23:59:50+00'::timestamptz,
+  '2026-12-17 23:59:50+00'::timestamptz,
   'and counts toward the month it started in'
 );
 
