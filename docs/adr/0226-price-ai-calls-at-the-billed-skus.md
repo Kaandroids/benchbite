@@ -38,6 +38,6 @@ cost, and the monthly budget allowed twice the use it was meant to.
 - Recorded costs match the invoice before credits: December's calls come to $2.90 at these
   prices, against €2.62 billed.
 - A chat answer costs what [ADR 0173](0173-bites-chat-on-gemini-flash.md) expected from 2027
-  already, so a user who chats a lot reaches the weekly $1.50 of ADR 0078 at about 90 answers a
-  week, not 180. The 2027-01-01 row of 3.8 Flash now repeats its price.
-- The weekly backstop of the free photos still holds two photos at the higher price.
+  already, so a user who chats a lot reaches the weekly $1.50 of [ADR 0078](0078-a-premium-plan-with-a-trial.md) at about 90
+  answers a week, not 180. The 2027-01-01 row of 3.8 Flash now repeats its price.
+- The free week's $0.10 of ADR 0078 still covers its two photos at the higher price.
