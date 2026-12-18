@@ -6,7 +6,8 @@
 --   3.5 Flash Regional Text Input E52D-D4C1-42BD, Output B08D-AAA4-D269
 -- Image input is billed as text input is. The December invoice matched the calls recorded here
 -- once priced at these. 3.5 Flash's cached input is taken as a tenth of its input, as for 3.8.
--- Calls already recorded keep what they were counted at.
+-- Calls already recorded keep what they were counted at (ADR 0226). The 2027-01-01 row of
+-- gemini-3.8-flash now repeats this price, and is kept as it is.
 
 insert into public.ai_model_prices (model, valid_from, input_usd, cached_input_usd, output_usd)
 values
