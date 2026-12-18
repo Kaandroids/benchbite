@@ -1,6 +1,6 @@
 # 0173. Bite's chat on Gemini Flash
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0226
 - **Date:** 2026-11-27
 
 ## Context
