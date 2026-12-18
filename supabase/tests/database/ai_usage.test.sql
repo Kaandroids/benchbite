@@ -287,8 +287,9 @@ select ok(
 -- What users may do.
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 
-select results_eq(
-  $$ select feature::text from public.ai_usage order by id $$,
+-- In any order: a start counts the calls left behind in one insert, which keeps no order.
+select bag_eq(
+  $$ select feature::text from public.ai_usage $$,
   $$ values ('coach_chat'), ('meal_photo'), ('review'), ('coach_voice'), ('coach_chat') $$,
   'Users read their own usage'
 );
