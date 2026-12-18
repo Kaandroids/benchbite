@@ -55,7 +55,7 @@ values ('test-flash', '2000-01-01', 0.75, 0.075, 3.75);
 create temporary table calls (name text primary key, call_id uuid) on commit drop;
 grant select, insert, update on calls to authenticated, service_role;
 
--- Prices, Vertex AI's (ADR 0153): Gemini 3.8 Flash's doubled on 2026-12-18.
+-- Prices, Vertex AI's (ADR 0226): Gemini 3.8 Flash's price doubled on 2026-12-18.
 select is(
   (public.ai_model_price('gemini-3.8-flash', '2026-12-17 23:59:59+00')).output_usd,
   4.1250::numeric,
