@@ -112,9 +112,9 @@ function licenceFiles(dir: string): string[] {
 
 /**
  * The copyright lines of the libraries whose packages ship without a licence file, as the licence
- * file of each one's repository holds them (read on 2026-11-21, RevenueCat's on 2026-12-19): the licences ask for the notice
- * with every copy, whether the package brings it or not. expo-router carries a copy of React
- * Navigation, whose notice it owes too.
+ * file of each one's repository holds them (read on 2026-11-21, RevenueCat's on 2026-12-19): the
+ * licences ask for the notice with every copy, whether the package brings it or not. expo-router
+ * carries a copy of React Navigation, whose notice it owes too.
  */
 const META = 'Copyright (c) Meta Platforms, Inc. and affiliates.';
 const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
@@ -126,14 +126,14 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
   '@react-native/js-polyfills': [META],
   '@react-native/normalize-colors': [META],
   '@react-native/virtualized-lists': [META],
+  // github.com/RevenueCat/purchases-hybrid-common, LICENSE
+  '@revenuecat/purchases-js-hybrid-mappings': ['Copyright (c) 2019 RevenueCat, Inc.'],
+  '@revenuecat/purchases-typescript-internal': ['Copyright (c) 2019 RevenueCat, Inc.'],
   // github.com/expo/expo, LICENSE; github.com/react-navigation/react-navigation, packages/*/LICENSE
   'expo-router': [
     'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     'Copyright (c) 2017 React Navigation Contributors',
   ],
-  // github.com/RevenueCat/purchases-hybrid-common, LICENSE
-  '@revenuecat/purchases-js-hybrid-mappings': ['Copyright (c) 2019 RevenueCat, Inc.'],
-  '@revenuecat/purchases-typescript-internal': ['Copyright (c) 2019 RevenueCat, Inc.'],
   // github.com/facebook/metro, LICENSE
   'metro-runtime': [META],
   // github.com/react-navigation/standard-navigation, LICENSE
