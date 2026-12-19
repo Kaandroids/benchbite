@@ -162,56 +162,63 @@ const COPIED_INTO: Record<string, string[]> = {
 /**
  * The libraries copied into a listed package's files that are not installed, so no folder holds
  * their package.json or licence: version, licence and copyright lines as the copying package's
- * lockfile and each library's repository give them (read on 2026-12-19).
+ * lockfile and each library's repository give them (read on 2026-12-19), for the version of the
+ * copying package they were read from: the script stops at another until they are read again.
  */
-const COPIED_NOT_INSTALLED: Record<string, (Library & { license: string })[]> = {
+const COPIED_NOT_INSTALLED: Record<
+  string,
+  { from: string; libraries: (Library & { license: string })[] }
+> = {
   // github.com/RevenueCat/purchases-js at 1.78.1, pnpm-lock.yaml: Svelte, Stripe's loader,
   // http-status-codes, and RevenueCat's UI components with the QR code library they use. Paddle's
   // and Payrails' SDKs are loaded from their CDNs at run time; only the code calling them is copied.
-  '@revenuecat/purchases-js': [
-    {
-      // the LICENSE of its npm package; its repository serves none
-      name: '@revenuecat/purchases-ui-js',
-      version: '4.20.1',
-      license: 'MIT',
-      copyright: ['Copyright (c) 2024 RevenueCat'],
-    },
-    {
-      // github.com/stripe/stripe-js, LICENSE
-      name: '@stripe/stripe-js',
-      version: '9.7.0',
-      license: 'MIT',
-      copyright: ['Copyright (c) 2017 Stripe'],
-    },
-    {
-      // github.com/tcort/dijkstrajs, LICENSE.md; qrcode uses it
-      name: 'dijkstrajs',
-      version: '1.0.3',
-      license: 'MIT',
-      copyright: ['Copyright (C) 2008 Wyatt Baldwin'],
-    },
-    {
-      // github.com/prettymuchbryce/http-status-codes, LICENSE, which names no one
-      name: 'http-status-codes',
-      version: '2.3.0',
-      license: 'MIT',
-      copyright: [],
-    },
-    {
-      // github.com/soldair/node-qrcode, license; purchases-ui-js uses it
-      name: 'qrcode',
-      version: '1.5.4',
-      license: 'MIT',
-      copyright: ['Copyright (c) 2012 Ryan Day'],
-    },
-    {
-      // github.com/sveltejs/svelte, LICENSE.md
-      name: 'svelte',
-      version: '5.46.4',
-      license: 'MIT',
-      copyright: ['Copyright (c) 2016-2026 Svelte Contributors'],
-    },
-  ],
+  '@revenuecat/purchases-js': {
+    from: '1.78.1',
+    libraries: [
+      {
+        // the LICENSE of its npm package; its repository serves none
+        name: '@revenuecat/purchases-ui-js',
+        version: '4.20.1',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2024 RevenueCat'],
+      },
+      {
+        // github.com/stripe/stripe-js, LICENSE
+        name: '@stripe/stripe-js',
+        version: '9.7.0',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2017 Stripe'],
+      },
+      {
+        // github.com/tcort/dijkstrajs, LICENSE.md; qrcode uses it
+        name: 'dijkstrajs',
+        version: '1.0.3',
+        license: 'MIT',
+        copyright: ['Copyright (C) 2008 Wyatt Baldwin'],
+      },
+      {
+        // github.com/prettymuchbryce/http-status-codes, LICENSE, which names no one
+        name: 'http-status-codes',
+        version: '2.3.0',
+        license: 'MIT',
+        copyright: [],
+      },
+      {
+        // github.com/soldair/node-qrcode, license; purchases-ui-js uses it
+        name: 'qrcode',
+        version: '1.5.4',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2012 Ryan Day'],
+      },
+      {
+        // github.com/sveltejs/svelte, LICENSE.md
+        name: 'svelte',
+        version: '5.46.4',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2016-2026 Svelte Contributors'],
+      },
+    ],
+  },
 };
 
 const packages = bundledPackages();
@@ -263,9 +270,19 @@ for (const [name, dir] of packages) {
         : withoutTitle(only);
   byLicence.set(license, [...(byLicence.get(license) ?? []), { name, version, copyright, body }]);
 }
-for (const [name, copied] of Object.entries(COPIED_NOT_INSTALLED)) {
-  if (!packages.has(name)) continue;
-  for (const { license, ...library } of copied) {
+for (const [name, { from, libraries }] of Object.entries(COPIED_NOT_INSTALLED)) {
+  const dir = packages.get(name);
+  if (dir === undefined) continue;
+  const { version } = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8')) as {
+    version: string;
+  };
+  if (version !== from) {
+    throw new Error(
+      `${name} is ${version} now, not ${from}: read what its build copies in again from its ` +
+        'lockfile, and update COPIED_NOT_INSTALLED',
+    );
+  }
+  for (const { license, ...library } of libraries) {
     if (packages.has(library.name)) {
       throw new Error(`${library.name} is installed now: take it out of COPIED_NOT_INSTALLED`);
     }

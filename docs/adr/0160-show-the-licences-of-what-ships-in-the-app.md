@@ -60,4 +60,5 @@ build the app and never reach a phone.
   the copyright lines of its repository's licence, which the script keeps by hand for the few
   there are. The script stops at a new one until its lines are added.
 - A library copied into another package's files is found only when it is named in the script.
-  One that is not installed keeps the version written there until it is checked again.
+  One that is not installed is kept for the version of the copying package it was read from:
+  after an update of that package the script stops until they are read again from its lockfile.
