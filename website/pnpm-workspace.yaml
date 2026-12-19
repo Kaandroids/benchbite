@@ -8,3 +8,7 @@ allowBuilds:
 # Its 2.0 beta, which an optional peer range picks, crashes `astro check` at start.
 overrides:
   '@emnapi/runtime': 1.11.3
+  # Security fixes svgo's css-select 6 does not take yet: it asks for css-what 7, which gets none.
+  # css-what 8 only dropped CommonJS, and css-select 6 is ESM. Remove once css-select asks for
+  # css-what >=8.1.0 itself.
+  'css-what@<8.1.0': ^8.1.0
