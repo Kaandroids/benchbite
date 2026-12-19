@@ -7,7 +7,6 @@
     "npm:@modelcontextprotocol/server@2.5.0": "2.5.0",
     "npm:@sentry/deno@11.24.0": "11.24.0",
     "npm:@supabase/server@1.10.0": "1.10.0_@supabase+supabase-js@2.120.1",
-    "npm:@supabase/server@1.9.2": "1.9.2_@supabase+supabase-js@2.120.1",
     "npm:@supabase/storage-js@2": "2.120.1",
     "npm:fflate@0.8.4": "0.8.4",
     "npm:openai@^4.52.5": "4.104.0_zod@4.6.7",
@@ -119,14 +118,6 @@
     },
     "@supabase/server@1.10.0_@supabase+supabase-js@2.120.1": {
       "integrity": "sha512-d4pYzLg9PQ3ImJzPXXD5dzDla0j0VJVk/xGGNauqo9ZYLyEl4bDcmChZQHvS78MSHxE5Bm2pOQZ/IqtF5C+QFg==",
-      "dependencies": [
-        "@supabase/middleware",
-        "@supabase/supabase-js",
-        "jose"
-      ]
-    },
-    "@supabase/server@1.9.2_@supabase+supabase-js@2.120.1": {
-      "integrity": "sha512-zkvU157ivZ268Ffs+2aEaYvavfchZ8IiB/Rt5tW4JTfew2JeX0TN46Do3XD5U8ganGhfAJr3BUsMHswY56+iLA==",
       "dependencies": [
         "@supabase/middleware",
         "@supabase/supabase-js",
@@ -385,7 +376,6 @@
       "npm:@modelcontextprotocol/server@2.5.0",
       "npm:@sentry/deno@11.24.0",
       "npm:@supabase/server@1.10.0",
-      "npm:@supabase/server@1.9.2",
       "npm:fflate@0.8.4",
       "npm:standardwebhooks@1.4.2",
       "npm:zod@4.6.7"
