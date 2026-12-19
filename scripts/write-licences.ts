@@ -148,13 +148,39 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
 /**
  * The libraries a package's own build copied into its files, which the app's source maps cannot
  * name: they name the package alone. Each is listed from its own folder beside the package's, so
- * this is for a copied library installed as a package of its own; one that is not gets its
- * copyright lines in COPYRIGHT_WITHOUT_FILE beside the package's, as expo-router's copy of React
- * Navigation.
+ * this is for a copied library installed as a package of its own; one that is not is kept in
+ * COPIED_NOT_INSTALLED, or gets its copyright lines in COPYRIGHT_WITHOUT_FILE beside the package's,
+ * as expo-router's copy of React Navigation.
  */
 const COPIED_INTO: Record<string, string[]> = {
   // dist/index.js holds the whole of RevenueCat's web SDK, as its own source map says.
   '@revenuecat/purchases-js-hybrid-mappings': ['@revenuecat/purchases-js'],
+};
+
+/**
+ * The libraries copied into a listed package's files that are not installed, so no folder holds
+ * their package.json or licence: version, licence and copyright lines as the copying package's
+ * lockfile and each library's repository give them (read on 2026-12-19).
+ */
+const COPIED_NOT_INSTALLED: Record<string, (Library & { license: string })[]> = {
+  // github.com/RevenueCat/purchases-js at 1.78.1: pnpm-lock.yaml. Paddle's and Payrails' SDKs are
+  // loaded from their CDNs at run time, and only RevenueCat's code that calls them is copied.
+  '@revenuecat/purchases-js': [
+    {
+      // github.com/stripe/stripe-js, LICENSE
+      name: '@stripe/stripe-js',
+      version: '9.7.0',
+      license: 'MIT',
+      copyright: ['Copyright (c) 2017 Stripe'],
+    },
+    {
+      // github.com/sveltejs/svelte, LICENSE.md
+      name: 'svelte',
+      version: '5.46.4',
+      license: 'MIT',
+      copyright: ['Copyright (c) 2016-2026 Svelte Contributors'],
+    },
+  ],
 };
 
 const packages = bundledPackages();
@@ -205,6 +231,15 @@ for (const [name, dir] of [...packages].sort(([a], [b]) => a.localeCompare(b))) 
         ? [only, ...more].join('\n\n')
         : withoutTitle(only);
   byLicence.set(license, [...(byLicence.get(license) ?? []), { name, version, copyright, body }]);
+}
+for (const [name, copied] of Object.entries(COPIED_NOT_INSTALLED)) {
+  if (!packages.has(name)) continue;
+  for (const { license, ...library } of copied) {
+    if (packages.has(library.name)) {
+      throw new Error(`${library.name} is installed now: take it out of COPIED_NOT_INSTALLED`);
+    }
+    byLicence.set(license, [...(byLicence.get(license) ?? []), library]);
+  }
 }
 
 const licences: Licence[] = [...byLicence]

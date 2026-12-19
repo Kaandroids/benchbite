@@ -65,3 +65,10 @@ it('holds a library another package copied into its own files, under its own lic
     mit?.libraries.find((library) => library.name === '@revenuecat/purchases-js')?.copyright,
   ).toEqual(['Copyright (c) 2023 RevenueCat']);
 });
+
+it('holds the libraries copied into a copy that are not installed, as kept by hand', () => {
+  const mit = LICENCES.find((licence) => licence.id === 'MIT');
+  for (const name of ['svelte', '@stripe/stripe-js']) {
+    expect(mit?.libraries.find((library) => library.name === name)?.copyright.length).toBe(1);
+  }
+});

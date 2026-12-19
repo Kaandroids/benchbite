@@ -518,6 +518,16 @@
             "Copyright (c) 650 Industries, Inc. (aka Expo),",
             "Copyright (c) Sebastian Mayr"
           ]
+        },
+        {
+          "name": "@stripe/stripe-js",
+          "version": "9.7.0",
+          "copyright": ["Copyright (c) 2017 Stripe"]
+        },
+        {
+          "name": "svelte",
+          "version": "5.46.4",
+          "copyright": ["Copyright (c) 2016-2026 Svelte Contributors"]
         }
       ]
     },
