@@ -369,7 +369,7 @@
         },
         {
           "name": "i18next",
-          "version": "27.2.11",
+          "version": "27.2.12",
           "copyright": ["Copyright (c) 2011-present i18next"]
         },
         {
@@ -567,7 +567,7 @@
         },
         {
           "name": "semver",
-          "version": "7.8.5",
+          "version": "7.8.6",
           "copyright": ["Copyright (c) Isaac Z. Schlueter and Contributors"]
         }
       ]
