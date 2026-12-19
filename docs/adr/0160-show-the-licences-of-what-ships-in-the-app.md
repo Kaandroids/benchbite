@@ -27,7 +27,10 @@ build the app and never reach a phone.
   the tools that only build the app are not among them. Each library's licence is the one its
   `package.json` names, and the text and copyright lines come from its own licence file. A
   font's package holds a second file for the font's licence, which is taken too. A package
-  without a licence file gets its copyright lines from its repository's licence.
+  without a licence file gets its copyright lines from its repository's licence. A library that
+  a package's build copied into its own files, which no source map names, is added by hand from
+  its own installed folder, as RevenueCat's web SDK is (#934), or with its version and copyright
+  lines kept by hand when it is not installed, as Svelte and Stripe's loader in that SDK.
 - **A licence's text is shown once.** The wording most of its libraries share is the licence's
   text, without their copyright lines; a library whose text differs keeps its own beside its
   name.
@@ -56,3 +59,5 @@ build the app and never reach a phone.
 - A library whose package ships without a licence file is listed under its licence's text, with
   the copyright lines of its repository's licence, which the script keeps by hand for the few
   there are. The script stops at a new one until its lines are added.
+- A library copied into another package's files is found only when it is named in the script.
+  One that is not installed keeps the version written there until it is checked again.
