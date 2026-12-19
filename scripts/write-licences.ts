@@ -3,8 +3,9 @@
 // dependency was added, updated or removed.
 //
 // Which libraries are part of the app is read from the app itself: it is bundled for both
-// platforms with source maps, and every package a source map names is in the app. Tools that only
-// build the app are not, and are left out. Each library's licence is its package.json's, and the
+// platforms with source maps, and every package a source map names is in the app, with the
+// libraries a package's build copied into its own files (COPIED_INTO), which the maps cannot name.
+// Tools that only build the app are not, and are left out. Each library's licence is its package.json's, and the
 // text and the copyright lines are those of its own licence file.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +17,10 @@ import type { Library, Licence } from '../src/licences/types.ts';
 const ROOT = join(import.meta.dirname, '..');
 const OUTPUT = join(ROOT, 'src/licences/libraries.json');
 const MODULES = 'node_modules/';
+
+/** The folder of the package `name` in the node_modules folder that ends `path`'s last one. */
+const besideIn = (path: string, name: string) =>
+  path.slice(0, path.lastIndexOf(MODULES) + MODULES.length).replace(/^\//, '') + name;
 
 /** The folders, relative to the project, of the packages the app's bundles are made of. */
 function bundledPackages(): Map<string, string> {
@@ -51,7 +56,7 @@ function bundledPackages(): Map<string, string> {
         if (at < 0) continue;
         const [scope = '', inScope = ''] = source.slice(at + MODULES.length).split('/');
         const name = scope.startsWith('@') ? `${scope}/${inScope}` : scope;
-        packages.set(name, source.slice(0, at + MODULES.length).replace(/^\//, '') + name);
+        packages.set(name, besideIn(source, name));
       }
     }
     return packages;
@@ -142,7 +147,10 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
 
 /**
  * The libraries a package's own build copied into its files, which the app's source maps cannot
- * name: they name the package alone. Each is listed from its own folder beside the package's.
+ * name: they name the package alone. Each is listed from its own folder beside the package's, so
+ * this is for a copied library installed as a package of its own; one that is not gets its
+ * copyright lines in COPYRIGHT_WITHOUT_FILE beside the package's, as expo-router's copy of React
+ * Navigation.
  */
 const COPIED_INTO: Record<string, string[]> = {
   // dist/index.js holds the whole of RevenueCat's web SDK, as its own source map says.
@@ -154,7 +162,7 @@ for (const [name, copied] of Object.entries(COPIED_INTO)) {
   const dir = packages.get(name);
   if (dir === undefined) continue;
   for (const library of copied) {
-    const beside = dir.slice(0, dir.lastIndexOf(MODULES) + MODULES.length) + library;
+    const beside = besideIn(dir, library);
     if (!existsSync(join(ROOT, beside)))
       throw new Error(`${library} is not installed beside ${name}`);
     packages.set(library, beside);
