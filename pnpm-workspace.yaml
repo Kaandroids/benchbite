@@ -30,3 +30,8 @@ overrides:
   # Remove once these packages ask for glob >=14.0.6 and minimatch >=11.0.8 themselves.
   'glob@>=9.0.0 <14.0.6': ^14.0.6
   'minimatch@>=7.4.0 <11.0.8': ^11.0.8
+  # node-semver's ReDoS in range parsing is fixed in 6.3.2 and 7.8.6, which Babel, Expo and Jest
+  # allow but the lockfile does not move to. Remove once they ask for semver >=6.3.2 and >=7.8.6
+  # themselves.
+  'semver@>=6.0.0 <6.3.2': ^6.3.2
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
