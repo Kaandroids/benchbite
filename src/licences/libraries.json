@@ -141,12 +141,12 @@
         },
         {
           "name": "@supabase/auth-js",
-          "version": "2.119.2",
+          "version": "2.120.0",
           "copyright": ["Copyright (c) 2020 Supabase"]
         },
         {
           "name": "@supabase/functions-js",
-          "version": "2.119.2",
+          "version": "2.120.0",
           "copyright": ["Copyright (c) 2020 Supabase"]
         },
         {
@@ -156,32 +156,32 @@
         },
         {
           "name": "@supabase/postgrest-js",
-          "version": "2.119.2",
+          "version": "2.120.0",
           "copyright": ["Copyright (c) 2020 Supabase"]
         },
         {
           "name": "@supabase/realtime-js",
-          "version": "2.119.2",
+          "version": "2.120.0",
           "copyright": ["Copyright (c) 2020 Supabase"]
         },
         {
           "name": "@supabase/storage-js",
-          "version": "2.119.2",
+          "version": "2.120.0",
           "copyright": ["Copyright (c) 2020 Supabase"]
         },
         {
           "name": "@supabase/supabase-js",
-          "version": "2.119.2",
+          "version": "2.120.0",
           "copyright": ["Copyright (c) 2020 Supabase"]
         },
         {
           "name": "@tanstack/query-core",
-          "version": "5.108.5",
+          "version": "5.108.7",
           "copyright": ["Copyright (c) 2021-present Tanner Linsley"]
         },
         {
           "name": "@tanstack/react-query",
-          "version": "5.108.5",
+          "version": "5.108.7",
           "copyright": ["Copyright (c) 2021-present Tanner Linsley"]
         },
         {
