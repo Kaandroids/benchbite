@@ -58,3 +58,10 @@ it('shows a long licence whole, and says where each of a package’s two licence
     /^MIT License\s+Permission is hereby granted/,
   );
 });
+
+it('holds a library another package copied into its own files, under its own licence', () => {
+  const mit = LICENCES.find((licence) => licence.id === 'MIT');
+  expect(
+    mit?.libraries.find((library) => library.name === '@revenuecat/purchases-js')?.copyright,
+  ).toEqual(['Copyright (c) 2023 RevenueCat']);
+});

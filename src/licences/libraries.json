@@ -70,6 +70,11 @@
           "copyright": ["Copyright (c) Meta Platforms, Inc. and affiliates."]
         },
         {
+          "name": "@revenuecat/purchases-js",
+          "version": "1.78.1",
+          "copyright": ["Copyright (c) 2023 RevenueCat"]
+        },
+        {
           "name": "@revenuecat/purchases-js-hybrid-mappings",
           "version": "20.16.0",
           "copyright": ["Copyright (c) 2019 RevenueCat, Inc."]

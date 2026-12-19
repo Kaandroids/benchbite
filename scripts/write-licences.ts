@@ -7,7 +7,7 @@
 // build the app are not, and are left out. Each library's licence is its package.json's, and the
 // text and the copyright lines are those of its own licence file.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -140,7 +140,26 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
   'standard-navigation': ['Copyright (c) 2026 React Navigation Contributors'],
 };
 
+/**
+ * The libraries a package's own build copied into its files, which the app's source maps cannot
+ * name: they name the package alone. Each is listed from its own folder beside the package's.
+ */
+const COPIED_INTO: Record<string, string[]> = {
+  // dist/index.js holds the whole of RevenueCat's web SDK, as its own source map says.
+  '@revenuecat/purchases-js-hybrid-mappings': ['@revenuecat/purchases-js'],
+};
+
 const packages = bundledPackages();
+for (const [name, copied] of Object.entries(COPIED_INTO)) {
+  const dir = packages.get(name);
+  if (dir === undefined) continue;
+  for (const library of copied) {
+    const beside = dir.slice(0, dir.lastIndexOf(MODULES) + MODULES.length) + library;
+    if (!existsSync(join(ROOT, beside)))
+      throw new Error(`${library} is not installed beside ${name}`);
+    packages.set(library, beside);
+  }
+}
 // A library without a licence file names its licence in its package.json alone: it is listed
 // under that licence's usual text, with the copyright lines kept for it above.
 const byLicence = new Map<string, (Library & { body?: string })[]>();
