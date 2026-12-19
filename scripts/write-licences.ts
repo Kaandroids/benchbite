@@ -3,11 +3,13 @@
 // dependency was added, updated or removed.
 //
 // Which libraries are part of the app is read from the app itself: it is bundled for both
-// platforms with source maps, and every package a source map names is in the app. Tools that only
-// build the app are not, and are left out. Each library's licence is its package.json's, and the
-// text and the copyright lines are those of its own licence file.
+// platforms with source maps, and every package a source map names is in the app. The libraries a
+// package's build copied into its own files, which the maps cannot name, are added from their own
+// folders (COPIED_INTO), or kept by hand when they are not installed (COPIED_NOT_INSTALLED). Tools
+// that only build the app are not, and are left out. Each library's licence is its package.json's,
+// and the text and the copyright lines are those of its own licence file.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +18,10 @@ import type { Library, Licence } from '../src/licences/types.ts';
 const ROOT = join(import.meta.dirname, '..');
 const OUTPUT = join(ROOT, 'src/licences/libraries.json');
 const MODULES = 'node_modules/';
+
+/** The folder of the package `name` in the node_modules folder that ends `path`'s last one. */
+const besideIn = (path: string, name: string) =>
+  path.slice(0, path.lastIndexOf(MODULES) + MODULES.length).replace(/^\//, '') + name;
 
 /** The folders, relative to the project, of the packages the app's bundles are made of. */
 function bundledPackages(): Map<string, string> {
@@ -51,7 +57,7 @@ function bundledPackages(): Map<string, string> {
         if (at < 0) continue;
         const [scope = '', inScope = ''] = source.slice(at + MODULES.length).split('/');
         const name = scope.startsWith('@') ? `${scope}/${inScope}` : scope;
-        packages.set(name, source.slice(0, at + MODULES.length).replace(/^\//, '') + name);
+        packages.set(name, besideIn(source, name));
       }
     }
     return packages;
@@ -112,9 +118,9 @@ function licenceFiles(dir: string): string[] {
 
 /**
  * The copyright lines of the libraries whose packages ship without a licence file, as the licence
- * file of each one's repository holds them (read on 2026-11-21): the licences ask for the notice
- * with every copy, whether the package brings it or not. expo-router carries a copy of React
- * Navigation, whose notice it owes too.
+ * file of each one's repository holds them (read on 2026-11-21, RevenueCat's on 2026-12-19): the
+ * licences ask for the notice with every copy, whether the package brings it or not. expo-router
+ * carries a copy of React Navigation, whose notice it owes too.
  */
 const META = 'Copyright (c) Meta Platforms, Inc. and affiliates.';
 const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
@@ -126,6 +132,9 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
   '@react-native/js-polyfills': [META],
   '@react-native/normalize-colors': [META],
   '@react-native/virtualized-lists': [META],
+  // github.com/RevenueCat/purchases-hybrid-common, LICENSE
+  '@revenuecat/purchases-js-hybrid-mappings': ['Copyright (c) 2019 RevenueCat, Inc.'],
+  '@revenuecat/purchases-typescript-internal': ['Copyright (c) 2019 RevenueCat, Inc.'],
   // github.com/expo/expo, LICENSE; github.com/react-navigation/react-navigation, packages/*/LICENSE
   'expo-router': [
     'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
@@ -137,11 +146,96 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
   'standard-navigation': ['Copyright (c) 2026 React Navigation Contributors'],
 };
 
+/**
+ * The libraries a package's own build copied into its files, which the app's source maps cannot
+ * name: they name the package alone. Each is listed from its own folder beside the package's, so
+ * this is for a copied library installed as a package of its own. One that is not installed is
+ * listed as a library of its own in COPIED_NOT_INSTALLED; only when the copying package ships no
+ * licence file of its own, as expo-router with its copy of React Navigation, are the copy's lines
+ * added to that package's in COPYRIGHT_WITHOUT_FILE instead.
+ */
+const COPIED_INTO: Record<string, string[]> = {
+  // dist/index.js holds the whole of RevenueCat's web SDK, as its own source map says.
+  '@revenuecat/purchases-js-hybrid-mappings': ['@revenuecat/purchases-js'],
+};
+
+/**
+ * The libraries copied into a listed package's files that are not installed, so no folder holds
+ * their package.json or licence: version, licence and copyright lines as the copying package's
+ * lockfile and each library's repository give them (read on 2026-12-19), for the version of the
+ * copying package they were read from: the script stops at another until they are read again.
+ */
+const COPIED_NOT_INSTALLED: Record<
+  string,
+  { from: string; libraries: (Library & { license: string })[] }
+> = {
+  // github.com/RevenueCat/purchases-js at 1.78.1, pnpm-lock.yaml: Svelte, Stripe's loader,
+  // http-status-codes, and RevenueCat's UI components with the QR code library they use. Paddle's
+  // and Payrails' SDKs are loaded from their CDNs at run time; only the code calling them is copied.
+  '@revenuecat/purchases-js': {
+    from: '1.78.1',
+    libraries: [
+      {
+        // the LICENSE of its npm package; its repository serves none
+        name: '@revenuecat/purchases-ui-js',
+        version: '4.20.1',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2024 RevenueCat'],
+      },
+      {
+        // github.com/stripe/stripe-js, LICENSE
+        name: '@stripe/stripe-js',
+        version: '9.7.0',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2017 Stripe'],
+      },
+      {
+        // github.com/tcort/dijkstrajs, LICENSE.md; qrcode uses it
+        name: 'dijkstrajs',
+        version: '1.0.3',
+        license: 'MIT',
+        copyright: ['Copyright (C) 2008 Wyatt Baldwin'],
+      },
+      {
+        // github.com/prettymuchbryce/http-status-codes, LICENSE, which names no one
+        name: 'http-status-codes',
+        version: '2.3.0',
+        license: 'MIT',
+        copyright: [],
+      },
+      {
+        // github.com/soldair/node-qrcode, license; purchases-ui-js uses it
+        name: 'qrcode',
+        version: '1.5.4',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2012 Ryan Day'],
+      },
+      {
+        // github.com/sveltejs/svelte, LICENSE.md
+        name: 'svelte',
+        version: '5.46.4',
+        license: 'MIT',
+        copyright: ['Copyright (c) 2016-2026 Svelte Contributors'],
+      },
+    ],
+  },
+};
+
 const packages = bundledPackages();
+for (const [name, copied] of Object.entries(COPIED_INTO)) {
+  const dir = packages.get(name);
+  if (dir === undefined) continue;
+  for (const library of copied) {
+    const beside = besideIn(dir, library);
+    if (!existsSync(join(ROOT, beside)))
+      throw new Error(`${library} is not installed beside ${name}`);
+    packages.set(library, beside);
+  }
+}
 // A library without a licence file names its licence in its package.json alone: it is listed
 // under that licence's usual text, with the copyright lines kept for it above.
 const byLicence = new Map<string, (Library & { body?: string })[]>();
-for (const [name, dir] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
+for (const [name, dir] of packages) {
   const { version, license } = JSON.parse(
     readFileSync(join(ROOT, dir, 'package.json'), 'utf8'),
   ) as {
@@ -176,6 +270,25 @@ for (const [name, dir] of [...packages].sort(([a], [b]) => a.localeCompare(b))) 
         : withoutTitle(only);
   byLicence.set(license, [...(byLicence.get(license) ?? []), { name, version, copyright, body }]);
 }
+for (const [name, { from, libraries }] of Object.entries(COPIED_NOT_INSTALLED)) {
+  const dir = packages.get(name);
+  if (dir === undefined) continue;
+  const { version } = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8')) as {
+    version: string;
+  };
+  if (version !== from) {
+    throw new Error(
+      `${name} is ${version} now, not ${from}: read what its build copies in again from its ` +
+        'lockfile, and update COPIED_NOT_INSTALLED',
+    );
+  }
+  for (const { license, ...library } of libraries) {
+    if (packages.has(library.name)) {
+      throw new Error(`${library.name} is installed now: take it out of COPIED_NOT_INSTALLED`);
+    }
+    byLicence.set(license, [...(byLicence.get(license) ?? []), library]);
+  }
+}
 
 const licences: Licence[] = [...byLicence]
   .map(([id, libraries]) => {
@@ -192,9 +305,11 @@ const licences: Licence[] = [...byLicence]
     return {
       id,
       text,
-      libraries: libraries.map(({ body, ...library }) =>
-        body === undefined || wording(body) === usual ? library : { ...library, text: body },
-      ),
+      libraries: libraries
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(({ body, ...library }) =>
+          body === undefined || wording(body) === usual ? library : { ...library, text: body },
+        ),
     };
   })
   .sort((a, b) => b.libraries.length - a.libraries.length || a.id.localeCompare(b.id));

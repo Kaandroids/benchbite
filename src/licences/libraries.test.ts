@@ -32,7 +32,9 @@ it('keeps the copyright lines out of a licence’s text, and with their librarie
 });
 
 it('names who holds the copyright of every library, also of one that ships no licence file', () => {
-  for (const library of libraries) {
+  // Its licence names no one, and nothing else of it says who holds the copyright.
+  const namesNoOne = ['http-status-codes'];
+  for (const library of libraries.filter(({ name }) => !namesNoOne.includes(name))) {
     expect(library.copyright.length).toBeGreaterThan(0);
   }
   const mit = LICENCES.find((licence) => licence.id === 'MIT');
@@ -57,4 +59,32 @@ it('shows a long licence whole, and says where each of a package’s two licence
   expect(LICENCES.find((licence) => licence.id === 'MIT AND OFL-1.1')?.text).toMatch(
     /^MIT License\s+Permission is hereby granted/,
   );
+});
+
+it('holds a library another package copied into its own files, under its own licence', () => {
+  const mit = LICENCES.find((licence) => licence.id === 'MIT');
+  expect(
+    mit?.libraries.find((library) => library.name === '@revenuecat/purchases-js')?.copyright,
+  ).toEqual(['Copyright (c) 2023 RevenueCat']);
+});
+
+it('holds the libraries copied into a copy that are not installed, as kept by hand', () => {
+  const names = LICENCES.find((licence) => licence.id === 'MIT')?.libraries.map(({ name }) => name);
+  for (const name of [
+    '@revenuecat/purchases-ui-js',
+    '@stripe/stripe-js',
+    'dijkstrajs',
+    'http-status-codes',
+    'qrcode',
+    'svelte',
+  ]) {
+    expect(names).toContain(name);
+  }
+});
+
+it('lists the libraries of each licence by name', () => {
+  for (const licence of LICENCES) {
+    const names = licence.libraries.map(({ name }) => name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  }
 });
