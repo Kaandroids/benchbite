@@ -112,7 +112,7 @@ function licenceFiles(dir: string): string[] {
 
 /**
  * The copyright lines of the libraries whose packages ship without a licence file, as the licence
- * file of each one's repository holds them (read on 2026-11-21): the licences ask for the notice
+ * file of each one's repository holds them (read on 2026-11-21, RevenueCat's on 2026-12-19): the licences ask for the notice
  * with every copy, whether the package brings it or not. expo-router carries a copy of React
  * Navigation, whose notice it owes too.
  */
@@ -131,6 +131,9 @@ const COPYRIGHT_WITHOUT_FILE: Record<string, string[]> = {
     'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     'Copyright (c) 2017 React Navigation Contributors',
   ],
+  // github.com/RevenueCat/purchases-hybrid-common, LICENSE
+  '@revenuecat/purchases-js-hybrid-mappings': ['Copyright (c) 2019 RevenueCat, Inc.'],
+  '@revenuecat/purchases-typescript-internal': ['Copyright (c) 2019 RevenueCat, Inc.'],
   // github.com/facebook/metro, LICENSE
   'metro-runtime': [META],
   // github.com/react-navigation/standard-navigation, LICENSE
