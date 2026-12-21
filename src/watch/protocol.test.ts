@@ -44,6 +44,7 @@ const names = (exerciseOf: ExerciseOf) => ({
   exerciseOf,
   name: 'Full body',
   language: 'en',
+  savesWorkouts: false,
   unit: 'kg' as const,
   describe: (values: SetValues, kind: SetKind) => describeSet(values, kind, WORDS),
 });
@@ -275,6 +276,13 @@ describe('stateOf', () => {
       { id: 'workout-2', saved: false },
       { id: `started-${NOW}`, saved: true, endedAt: NOW + MINUTE },
     ]);
+  });
+
+  it('says whether the watch saves the workout to the health store', () => {
+    expect(stateOf(null, names(noExercises), 1, []).savesWorkouts).toBe(false);
+    expect(stateOf(null, { ...names(noExercises), savesWorkouts: true }, 1, []).savesWorkouts).toBe(
+      true,
+    );
   });
 
   it('says no workout runs', () => {
