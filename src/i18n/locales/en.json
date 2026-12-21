@@ -1779,7 +1779,6 @@
         "aggressive": "Aggressive: hard to keep up and less healthy"
       },
       "projected": "You could reach {{weight}} {{unit}} by {{date}}.",
-      "disclaimer": "These are estimates, not medical advice.",
       "fastestForWeight": "This is the fastest pace for your weight: {{percent}}% of it a week. Losing faster mostly costs muscle and is hard to keep up.",
       "fastest": {
         "lose_fat": "This is the fastest pace we recommend. Losing weight faster mostly costs muscle and is hard to keep up.",
@@ -3079,6 +3078,7 @@
     "title": "How we work it out",
     "intro": "Your targets and estimates come from well-known formulas and studies. Here is each one, with its source.",
     "link": "How we work these out",
+    "estimates": "These are estimates, not medical advice.",
     "opensSource": "Opens the source in your browser",
     "items": {
       "rest": {

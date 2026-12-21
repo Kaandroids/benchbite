@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { PaceNote } from '@/goals/pace-note';
 import { PaceSlider } from '@/goals/pace-slider';
 import { paceToKg, useNumberFormat } from '@/i18n/units';
+import { EstimatesNote } from '@/sources/estimates-note';
 
 import { useStep } from '../use-step';
 import { CenteredContent } from './centered-content';
@@ -42,9 +43,7 @@ export function PaceStep() {
               paceKg={paceKg}
               unit={unit}
             />
-            <Text variant="caption" color="textMuted" align="center">
-              {t('goals.pace.disclaimer')}
-            </Text>
+            <EstimatesNote align="center" />
           </>
         }
       >

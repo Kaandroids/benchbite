@@ -1779,7 +1779,6 @@
         "aggressive": "Agresif: sürdürmesi zor ve daha az sağlıklı"
       },
       "projected": "{{date}} tarihine kadar {{weight}} {{unit}} olabilirsin.",
-      "disclaimer": "Bunlar tahmindir, tıbbi tavsiye değildir.",
       "fastestForWeight": "Bu, kilona göre önerdiğimiz en hızlı tempo: haftada kilonun %{{percent}}'i. Daha hızlı vermek çoğunlukla kas kaybettirir ve sürdürmesi zordur.",
       "fastest": {
         "lose_fat": "Önerdiğimiz en yüksek hız bu. Daha hızlı kilo vermek çoğunlukla kas kaybına yol açar ve sürdürmesi zordur.",
@@ -3079,6 +3078,7 @@
     "title": "Nasıl hesaplıyoruz",
     "intro": "Hedeflerin ve tahminlerin bilinen formüllere ve çalışmalara dayanır. Her biri burada, kaynağıyla birlikte.",
     "link": "Nasıl hesaplıyoruz",
+    "estimates": "Bunlar tahmindir, tıbbi tavsiye değildir.",
     "opensSource": "Kaynağı tarayıcıda açar",
     "items": {
       "rest": {
