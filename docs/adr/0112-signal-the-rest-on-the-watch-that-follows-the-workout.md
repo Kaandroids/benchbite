@@ -1,6 +1,6 @@
 # 0112. Signal the rest on the watch that follows the workout
 
-- **Status:** Accepted, amended by ADR-0114
+- **Status:** Accepted, amended by ADR-0114, ADR-0228
 - **Date:** 2026-11-11
 
 ## Context

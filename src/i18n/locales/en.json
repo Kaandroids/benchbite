@@ -1706,7 +1706,6 @@
     "reminders": {
       "body": "A short reminder on your training days, so no workout slips your mind.",
       "time": "Reminder time",
-      "enable": "Turn on reminders",
       "skip": "Not now"
     },
     "summary": {
@@ -1863,11 +1862,10 @@
     },
     "restAlarm": {
       "title": "Tell you when your rest is over?",
-      "message": "We let you know when it ends, also when your phone is locked.",
-      "allow": "Allow",
-      "notNow": "Not now"
+      "message": "We let you know when it ends, also when your phone is locked."
     },
     "restAlerts": {
+      "notNow": "Not now",
       "turnOn": "Turn on rest alerts",
       "offTitle": "Notifications are off",
       "offMessage": "Turn on notifications for Benchbite in your phone's settings to hear when your rest is over.",
