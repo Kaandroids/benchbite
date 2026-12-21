@@ -34,7 +34,7 @@ export const REST_NOTIFICATION_ID = 'rest-end';
 const CHANNEL_ID = 'rest-timer';
 /** A rest that ended longer ago than this, as seen on coming back to the app, is not signalled. */
 const LATE_MS = 2000;
-/** Set once the user was asked, so that a "Not now" is not asked again. */
+/** Set once the user was asked, so that the question comes only once. */
 const ASKED_KEY = 'rest-alarm.asked';
 
 type RestNotification = { title: string; body: string; channelName: string };
@@ -91,8 +91,7 @@ type RestAlertsTexts = {
 type RestAlarmOffer = {
   title: string;
   message: string;
-  allow: string;
-  notNow: string;
+  continue: string;
   channelName: string;
 };
 
@@ -105,9 +104,9 @@ async function createChannel(name: string) {
 }
 
 /**
- * Offers to signal the end of rests, when a workout starts and notifications are not allowed
- * yet. The app's own question comes first, so that "Not now" keeps the system prompt, which can
- * be shown only once, for later; either way it is asked only once.
+ * Explains rest alerts when a workout starts and notifications are not decided yet, then shows the
+ * system prompt. The message has one button, Continue, that always leads on to the prompt, and
+ * saying no is left to the system (App Review guideline 5.1.1(iv), ADR 0227). It is asked once.
  */
 export async function offerRestAlarm(offer: RestAlarmOffer) {
   const permission = await getPermissionsAsync();
@@ -115,22 +114,14 @@ export async function offerRestAlarm(offer: RestAlarmOffer) {
     return;
   }
   writeItem(ASKED_KEY, 'true');
-  const allowed = await new Promise<boolean>((resolve) =>
-    Alert.alert(
-      offer.title,
-      offer.message,
-      [
-        { text: offer.notNow, style: 'cancel', onPress: () => resolve(false) },
-        { text: offer.allow, onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    ),
+  await new Promise<void>((resolve) =>
+    Alert.alert(offer.title, offer.message, [{ text: offer.continue, onPress: () => resolve() }], {
+      cancelable: false,
+    }),
   );
-  if (allowed) {
-    await createChannel(offer.channelName);
-    await requestPermissionsAsync();
-    await refreshPermission();
-  }
+  await createChannel(offer.channelName);
+  await requestPermissionsAsync();
+  await refreshPermission();
 }
 
 /**

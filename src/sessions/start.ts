@@ -119,8 +119,7 @@ export function useStartWorkout() {
     await offerRestAlarm({
       title: t('session.restAlarm.title'),
       message: t('session.restAlarm.message'),
-      allow: t('session.restAlarm.allow'),
-      notNow: t('session.restAlarm.notNow'),
+      continue: t('common.continue'),
       channelName: t('session.restOver.channel'),
     }).catch((error: unknown) => reportError('Could not offer the rest alarm', error));
   };

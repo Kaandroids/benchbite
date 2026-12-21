@@ -57,7 +57,9 @@ appId: com.benchbite.app.dev
 - tapOn: 'See my plan'
 - assertVisible: 'Your daily targets'
 - tapOn: 'Start my plan'
-- tapOn: 'Not now'
+# Reminders: with notifications denied, Continue moves on without them.
+- assertVisible: 'Should we remind you to train?'
+- tapOn: 'Continue'
 - assertVisible: "You're all set, Alex!"
 - tapOn: "Let's go"
 

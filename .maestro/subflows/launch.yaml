@@ -3,6 +3,10 @@ appId: com.benchbite.app.dev
 ---
 - launchApp:
     clearState: true
+    # Notifications start denied, so neither the reminders step nor the first workout shows the
+    # system's request, which App Review wants every message before it to lead to (ADR 0227).
+    permissions:
+      notifications: deny
     arguments:
       # The development build loads this bundle at once, without its launcher.
       '--initialUrl': 'http://127.0.0.1:8081'

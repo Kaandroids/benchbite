@@ -55,8 +55,6 @@ private struct JoinView: View {
   @EnvironmentObject private var phone: PhoneLink
   @EnvironmentObject private var restAlert: RestAlert
   let workout: WatchWorkout
-  /// Notifications were refused, without which the watch cannot signal a rest.
-  @State private var refused = false
 
   var body: some View {
     let total = workout.setsDone
@@ -75,17 +73,18 @@ private struct JoinView: View {
       .font(.rounded(14))
       .foregroundStyle(Theme.secondary)
       Button(L10n.t("join")) {
-        restAlert.requestPermission { granted in
-          refused = !granted
-          // The workout session then asks for the health store, which joining goes on without.
-          if granted { phone.send(.join(workoutId: workout.id)) }
+        // Asked first, so that the question comes before the workout's screens; joined whatever
+        // the answer (ADR 0228). The workout session then asks for the health store, which joining
+        // goes on without too.
+        restAlert.requestPermission { _ in
+          phone.send(.join(workoutId: workout.id))
         }
       }
       .buttonStyle(PillButtonStyle())
       .disabled(phone.isJoinWaiting(workoutId: workout.id))
       .padding(.top, 8)
-      if refused {
-        // Joined without them, the phone would leave rests to a watch that cannot signal them.
+      if restAlert.refused {
+        // Without them the watch does not say it signals the rest, so the phone keeps doing so.
         Text(L10n.t("allowNotifications"))
           .font(.rounded(12))
           .foregroundStyle(Theme.warning)

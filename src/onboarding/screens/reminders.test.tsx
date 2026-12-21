@@ -1,5 +1,9 @@
 import type { WorkoutPlan } from '@/onboarding/plan';
-import { cancelReminders, requestReminderPermission } from '@/reminders/reminders';
+import {
+  cancelReminders,
+  reminderPermissionGranted,
+  requestReminderPermission,
+} from '@/reminders/reminders';
 import { saveReminderMinutes } from '@/reminders/settings';
 import { createStep } from '@/test/step-mock';
 import { fireEvent, render, screen, waitFor } from '@/test/render';
@@ -10,6 +14,7 @@ let mockStep = createStep();
 jest.mock('@/onboarding/use-step', () => ({ useStep: () => mockStep }));
 jest.mock('@/reminders/reminders', () => ({
   cancelReminders: jest.fn(),
+  reminderPermissionGranted: jest.fn(),
   requestReminderPermission: jest.fn(),
 }));
 jest.mock('@/reminders/settings', () => ({ saveReminderMinutes: jest.fn() }));
@@ -41,12 +46,13 @@ const PLAN: WorkoutPlan = {
   ],
 };
 
-const turnOn = () => fireEvent.press(screen.getByRole('button', { name: 'Turn on reminders' }));
+const pressContinue = () => fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
 
 describe('RemindersStep', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(cancelReminders).mockResolvedValue();
+    jest.mocked(reminderPermissionGranted).mockResolvedValue(false);
     mockStep = createStep({ plan: PLAN });
   });
 
@@ -65,7 +71,7 @@ describe('RemindersStep', () => {
       'accessibilityAction',
       { nativeEvent: { actionName: 'increment' } },
     );
-    await turnOn();
+    await pressContinue();
 
     expect(requestReminderPermission).toHaveBeenCalledWith('Workout reminders');
     expect(saveReminderMinutes).toHaveBeenCalledWith(18 * 60 + 15);
@@ -76,14 +82,14 @@ describe('RemindersStep', () => {
     jest.mocked(requestReminderPermission).mockResolvedValue(true);
     mockStep = createStep({ plan: PLAN, reminderMinutes: 7 * 60 });
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     expect(saveReminderMinutes).toHaveBeenCalledWith(7 * 60);
   });
 
   it('moves on without reminders when permission is denied', async () => {
     jest.mocked(requestReminderPermission).mockResolvedValue(false);
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     // A time kept from before is removed with its reminders.
     expect(saveReminderMinutes).toHaveBeenCalledWith(null);
     expect(saveReminderMinutes).not.toHaveBeenCalledWith(expect.any(Number));
@@ -95,38 +101,53 @@ describe('RemindersStep', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.mocked(requestReminderPermission).mockRejectedValue(new Error('no'));
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     expect(saveReminderMinutes).toHaveBeenCalledWith(null);
     expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
     warn.mockRestore();
   });
 
-  it('cancels earlier reminders and moves on with Not now', async () => {
+  it('offers no Not now while the system would ask, so Continue always leads on to it', async () => {
     await render(<RemindersStep />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(reminderPermissionGranted).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Turn on reminders' })).toBeNull();
+  });
+
+  it('offers Not now when notifications are allowed already, and moves on without reminders', async () => {
+    jest.mocked(reminderPermissionGranted).mockResolvedValue(true);
+    await render(<RemindersStep />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
     expect(saveReminderMinutes).toHaveBeenCalledWith(null);
     expect(cancelReminders).toHaveBeenCalledTimes(1);
     expect(requestReminderPermission).not.toHaveBeenCalled();
     expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
   });
 
-  it('moves on with Not now even if cancelling fails', async () => {
+  it('cannot skip while reminders are being turned on', async () => {
+    jest.mocked(reminderPermissionGranted).mockResolvedValue(true);
+    jest.mocked(requestReminderPermission).mockReturnValue(new Promise(() => {}));
+    await render(<RemindersStep />);
+    await screen.findByRole('button', { name: 'Not now' });
+    void pressContinue();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Not now' })).toBeDisabled());
+  });
+
+  it('moves on without reminders even if cancelling earlier ones fails', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.mocked(requestReminderPermission).mockResolvedValue(false);
     jest.mocked(cancelReminders).mockRejectedValue(new Error('no'));
     await render(<RemindersStep />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    await pressContinue();
     expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
     await waitFor(() => expect(warn).toHaveBeenCalled());
     warn.mockRestore();
   });
 
-  it('cannot skip while reminders are being turned on', async () => {
+  it('shows that it is busy while the system asks', async () => {
     jest.mocked(requestReminderPermission).mockReturnValue(new Promise(() => {}));
     await render(<RemindersStep />);
-    void turnOn();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Turn on reminders' })).toBeBusy(),
-    );
-    expect(screen.getByRole('button', { name: 'Not now' })).toBeDisabled();
+    void pressContinue();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeBusy());
   });
 });

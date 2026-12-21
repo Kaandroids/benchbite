@@ -8,7 +8,7 @@ appId: com.benchbite.app.dev
 # On a day without it, when it is planned later in the week, as on a Tuesday, the app first offers
 # to move it to today.
 - extendedWaitUntil:
-    visible: 'Move to today|Tell you when your rest is over\?'
+    visible: 'Move to today|Weight of set 1'
     timeout: 15000
 - runFlow:
     when:
@@ -16,8 +16,6 @@ appId: com.benchbite.app.dev
     commands:
       - tapOn: 'Move to today'
 
-# The first workout asks about rest alerts once.
-- tapOn: 'Not now'
 - tapOn: 'Weight of set 1'
 - inputText: '60'
 - tapOn: 'Reps of set 1'
