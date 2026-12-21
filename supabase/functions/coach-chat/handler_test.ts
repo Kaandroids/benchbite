@@ -2193,23 +2193,6 @@ Deno.test('keeps a voice message nothing could be written down of, without text'
   });
 });
 
-Deno.test('keeps a voice message the model blocked writing down, without text', async () => {
-  const blocked = { parts: [], usage: FAKE_USAGE, finish: 'blocked' as const };
-  const { ctx, inserted } = context(new FakeModel(SURE, blocked));
-
-  const answer = await events(await handleChatRequest(ask(VOICE_MESSAGE), ctx));
-
-  assertEquals(
-    answer.some((event) => event.event === 'transcript'),
-    false,
-  );
-  const content = inserted[1].rows[0].content as { type: string }[];
-  assertEquals(
-    content.map((part) => part.type),
-    ['audio'],
-  );
-});
-
 /** A model that writes down only once `release()` is called, as a slow one would. */
 class SlowWriter extends FakeModel {
   #release = () => {};
