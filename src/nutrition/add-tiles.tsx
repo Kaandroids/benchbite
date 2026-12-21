@@ -9,7 +9,7 @@ type AddTilesProps = {
 
 /**
  * The other ways to add food, under the search: for now a photo that Bite estimates, the full
- * width. A barcode tile joins it once scanning ships (#945).
+ * width. A barcode tile joins it once scanning ships (#207).
  */
 export function AddTiles({ onPhoto }: AddTilesProps) {
   const { t } = useTranslation();
