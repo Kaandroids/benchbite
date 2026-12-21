@@ -41,7 +41,7 @@ const PLAN: WorkoutPlan = {
   ],
 };
 
-const turnOn = () => fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+const pressContinue = () => fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
 
 describe('RemindersStep', () => {
   beforeEach(() => {
@@ -65,7 +65,7 @@ describe('RemindersStep', () => {
       'accessibilityAction',
       { nativeEvent: { actionName: 'increment' } },
     );
-    await turnOn();
+    await pressContinue();
 
     expect(requestReminderPermission).toHaveBeenCalledWith('Workout reminders');
     expect(saveReminderMinutes).toHaveBeenCalledWith(18 * 60 + 15);
@@ -76,14 +76,14 @@ describe('RemindersStep', () => {
     jest.mocked(requestReminderPermission).mockResolvedValue(true);
     mockStep = createStep({ plan: PLAN, reminderMinutes: 7 * 60 });
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     expect(saveReminderMinutes).toHaveBeenCalledWith(7 * 60);
   });
 
   it('moves on without reminders when permission is denied', async () => {
     jest.mocked(requestReminderPermission).mockResolvedValue(false);
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     // A time kept from before is removed with its reminders.
     expect(saveReminderMinutes).toHaveBeenCalledWith(null);
     expect(saveReminderMinutes).not.toHaveBeenCalledWith(expect.any(Number));
@@ -95,7 +95,7 @@ describe('RemindersStep', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.mocked(requestReminderPermission).mockRejectedValue(new Error('no'));
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     expect(saveReminderMinutes).toHaveBeenCalledWith(null);
     expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
     warn.mockRestore();
@@ -112,7 +112,7 @@ describe('RemindersStep', () => {
     jest.mocked(requestReminderPermission).mockResolvedValue(false);
     jest.mocked(cancelReminders).mockRejectedValue(new Error('no'));
     await render(<RemindersStep />);
-    await turnOn();
+    await pressContinue();
     expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
     await waitFor(() => expect(warn).toHaveBeenCalled());
     warn.mockRestore();
@@ -121,7 +121,7 @@ describe('RemindersStep', () => {
   it('shows that it is busy while the system asks', async () => {
     jest.mocked(requestReminderPermission).mockReturnValue(new Promise(() => {}));
     await render(<RemindersStep />);
-    void turnOn();
+    void pressContinue();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeBusy());
   });
 });
