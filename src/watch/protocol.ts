@@ -110,7 +110,8 @@ export type WatchWorkout = {
 
 /**
  * How a workout ended, by its id: saved as a log, at the time it ended, or let go. The watch that
- * followed it saves its own workout to the health store, or leaves it out (ADR 0113).
+ * followed it saves its own workout to the health store while `savesWorkouts`, else leaves it out
+ * (ADR 0113, ADR 0230).
  */
 export type WatchEnded = { id: string } & HowEnded;
 
@@ -124,6 +125,11 @@ export type WatchState = {
   ended: WatchEnded[];
   /** The language chosen in Benchbite, which the watch shows its texts in (ADR 0123). */
   language: string;
+  /**
+   * Finished workouts are saved to the health store (ADR 0105), so the watch saves the workout it
+   * followed there too; else it measures it and leaves it out (ADR 0230).
+   */
+  savesWorkouts: boolean;
 };
 
 type CommandBase = {
@@ -244,12 +250,15 @@ export function stateOf(
     exerciseOf,
     name,
     language,
+    savesWorkouts,
     unit,
     describe,
   }: {
     exerciseOf: ExerciseOf;
     name: string | null;
     language: string;
+    /** Whether finished workouts are saved to the health store now (useMayWrite()). */
+    savesWorkouts: boolean;
     /** The unit workouts show (useWorkoutUnit()). */
     unit: WeightUnit;
     /** A set as the phone describes it, in its language (useDescribeSet()). */
@@ -262,6 +271,7 @@ export function stateOf(
     v: PROTOCOL_VERSION,
     seq,
     language,
+    savesWorkouts,
     ended: ended.map(({ id, startedAt, ...how }) => ({
       id: workoutIdOf({ id, startedAt }),
       ...how,

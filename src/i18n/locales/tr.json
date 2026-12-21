@@ -629,10 +629,7 @@
       "resultGrams": "{{grams}} g · {{calories}} kcal",
       "mine": "Benim",
       "photo": "Fotoğraf",
-      "photoHint": "Bite ile",
-      "barcode": "Barkod",
-      "barcodeHint": "Yakında",
-      "barcodeLabel": "Barkod tara"
+      "photoHint": "Bite ile"
     },
     "photo": {
       "camera": "Fotoğraftan öğün ekle",
