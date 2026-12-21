@@ -1,4 +1,4 @@
-import { PACE_LEVELS } from '@shared/body/limits';
+import { MIN_HEALTHY_BMI, PACE_LEVELS } from '@shared/body/limits';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -9,7 +9,7 @@ import { Note } from '@/components/ui/note';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { ACTIVITY_FACTORS } from '@/body/body';
-import { useNumberFormat } from '@/i18n/units';
+import { useLitersFormat, useNumberFormat } from '@/i18n/units';
 import { useTheme } from '@/theme';
 
 /**
@@ -38,8 +38,12 @@ export const SOURCES = [
   },
   {
     key: 'pace',
-    // Helms for losing, Iraki for gaining.
+    // Hall for the energy in a kilogram, Helms for losing, Iraki for gaining.
     links: [
+      {
+        citation: 'Hall, 2008. International Journal of Obesity',
+        url: 'https://doi.org/10.1038/sj.ijo.0803720',
+      },
       {
         citation: 'Helms et al., 2014. Journal of the International Society of Sports Nutrition',
         url: 'https://doi.org/10.1186/1550-2783-11-20',
@@ -60,6 +64,15 @@ export const SOURCES = [
     ],
   },
   {
+    key: 'healthyWeight',
+    links: [
+      {
+        citation: 'WHO, 2000. Obesity: preventing and managing the global epidemic',
+        url: 'https://iris.who.int/handle/10665/42330',
+      },
+    ],
+  },
+  {
     key: 'protein',
     links: [
       {
@@ -75,6 +88,15 @@ export const SOURCES = [
         citation:
           'Institute of Medicine, 2005. Dietary Reference Intakes for energy and macronutrients',
         url: 'https://doi.org/10.17226/10490',
+      },
+    ],
+  },
+  {
+    key: 'water',
+    links: [
+      {
+        citation: 'EFSA, 2010. Scientific Opinion on Dietary Reference Values for water',
+        url: 'https://doi.org/10.2903/j.efsa.2010.1459',
       },
     ],
   },
@@ -104,14 +126,21 @@ export const SOURCES = [
 ] as const;
 
 /**
- * How Benchbite works out the targets, the heart rate zones and the body fat it estimates, with a
- * link to each source (App Review guideline 1.4.1): opened from the plan, the daily goals, the
- * zones, the body measurements and the settings' Help.
+ * The daily water, from drinks and food, that EFSA (2010) finds adequate for women and for men, in
+ * millilitres: the guide the water goal starts within.
+ */
+export const WATER_GUIDE_ML = [2000, 2500] as const;
+
+/**
+ * How Benchbite works out the targets, the heart rate zones, the body fat it estimates and the
+ * water goal, with a link to each source (App Review guideline 1.4.1): opened from the plan, the
+ * daily goals, the zones, the body measurements, the water goal and the settings' Help.
  */
 export function SourcesScreen() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const { format } = useNumberFormat();
+  const liters = useLitersFormat();
   const factors = Object.values(ACTIVITY_FACTORS);
   // The figures the app keeps as constants come from them, so that the text cannot drift.
   const bodies: Record<(typeof SOURCES)[number]['key'], string> = {
@@ -125,8 +154,13 @@ export function SourcesScreen() {
       gain: format(PACE_LEVELS.gaining[0]),
     }),
     lowest: t('sources.items.lowest.body'),
+    healthyWeight: t('sources.items.healthyWeight.body', { bmi: format(MIN_HEALTHY_BMI) }),
     protein: t('sources.items.protein.body'),
     fatCarbs: t('sources.items.fatCarbs.body'),
+    water: t('sources.items.water.body', {
+      min: liters(WATER_GUIDE_ML[0]),
+      max: liters(WATER_GUIDE_ML[1]),
+    }),
     heartRate: t('sources.items.heartRate.body'),
     bodyFat: t('sources.items.bodyFat.body'),
   };

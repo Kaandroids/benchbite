@@ -1776,7 +1776,6 @@
         "aggressive": "Aggressiv: schwer durchzuhalten und weniger gesund"
       },
       "projected": "Du könntest {{weight}} {{unit}} bis zum {{date}} erreichen.",
-      "disclaimer": "Das sind Schätzungen, keine medizinische Beratung.",
       "fastestForWeight": "Das ist das schnellste Tempo für dein Gewicht: {{percent}} % davon pro Woche. Schneller abzunehmen kostet vor allem Muskeln und ist schwer durchzuhalten.",
       "fastest": {
         "lose_fat": "Das ist das schnellste Tempo, das wir empfehlen. Schneller abzunehmen kostet vor allem Muskeln und ist schwer durchzuhalten.",
@@ -3115,6 +3114,7 @@
     "title": "So rechnen wir",
     "intro": "Deine Ziele und Schätzungen beruhen auf bekannten Formeln und Studien. Hier ist jede davon, mit ihrer Quelle.",
     "link": "So rechnen wir",
+    "estimates": "Das sind Schätzungen, keine medizinische Beratung.",
     "opensSource": "Öffnet die Quelle im Browser",
     "items": {
       "rest": {
@@ -3133,6 +3133,10 @@
         "title": "Die wenigsten Kalorien",
         "body": "Ohne Arzt nie unter 1.200 kcal am Tag für Frauen, 1.500 für Männer und 1.350, wenn du es lieber nicht sagst."
       },
+      "healthyWeight": {
+        "title": "Das niedrigste gesunde Gewicht",
+        "body": "Ein Zielgewicht unter einem Body-Mass-Index von {{bmi}} gilt als Untergewicht."
+      },
       "protein": {
         "title": "Eiweiß",
         "body": "1,8 g pro Kilogramm Körpergewicht, beim Abnehmen von deinem Zielgewicht aus, und höchstens 40 % der Kalorien; innerhalb der 1,4–2,0 g, die für Trainierende empfohlen werden."
@@ -3140,6 +3144,10 @@
       "fatCarbs": {
         "title": "Fett und Kohlenhydrate",
         "body": "Fett macht 25 % der Kalorien aus, innerhalb der empfohlenen 20–35 %; Kohlenhydrate den Rest."
+      },
+      "water": {
+        "title": "Wasser am Tag",
+        "body": "Als allgemeiner Richtwert etwa {{min}} bis {{max}} Liter am Tag aus Getränken und Essen, mehr, wenn du trainierst."
       },
       "heartRate": {
         "title": "Herzfrequenzzonen",

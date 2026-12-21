@@ -1776,7 +1776,6 @@
         "aggressive": "Aggressive: hard to keep up and less healthy"
       },
       "projected": "You could reach {{weight}} {{unit}} by {{date}}.",
-      "disclaimer": "These are estimates, not medical advice.",
       "fastestForWeight": "This is the fastest pace for your weight: {{percent}}% of it a week. Losing faster mostly costs muscle and is hard to keep up.",
       "fastest": {
         "lose_fat": "This is the fastest pace we recommend. Losing weight faster mostly costs muscle and is hard to keep up.",
@@ -3115,6 +3114,7 @@
     "title": "How we work it out",
     "intro": "Your targets and estimates come from well-known formulas and studies. Here is each one, with its source.",
     "link": "How we work these out",
+    "estimates": "These are estimates, not medical advice.",
     "opensSource": "Opens the source in your browser",
     "items": {
       "rest": {
@@ -3133,6 +3133,10 @@
         "title": "The lowest calories",
         "body": "Never below 1,200 kcal a day for women, 1,500 for men and 1,350 when you’d rather not say, without a doctor."
       },
+      "healthyWeight": {
+        "title": "The lowest healthy weight",
+        "body": "A target weight under a BMI of {{bmi}} counts as underweight."
+      },
       "protein": {
         "title": "Protein",
         "body": "1.8 g per kilogram of body weight, of your target weight when you lose toward a lower one, and at most 40 % of the calories; within the 1.4–2.0 g recommended for people who train."
@@ -3140,6 +3144,10 @@
       "fatCarbs": {
         "title": "Fat and carbs",
         "body": "Fat makes 25 % of the calories, within the 20–35 % recommended; carbs make the rest."
+      },
+      "water": {
+        "title": "Daily water",
+        "body": "A general guide of about {{min}} to {{max}} litres a day from drinks and food, more when you train."
       },
       "heartRate": {
         "title": "Heart rate zones",

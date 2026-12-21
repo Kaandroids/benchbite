@@ -91,6 +91,7 @@ describe('MeasurementsSection', () => {
       screen.getByRole('button', { name: 'Body fat, 14.1 %, estimated, down 2.8 since the first' }),
     ).toBeOnTheScreen();
     // The estimate is cited.
+    expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
     expect(screen.getByText('How we work these out')).toBeOnTheScreen();
   });
 
@@ -123,12 +124,32 @@ describe('MeasurementsSection', () => {
     });
   });
 
+  it('calls body fat an estimate only when it is the app’s own', async () => {
+    mockMeasurements([
+      ...MEASURED,
+      { kind: 'body_fat', measuredOn: '2026-12-15', value: 15, fromHealth: false, source: null },
+    ]);
+    jest.mocked(useBodyFat).mockReturnValue({
+      data: {
+        days: [
+          { measuredOn: '2026-09-14', value: 16.9, estimated: true },
+          { measuredOn: '2026-12-15', value: 15, estimated: false },
+        ],
+        estimates: true,
+      },
+    } as never);
+    await render(<MeasurementsSection />);
+    expect(screen.queryByText('These are estimates, not medical advice.')).toBeNull();
+    expect(screen.getByText('How we work these out')).toBeOnTheScreen();
+  });
+
   it('shows only the kinds chosen', async () => {
     mockMeasurements(MEASURED);
     setShownKinds(['waist']);
     await render(<MeasurementsSection />);
     expect(screen.queryByRole('button', { name: /^Hips/ })).toBeNull();
     expect(screen.queryByText('How we work these out')).toBeNull();
+    expect(screen.queryByText('These are estimates, not medical advice.')).toBeNull();
   });
 });
 

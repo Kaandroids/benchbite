@@ -108,8 +108,25 @@ it('marks body fat estimated and says how, without letting an estimate be edited
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getAllByText('Estimated').length).toBeGreaterThan(0);
   expect(screen.getByText('How it’s estimated')).toBeOnTheScreen();
+  expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
   expect(screen.getByText('How we work these out')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /14\.1 %/ })).toBeNull();
+});
+
+it('says estimates are no medical advice while earlier ones are shown under a typed-in value', async () => {
+  mock(
+    [
+      { kind: 'waist', measuredOn: iso(9), value: 84, fromHealth: false, source: null },
+      { kind: 'neck', measuredOn: iso(9), value: 38, fromHealth: false, source: null },
+      { kind: 'body_fat', measuredOn: iso(2), value: 15, fromHealth: false, source: null },
+    ],
+    [
+      { measuredOn: iso(9), value: 16.2, estimated: true },
+      { measuredOn: iso(2), value: 15, estimated: false },
+    ],
+  );
+  await render(<MeasurementScreen kind="body_fat" />);
+  expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
 });
 
 it('says why there is no estimate without the sex', async () => {
@@ -151,6 +168,8 @@ it('says where body fat from the store came from', async () => {
   );
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getByText(/, from your health app$/)).toBeOnTheScreen();
+  // Measured, not estimated.
+  expect(screen.queryByText('These are estimates, not medical advice.')).toBeNull();
 });
 
 it('corrects an entry from the health store but offers no delete, as the store would bring it back', async () => {

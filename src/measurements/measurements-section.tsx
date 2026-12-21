@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, useMonthDayFormat } from '@/i18n/dates';
+import { EstimatesNote } from '@/sources/estimates-note';
 import { SourcesLink } from '@/sources/sources-link';
 import { useTheme } from '@/theme';
 
@@ -118,6 +119,10 @@ export function MeasurementsSection() {
       const series = seriesOf(kind, all, bodyFat.data ?? null);
       return { kind, latest: series[series.length - 1], change: seriesChange(series) };
     });
+    // Only the app's own estimate is called one, not a value typed in or from the health store.
+    const bodyFatEstimated = rows.some(
+      ({ kind, latest }) => kind === 'body_fat' && latest?.estimated === true,
+    );
     content = (
       <>
         <View style={[styles.row, { gap: spacing.md }]}>
@@ -158,7 +163,12 @@ export function MeasurementsSection() {
             </Text>
           </View>
         ) : null}
-        {shown.includes('body_fat') ? <SourcesLink /> : null}
+        {shown.includes('body_fat') ? (
+          <>
+            {bodyFatEstimated ? <EstimatesNote /> : null}
+            <SourcesLink />
+          </>
+        ) : null}
       </>
     );
   }
