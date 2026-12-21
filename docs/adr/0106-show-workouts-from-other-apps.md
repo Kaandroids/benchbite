@@ -1,6 +1,6 @@
 # 0106. Show workouts from other apps
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0235
 - **Date:** 2026-11-09
 
 ## Context

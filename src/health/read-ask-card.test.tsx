@@ -1,6 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@/test/render';
 
-import { setHealthConnected, setReadSync, readSync } from './connection';
+import {
+  HEALTH_READS,
+  readSync,
+  setHealthConnected,
+  setReadSync,
+  type HealthRead,
+} from './connection';
 import {
   requestHealthMeasurementsAccess,
   requestHealthStepsAccess,
@@ -24,8 +30,12 @@ jest.mock('expo-sqlite/kv-store', () => {
     },
   };
 });
+// Health Connect, as the cards show only on Android (ADR 0235); a test can switch to Apple Health.
+let mockStore: 'appleHealth' | 'healthConnect' = 'healthConnect';
 jest.mock('./health', () => ({
-  healthStore: 'appleHealth',
+  get healthStore() {
+    return mockStore;
+  },
   requestHealthMeasurementsAccess: jest.fn(),
   requestHealthStepsAccess: jest.fn(),
   requestHealthWeightAccess: jest.fn(),
@@ -36,7 +46,7 @@ jest.mock('./measurements-import', () => ({ importHealthMeasurements: jest.fn() 
 jest.mock('./steps-import', () => ({ importHealthSteps: jest.fn() }));
 jest.mock('./outside-workouts-import', () => ({ importOutsideWorkouts: jest.fn() }));
 
-function AskCard({ kind = 'weight' }: { kind?: 'weight' | 'measurements' | 'steps' | 'workouts' }) {
+function AskCard({ kind = 'weight' }: { kind?: HealthRead }) {
   return <ReadAskCard ask={useReadAsk(kind)} />;
 }
 
@@ -44,6 +54,7 @@ const TITLE = 'Your weight';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockStore = 'healthConnect';
   setHealthConnected(true);
   setReadSync('weight', null);
   jest.mocked(requestHealthWeightAccess).mockResolvedValue(true);
@@ -53,7 +64,7 @@ beforeEach(() => {
 it('asks for weight, then reads it and hides', async () => {
   await render(<AskCard />);
   expect(screen.getByText(TITLE)).toBeOnTheScreen();
-  expect(screen.getByText('From Apple Health')).toBeOnTheScreen();
+  expect(screen.getByText('From Health Connect')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Bring in my weight' }));
 
@@ -117,14 +128,29 @@ it('asks to show the workouts other apps recorded, and brings them in once allow
   expect(importOutsideWorkouts).toHaveBeenCalled();
 });
 
-it('asks for body fat and waist, and brings them in once allowed', async () => {
+it('asks for body fat, and brings it in once allowed', async () => {
   setReadSync('measurements', null);
   jest.mocked(requestHealthMeasurementsAccess).mockResolvedValue(true);
   jest.mocked(importHealthMeasurements).mockResolvedValue(true);
   await render(<AskCard kind="measurements" />);
-  expect(screen.getByText('Your body fat and waist')).toBeOnTheScreen();
+  expect(screen.getByText('Your body fat')).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Bring in my body fat and waist' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Bring in my body fat' }));
   await waitFor(() => expect(readSync('measurements')).toBe('on'));
   expect(importHealthMeasurements).toHaveBeenCalled();
+});
+
+it('asks for nothing on iPhone, where Not now beside Apple Health is rejected', async () => {
+  mockStore = 'appleHealth';
+  for (const kind of HEALTH_READS) setReadSync(kind, null);
+  await render(
+    <>
+      {HEALTH_READS.map((kind) => (
+        <AskCard key={kind} kind={kind} />
+      ))}
+    </>,
+  );
+  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+  expect(screen.queryByText('From Apple Health')).toBeNull();
+  for (const kind of HEALTH_READS) expect(readSync(kind)).toBeNull();
 });

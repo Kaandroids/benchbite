@@ -15,9 +15,9 @@ import type { useReadAsk } from './use-read-ask';
 
 /**
  * Asks once whether to read a kind from the health store, for a user who connected it before the
- * kind was read (ADR 0100, 0103); it hides once they answer. A compact row like the plan's cards,
- * whose round button brings the kind in, with a faint red badge on its corner for not now. The
- * screen holds the asking, to place the card.
+ * kind was read (ADR 0100, 0103); it hides once they answer. Android only (ADR 0235). A compact
+ * row like the plan's cards, whose round button brings the kind in, with a faint red badge on its
+ * corner for not now. The screen holds the asking, to place the card.
  */
 export function ReadAskCard({
   ask: { kind, asking, busy, bringIn, notNow },
