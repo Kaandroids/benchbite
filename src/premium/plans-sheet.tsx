@@ -59,8 +59,9 @@ const WELCOME_TRIAL = {
 
 type PlansSheetProps = {
   /**
-   * Whether the server's record says the user has had the trial, who then starts premium straight
-   * away; the sheet asks the store itself (ADR 0233).
+   * Whether the server's record says the user has had the trial, or no trial may be offered at all,
+   * as to a paid user changing plan; premium then starts straight away. The sheet asks the store
+   * itself (ADR 0233).
    */
   hadTrial: boolean;
   /** The plan chosen at first: the one a paid user is on, or yearly. */
