@@ -141,10 +141,9 @@ export function useStoreOffer(): OfferState {
 }
 
 /**
- * The prices to name where the plans are only mentioned: the store's once read, else the planned
- * ones.
+ * The prices to name, as the store's offer stands: the store's once read, else the planned ones.
+ * Nothing is bought at the planned ones, as buying needs the store's offer (ADR 0203).
  */
-export function usePlanPrices(): PlanPrices {
-  const state = useStoreOffer();
-  return state.status === 'ready' ? state.offer.prices : PLANNED_PRICES;
+export function planPricesOf(offer: OfferState): PlanPrices {
+  return offer.status === 'ready' ? offer.offer.prices : PLANNED_PRICES;
 }

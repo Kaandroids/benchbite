@@ -15,8 +15,7 @@ import { useTheme } from '@/theme';
 import { AccountFirstSheet } from './account-first-sheet';
 import type { FreeSummary } from './plan';
 import { PlansSheet } from './plans-sheet';
-import { PLANNED_PRICES } from './planned-prices';
-import { trialStatusOf, useStoreOffer, type TrialStatus } from './prices';
+import { planPricesOf, trialStatusOf, useStoreOffer, type TrialStatus } from './prices';
 import { useRestore } from './purchases';
 import { purchasesKey } from './revenuecat';
 import { STORE_NAME } from './store';
@@ -97,7 +96,7 @@ export function GetPremiumFooter({ free }: { free: FreeSummary }) {
   const { spacing } = useTheme();
   const [shown, setShown] = useState<'plans' | 'account' | null>(null);
   const offer = useStoreOffer();
-  const prices = offer.status === 'ready' ? offer.offer.prices : PLANNED_PRICES;
+  const prices = planPricesOf(offer);
   const trial = trialStatusOf(free.hadTrial, offer);
   const close = () => setShown(null);
 

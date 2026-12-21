@@ -1,7 +1,7 @@
 import type { PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
 
 import { PLANNED_PRICES } from './planned-prices';
-import { pricesOf, trialStatusOf, type OfferState, type StoreOffer } from './prices';
+import { planPricesOf, pricesOf, trialStatusOf, type OfferState, type StoreOffer } from './prices';
 
 const pack = (price: number, priceString: string, pricePerMonthString: string | null) =>
   ({ product: { price, priceString, pricePerMonthString } }) as unknown as PurchasesPackage;
@@ -64,5 +64,17 @@ describe('trialStatusOf', () => {
   it("goes by the server's record alone where purchases are off", () => {
     expect(trialStatusOf(false, { status: 'off' })).toBe('offered');
     expect(trialStatusOf(true, { status: 'off' })).toBe('had');
+  });
+});
+
+describe('planPricesOf', () => {
+  it("names the store's prices once read, else the planned ones", () => {
+    const store = { ...PLANNED_PRICES, yearly: '$89.99' };
+    const packages = {} as StoreOffer['packages'];
+    expect(
+      planPricesOf({ status: 'ready', offer: { prices: store, packages, trialUsed: false } }),
+    ).toBe(store);
+    expect(planPricesOf({ status: 'loading' })).toBe(PLANNED_PRICES);
+    expect(planPricesOf({ status: 'off' })).toBe(PLANNED_PRICES);
   });
 });

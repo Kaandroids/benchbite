@@ -19,9 +19,8 @@ import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
 import { ThemeScheme, useTheme } from '@/theme';
 
-import { PLANNED_PRICES } from './planned-prices';
 import { PlanPicker } from './plan-picker';
-import { trialStatusOf, useStoreOffer, type Billing } from './prices';
+import { planPricesOf, trialStatusOf, useStoreOffer, type Billing } from './prices';
 import { useRestore } from './purchases';
 import { reloadAfterStoreChange } from './reload';
 import { buy, type Bought } from './revenuecat';
@@ -103,7 +102,7 @@ function Plans({
   // cannot tell about is not promised (ADR 0233).
   const status = trialStatusOf(!trialOffered, offer);
   const trial = status === 'offered';
-  const prices = ready?.prices ?? PLANNED_PRICES;
+  const prices = planPricesOf(offer);
   const buying = phase.kind === 'buying';
 
   const purchase = async () => {
