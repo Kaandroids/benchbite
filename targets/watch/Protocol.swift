@@ -22,7 +22,7 @@ struct WatchState: Codable {
   let savesWorkouts: Bool?
 
   /// Whether the watch saves the workout it followed to the health store, as the phone saves its
-  /// own: only when the phone says so (ADR 0229).
+  /// own: only when the phone says so (ADR 0230).
   var savesToHealth: Bool { savesWorkouts == true }
 }
 

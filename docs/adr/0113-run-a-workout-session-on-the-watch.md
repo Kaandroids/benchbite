@@ -1,6 +1,6 @@
 # 0113. Run a workout session on the watch
 
-- **Status:** Accepted, amended by ADR-0229
+- **Status:** Accepted, amended by ADR-0230
 - **Date:** 2026-11-11
 
 ## Context

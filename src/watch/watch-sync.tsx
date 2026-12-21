@@ -48,7 +48,7 @@ export function WatchSync() {
   // The language the watch shows its texts in, as the exercises' names are in it (ADR 0123).
   const language = useTranslation().i18n.language;
   // Whether the watch saves the workout it followed to the health store, as the phone saves its
-  // own (ADR 0229).
+  // own (ADR 0230).
   const writing = useWritingWorkouts();
   const savesWorkouts = useHealthConnected() && writing;
   const describe = useDescribeSet();

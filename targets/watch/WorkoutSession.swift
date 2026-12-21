@@ -5,7 +5,7 @@ import WatchKit
 /// The watch's workout session for the workout it follows (ADR 0113): it keeps the app running with
 /// the wrist down, measures the heart rate and the calories, and, when the phone saves its log,
 /// saves the watch's workout to the health store with them, as a watch's workout app does, while
-/// the phone saves workouts there too (ADR 0229). A workout the phone lets go of is left out.
+/// the phone saves workouts there too (ADR 0230). A workout the phone lets go of is left out.
 ///
 /// What the phone last said decides, whatever order things happen in: `sync` keeps each state it
 /// sends, and each step that ends, whether taking up a session after a relaunch, asking the user
@@ -290,7 +290,7 @@ final class WorkoutSession: NSObject, ObservableObject {
   }
 
   /// Ends the session, then its workout, to the time the log ends: summed up when the phone saved
-  /// its log, and saved to the health store when it also saves workouts there (ADR 0229), else
+  /// its log, and saved to the health store when it also saves workouts there (ADR 0230), else
   /// left out. The workout is closed at once, as the session's own news of its end can wait while
   /// the app is in the background, and the workout closes only once the session has ended.
   private func end(

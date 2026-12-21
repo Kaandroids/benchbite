@@ -111,7 +111,7 @@ export type WatchWorkout = {
 /**
  * How a workout ended, by its id: saved as a log, at the time it ended, or let go. The watch that
  * followed it saves its own workout to the health store while `savesWorkouts`, else leaves it out
- * (ADR 0113, ADR 0229).
+ * (ADR 0113, ADR 0230).
  */
 export type WatchEnded = { id: string } & HowEnded;
 
@@ -127,7 +127,7 @@ export type WatchState = {
   language: string;
   /**
    * Finished workouts are saved to the health store (ADR 0105), so the watch saves the workout it
-   * followed there too; else it measures it and leaves it out (ADR 0229).
+   * followed there too; else it measures it and leaves it out (ADR 0230).
    */
   savesWorkouts: boolean;
 };

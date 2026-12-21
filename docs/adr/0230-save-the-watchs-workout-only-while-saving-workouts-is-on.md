@@ -1,4 +1,4 @@
-# 0229. Save the watch's workout only while saving workouts is on
+# 0230. Save the watch's workout only while saving workouts is on
 
 - **Status:** Accepted
 - **Date:** 2026-12-21
