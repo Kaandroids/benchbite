@@ -64,3 +64,6 @@ ADR 0113's "always, whatever the phone's own saving is set to" is replaced.
   keeps no heart rate while saving is off.
 - Turning saving on during a workout makes the watch save it when it ends, as the phone then
   saves its own.
+- The privacy policy still says the watch saves the workout in Apple Health, without naming the
+  switch. It now says more than happens. Rewording it needs a new version of the text by migration
+  (ADR 0225), which the maintainer decides on apart from this change.
