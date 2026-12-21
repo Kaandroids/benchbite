@@ -3097,6 +3097,10 @@
         "title": "En düşük kalori",
         "body": "Doktor olmadan kadınlar için günde 1.200, erkekler için 1.500, belirtmek istemeyenler için 1.350 kcal’nin altına asla inilmez."
       },
+      "healthyWeight": {
+        "title": "En düşük sağlıklı kilo",
+        "body": "Vücut kitle indeksi {{bmi}} altındaki bir hedef kilo zayıf sayılır."
+      },
       "protein": {
         "title": "Protein",
         "body": "Vücut ağırlığının kilogramı başına 1,8 g; daha düşük bir hedefe doğru kilo verirken hedef kilona göre ve kalorinin en fazla %40’ı kadar. Antrenman yapanlara önerilen 1,4–2,0 g aralığında."
@@ -3104,6 +3108,10 @@
       "fatCarbs": {
         "title": "Yağ ve karbonhidrat",
         "body": "Yağ kalorinin %25’ini oluşturur, önerilen %20–35 aralığında; gerisi karbonhidrattır."
+      },
+      "water": {
+        "title": "Günlük su",
+        "body": "Genel bir ölçü olarak içecek ve yiyeceklerden günde yaklaşık {{min}}–{{max}} litre, antrenman yaptığında daha fazla."
       },
       "heartRate": {
         "title": "Nabız bölgeleri",

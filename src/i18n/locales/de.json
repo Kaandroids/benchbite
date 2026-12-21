@@ -3097,6 +3097,10 @@
         "title": "Die wenigsten Kalorien",
         "body": "Ohne Arzt nie unter 1.200 kcal am Tag für Frauen, 1.500 für Männer und 1.350, wenn du es lieber nicht sagst."
       },
+      "healthyWeight": {
+        "title": "Das niedrigste gesunde Gewicht",
+        "body": "Ein Zielgewicht unter einem Body-Mass-Index von {{bmi}} gilt als Untergewicht."
+      },
       "protein": {
         "title": "Eiweiß",
         "body": "1,8 g pro Kilogramm Körpergewicht, beim Abnehmen von deinem Zielgewicht aus, und höchstens 40 % der Kalorien; innerhalb der 1,4–2,0 g, die für Trainierende empfohlen werden."
@@ -3104,6 +3108,10 @@
       "fatCarbs": {
         "title": "Fett und Kohlenhydrate",
         "body": "Fett macht 25 % der Kalorien aus, innerhalb der empfohlenen 20–35 %; Kohlenhydrate den Rest."
+      },
+      "water": {
+        "title": "Wasser am Tag",
+        "body": "Als allgemeiner Richtwert etwa {{min}} bis {{max}} Liter am Tag aus Getränken und Essen, mehr, wenn du trainierst."
       },
       "heartRate": {
         "title": "Herzfrequenzzonen",
