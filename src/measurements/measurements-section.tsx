@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { useSourceName } from '@/health/use-store-name';
 import { fromIsoDate, useMonthDayFormat } from '@/i18n/dates';
+import { EstimatesNote } from '@/sources/estimates-note';
 import { SourcesLink } from '@/sources/sources-link';
 import { useTheme } from '@/theme';
 
@@ -158,7 +159,12 @@ export function MeasurementsSection() {
             </Text>
           </View>
         ) : null}
-        {shown.includes('body_fat') ? <SourcesLink /> : null}
+        {shown.includes('body_fat') ? (
+          <>
+            <EstimatesNote />
+            <SourcesLink />
+          </>
+        ) : null}
       </>
     );
   }

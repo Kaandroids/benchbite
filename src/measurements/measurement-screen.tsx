@@ -21,6 +21,7 @@ import { fromIsoDate, toIsoDate, useDateFormat, useMonthDayFormat } from '@/i18n
 import { useNumberFormat } from '@/i18n/units';
 import { rangeStart, type ProgressRange } from '@/lib/ranges';
 import { parseDecimal } from '@/lib/math';
+import { EstimatesNote } from '@/sources/estimates-note';
 import { SourcesLink } from '@/sources/sources-link';
 import { fonts, typography, useTheme } from '@/theme';
 
@@ -157,6 +158,7 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
                 : 'measurements.howEstimatedBody',
             )}
           </Note>
+          <EstimatesNote />
           <SourcesLink />
         </View>
       ) : null}

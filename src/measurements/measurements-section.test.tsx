@@ -91,6 +91,7 @@ describe('MeasurementsSection', () => {
       screen.getByRole('button', { name: 'Body fat, 14.1 %, estimated, down 2.8 since the first' }),
     ).toBeOnTheScreen();
     // The estimate is cited.
+    expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
     expect(screen.getByText('How we work these out')).toBeOnTheScreen();
   });
 
@@ -129,6 +130,7 @@ describe('MeasurementsSection', () => {
     await render(<MeasurementsSection />);
     expect(screen.queryByRole('button', { name: /^Hips/ })).toBeNull();
     expect(screen.queryByText('How we work these out')).toBeNull();
+    expect(screen.queryByText('These are estimates, not medical advice.')).toBeNull();
   });
 });
 
