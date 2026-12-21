@@ -1,6 +1,6 @@
 # 0224. Take body fat and waist from the health store
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0235
 - **Date:** 2026-12-16
 
 ## Context
