@@ -22,9 +22,9 @@ const TIMES = Array.from({ length: 24 * 4 }, (_, index) => index * 15);
 const DEFAULT_TIME = 18 * 60;
 
 /**
- * Offers workout reminders on the training days. The system asks for permission only after the
- * user chose to turn them on, so the prompt comes with a reason. Declining, here or in the
- * prompt, just moves on.
+ * Explains workout reminders on the training days before the system asks for permission. Continue
+ * always leads on to the system's request, and saying no is left to it (App Review guideline
+ * 5.1.1(iv), ADR 0227); declining there just moves on.
  */
 export function RemindersStep() {
   const { t } = useTranslation();
@@ -68,19 +68,7 @@ export function RemindersStep() {
     <Screen
       {...bar}
       footer={
-        <View style={{ gap: spacing.sm }}>
-          <Button
-            label={t('onboarding.reminders.enable')}
-            loading={enabling}
-            onPress={() => void enable()}
-          />
-          <Button
-            label={t('onboarding.reminders.skip')}
-            variant="ghost"
-            disabled={enabling}
-            onPress={withoutReminders}
-          />
-        </View>
+        <Button label={t('common.continue')} loading={enabling} onPress={() => void enable()} />
       }
     >
       <Text variant="title">{t('onboarding.steps.reminders.title')}</Text>

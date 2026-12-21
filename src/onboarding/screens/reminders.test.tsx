@@ -41,7 +41,7 @@ const PLAN: WorkoutPlan = {
   ],
 };
 
-const turnOn = () => fireEvent.press(screen.getByRole('button', { name: 'Turn on reminders' }));
+const turnOn = () => fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
 
 describe('RemindersStep', () => {
   beforeEach(() => {
@@ -101,32 +101,27 @@ describe('RemindersStep', () => {
     warn.mockRestore();
   });
 
-  it('cancels earlier reminders and moves on with Not now', async () => {
+  it('offers no Not now, so Continue always leads on to the system prompt', async () => {
     await render(<RemindersStep />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
-    expect(saveReminderMinutes).toHaveBeenCalledWith(null);
-    expect(cancelReminders).toHaveBeenCalledTimes(1);
-    expect(requestReminderPermission).not.toHaveBeenCalled();
-    expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Turn on reminders' })).toBeNull();
   });
 
-  it('moves on with Not now even if cancelling fails', async () => {
+  it('moves on without reminders even if cancelling earlier ones fails', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.mocked(requestReminderPermission).mockResolvedValue(false);
     jest.mocked(cancelReminders).mockRejectedValue(new Error('no'));
     await render(<RemindersStep />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    await turnOn();
     expect(mockStep.next).toHaveBeenCalledWith({ reminderMinutes: undefined });
     await waitFor(() => expect(warn).toHaveBeenCalled());
     warn.mockRestore();
   });
 
-  it('cannot skip while reminders are being turned on', async () => {
+  it('shows that it is busy while the system asks', async () => {
     jest.mocked(requestReminderPermission).mockReturnValue(new Promise(() => {}));
     await render(<RemindersStep />);
     void turnOn();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Turn on reminders' })).toBeBusy(),
-    );
-    expect(screen.getByRole('button', { name: 'Not now' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeBusy());
   });
 });
