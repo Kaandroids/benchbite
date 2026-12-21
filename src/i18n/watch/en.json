@@ -5,7 +5,7 @@
   "onPhone": "ON YOUR IPHONE",
   "progress": "{{done}} of {{total}} sets",
   "join": "Join",
-  "allowNotifications": "Allow notifications for Benchbite in the Watch app on your iPhone to join.",
+  "allowNotifications": "Rest alerts stay on your iPhone. To get them on the watch, allow notifications for Benchbite in the Watch app on your iPhone.",
   "heartRate": "Heart rate {{bpm}}",
   "setsWaiting_one": "{{count}} set waits for your iPhone",
   "setsWaiting_other": "{{count}} sets wait for your iPhone",

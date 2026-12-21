@@ -1703,7 +1703,6 @@
     "reminders": {
       "body": "Antrenman günlerinde kısa bir hatırlatma, böylece hiçbir antrenman aklından çıkmaz.",
       "time": "Hatırlatma saati",
-      "enable": "Hatırlatmaları aç",
       "skip": "Şimdi değil"
     },
     "summary": {
@@ -1860,11 +1859,10 @@
     },
     "restAlarm": {
       "title": "Dinlenme bitince haber verelim mi?",
-      "message": "Telefonun kilitliyken de dinlenmenin bittiğini bildiririz.",
-      "allow": "İzin ver",
-      "notNow": "Şimdi değil"
+      "message": "Telefonun kilitliyken de dinlenmenin bittiğini bildiririz."
     },
     "restAlerts": {
+      "notNow": "Şimdi değil",
       "turnOn": "Dinlenme bildirimlerini aç",
       "offTitle": "Bildirimler kapalı",
       "offMessage": "Dinlenmenin bittiğini duymak için telefonunun ayarlarından Benchbite bildirimlerini aç.",

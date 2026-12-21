@@ -5,7 +5,7 @@
   "onPhone": "IPHONE'UNDA",
   "progress": "{{total}} setten {{done}} tanesi",
   "join": "Katıl",
-  "allowNotifications": "Katılmak için iPhone'undaki Watch uygulamasında Benchbite bildirimlerine izin ver.",
+  "allowNotifications": "Dinlenme bildirimleri iPhone'unda kalır. Saatte almak için iPhone'undaki Watch uygulamasında Benchbite bildirimlerine izin ver.",
   "heartRate": "Nabız {{bpm}}",
   "setsWaiting_one": "{{count}} set iPhone'unu bekliyor",
   "setsWaiting_other": "{{count}} set iPhone'unu bekliyor",

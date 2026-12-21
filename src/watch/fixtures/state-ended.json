@@ -2,6 +2,7 @@
   "v": 1,
   "seq": 13,
   "language": "en",
+  "savesWorkouts": true,
   "ended": [
     {
       "id": "workout-1",

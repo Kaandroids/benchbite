@@ -1703,7 +1703,6 @@
     "reminders": {
       "body": "Eine kurze Erinnerung an deinen Trainingstagen, damit kein Workout untergeht.",
       "time": "Uhrzeit der Erinnerung",
-      "enable": "Erinnerungen aktivieren",
       "skip": "Nicht jetzt"
     },
     "summary": {
@@ -1860,11 +1859,10 @@
     },
     "restAlarm": {
       "title": "Bescheid geben, wenn die Pause vorbei ist?",
-      "message": "Wir melden uns, wenn sie endet, auch bei gesperrtem Handy.",
-      "allow": "Erlauben",
-      "notNow": "Jetzt nicht"
+      "message": "Wir melden uns, wenn sie endet, auch bei gesperrtem Handy."
     },
     "restAlerts": {
+      "notNow": "Jetzt nicht",
       "turnOn": "Pausenhinweise einschalten",
       "offTitle": "Mitteilungen sind aus",
       "offMessage": "Schalte Mitteilungen für Benchbite in den Einstellungen deines Handys ein, um zu hören, wann deine Pause vorbei ist.",

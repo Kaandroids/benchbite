@@ -17,6 +17,13 @@ struct WatchState: Codable {
   let ended: [WatchEnded]
   /// The language chosen in Benchbite, which the watch shows its texts in (ADR 0123).
   let language: String?
+  /// Whether the phone saves finished workouts to the health store (ADR 0105); none from a phone
+  /// that does not say so yet.
+  let savesWorkouts: Bool?
+
+  /// Whether the watch saves the workout it followed to the health store, as the phone saves its
+  /// own: only when the phone says so (ADR 0230).
+  var savesToHealth: Bool { savesWorkouts == true }
 }
 
 /// How a workout ended: saved as a log, at the time it ended, or let go.
