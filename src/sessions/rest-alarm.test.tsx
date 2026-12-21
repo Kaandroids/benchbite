@@ -110,8 +110,7 @@ describe('offerRestAlarm', () => {
   const offer = {
     title: 'Tell you when your rest is over?',
     message: 'We let you know when it ends.',
-    allow: 'Allow',
-    notNow: 'Not now',
+    continue: 'Continue',
     channelName: 'Rest timer',
   };
   const answer = (button: string) =>
@@ -119,31 +118,32 @@ describe('offerRestAlarm', () => {
       buttons?.find((item) => item.text === button)?.onPress?.();
     });
 
-  it('asks first, and shows the system prompt only on Allow', async () => {
+  it('explains first with Continue alone, then always shows the system prompt', async () => {
     getPermissions.mockResolvedValue({ granted: false, canAskAgain: true });
     requestPermissions.mockResolvedValue({ granted: true });
-    const alert = answer('Allow');
+    const alert = answer('Continue');
     await offerRestAlarm(offer);
     expect(alert).toHaveBeenCalledWith(
       offer.title,
       offer.message,
-      expect.any(Array),
-      expect.objectContaining({ cancelable: true }),
+      [expect.objectContaining({ text: 'Continue' })],
+      expect.objectContaining({ cancelable: false }),
     );
     expect(requestPermissions).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the system prompt on Not now, and asks only once', async () => {
+  it('asks only once', async () => {
     getPermissions.mockResolvedValue({ granted: false, canAskAgain: true });
-    const alert = answer('Not now');
+    requestPermissions.mockResolvedValue({ granted: false });
+    const alert = answer('Continue');
     await offerRestAlarm(offer);
     await offerRestAlarm(offer);
     expect(alert).toHaveBeenCalledTimes(1);
-    expect(requestPermissions).not.toHaveBeenCalled();
+    expect(requestPermissions).toHaveBeenCalledTimes(1);
   });
 
   it('does not ask when notifications are allowed, or cannot be asked for', async () => {
-    const alert = answer('Allow');
+    const alert = answer('Continue');
     getPermissions.mockResolvedValue({ granted: true, canAskAgain: true });
     await offerRestAlarm(offer);
     getPermissions.mockResolvedValue({ granted: false, canAskAgain: false });
