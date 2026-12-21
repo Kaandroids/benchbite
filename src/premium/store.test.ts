@@ -1,15 +1,25 @@
-describe('CANCEL_NOTE', () => {
-  const noteOn = (os: 'ios' | 'android') => {
-    let note = '';
+import type { STORE_TEXTS as StoreTexts } from './store';
+
+describe('STORE_TEXTS', () => {
+  const textsOn = (os: 'ios' | 'android') => {
+    let texts!: typeof StoreTexts;
     jest.isolateModules(() => {
       jest.doMock('react-native', () => ({ Platform: { OS: os } }));
-      note = jest.requireActual<typeof import('./store')>('./store').CANCEL_NOTE;
+      texts = jest.requireActual<typeof import('./store')>('./store').STORE_TEXTS;
     });
-    return note;
+    return texts;
   };
 
   it('names each store as a sentence names it', () => {
-    expect(noteOn('ios')).toBe('premium.cancel.apple');
-    expect(noteOn('android')).toBe('premium.cancel.google');
+    expect(textsOn('ios')).toMatchObject({
+      cancel: 'premium.cancel.apple',
+      confirming: 'premium.plans.confirming.apple',
+      restored: 'premium.restored.message.apple',
+    });
+    expect(textsOn('android')).toMatchObject({
+      cancel: 'premium.cancel.google',
+      pending: 'premium.pending.body.google',
+      noPrices: 'premium.plans.noPrices.google',
+    });
   });
 });

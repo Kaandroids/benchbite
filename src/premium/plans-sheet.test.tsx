@@ -96,7 +96,9 @@ describe('PlansSheet', () => {
     jest.mocked(buy).mockResolvedValueOnce({ kind: 'failed', error: new Error('store') });
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Start 7 days free' }));
-    expect(await screen.findByText(/nothing was charged/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(/check your payment details in the App Store\.$/),
+    ).toBeOnTheScreen();
 
     jest.mocked(buy).mockResolvedValueOnce({ kind: 'cancelled' });
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
@@ -109,6 +111,7 @@ describe('PlansSheet', () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Start 7 days free' }));
     expect(await screen.findByText('Waiting for approval')).toBeOnTheScreen();
+    expect(screen.getByText(/^The App Store is waiting for the purchase/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
     expect(onClose).toHaveBeenCalled();
   });
@@ -117,14 +120,18 @@ describe('PlansSheet', () => {
     jest.mocked(buy).mockReturnValue(new Promise(() => {}));
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Start 7 days free' }));
-    expect(await screen.findByText('Confirm in App Store')).toBeOnTheScreen();
+    expect(await screen.findByText('Confirm in the App Store')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: /Monthly/ })).toBeDisabled();
   });
 
   it("sells nothing when the store's prices cannot be read, and reads them again", async () => {
     jest.mocked(Purchases.getOfferings).mockRejectedValueOnce(new Error('offline'));
     await render(<PlansSheet hadTrial={false} onClose={onClose} />);
-    expect(await screen.findByText(/The prices couldn't be read/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        "The prices couldn't be read from the App Store. Check your connection and try again.",
+      ),
+    ).toBeOnTheScreen();
     expect(screen.queryByText('€79.99')).toBeNull();
     // Nor is a trial promised that the store could not be asked about.
     expect(screen.getByRole('button', { name: 'Get premium' })).toBeDisabled();
@@ -179,7 +186,12 @@ describe('PlansSheet', () => {
     jest.mocked(restore).mockResolvedValueOnce({ trial: false, until: null });
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Premium is back', expect.any(String)));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'Premium is back',
+        'Your subscription from the App Store is on this account again.',
+      ),
+    );
     expect(onClose).toHaveBeenCalled();
     // The plan moves to this account through the webhook, which takes a while.
     expect(reloadAfterStoreChange).toHaveBeenCalled();

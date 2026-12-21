@@ -8,7 +8,7 @@ import { useUserId } from '@/providers/session-provider';
 
 import { reloadAfterStoreChange } from './reload';
 import { purchasesKey, restore } from './revenuecat';
-import { STORE_NAME } from './store';
+import { STORE_TEXTS } from './store';
 
 /** That nothing was found to restore, named as the store names its accounts. */
 const NOTHING_FOUND =
@@ -39,10 +39,7 @@ export function useRestore(onRestored?: () => void) {
       // A subscription moved from another account reaches the server through the webhook too.
       reloadAfterStoreChange(queryClient);
       if (bought) {
-        Alert.alert(
-          t('premium.restored.title'),
-          t('premium.restored.message', { store: STORE_NAME }),
-        );
+        Alert.alert(t('premium.restored.title'), t(STORE_TEXTS.restored));
         onRestored?.();
       } else {
         Alert.alert(t('premium.restored.noneTitle'), t(NOTHING_FOUND));

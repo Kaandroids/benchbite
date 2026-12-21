@@ -30,7 +30,7 @@ import {
 import { useRestore } from './purchases';
 import { reloadAfterStoreChange } from './reload';
 import { buy, type Bought } from './revenuecat';
-import { STORE_NAME } from './store';
+import { STORE_TEXTS } from './store';
 import { TRIAL_DAYS } from './trial';
 
 /** What is due and when it renews, by whether the trial comes first and how it is billed. */
@@ -148,11 +148,7 @@ function Plans({ hadTrial, initialBilling = 'yearly', changing, onClose }: Plans
 
   if (phase.kind === 'pending') {
     return (
-      <BiteSheet
-        title={t('premium.pending.title')}
-        body={t('premium.pending.body', { store: STORE_NAME })}
-        onClose={onClose}
-      >
+      <BiteSheet title={t('premium.pending.title')} body={t(STORE_TEXTS.pending)} onClose={onClose}>
         <Note tone="info">{t('premium.pending.note')}</Note>
         <Button variant="secondary" label={t('premium.pending.ok')} onPress={onClose} />
       </BiteSheet>
@@ -174,9 +170,7 @@ function Plans({ hadTrial, initialBilling = 'yearly', changing, onClose }: Plans
       ) : (
         <PlanPicker prices={prices} billing={billing} onChange={setBilling} disabled={buying} />
       )}
-      {phase.kind === 'failed' ? (
-        <Note tone="danger">{t('premium.plans.failed', { store: STORE_NAME })}</Note>
-      ) : null}
+      {phase.kind === 'failed' ? <Note tone="danger">{t(STORE_TEXTS.failed)}</Note> : null}
       <View style={{ gap: spacing.sm }}>
         <Button
           label={
@@ -196,7 +190,7 @@ function Plans({ hadTrial, initialBilling = 'yearly', changing, onClose }: Plans
           </Text>
         ) : buying ? (
           <Text variant="captionStrong" color="textMuted" align="center">
-            {t('premium.plans.confirming', { store: STORE_NAME })}
+            {t(STORE_TEXTS.confirming)}
           </Text>
         ) : null}
       </View>
@@ -232,7 +226,7 @@ function NoPrices({ onRetry }: { onRetry: () => void }) {
     <View accessibilityRole="alert">
       <Card style={styles.noPrices}>
         <Icon name="offline" size={28} color="textMuted" />
-        <Text align="center">{t('premium.plans.noPrices', { store: STORE_NAME })}</Text>
+        <Text align="center">{t(STORE_TEXTS.noPrices)}</Text>
         <Button
           variant="secondary"
           size="small"

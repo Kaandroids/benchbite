@@ -15,7 +15,7 @@ import { PlanComparison } from './plan-comparison';
 import { FreeUsage, PaidUsage } from './plan-usage';
 import { PlansSheet } from './plans-sheet';
 import { useRestore } from './purchases';
-import { CANCEL_NOTE, STORE_NAME, SUBSCRIPTIONS_URL } from './store';
+import { STORE_NAME, STORE_TEXTS, SUBSCRIPTIONS_URL } from './store';
 
 const BITE_SIZE = 80;
 
@@ -132,7 +132,7 @@ function Paid({
         ))}
       </Card>
       <Text variant="caption" color="textMuted">
-        {t(CANCEL_NOTE)}
+        {t(STORE_TEXTS.cancel)}
       </Text>
     </>
   );

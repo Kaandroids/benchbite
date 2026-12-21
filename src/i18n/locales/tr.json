@@ -2761,10 +2761,19 @@
       "termsMonthly": "Ayda {{price}}; yenilenmeden en az bir gün önce iptal edene kadar her ay yenilenir.",
       "privacy": "Gizlilik",
       "terms": "Kullanım koşulları",
-      "confirming": "{{store}} üzerinden onayla",
-      "failed": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da {{store}} ödeme bilgilerini kontrol et.",
+      "confirming": {
+        "apple": "App Store’da onayla",
+        "google": "Google Play’de onayla"
+      },
+      "failed": {
+        "apple": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da App Store’daki ödeme bilgilerini kontrol et.",
+        "google": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da Google Play’deki ödeme bilgilerini kontrol et."
+      },
       "tryAgain": "Tekrar dene",
-      "noPrices": "Fiyatlar {{store}} üzerinden okunamadı. Bağlantını kontrol edip tekrar dene.",
+      "noPrices": {
+        "apple": "Fiyatlar App Store’dan okunamadı. Bağlantını kontrol edip tekrar dene.",
+        "google": "Fiyatlar Google Play’den okunamadı. Bağlantını kontrol edip tekrar dene."
+      },
       "trialUsedApple": "Bu Apple kimliği ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor.",
       "trialUsedGoogle": "Bu Google hesabı ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor."
     },
@@ -2780,7 +2789,10 @@
     },
     "pending": {
       "title": "Onay bekleniyor",
-      "body": "{{store}}, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından.",
+      "body": {
+        "apple": "App Store, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından.",
+        "google": "Google Play, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından."
+      },
       "note": "Onaylandığı anda premium başlar. Bunu kapatıp bu arada Benchbite’ı kullanmaya devam edebilirsin.",
       "ok": "Tamam"
     },
@@ -2797,7 +2809,10 @@
     },
     "restored": {
       "title": "Premium geri geldi",
-      "message": "{{store}} aboneliğin yeniden bu hesapta.",
+      "message": {
+        "apple": "App Store aboneliğin yeniden bu hesapta.",
+        "google": "Google Play aboneliğin yeniden bu hesapta."
+      },
       "noneTitle": "Geri yüklenecek bir şey yok",
       "noneApple": "Bu iPhone’daki Apple kimliği için premium abonelik bulunamadı. App Store’a başka bir kimlikle mi giriş yaptın? Ona geçip tekrar dene.",
       "noneGoogle": "Bu telefondaki Google hesabı için premium abonelik bulunamadı. Google Play’de başka bir hesap mı kullanıyorsun? Ona geçip tekrar dene.",
