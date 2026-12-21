@@ -15,9 +15,11 @@ import { useTheme } from '@/theme';
 import { AccountFirstSheet } from './account-first-sheet';
 import type { FreeSummary } from './plan';
 import { PlansSheet } from './plans-sheet';
-import { usePlanPrices } from './prices';
+import { PLANNED_PRICES } from './planned-prices';
+import { trialStatusOf, useStoreOffer, type TrialStatus } from './prices';
 import { useRestore } from './purchases';
 import { purchasesKey } from './revenuecat';
+import { STORE_NAME } from './store';
 import { TRIAL_DAYS } from './trial';
 
 /** Bite cheering over a page's title and what it says under it, at the top of a premium page. */
@@ -77,31 +79,45 @@ export function RestoreLink() {
   );
 }
 
+/** The line under the button, naming the yearly price billed first, by where the trial stands. */
+const PRICE_LINE = {
+  offered: 'premium.page.then',
+  had: 'premium.page.from',
+  usedInStore: 'premium.page.from',
+  unknown: 'premium.page.fromTrialUnknown',
+} as const satisfies Record<TrialStatus, string>;
+
 /**
  * The way to premium at the foot of a page, on the free plan: to the plans, through an account
- * first for a guest, trying it free for a user who has not had the trial.
+ * first for a guest, trying it free for a user whom neither the server nor the store says has had
+ * the trial. While the store cannot tell, no trial is promised (ADR 0233).
  */
 export function GetPremiumFooter({ free }: { free: FreeSummary }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const [shown, setShown] = useState<'plans' | 'account' | null>(null);
-  const prices = usePlanPrices();
-  // The trial is offered once, to a user who has not had it.
-  const trial = !free.hadTrial;
+  const offer = useStoreOffer();
+  const prices = offer.status === 'ready' ? offer.offer.prices : PLANNED_PRICES;
+  const trial = trialStatusOf(free.hadTrial, offer);
   const close = () => setShown(null);
 
   return (
     <View style={{ gap: spacing.sm }}>
       <Button
-        label={trial ? t('premium.page.try', { count: TRIAL_DAYS }) : t('premium.page.get')}
+        label={
+          trial === 'offered' ? t('premium.page.try', { count: TRIAL_DAYS }) : t('premium.page.get')
+        }
         onPress={() => setShown(free.accountRequired ? 'account' : 'plans')}
       />
       <Text variant="caption" color="textMuted" align="center">
-        {t(trial ? 'premium.page.then' : 'premium.page.from', {
-          price: prices.yearlyPerMonth,
+        {t(PRICE_LINE[trial], {
+          yearly: prices.yearly,
+          monthly: prices.yearlyPerMonth,
+          store: STORE_NAME,
         })}
       </Text>
-      {shown === 'plans' ? <PlansSheet trial={trial} onClose={close} /> : null}
+      {/* The sheet reads the store's answer itself; it is told only the server's record. */}
+      {shown === 'plans' ? <PlansSheet trial={!free.hadTrial} onClose={close} /> : null}
       {shown === 'account' ? (
         <AccountFirstSheet
           onCreate={closeThen(close, () => router.push('/account/create'))}

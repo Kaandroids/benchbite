@@ -2677,9 +2677,10 @@
       "thanks": "Thanks for training with Bite.",
       "try_one": "Try {{count}} day free",
       "try_other": "Try {{count}} days free",
-      "then": "Then from {{price}} a month. Cancel anytime.",
+      "then": "Then {{yearly}} a year ({{monthly}} a month). Cancel in {{store}} at least a day before it renews.",
       "get": "Get premium",
-      "from": "From {{price}} a month. Cancel anytime."
+      "from": "From {{yearly}} a year ({{monthly}} a month). Cancel in {{store}} at least a day before it renews.",
+      "fromTrialUnknown": "From {{yearly}} a year ({{monthly}} a month). The store shows whether a free week applies."
     },
     "compare": {
       "free": "Free",
@@ -2734,8 +2735,8 @@
       "trialThen_one": "{{count}} day on us, then:",
       "trialThen_other": "{{count}} days on us, then:",
       "body": "Change it or cancel it any time.",
-      "startTrial_one": "Start {{count}} day free",
       "trialUnknown": "The store shows whether a free week applies when you confirm.",
+      "startTrial_one": "Start {{count}} day free",
       "startTrial_other": "Start {{count}} days free",
       "start": "Get premium",
       "soon": "Purchases open soon",

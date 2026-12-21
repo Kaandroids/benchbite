@@ -2677,9 +2677,10 @@
       "thanks": "Bite ile antrenman yaptığın için teşekkürler.",
       "try_one": "{{count}} gün ücretsiz dene",
       "try_other": "{{count}} gün ücretsiz dene",
-      "then": "Sonra ayda {{price}}'dan başlar. İstediğin zaman iptal et.",
+      "then": "Sonra yılda {{yearly}} (ayda {{monthly}}). Yenilenmeden en az bir gün önce {{store}} üzerinden iptal et.",
       "get": "Premium al",
-      "from": "Ayda {{price}}'dan başlar. İstediğin zaman iptal et."
+      "from": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). Yenilenmeden en az bir gün önce {{store}} üzerinden iptal et.",
+      "fromTrialUnknown": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). Ücretsiz haftanın geçerli olup olmadığını mağaza gösterir."
     },
     "compare": {
       "free": "Ücretsiz",
@@ -2734,8 +2735,8 @@
       "trialThen_one": "{{count}} gün bizden, sonra:",
       "trialThen_other": "{{count}} gün bizden, sonra:",
       "body": "İstediğin zaman değiştir ya da iptal et.",
-      "startTrial_one": "{{count}} gün ücretsiz başla",
       "trialUnknown": "Ücretsiz haftanın geçerli olup olmadığını onaylarken mağaza gösterir.",
+      "startTrial_one": "{{count}} gün ücretsiz başla",
       "startTrial_other": "{{count}} gün ücretsiz başla",
       "start": "Premium al",
       "soon": "Satın alma yakında açılıyor",

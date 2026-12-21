@@ -72,7 +72,11 @@ describe('PremiumScreen', () => {
       screen.getByLabelText('Chat and voice with Bite: free, Not included; premium, Included'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Alternatives: free, 1 in all; premium, 5 each')).toBeTruthy();
-    expect(screen.getByText('Then from €6.67 a month. Cancel anytime.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Then €79.99 a year (€6.67 a month). Cancel in App Store at least a day before it renews.',
+      ),
+    ).toBeTruthy();
   });
 
   it('says the archive comes with premium', async () => {
@@ -122,7 +126,11 @@ describe('PremiumScreen', () => {
     mockPlan({ ...FREE, hadTrial: true });
     await render(<PremiumScreen onClose={onClose} />);
     expect(screen.queryByText('Try 7 days free')).toBeNull();
-    expect(screen.getByText('From €6.67 a month. Cancel anytime.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'From €79.99 a year (€6.67 a month). Cancel in App Store at least a day before it renews.',
+      ),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Get premium' }));
     expect(screen.getByText('Pick a plan')).toBeTruthy();
     expect(screen.queryByText(/Nothing due today/)).toBeNull();

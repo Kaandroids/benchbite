@@ -2677,9 +2677,10 @@
       "thanks": "Danke, dass du mit Bite trainierst.",
       "try_one": "{{count}} Tag gratis testen",
       "try_other": "{{count}} Tage gratis testen",
-      "then": "Danach ab {{price}} im Monat. Jederzeit kündbar.",
+      "then": "Danach {{yearly}} im Jahr ({{monthly}} im Monat). Kündige im {{store}} spätestens einen Tag vor der Verlängerung.",
       "get": "Premium holen",
-      "from": "Ab {{price}} im Monat. Jederzeit kündbar."
+      "from": "Ab {{yearly}} im Jahr ({{monthly}} im Monat). Kündige im {{store}} spätestens einen Tag vor der Verlängerung.",
+      "fromTrialUnknown": "Ab {{yearly}} im Jahr ({{monthly}} im Monat). Ob eine Gratiswoche gilt, zeigt dir der Store."
     },
     "compare": {
       "free": "Gratis",
@@ -2734,8 +2735,8 @@
       "trialThen_one": "{{count}} Tag geht auf uns, dann:",
       "trialThen_other": "{{count}} Tage gehen auf uns, dann:",
       "body": "Jederzeit ändern oder kündigen.",
-      "startTrial_one": "{{count}} Tag gratis starten",
       "trialUnknown": "Ob eine Gratiswoche gilt, zeigt dir der Store, wenn du bestätigst.",
+      "startTrial_one": "{{count}} Tag gratis starten",
       "startTrial_other": "{{count}} Tage gratis starten",
       "start": "Premium holen",
       "soon": "Käufe sind bald möglich",
