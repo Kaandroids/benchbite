@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { useFieldStyle } from '@/components/ui/field';
-import { Radio } from '@/components/ui/radio';
+import { RadioRow } from '@/components/ui/radio-row';
 import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
@@ -25,7 +25,7 @@ type ReportSheetProps = {
  */
 export function ReportSheet({ messageId, onSent, onClose }: ReportSheetProps) {
   const { t } = useTranslation();
-  const { colors, radii, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const field = useFieldStyle();
   const [reason, setReason] = useState<ReportReason>();
   const [note, setNote] = useState('');
@@ -43,28 +43,11 @@ export function ReportSheet({ messageId, onSent, onClose }: ReportSheetProps) {
         {REPORT_REASONS.map((option) => {
           const checked = option === reason;
           return (
-            <Pressable
-              key={option}
-              accessibilityRole="radio"
-              accessibilityState={{ checked }}
-              onPress={() => setReason(option)}
-              style={[
-                styles.row,
-                {
-                  gap: spacing.md,
-                  padding: spacing.md,
-                  borderRadius: radii.lg,
-                  borderWidth: 2,
-                  borderColor: checked ? colors.primary : colors.border,
-                  backgroundColor: checked ? colors.selected : colors.surface,
-                },
-              ]}
-            >
+            <RadioRow key={option} checked={checked} onPress={() => setReason(option)}>
               <Text variant="bodyStrong" style={styles.flex}>
                 {t(`bite.report.reasons.${option}`)}
               </Text>
-              <Radio checked={checked} />
-            </Pressable>
+            </RadioRow>
           );
         })}
       </View>
@@ -95,10 +78,6 @@ export function ReportSheet({ messageId, onSent, onClose }: ReportSheetProps) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   flex: {
     flex: 1,
   },

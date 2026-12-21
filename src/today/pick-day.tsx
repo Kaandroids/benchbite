@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Radio } from '@/components/ui/radio';
+import { RadioRow } from '@/components/ui/radio-row';
 import { Text } from '@/components/ui/text';
 import {
   fromIsoDate,
@@ -32,7 +32,7 @@ type PickDayProps = {
 /** The days from today to Sunday a workout can move to, each with its workouts, to pick one. */
 export function PickDay({ schedule, session, fromOn, today, onDone }: PickDayProps) {
   const { t } = useTranslation();
-  const { colors, radii, spacing } = useTheme();
+  const { spacing } = useTheme();
   const weekdayName = useWeekdayFormat('short');
   const longWeekday = useWeekdayFormat();
   const shortDate = useShortDateFormat(today);
@@ -71,23 +71,7 @@ export function PickDay({ schedule, session, fromOn, today, onDone }: PickDayPro
           const planned = day.workouts.filter((workout) => workout.status !== 'skipped');
           const isToday = day.date === todayOn;
           return (
-            <Pressable
-              key={day.date}
-              accessibilityRole="radio"
-              accessibilityState={{ checked }}
-              onPress={() => setSelected(day.date)}
-              style={[
-                styles.row,
-                {
-                  gap: spacing.md,
-                  padding: spacing.md,
-                  borderRadius: radii.lg,
-                  borderWidth: 2,
-                  borderColor: checked ? colors.primary : colors.border,
-                  backgroundColor: checked ? colors.selected : colors.surface,
-                },
-              ]}
-            >
+            <RadioRow key={day.date} checked={checked} onPress={() => setSelected(day.date)}>
               <View style={styles.date}>
                 <Text variant="bodyStrong">{weekdayName(day.weekday)}</Text>
                 <Text variant="caption" color={isToday ? 'primaryText' : 'textMuted'}>
@@ -99,8 +83,7 @@ export function PickDay({ schedule, session, fromOn, today, onDone }: PickDayPro
                   ? planned.map((workout) => workoutName(workout.session)).join(' · ')
                   : t('today.pickDay.rest')}
               </Text>
-              <Radio checked={checked} />
-            </Pressable>
+            </RadioRow>
           );
         })}
       </View>
@@ -118,10 +101,6 @@ export function PickDay({ schedule, session, fromOn, today, onDone }: PickDayPro
 const styles = StyleSheet.create({
   header: {
     gap: 4,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   date: {
     width: 56,
