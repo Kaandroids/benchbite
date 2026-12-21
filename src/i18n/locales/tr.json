@@ -1705,7 +1705,8 @@
     },
     "reminders": {
       "body": "Antrenman günlerinde kısa bir hatırlatma, böylece hiçbir antrenman aklından çıkmaz.",
-      "time": "Hatırlatma saati"
+      "time": "Hatırlatma saati",
+      "skip": "Şimdi değil"
     },
     "summary": {
       "body": "Senin için hazırladıklarımız burada.",

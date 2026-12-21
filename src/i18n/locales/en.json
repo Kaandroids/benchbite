@@ -1705,7 +1705,8 @@
     },
     "reminders": {
       "body": "A short reminder on your training days, so no workout slips your mind.",
-      "time": "Reminder time"
+      "time": "Reminder time",
+      "skip": "Not now"
     },
     "summary": {
       "body": "Here's everything we set up for you.",
