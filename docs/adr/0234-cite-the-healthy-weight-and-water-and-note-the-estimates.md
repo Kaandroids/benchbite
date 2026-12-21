@@ -25,6 +25,8 @@ pace step said.
   under the body fat estimate (the body measurements and the body fat screen), under the heart rate
   zones and under the water goal in the settings, which now links to the sources too. The pace step
   shows the same text, from one shared string.
+- **Body fat is called an estimate only when it is the app's own**: a value typed in or read from
+  the health store is measured, so the note is left out under it, while the link stays.
 - **The figures come from the app's constants**: the body mass index from `MIN_HEALTHY_BMI`, and the
   water from `WATER_GUIDE_ML`, which a test keeps around the default water goal of 2 litres.
 
