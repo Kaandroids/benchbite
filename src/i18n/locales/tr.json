@@ -1705,9 +1705,7 @@
     },
     "reminders": {
       "body": "Antrenman günlerinde kısa bir hatırlatma, böylece hiçbir antrenman aklından çıkmaz.",
-      "time": "Hatırlatma saati",
-      "enable": "Hatırlatmaları aç",
-      "skip": "Şimdi değil"
+      "time": "Hatırlatma saati"
     },
     "summary": {
       "body": "Senin için hazırladıklarımız burada.",
@@ -1864,7 +1862,6 @@
     "restAlarm": {
       "title": "Dinlenme bitince haber verelim mi?",
       "message": "Telefonun kilitliyken de dinlenmenin bittiğini bildiririz.",
-      "allow": "İzin ver",
       "notNow": "Şimdi değil"
     },
     "restAlerts": {
