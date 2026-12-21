@@ -1,6 +1,6 @@
 # 0221. Cite the sources of the health information
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0234
 - **Date:** 2026-12-15
 
 ## Context
