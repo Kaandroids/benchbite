@@ -138,28 +138,37 @@ describe('GoalsScreen', () => {
     );
   });
 
-  it('warns of own calories below the floor, and saves them all the same', async () => {
+  it('keeps Save off for own calories below the floor', async () => {
     await render(<GoalsScreen />);
     await fireEvent.press(screen.getByRole('radio', { name: 'My own' }));
-    const warning =
-      "1,500 kcal, the least we recommend. Eat this little only with a doctor's care.";
-    expect(screen.queryByText(new RegExp(warning))).toBeNull();
+    const message = 'The least for you is 1,500 kcal a day. Raise the calories to save.';
+    expect(screen.queryByText(message)).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Calories'), '1400');
     await fireEvent.changeText(screen.getByLabelText('Carbs'), '100');
 
-    expect(screen.getByText(`1,400 kcal is below ${warning}`)).toBeTruthy();
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByLabelText('Calories')).toHaveStyle({ borderBottomWidth: 2 });
+    expect(screen.getByRole('button', { name: 'Save goals' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Save goals' }));
-    expect(setOwn).toHaveBeenCalledWith(
-      { calories: 1400, proteinG: 135, carbsG: 100, fatG: 54 },
-      expect.anything(),
-    );
+    expect(setOwn).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Calories'), '1500');
+    expect(screen.queryByText(message)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save goals' })).toBeEnabled();
+  });
+
+  it('gives the floor as the least calories among the limits', async () => {
+    await render(<GoalsScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'My own' }));
+    await fireEvent.changeText(screen.getByLabelText('Calories'), '7000');
+    expect(screen.getByText(/^Calories are 1,500 to 6,000 kcal;/)).toBeTruthy();
   });
 
   it('keeps Save off while the macros make more than the calories', async () => {
     await render(<GoalsScreen />);
     await fireEvent.press(screen.getByRole('radio', { name: 'My own' }));
-    await fireEvent.changeText(screen.getByLabelText('Calories'), '1200');
-    expect(screen.getByText(/more than the 1,200 kcal of the goal/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Calories'), '1600');
+    expect(screen.getByText(/more than the 1,600 kcal of the goal/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save goals' })).toBeDisabled();
   });
 
