@@ -15,7 +15,7 @@ import { PlanComparison } from './plan-comparison';
 import { FreeUsage, PaidUsage } from './plan-usage';
 import { PlansSheet } from './plans-sheet';
 import { useRestore } from './purchases';
-import { STORE_NAME, SUBSCRIPTIONS_URL } from './store';
+import { STORE_NAME, STORE_TEXTS, SUBSCRIPTIONS_URL } from './store';
 
 const BITE_SIZE = 80;
 
@@ -70,7 +70,7 @@ export function PremiumScreen({ onClose }: { onClose: () => void }) {
 
       {changing && paid ? (
         <PlansSheet
-          trial={false}
+          hadTrial
           initialBilling={paid.billing}
           changing
           onClose={() => setChanging(false)}
@@ -132,7 +132,7 @@ function Paid({
         ))}
       </Card>
       <Text variant="caption" color="textMuted">
-        {t('premium.mine.cancelNote', { store: STORE_NAME })}
+        {t(STORE_TEXTS.cancel)}
       </Text>
     </>
   );

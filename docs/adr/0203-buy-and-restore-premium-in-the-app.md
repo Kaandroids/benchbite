@@ -1,6 +1,6 @@
 # 0203. Buy and restore premium in the app
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0233
 - **Date:** 2026-12-07
 
 ## Context

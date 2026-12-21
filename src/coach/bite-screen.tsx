@@ -15,8 +15,10 @@ import { AiConsentScreen } from '@/ai/ai-consent-screen';
 import { LoadState } from '@/components/load-state';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
 import { Screen } from '@/components/ui/screen';
+import { afterSheetCloses } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
+import { Toast } from '@/components/ui/toast';
 import { TopBarButton } from '@/components/ui/top-bar-button';
 import { useTheme } from '@/theme';
 
@@ -30,6 +32,7 @@ import { mealCardIds, useMealCardStates } from './meal-cards';
 import { askedNoteIds, useAskedNoteStates } from './notes';
 import { proposalIds, useProposalStates } from './proposals';
 import { RefusalCard } from './refusal-card';
+import { ReportSheet } from './report-sheet';
 import { firstMedia, useThreadMessages, useThreadText } from './threads';
 import {
   type BiteParams,
@@ -208,6 +211,10 @@ function Chat({ access, fromChats, fromNotebook, title, start, continueWith }: C
   // The same each render, so that the messages with notes do not render again.
   const { thread } = chat;
   const openNotebookHere = useCallback(() => openNotebook(thread()), [thread]);
+  // The answer being reported, by its stored id, and whether a report was just sent (#944).
+  const [reporting, setReporting] = useState<number>();
+  const [reported, setReported] = useState(false);
+  const hideReported = useCallback(() => setReported(false), []);
 
   return (
     <Screen
@@ -283,6 +290,8 @@ function Chat({ access, fromChats, fromNotebook, title, start, continueWith }: C
                 tool={chat.tool}
                 onAskAgain={refusal || busy ? undefined : following(chat.askAgain)}
                 onOpenNotebook={fromNotebook ? undefined : openNotebookHere}
+                // Also in a chat only to read, as its answers are still there to read.
+                onReport={setReporting}
               />
             </>
           )}
@@ -302,7 +311,8 @@ function Chat({ access, fromChats, fromNotebook, title, start, continueWith }: C
             </View>
           ) : null}
         </ScrollView>
-        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.sm }}>
+        <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm }}>
+          {reported ? <Toast message={t('bite.report.sent')} onHide={hideReported} /> : null}
           {readOnly ? (
             <LockedComposer />
           ) : refusal ? (
@@ -322,6 +332,16 @@ function Chat({ access, fromChats, fromNotebook, title, start, continueWith }: C
           )}
         </View>
       </KeyboardAvoiding>
+      {reporting !== undefined ? (
+        <ReportSheet
+          messageId={reporting}
+          onSent={() => {
+            setReporting(undefined);
+            afterSheetCloses(() => setReported(true));
+          }}
+          onClose={() => setReporting(undefined)}
+        />
+      ) : null}
     </Screen>
   );
 }

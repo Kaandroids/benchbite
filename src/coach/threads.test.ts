@@ -58,6 +58,12 @@ describe('storedMessages', () => {
     ]);
   });
 
+  it("keeps the stored id of Bite's answers, which a report names", () => {
+    const messages = storedMessages([row(1, 'user'), row(2, 'bite')]);
+
+    expect(messages.map((message) => message.storedId)).toEqual([undefined, 2]);
+  });
+
   it('shows a question no answer followed as not answered', () => {
     const messages = storedMessages([row(1, 'user'), row(2, 'bite'), row(3, 'user')]);
 

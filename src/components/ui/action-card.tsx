@@ -17,10 +17,7 @@ type ActionCardProps = {
   hint: string;
   /** What the card does, for screen readers, when it says more than the title. */
   label?: string;
-  /** Without it the card is shown disabled. */
-  onPress?: () => void;
-  /** Keeps the title and the hint to a line each, as in a card half a row wide. */
-  singleLine?: boolean;
+  onPress: () => void;
 };
 
 /** A raised card that does one thing: an icon tile, a title and a line about it. */
@@ -32,17 +29,13 @@ export function ActionCard({
   hint,
   label,
   onPress,
-  singleLine = false,
 }: ActionCardProps) {
   const { colors, radii, spacing } = useTheme();
-  const disabled = !onPress;
-  const lines = singleLine ? 1 : undefined;
   return (
     <RaisedPressable
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
       accessibilityHint={hint}
-      disabled={disabled}
       onPress={onPress}
       haptic="selection"
       ledgeColor={colors.border}
@@ -59,10 +52,10 @@ export function ActionCard({
     >
       <IconTile name={icon} color={iconColor} background={iconBackground} />
       <View style={styles.text}>
-        <Text variant="bodyStrong" color={disabled ? 'textMuted' : 'text'} numberOfLines={lines}>
+        <Text variant="bodyStrong" color="text">
           {title}
         </Text>
-        <Text variant="caption" color="textMuted" numberOfLines={lines}>
+        <Text variant="caption" color="textMuted">
           {hint}
         </Text>
       </View>

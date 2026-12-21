@@ -41,7 +41,14 @@ function load(native: ReturnType<typeof fakeModule> | null) {
   return loaded!.link;
 }
 
-const STATE: WatchState = { v: PROTOCOL_VERSION, seq: 1, workout: null, ended: [], language: 'en' };
+const STATE: WatchState = {
+  v: PROTOCOL_VERSION,
+  seq: 1,
+  workout: null,
+  ended: [],
+  language: 'en',
+  savesWorkouts: false,
+};
 
 it('sends the state as JSON, with its workout’s id', () => {
   const native = fakeModule();

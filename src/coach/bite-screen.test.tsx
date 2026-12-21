@@ -587,6 +587,73 @@ it('lets a user without a plan read a chat, with a way to premium to go on', asy
   expect(router.push).toHaveBeenCalledWith('/premium');
 });
 
+describe('reporting an answer', () => {
+  /** Lets coach_answer_reports take a report. */
+  function reportsTaken() {
+    const insert = jest.fn().mockResolvedValue({ error: null });
+    jest.mocked(supabase.from).mockReturnValue({ insert } as never);
+    return insert;
+  }
+
+  it('is offered once the answer has ended and is kept, and thanks the user once sent', async () => {
+    const insert = reportsTaken();
+    const stream = liveStream();
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+    await stream.send({ event: 'text', text: 'A strong week!' });
+    expect(screen.queryByRole('button', { name: 'Report this answer' })).toBeNull();
+
+    await stream.send({ event: 'done', threadId: 7, messageId: 9 });
+    await stream.end();
+    await fireEvent.press(screen.getByRole('button', { name: 'Report this answer' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Harmful or unsafe' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
+
+    expect(insert).toHaveBeenCalledWith({ message_id: 9, reason: 'harmful' });
+    expect(await screen.findByText("Thanks, we'll look at it.")).toBeOnTheScreen();
+    expect(screen.queryByText("What's wrong with this answer?")).toBeNull();
+  });
+
+  it('is not offered on an answer that was not kept', async () => {
+    const stream = liveStream();
+    await renderBite();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'How was my week?' }));
+    await stream.send({ event: 'text', text: 'A strong week!' });
+    await stream.end();
+
+    expect(screen.getByText('A strong week!')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Report this answer' })).toBeNull();
+  });
+
+  it("is offered in a chat only to read, on Bite's answers alone", async () => {
+    const insert = reportsTaken();
+    mockParams = { thread: '7', fresh: '' };
+    access('plan_required');
+    jest.mocked(useThreadMessages).mockReturnValue({
+      data: {
+        title: 'Lunch',
+        messages: [
+          { id: 'stored-40', role: 'user', text: 'Can you plan my week?' },
+          { id: 'stored-41', storedId: 41, role: 'bite', text: 'Sure.' },
+        ],
+      },
+      isFetchedAfterMount: true,
+    } as never);
+    await renderBite();
+
+    expect(await screen.findByText('Sure.')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Report this answer' })).toHaveLength(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Report this answer' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Something else' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
+
+    expect(insert).toHaveBeenCalledWith({ message_id: 41, reason: 'other' });
+  });
+});
+
 it('reads older messages once the user scrolls up near the top, and puts them first', async () => {
   mockParams = { thread: '7', fresh: '' };
   jest.mocked(useThreadMessages).mockReturnValue({

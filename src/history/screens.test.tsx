@@ -34,6 +34,11 @@ jest.mock('@/health/connection', () => ({
   useReadSync: jest.fn(() => 'on'),
   useHealthConnected: jest.fn(() => false),
   useWritingWorkouts: jest.fn(() => false),
+  // As the module has it, from the two above.
+  useMayWrite: () => {
+    const mocked = jest.requireMock<typeof import('@/health/connection')>('@/health/connection');
+    return mocked.useHealthConnected() && mocked.useWritingWorkouts();
+  },
 }));
 jest.mock('@/health/health', () => ({
   ...jest.requireActual<typeof import('@/health/health')>('@/health/health'),

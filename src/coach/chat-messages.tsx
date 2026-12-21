@@ -60,6 +60,8 @@ type ChatMessagesProps = {
   onPlay?: (id: string, source: string) => void;
   /** Opens Bite's notebook, from a note's line. */
   onOpenNotebook?: () => void;
+  /** Reports one of Bite's answers by its stored id; without it, Report is not offered. */
+  onReport?: (messageId: number) => void;
 };
 
 /** Where the cards of each kind stand, by id, once loaded, and whether that is loading. */
@@ -93,6 +95,7 @@ export function ChatMessages({
   playingId,
   onPlay,
   onOpenNotebook,
+  onReport,
 }: ChatMessagesProps) {
   const [viewing, setViewing] = useState<string>();
   const moment = useMomentFormat();
@@ -133,6 +136,7 @@ export function ChatMessages({
               onPlay={onPlay}
               onOpenPhoto={setViewing}
               onOpenNotebook={onOpenNotebook}
+              onReport={onReport}
             />
           </Fragment>
         );
@@ -162,6 +166,7 @@ type MessageRowProps = Pick<
   | 'playingId'
   | 'onPlay'
   | 'onOpenNotebook'
+  | 'onReport'
 > & {
   message: ChatMessage;
   /** The message before, the question Bite's last one answers. */
@@ -185,6 +190,7 @@ function MessageRow({
   onPlay,
   onOpenPhoto,
   onOpenNotebook,
+  onReport,
 }: MessageRowProps) {
   if (message.role === 'user') {
     const kept = message.photos?.some((photo) => photo.path) || !!message.voice?.path;
@@ -211,14 +217,17 @@ function MessageRow({
       />
     );
   }
+  const talking = last && status !== 'idle';
   // Only a message with cards gets where they stand, so that the others render again only when
   // they change, not when a card is decided.
   return (
     <BiteMessage
       message={message}
-      talking={last && status !== 'idle'}
+      talking={talking}
       cards={hasCards(message) ? cards : undefined}
       onOpenNotebook={message.notes?.length ? onOpenNotebook : undefined}
+      // An answer is reported once it is kept and has come to its end.
+      onReport={message.storedId !== undefined && !talking ? onReport : undefined}
     />
   );
 }
@@ -309,6 +318,7 @@ const BiteMessage = memo(function BiteMessage({
   talking,
   cards,
   onOpenNotebook,
+  onReport,
 }: {
   message: ChatMessage;
   talking: boolean;
@@ -316,10 +326,13 @@ const BiteMessage = memo(function BiteMessage({
   cards?: CardStates;
   /** Opens the notebook, for a message with notes. */
   onOpenNotebook?: () => void;
+  /** Reports the answer, once it is kept and has ended. */
+  onReport?: (messageId: number) => void;
 }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const expression = message.expression ?? 'neutral';
+  const { storedId } = message;
   return (
     <View style={{ gap: spacing.xs }}>
       <View style={[styles.bite, { gap: avatarGap(spacing) }]}>
@@ -394,9 +407,33 @@ const BiteMessage = memo(function BiteMessage({
           {t(message.cut === 'stopped' ? 'bite.stopped' : 'bite.cutOff')}
         </Text>
       ) : null}
+      {onReport && storedId !== undefined ? (
+        <ReportButton onPress={() => onReport(storedId)} />
+      ) : null}
     </View>
   );
 });
+
+/** Report under an answer of Bite's (#944): quiet, as the answer is what is read. */
+function ReportButton({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('bite.report.label')}
+      onPress={onPress}
+      // At least 44 points to tap, around a line of caption.
+      hitSlop={{ top: 14, bottom: 14, left: 12, right: 12 }}
+      style={[styles.report, { gap: spacing.xs, marginLeft: pastAvatar(spacing) }]}
+    >
+      <Icon name="flag" size={12} color="textMuted" />
+      <Text variant="caption" color="textMuted">
+        {t('bite.report.action')}
+      </Text>
+    </Pressable>
+  );
+}
 
 /** A photo of a message alone, and each of more than one. */
 const PHOTO = 92;
@@ -598,6 +635,11 @@ const styles = StyleSheet.create({
   },
   proposal: {
     alignSelf: 'stretch',
+  },
+  report: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
   },
   noteLine: {
     flexDirection: 'row',

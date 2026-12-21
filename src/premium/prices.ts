@@ -37,8 +37,11 @@ export function pricesOf(offering: PurchasesOffering | null): PlanPrices | null 
 export type StoreOffer = {
   prices: PlanPrices;
   packages: Record<Billing, PurchasesPackage>;
-  /** Whether the store says its account, as the Apple ID, has had the trial (ADR 0203). */
-  trialUsed: boolean;
+  /**
+   * Whether the store says its account, as the Apple ID, has had the trial (ADR 0203); null when
+   * the store cannot tell (ADR 0233).
+   */
+  trialUsed: boolean | null;
 };
 
 /** What the store offers, as the plans sheet shows it. */
@@ -52,18 +55,49 @@ export type OfferState =
 export const STORE_OFFER_KEY = ['store-offer'];
 
 /**
- * Whether the store says the trial of any of `productIds` was had. An answer the store cannot give
- * leaves it to the server's own record, as the store then decides at the purchase.
+ * Whether the store says the trial of any of `productIds` was had: true when it was, false when the
+ * store says a trial is still given, and null when it cannot tell, as when it cannot be asked or
+ * answers that it does not know (ADR 0233).
  */
-async function trialUsedOf(productIds: string[]): Promise<boolean> {
+async function trialUsedOf(productIds: string[]): Promise<boolean | null> {
+  const { INTRO_ELIGIBILITY_STATUS_ELIGIBLE, INTRO_ELIGIBILITY_STATUS_INELIGIBLE } =
+    Purchases.INTRO_ELIGIBILITY_STATUS;
   try {
-    const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility(productIds);
-    return Object.values(eligibility).some(
-      ({ status }) =>
-        status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE,
-    );
+    const statuses = Object.values(
+      await Purchases.checkTrialOrIntroductoryPriceEligibility(productIds),
+    ).map(({ status }) => status);
+    if (statuses.includes(INTRO_ELIGIBILITY_STATUS_INELIGIBLE)) return true;
+    if (statuses.includes(INTRO_ELIGIBILITY_STATUS_ELIGIBLE)) return false;
+    return null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+/**
+ * Where the free trial stands for a user, by the server's record and the store's answer:
+ * - `offered`: neither has had it, so it is promised;
+ * - `had`: the server's record says the user had it, or the trial is not offered here at all;
+ * - `usedInStore`: the store says its account had it;
+ * - `unknown`: the store cannot tell yet or at all, so it is not promised, nor ruled out, as the
+ *   store's own sheet shows it at the purchase (ADR 0233).
+ */
+export type TrialStatus = 'offered' | 'had' | 'usedInStore' | 'unknown';
+
+/**
+ * The trial's status for a user who `hadTrial` by the server's record, once the store's `offer` is
+ * read. Where purchases are off, nothing is bought, so the server's record stands alone.
+ */
+export function trialStatusOf(hadTrial: boolean, offer: OfferState): TrialStatus {
+  if (hadTrial) return 'had';
+  switch (offer.status) {
+    case 'off':
+      return 'offered';
+    case 'ready':
+      if (offer.offer.trialUsed === null) return 'unknown';
+      return offer.offer.trialUsed ? 'usedInStore' : 'offered';
+    default:
+      return 'unknown';
   }
 }
 
@@ -96,8 +130,9 @@ export function useStoreOffer(): OfferState {
     queryKey: STORE_OFFER_KEY,
     queryFn: readOffer,
     enabled: available,
-    // A store's prices do not change while the app is open.
-    staleTime: Infinity,
+    // A store's prices do not change while the app is open; an answer on the trial it could not
+    // give is asked again when the offer is next shown.
+    staleTime: (query) => (query.state.data?.trialUsed === null ? 0 : Infinity),
   });
   if (!available) return { status: 'off' };
   if (query.data) return { status: 'ready', offer: query.data };
@@ -106,10 +141,9 @@ export function useStoreOffer(): OfferState {
 }
 
 /**
- * The prices to name where the plans are only mentioned: the store's once read, else the planned
- * ones.
+ * The prices to name, as the store's offer stands: the store's once read, else the planned ones.
+ * Nothing is bought at the planned ones, as buying needs the store's offer (ADR 0203).
  */
-export function usePlanPrices(): PlanPrices {
-  const state = useStoreOffer();
-  return state.status === 'ready' ? state.offer.prices : PLANNED_PRICES;
+export function planPricesOf(offer: OfferState): PlanPrices {
+  return offer.status === 'ready' ? offer.offer.prices : PLANNED_PRICES;
 }
