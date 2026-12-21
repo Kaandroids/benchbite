@@ -483,14 +483,11 @@ describe('FoodSearchScreen', () => {
     expect(mealPhotos(params.photos)).toEqual(['file://plate.jpg']);
   });
 
-  it('shows the barcode tile as disabled until scanning exists', async () => {
+  it('offers no barcode tile until scanning exists', async () => {
     await render(<FoodSearchScreen meal="lunch" day="2026-10-27" />);
-    const barcode = screen.getByRole('button', { name: 'Scan a barcode' });
-    expect(barcode.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
-    expect(screen.getByText('Coming soon')).toBeTruthy();
-    await fireEvent.press(barcode);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.queryByText('Up to 3 photos of the same meal')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Scan a barcode' })).toBeNull();
+    expect(screen.queryByText('Barcode')).toBeNull();
+    expect(screen.queryByText('Coming soon')).toBeNull();
   });
 
   it('shows a meal logged from photos as added, and undoes it', async () => {

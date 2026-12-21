@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useMayWrite } from '@/health/connection';
 import { findExercise, useExerciseLibrary, type LibraryExercise } from '@/exercises/library';
 import { useSession, useUserId } from '@/providers/session-provider';
 import { updateSession, useActiveSession, useEndedSessions } from '@/sessions/session';
@@ -46,6 +47,9 @@ export function WatchSync() {
   const name = session ? nameOf(session) || null : null;
   // The language the watch shows its texts in, as the exercises' names are in it (ADR 0123).
   const language = useTranslation().i18n.language;
+  // Whether the watch saves the workout it followed to the health store, as the phone saves its
+  // own (ADR 0230).
+  const savesWorkouts = useMayWrite();
   const describe = useDescribeSet();
   const unit = useWorkoutUnit();
   const exerciseOf = exerciseIn(library.data);
@@ -62,7 +66,7 @@ export function WatchSync() {
     if (signedIn && (session === null || ready)) {
       const state = stateOf(
         session,
-        { exerciseOf: exerciseIn(library.data), name, language, unit, describe },
+        { exerciseOf: exerciseIn(library.data), name, language, savesWorkouts, unit, describe },
         nextSeq(),
         ended,
       );
@@ -70,7 +74,18 @@ export function WatchSync() {
       // A workout started on the watch too opens Benchbite there only now that it is sent.
       sentToWatch(state);
     }
-  }, [signedIn, session, ready, library.data, name, language, unit, describe, ended]);
+  }, [
+    signedIn,
+    session,
+    ready,
+    library.data,
+    name,
+    language,
+    savesWorkouts,
+    unit,
+    describe,
+    ended,
+  ]);
 
   const receive = useEffectEvent((message: unknown) => {
     const command = parseCommand(message);

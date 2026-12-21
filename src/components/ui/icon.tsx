@@ -16,7 +16,6 @@ export const ICONS = {
   average: { ios: 'slash.circle', android: 'block', web: 'block' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
   ball: { ios: 'figure.soccer', android: 'sports_soccer', web: 'sports_soccer' },
-  barcode: { ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' },
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   bellOff: { ios: 'bell.slash', android: 'notifications_off', web: 'notifications_off' },
   bike: { ios: 'figure.outdoor.cycle', android: 'directions_bike', web: 'directions_bike' },
