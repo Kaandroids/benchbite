@@ -4,7 +4,7 @@
 let watchStrings: [String: [String: String]] = [
   "de": [
     "allDone": "Alle Sätze erledigt",
-    "allowNotifications": "Erlaube in der Watch-App auf deinem iPhone Mitteilungen für Benchbite, um beizutreten.",
+    "allowNotifications": "Pausenhinweise bleiben auf deinem iPhone. Erlaube in der Watch-App auf deinem iPhone Mitteilungen für Benchbite, um sie auf der Uhr zu bekommen.",
     "clockElsewhere": "Auf deinem iPhone läuft die Uhr eines anderen Satzes",
     "done": "Fertig",
     "fields.meters": "DISTANZ",
@@ -62,7 +62,7 @@ let watchStrings: [String: [String: String]] = [
   ],
   "en": [
     "allDone": "All sets done",
-    "allowNotifications": "Allow notifications for Benchbite in the Watch app on your iPhone to join.",
+    "allowNotifications": "Rest alerts stay on your iPhone. To get them on the watch, allow notifications for Benchbite in the Watch app on your iPhone.",
     "clockElsewhere": "Another set's clock runs on your iPhone",
     "done": "Done",
     "fields.meters": "DISTANCE",
@@ -120,7 +120,7 @@ let watchStrings: [String: [String: String]] = [
   ],
   "tr": [
     "allDone": "Tüm setler tamam",
-    "allowNotifications": "Katılmak için iPhone'undaki Watch uygulamasında Benchbite bildirimlerine izin ver.",
+    "allowNotifications": "Dinlenme bildirimleri iPhone'unda kalır. Saatte almak için iPhone'undaki Watch uygulamasında Benchbite bildirimlerine izin ver.",
     "clockElsewhere": "iPhone'unda başka bir setin sayacı çalışıyor",
     "done": "Tamam",
     "fields.meters": "MESAFE",
