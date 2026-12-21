@@ -16,7 +16,7 @@ jest.mock('./revenuecat', () => ({ purchasesKey: () => 'appl_test', restore: jes
 describe('RestoreLink', () => {
   it('asks a guest for an account before restoring', async () => {
     await render(<RestoreLink />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     expect(screen.getByText('First, keep your progress safe')).toBeOnTheScreen();
     expect(restore).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));

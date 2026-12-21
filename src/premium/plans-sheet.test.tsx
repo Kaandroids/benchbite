@@ -137,14 +137,14 @@ describe('PlansSheet', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     jest.mocked(restore).mockResolvedValueOnce({ trial: false, until: null });
     await open();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith('Premium is back', expect.any(String)));
     expect(onClose).toHaveBeenCalled();
     // The plan moves to this account through the webhook, which takes a while.
     expect(reloadAfterStoreChange).toHaveBeenCalled();
 
     jest.mocked(restore).mockResolvedValueOnce(null);
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     await waitFor(() =>
       expect(alert).toHaveBeenLastCalledWith('Nothing to restore', expect.any(String)),
     );
@@ -172,7 +172,7 @@ describe('PlansSheet', () => {
     const alert = jest.spyOn(Alert, 'alert');
     jest.mocked(restore).mockRejectedValueOnce(new Error('offline'));
     await open();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't restore", expect.any(String)));
     expect(reportError).toHaveBeenCalledWith('Restoring purchases failed', new Error('offline'));
   });

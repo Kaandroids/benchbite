@@ -133,7 +133,7 @@ describe('PremiumScreen', () => {
     const alert = jest.spyOn(Alert, 'alert');
     mockPlan(FREE);
     await render(<PremiumScreen onClose={onClose} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     expect(alert).toHaveBeenCalledWith('Premium is on its way', expect.any(String));
   });
 
