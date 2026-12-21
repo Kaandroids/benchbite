@@ -35,12 +35,24 @@ function offering() {
     .mockResolvedValue({ all: {}, current: { annual: YEARLY, monthly: MONTHLY } } as never);
 }
 
+const { INTRO_ELIGIBILITY_STATUS_UNKNOWN: UNKNOWN, INTRO_ELIGIBILITY_STATUS_ELIGIBLE: ELIGIBLE } =
+  Purchases.INTRO_ELIGIBILITY_STATUS;
+
+/** The store's answer on the trial, the same for both plans. */
+const eligibility = (status: number) =>
+  ({
+    test_yearly: { status, description: '' },
+    test_monthly: { status, description: '' },
+  }) as never;
+
 const onClose = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
   offering();
-  jest.mocked(Purchases.checkTrialOrIntroductoryPriceEligibility).mockResolvedValue({});
+  jest
+    .mocked(Purchases.checkTrialOrIntroductoryPriceEligibility)
+    .mockResolvedValue(eligibility(ELIGIBLE));
 });
 
 async function open(props: Partial<Parameters<typeof PlansSheet>[0]> = {}) {
@@ -114,22 +126,39 @@ describe('PlansSheet', () => {
     await render(<PlansSheet trial onClose={onClose} />);
     expect(await screen.findByText(/The prices couldn't be read/)).toBeOnTheScreen();
     expect(screen.queryByText('€79.99')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start 7 days free' })).toBeDisabled();
+    // Nor is a trial promised that the store could not be asked about.
+    expect(screen.getByRole('button', { name: 'Get premium' })).toBeDisabled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('$89.99')).toBeOnTheScreen();
   });
 
   it('offers no trial the store says its account had', async () => {
-    jest.mocked(Purchases.checkTrialOrIntroductoryPriceEligibility).mockResolvedValue({
-      test_yearly: { status: 1, description: '' },
-      test_monthly: { status: 1, description: '' },
-    } as never);
+    jest
+      .mocked(Purchases.checkTrialOrIntroductoryPriceEligibility)
+      .mockResolvedValue(
+        eligibility(Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE),
+      );
     await open();
     expect(screen.getByText('Pick a plan')).toBeOnTheScreen();
     expect(screen.getByText(/has had the free week, so premium starts today/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
     expect(screen.queryByText(/Nothing due today/)).toBeNull();
+  });
+
+  it.each([
+    ['cannot be asked', () => Promise.reject(new Error('offline'))],
+    ['does not know', () => Promise.resolve(eligibility(UNKNOWN))],
+  ])('promises no trial when the store %s whether its account had it', async (_, answer) => {
+    jest.mocked(Purchases.checkTrialOrIntroductoryPriceEligibility).mockImplementation(answer);
+    await open();
+    expect(screen.getByText('Pick a plan')).toBeOnTheScreen();
+    expect(
+      screen.getByText('The store shows whether a free week applies when you confirm.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Nothing due today/)).toBeNull();
+    expect(screen.getByText(/^\$89\.99 a year, renewing each year/)).toBeOnTheScreen();
   });
 
   it('restores a purchase, and opens the terms of use', async () => {

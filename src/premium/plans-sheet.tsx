@@ -21,7 +21,7 @@ import { ThemeScheme, useTheme } from '@/theme';
 
 import { PLANNED_PRICES } from './planned-prices';
 import { PlanPicker } from './plan-picker';
-import { useStoreOffer, type Billing } from './prices';
+import { trialStatusOf, useStoreOffer, type Billing } from './prices';
 import { useRestore } from './purchases';
 import { reloadAfterStoreChange } from './reload';
 import { buy, type Bought } from './revenuecat';
@@ -39,6 +39,13 @@ const TERMS = {
 /** That the store's account had the trial, named as the store names its accounts. */
 const TRIAL_USED =
   Platform.OS === 'ios' ? 'premium.plans.trialUsedApple' : 'premium.plans.trialUsedGoogle';
+
+/** What the sheet says under its title when no trial is promised, by where the trial stands. */
+const BODY = {
+  had: 'premium.plans.body',
+  usedInStore: TRIAL_USED,
+  unknown: 'premium.plans.trialUnknown',
+} as const;
 
 const WELCOME_TRIAL = {
   yearly: 'premium.welcome.trialYearly',
@@ -92,9 +99,10 @@ function Plans({
   const restore = useRestore(onClose);
 
   const ready = offer.status === 'ready' ? offer.offer : null;
-  // The store decides at the purchase: a trial its account had is not offered again.
-  const trialUsed = trialOffered && ready?.trialUsed === true;
-  const trial = trialOffered && !trialUsed;
+  // The store decides at the purchase: a trial its account had is not offered again, and one it
+  // cannot tell about is not promised (ADR 0233).
+  const status = trialStatusOf(!trialOffered, offer);
+  const trial = status === 'offered';
   const prices = ready?.prices ?? PLANNED_PRICES;
   const buying = phase.kind === 'buying';
 
@@ -152,9 +160,7 @@ function Plans({
     <BiteSheet
       title={t(trial ? 'premium.plans.titleTrial' : 'premium.plans.title')}
       body={
-        trial
-          ? t('premium.plans.trialThen', { count: TRIAL_DAYS })
-          : t(trialUsed ? TRIAL_USED : 'premium.plans.body')
+        status === 'offered' ? t('premium.plans.trialThen', { count: TRIAL_DAYS }) : t(BODY[status])
       }
       // The store's own sheet is open while buying; leaving under it would lose the outcome.
       onClose={buying ? () => {} : onClose}

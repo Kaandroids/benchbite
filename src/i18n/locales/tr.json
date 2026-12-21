@@ -2735,6 +2735,7 @@
       "trialThen_other": "{{count}} gün bizden, sonra:",
       "body": "İstediğin zaman değiştir ya da iptal et.",
       "startTrial_one": "{{count}} gün ücretsiz başla",
+      "trialUnknown": "Ücretsiz haftanın geçerli olup olmadığını onaylarken mağaza gösterir.",
       "startTrial_other": "{{count}} gün ücretsiz başla",
       "start": "Premium al",
       "soon": "Satın alma yakında açılıyor",

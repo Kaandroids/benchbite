@@ -2735,6 +2735,7 @@
       "trialThen_other": "{{count}} days on us, then:",
       "body": "Change it or cancel it any time.",
       "startTrial_one": "Start {{count}} day free",
+      "trialUnknown": "The store shows whether a free week applies when you confirm.",
       "startTrial_other": "Start {{count}} days free",
       "start": "Get premium",
       "soon": "Purchases open soon",
