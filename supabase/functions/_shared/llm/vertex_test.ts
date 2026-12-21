@@ -151,6 +151,26 @@ Deno.test('counts nothing for the tools of a request that forbids their calls', 
   assertEquals(Array.isArray(called.tools), true);
 });
 
+Deno.test('counts a request without what it blocks, which the call itself sends', async () => {
+  const { model, calls } = vertex(granted('token-1'));
+
+  await model.countTokens(HI);
+  await model.generate(HI);
+
+  // Vertex AI's count has no field for safety settings, and they cost no tokens.
+  assertEquals('safetySettings' in (calls[0].body as object), false);
+  const sent = (calls[1].body as { safetySettings?: { category: string }[] }).safetySettings;
+  assertEquals(
+    sent?.map((setting) => setting.category),
+    [
+      'HARM_CATEGORY_HARASSMENT',
+      'HARM_CATEGORY_HATE_SPEECH',
+      'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+      'HARM_CATEGORY_DANGEROUS_CONTENT',
+    ],
+  );
+});
+
 Deno.test('counts the tools of a request whose tool config forbids nothing', () => {
   forgetTokens();
   const { uncounted } = vertexAi(ACCOUNT);

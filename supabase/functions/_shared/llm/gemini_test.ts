@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from '@std/assert';
 import { developerApi, geminiSchema, GeminiModel } from './gemini.ts';
-import { ModelError, type ModelRequest, type StreamEvent } from './types.ts';
+import { ModelError, type ModelRequest, type StreamEvent, type Task } from './types.ts';
 
 const CHAT = { model: 'gemini-chat', thinking: 'low' } as const;
 
@@ -39,6 +39,14 @@ const USAGE = {
   thoughtsTokenCount: 12,
   cachedContentTokenCount: 100,
 };
+
+/** What every request asks Gemini to block (ADR 0228), spelled out rather than imported. */
+const SAFETY = [
+  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
+];
 
 const request: ModelRequest = {
   task: 'coach_chat',
@@ -109,6 +117,7 @@ Deno.test('sends the request in Gemini terms, with the key in a header', async (
         ],
       },
     ],
+    safetySettings: SAFETY,
     generationConfig: {
       thinkingConfig: { thinkingLevel: 'low' },
       maxOutputTokens: 400,
@@ -128,8 +137,21 @@ Deno.test('leaves out what the request does not use', async () => {
 
   assertEquals(calls[0].body, {
     contents: [{ role: 'user', parts: [{ text: 'Hi' }] }],
+    safetySettings: SAFETY,
     generationConfig: { thinkingConfig: { thinkingLevel: 'low' } },
   });
+});
+
+Deno.test('asks Gemini to block harm of a medium probability, for every task', async () => {
+  const { model, calls } = gemini(() => Response.json({ candidates: [] }));
+  const tasks: Task[] = ['coach_chat', 'coach_voice', 'meal_photo', 'review'];
+
+  for (const task of tasks) await model.generate({ ...request, task });
+
+  for (const call of calls) {
+    assertEquals((call.body as { safetySettings?: unknown }).safetySettings, SAFETY);
+  }
+  assertEquals(calls.length, tasks.length);
 });
 
 Deno.test('forbids tool calls when the request does', async () => {
@@ -190,6 +212,24 @@ Deno.test('tells a blocked prompt and a cut-off answer apart from a finished one
   assertEquals((await blocked.model.generate(request)).finish, 'blocked');
   assertEquals((await cut.model.generate(request)).finish, 'length');
 });
+
+Deno.test(
+  'gives no parts and a blocked finish for an answer the safety filter cleared',
+  async () => {
+    const { model } = gemini(() =>
+      Response.json({
+        candidates: [{ finishReason: 'SAFETY', safetyRatings: [{ blocked: true }] }],
+        usageMetadata: { promptTokenCount: 50 },
+      }),
+    );
+
+    const response = await model.generate(request);
+
+    assertEquals([response.parts, response.finish], [[], 'blocked']);
+    // Gemini bills the prompt all the same, which the usage keeps.
+    assertEquals(response.usage.inputTokens, 50);
+  },
+);
 
 Deno.test('streams the text as it comes and ends with the usage of the whole call', async () => {
   const { model, calls } = gemini(() =>
@@ -264,6 +304,23 @@ Deno.test("says the provider's own word for an end that is not a plain stop", as
     'other',
     'MALFORMED_FUNCTION_CALL',
   ]);
+});
+
+Deno.test('ends a stream the safety filter stopped as blocked, with its reason', async () => {
+  const { model, calls } = gemini(() =>
+    sse([
+      'data: {"candidates":[{"content":{"parts":[{"text":"Sure"}]}}]}\r\n\r\n',
+      'data: {"candidates":[{"finishReason":"SAFETY"}]}\r\n\r\n',
+    ]),
+  );
+
+  const events: StreamEvent[] = [];
+  for await (const event of model.stream(request)) events.push(event);
+
+  assertEquals((calls[0].body as { safetySettings?: unknown }).safetySettings, SAFETY);
+  assertEquals(events[0], { type: 'text', text: 'Sure' });
+  const done = events.at(-1);
+  assertEquals(done?.type === 'done' && [done.finish, done.reason], ['blocked', 'SAFETY']);
 });
 
 Deno.test('says why a prompt was blocked, which no answer gives', async () => {

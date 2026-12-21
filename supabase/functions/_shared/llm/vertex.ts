@@ -101,8 +101,12 @@ export function vertexAi(account: ServiceAccount, options: VertexOptions = {}): 
     url: (model, method) => `${models}/${model}:${method}`,
     headers: async () => ({ authorization: `Bearer ${await token()}` }),
     // Vertex AI counts the request itself, where the Developer API takes it wrapped, and refuses
-    // one that says whether tools may be called. The tools are left out, and counted below.
-    countBody: (_model, { tools: _tools, toolConfig: _toolConfig, ...counted }) => counted,
+    // one that says whether tools may be called; nor has it a field for what is blocked, which
+    // costs no tokens. The tools are left out, and counted below.
+    countBody: (
+      _model,
+      { tools: _tools, toolConfig: _toolConfig, safetySettings: _safety, ...counted },
+    ) => counted,
     uncounted: toolTokens,
   };
 }
