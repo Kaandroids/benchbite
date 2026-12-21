@@ -629,10 +629,7 @@
       "resultGrams": "{{grams}} g · {{calories}} kcal",
       "mine": "Eigenes",
       "photo": "Foto",
-      "photoHint": "Mit Bite",
-      "barcode": "Barcode",
-      "barcodeHint": "Bald verfügbar",
-      "barcodeLabel": "Barcode scannen"
+      "photoHint": "Mit Bite"
     },
     "photo": {
       "camera": "Mahlzeit per Foto eintragen",
