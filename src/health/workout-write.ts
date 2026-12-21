@@ -6,14 +6,7 @@ import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { recentLogs } from '@/history/history';
 import { reportError } from '@/lib/reporting';
 
-import {
-  isHealthConnected,
-  mayWrite,
-  setWriteSince,
-  useHealthConnected,
-  useWritingWorkouts,
-  writeSince,
-} from './connection';
+import { isHealthConnected, mayWrite, setWriteSince, useMayWrite, writeSince } from './connection';
 import { oneAtATimeThenAgain } from './import-guard';
 import { removeWorkout, saveWorkout, storedWorkouts, writeAllowed } from './platform';
 import type { StoredWorkouts } from './types';
@@ -101,14 +94,13 @@ export async function saveRecentWorkouts(queryClient: QueryClient): Promise<void
 export function useSavedToHealth(
   log: { id: number; startedAt: Date; finishedAt: Date } | null | undefined,
 ): SavedToHealth | null {
-  const connected = useHealthConnected();
-  const writing = useWritingWorkouts();
+  const writing = useMayWrite();
   const { data } = useQuery({
     queryKey: [...SAVED_TO_HEALTH_KEY, log?.id],
     queryFn: async () =>
       whereStored(await storedWorkouts(log!.id, log!.startedAt, log!.finishedAt)),
-    enabled: connected && writing && !!log,
+    enabled: writing && !!log,
     staleTime: 60_000,
   });
-  return connected && writing ? (data ?? null) : null;
+  return writing ? (data ?? null) : null;
 }

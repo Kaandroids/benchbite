@@ -257,7 +257,7 @@ export function stateOf(
     exerciseOf: ExerciseOf;
     name: string | null;
     language: string;
-    /** Whether finished workouts are saved to the health store now (mayWrite()). */
+    /** Whether finished workouts are saved to the health store now (useMayWrite()). */
     savesWorkouts: boolean;
     /** The unit workouts show (useWorkoutUnit()). */
     unit: WeightUnit;

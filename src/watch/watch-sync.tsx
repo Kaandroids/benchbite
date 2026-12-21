@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHealthConnected, useWritingWorkouts } from '@/health/connection';
+import { useMayWrite } from '@/health/connection';
 import { findExercise, useExerciseLibrary, type LibraryExercise } from '@/exercises/library';
 import { useSession, useUserId } from '@/providers/session-provider';
 import { updateSession, useActiveSession, useEndedSessions } from '@/sessions/session';
@@ -49,8 +49,7 @@ export function WatchSync() {
   const language = useTranslation().i18n.language;
   // Whether the watch saves the workout it followed to the health store, as the phone saves its
   // own (ADR 0230).
-  const writing = useWritingWorkouts();
-  const savesWorkouts = useHealthConnected() && writing;
+  const savesWorkouts = useMayWrite();
   const describe = useDescribeSet();
   const unit = useWorkoutUnit();
   const exerciseOf = exerciseIn(library.data);
