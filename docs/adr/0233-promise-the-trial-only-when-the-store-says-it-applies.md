@@ -45,3 +45,6 @@ This amends ADR 0203, whose trial rule it replaces for the case the store cannot
   store's sheet, which may cost some trials.
 - The page's button can change from "Get premium" to "Try 7 days free" once the store answers, a
   moment after the page opens.
+- On Android, RevenueCat always answers that it does not know whether the trial applies, so every
+  Android user would be unknown here. Android needs another source of trial eligibility, such as
+  Google Play's offers, before its purchases are turned on (#909, #910).
