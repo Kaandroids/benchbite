@@ -44,6 +44,7 @@ export const ICONS = {
     android: 'open_in_full',
     web: 'open_in_full',
   },
+  flag: { ios: 'flag', android: 'flag', web: 'flag' },
   flame: { ios: 'flame', android: 'local_fire_department', web: 'local_fire_department' },
   forward: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   gym: { ios: 'building.2', android: 'apartment', web: 'apartment' },
