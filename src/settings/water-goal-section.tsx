@@ -4,9 +4,11 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { useLitersFormat } from '@/i18n/units';
 import { GLASS_ML } from '@/nutrition/water';
+import { EstimatesNote } from '@/sources/estimates-note';
+import { SourcesLink } from '@/sources/sources-link';
 import { useSetWaterGoal, useWaterGoal, WATER_GOALS_ML } from '@/profile/water-goal';
 
-/** The daily water goal, from a few common amounts. */
+/** The daily water goal, from a few common amounts, with where the guide comes from. */
 export function WaterGoalSection() {
   const { t } = useTranslation();
   const liters = useLitersFormat();
@@ -29,6 +31,8 @@ export function WaterGoalSection() {
       <Text variant="caption" color="textMuted">
         {t('settings.waterGoalNote', { ml: GLASS_ML })}
       </Text>
+      <EstimatesNote />
+      <SourcesLink />
     </>
   );
 }
