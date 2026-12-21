@@ -244,3 +244,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0226](0226-price-ai-calls-at-the-billed-skus.md)                         | Price AI calls at the billed SKUs                                                       | Accepted                                             |
 | [0227](0227-continue-to-the-notification-permission-without-not-now.md)   | Continue to the notification permission without Not now                                 | Accepted                                             |
 | [0228](0228-join-on-the-watch-whatever-the-notification-answer.md)        | Join on the watch whatever the notification answer                                      | Accepted                                             |
+| [0229](0229-set-geminis-safety-settings.md)                               | Set Gemini's safety settings                                                            | Accepted                                             |
