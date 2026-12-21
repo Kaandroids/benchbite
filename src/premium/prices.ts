@@ -130,8 +130,9 @@ export function useStoreOffer(): OfferState {
     queryKey: STORE_OFFER_KEY,
     queryFn: readOffer,
     enabled: available,
-    // A store's prices do not change while the app is open.
-    staleTime: Infinity,
+    // A store's prices do not change while the app is open; an answer on the trial it could not
+    // give is asked again when the offer is next shown.
+    staleTime: (query) => (query.state.data?.trialUsed === null ? 0 : Infinity),
   });
   if (!available) return { status: 'off' };
   if (query.data) return { status: 'ready', offer: query.data };

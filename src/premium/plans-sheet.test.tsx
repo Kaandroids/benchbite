@@ -161,6 +161,18 @@ describe('PlansSheet', () => {
     expect(screen.getByText(/^\$89\.99 a year, renewing each year/)).toBeOnTheScreen();
   });
 
+  it('asks the store again about the trial it could not tell about', async () => {
+    jest
+      .mocked(Purchases.checkTrialOrIntroductoryPriceEligibility)
+      .mockRejectedValueOnce(new Error('offline'));
+    await open();
+    expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
+
+    // Opened again, under a new key, with the offer the app keeps while the sheet is closed.
+    await screen.rerender(<PlansSheet key="again" trial onClose={onClose} />);
+    expect(await screen.findByRole('button', { name: 'Start 7 days free' })).toBeOnTheScreen();
+  });
+
   it('restores a purchase, and opens the terms of use', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
