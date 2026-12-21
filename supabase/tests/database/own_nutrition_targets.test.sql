@@ -72,7 +72,7 @@ select lives_ok(
 );
 select throws_ok(
   $$ update public.own_nutrition_targets
-     set calories = 500, protein_g = 20, carbs_g = 50, fat_g = 10 $$,
+     set calories = 7000, protein_g = 20, carbs_g = 50, fat_g = 10 $$,
   '23514',
   null,
   'The calories stay within limits'

@@ -2918,6 +2918,7 @@ export type Database = {
             Returns: number;
           }
         | { Args: { sex: Database['public']['Enums']['sex'] }; Returns: number };
+      calorie_floor_of: { Args: { user_id: string }; Returns: number };
       calories_count: { Args: { kcal: number; target: number }; Returns: boolean };
       can_be_logged: {
         Args: { custom_food_id: number; food_id: string; recipe_id: number };
