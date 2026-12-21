@@ -37,7 +37,9 @@ export function useReadAsk(kind: HealthRead) {
 
   return {
     kind,
-    asking: healthStore !== null && connected && sync === null,
+    // Android only: on iPhone a Not now beside a way to Apple Health's own request is what App
+    // Review rejects (ADR 0235); connecting again there asks for every kind.
+    asking: healthStore === 'healthConnect' && connected && sync === null,
     busy,
     bringIn,
     notNow,
