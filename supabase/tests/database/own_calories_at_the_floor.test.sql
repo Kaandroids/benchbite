@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -102,6 +102,30 @@ select throws_ok(
        '{"calories": 1250, "proteinG": 90, "carbsG": 120, "fatG": 35, "inUse": true}', current_date) $$,
   'BB037', null,
   'but cannot be saved again under the floor'
+);
+
+-- Bite's change over them cannot be undone back under the floor (ADR 0232).
+reset role;
+insert into public.ai_consents (user_id, consent_version)
+values ('00000000-0000-0000-0000-00000000000b',
+  (select version from public.current_agreement('ai_consent')));
+insert into public.coach_threads (user_id) values ('00000000-0000-0000-0000-00000000000b');
+create temporary table proposal on commit drop as
+  select null::bigint as id;
+grant select, update on proposal to authenticated;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
+update proposal set id = public.propose_coach_change(
+  (select max(id) from public.coach_threads), 'targets',
+  '{"calories": 2000, "proteinG": 120, "carbsG": 250, "fatG": 60}', current_date);
+select is(
+  public.decide_coach_proposal((select id from proposal), 'apply', current_date)::text,
+  'applied',
+  'Bite''s targets at the floor are applied'
+);
+select throws_ok(
+  $$ select public.decide_coach_proposal((select id from proposal), 'undo', current_date) $$,
+  'BB037', null,
+  'but not undone to the ones under it'
 );
 
 select * from finish();
