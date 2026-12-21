@@ -2664,6 +2664,10 @@
       "message": "Yakında premium'u tam buradan alabileceksin."
     },
     "restore": "Satın alımları geri yükle",
+    "cancel": {
+      "apple": "Yenilenmeden en az bir gün önce App Store’dan iptal et.",
+      "google": "Yenilenmeden en az bir gün önce Google Play’den iptal et."
+    },
     "page": {
       "title": "Bite ile antrenman yap, beslen",
       "subtitle": "Takip ücretsiz kalır. Premium koçunu ekler.",
@@ -2672,9 +2676,9 @@
       "thanks": "Bite ile antrenman yaptığın için teşekkürler.",
       "try_one": "{{count}} gün ücretsiz dene",
       "try_other": "{{count}} gün ücretsiz dene",
-      "then": "Sonra yılda {{yearly}} (ayda {{monthly}}). Yenilenmeden en az bir gün önce {{store}} üzerinden iptal et.",
+      "then": "Sonra yılda {{yearly}} (ayda {{monthly}}). {{cancel}}",
       "get": "Premium al",
-      "from": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). Yenilenmeden en az bir gün önce {{store}} üzerinden iptal et.",
+      "from": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). {{cancel}}",
       "fromTrialUnknown": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). Ücretsiz haftanın geçerli olup olmadığını mağaza gösterir."
     },
     "compare": {
@@ -2721,8 +2725,7 @@
       "percent": "%{{percent}}",
       "leftLabel": "{{percent}} kaldı",
       "changePlan": "Planı değiştir",
-      "manage": "Aboneliği yönet",
-      "cancelNote": "{{store}} üzerinden, yenilenmeden en az bir gün önce iptal et."
+      "manage": "Aboneliği yönet"
     },
     "plans": {
       "titleTrial": "Bir plan seç, ücretsiz dene",

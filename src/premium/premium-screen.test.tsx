@@ -74,7 +74,7 @@ describe('PremiumScreen', () => {
     expect(screen.getByLabelText('Alternatives: free, 1 in all; premium, 5 each')).toBeTruthy();
     expect(
       screen.getByText(
-        'Then €79.99 a year (€6.67 a month). Cancel in App Store at least a day before it renews.',
+        'Then €79.99 a year (€6.67 a month). Cancel in the App Store at least a day before it renews.',
       ),
     ).toBeTruthy();
   });
@@ -128,7 +128,7 @@ describe('PremiumScreen', () => {
     expect(screen.queryByText('Try 7 days free')).toBeNull();
     expect(
       screen.getByText(
-        'From €79.99 a year (€6.67 a month). Cancel in App Store at least a day before it renews.',
+        'From €79.99 a year (€6.67 a month). Cancel in the App Store at least a day before it renews.',
       ),
     ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Get premium' }));
@@ -158,6 +158,9 @@ describe('PremiumScreen', () => {
     expect(screen.getByText('82%')).toBeTruthy();
     expect(screen.getByText('A new week on Monday')).toBeTruthy();
     expect(screen.getByText('Starts again on December 2')).toBeTruthy();
+    expect(
+      screen.getByText('Cancel in the App Store at least a day before it renews.'),
+    ).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: /^Manage subscription/ }));
     expect(openURL).toHaveBeenCalledWith(expect.stringContaining('subscriptions'));

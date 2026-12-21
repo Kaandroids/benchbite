@@ -2664,6 +2664,10 @@
       "message": "Bald kannst du Premium direkt hier holen."
     },
     "restore": "Käufe wiederherstellen",
+    "cancel": {
+      "apple": "Kündige im App Store spätestens einen Tag vor der Verlängerung.",
+      "google": "Kündige bei Google Play spätestens einen Tag vor der Verlängerung."
+    },
     "page": {
       "title": "Trainieren und essen mit Bite",
       "subtitle": "Tracking bleibt kostenlos. Premium bringt deinen Coach dazu.",
@@ -2672,9 +2676,9 @@
       "thanks": "Danke, dass du mit Bite trainierst.",
       "try_one": "{{count}} Tag gratis testen",
       "try_other": "{{count}} Tage gratis testen",
-      "then": "Danach {{yearly}} im Jahr ({{monthly}} im Monat). Kündige im {{store}} spätestens einen Tag vor der Verlängerung.",
+      "then": "Danach {{yearly}} im Jahr ({{monthly}} im Monat). {{cancel}}",
       "get": "Premium holen",
-      "from": "Ab {{yearly}} im Jahr ({{monthly}} im Monat). Kündige im {{store}} spätestens einen Tag vor der Verlängerung.",
+      "from": "Ab {{yearly}} im Jahr ({{monthly}} im Monat). {{cancel}}",
       "fromTrialUnknown": "Ab {{yearly}} im Jahr ({{monthly}} im Monat). Ob eine Gratiswoche gilt, zeigt dir der Store."
     },
     "compare": {
@@ -2721,8 +2725,7 @@
       "percent": "{{percent}} %",
       "leftLabel": "{{percent}} übrig",
       "changePlan": "Plan ändern",
-      "manage": "Abo verwalten",
-      "cancelNote": "Kündige im {{store}}, spätestens einen Tag vor der Verlängerung."
+      "manage": "Abo verwalten"
     },
     "plans": {
       "titleTrial": "Wähle einen Plan, teste gratis",

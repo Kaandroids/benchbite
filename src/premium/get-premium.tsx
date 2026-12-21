@@ -18,7 +18,7 @@ import { PlansSheet } from './plans-sheet';
 import { planPricesOf, trialStatusOf, useStoreOffer, type TrialStatus } from './prices';
 import { useRestore } from './purchases';
 import { purchasesKey } from './revenuecat';
-import { STORE_NAME } from './store';
+import { CANCEL_NOTE } from './store';
 import { TRIAL_DAYS } from './trial';
 
 /** Bite cheering over a page's title and what it says under it, at the top of a premium page. */
@@ -112,7 +112,7 @@ export function GetPremiumFooter({ free }: { free: FreeSummary }) {
         {t(PRICE_LINE[trial], {
           yearly: prices.yearly,
           monthly: prices.yearlyPerMonth,
-          store: STORE_NAME,
+          cancel: t(CANCEL_NOTE),
         })}
       </Text>
       {shown === 'plans' ? <PlansSheet hadTrial={free.hadTrial} onClose={close} /> : null}

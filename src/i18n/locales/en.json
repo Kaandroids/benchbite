@@ -2664,6 +2664,10 @@
       "message": "Soon you can get premium right here."
     },
     "restore": "Restore purchases",
+    "cancel": {
+      "apple": "Cancel in the App Store at least a day before it renews.",
+      "google": "Cancel on Google Play at least a day before it renews."
+    },
     "page": {
       "title": "Train and eat with Bite",
       "subtitle": "Tracking stays free. Premium adds your coach.",
@@ -2672,9 +2676,9 @@
       "thanks": "Thanks for training with Bite.",
       "try_one": "Try {{count}} day free",
       "try_other": "Try {{count}} days free",
-      "then": "Then {{yearly}} a year ({{monthly}} a month). Cancel in {{store}} at least a day before it renews.",
+      "then": "Then {{yearly}} a year ({{monthly}} a month). {{cancel}}",
       "get": "Get premium",
-      "from": "From {{yearly}} a year ({{monthly}} a month). Cancel in {{store}} at least a day before it renews.",
+      "from": "From {{yearly}} a year ({{monthly}} a month). {{cancel}}",
       "fromTrialUnknown": "From {{yearly}} a year ({{monthly}} a month). The store shows whether a free week applies."
     },
     "compare": {
@@ -2721,8 +2725,7 @@
       "percent": "{{percent}}%",
       "leftLabel": "{{percent}} left",
       "changePlan": "Change plan",
-      "manage": "Manage subscription",
-      "cancelNote": "Cancel in {{store}}, at least a day before it renews."
+      "manage": "Manage subscription"
     },
     "plans": {
       "titleTrial": "Pick a plan, try it free",

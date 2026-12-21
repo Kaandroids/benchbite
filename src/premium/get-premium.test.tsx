@@ -71,7 +71,7 @@ describe('GetPremiumFooter', () => {
     await render(<GetPremiumFooter free={FREE} />);
     expect(
       await screen.findByText(
-        'Then $89.99 a year ($7.50 a month). Cancel in App Store at least a day before it renews.',
+        'Then $89.99 a year ($7.50 a month). Cancel in the App Store at least a day before it renews.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Try 7 days free' })).toBeOnTheScreen();
@@ -84,7 +84,7 @@ describe('GetPremiumFooter', () => {
     await render(<GetPremiumFooter free={FREE} />);
     expect(
       await screen.findByText(
-        'From $89.99 a year ($7.50 a month). Cancel in App Store at least a day before it renews.',
+        'From $89.99 a year ($7.50 a month). Cancel in the App Store at least a day before it renews.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
