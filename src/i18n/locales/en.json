@@ -629,10 +629,7 @@
       "resultGrams": "{{grams}} g · {{calories}} kcal",
       "mine": "Mine",
       "photo": "Photo",
-      "photoHint": "With Bite",
-      "barcode": "Barcode",
-      "barcodeHint": "Coming soon",
-      "barcodeLabel": "Scan a barcode"
+      "photoHint": "With Bite"
     },
     "photo": {
       "camera": "Log a meal from a photo",
