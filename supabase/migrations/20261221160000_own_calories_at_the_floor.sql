@@ -9,10 +9,9 @@
 -- Own targets already under the floor are kept as they are: the trigger looks only at calories
 -- being written, so leaving them out of use, removing them or changing the profile still works.
 
--- A user's floor, the midpoint without a sex, in one place for the trigger below and
--- check_coach_targets(). As the caller, so that a client asking of another user, whose profile it
--- cannot read, only learns the midpoint.
-create or replace function public.calorie_floor_of(user_id uuid)
+-- The floor of user_id, the midpoint without a profile; for the trigger below and
+-- check_coach_targets() only.
+create function public.calorie_floor_of(user_id uuid)
 returns integer
 language sql
 stable
@@ -41,7 +40,7 @@ end;
 $$;
 
 -- Refuses calories under the floor of the row's user.
-create or replace function public.refuse_own_calories_under_floor()
+create function public.refuse_own_calories_under_floor()
 returns trigger
 language plpgsql
 -- Reads the user's sex whoever writes: the row's user is always the caller (by its policies), but
@@ -61,6 +60,6 @@ revoke all on function public.refuse_own_calories_under_floor() from public, ano
 
 -- On an update only when the calories are written, so that taking own targets out of use keeps
 -- ones set before this change.
-create or replace trigger own_nutrition_targets_at_the_floor
+create trigger own_nutrition_targets_at_the_floor
   before insert or update of calories on public.own_nutrition_targets
   for each row execute function public.refuse_own_calories_under_floor();
