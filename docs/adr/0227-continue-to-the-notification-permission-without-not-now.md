@@ -14,6 +14,9 @@ alerts when the first workout starts had the same shape, "Allow" and "Not now", 
 
 - The reminders step has one button, Continue. It always leads on to the system's request; a no
   there moves on without reminders, as before. The time picker and the training days stay.
+- Where notifications are allowed already, as on a second onboarding on the phone or on Android 8
+  to 12, which allow them by default, no request follows Continue. The step then also offers Not
+  now, to go on without reminders, since the app has no reminders setting yet.
 - The rest alerts question has one button, Continue, and cannot be dismissed; the system's request
   follows. It is still asked once, and only while notifications are undecided.
 - The message after notifications were turned off in the phone's settings keeps Not now beside
@@ -30,5 +33,5 @@ alerts when the first workout starts had the same shape, "Allow" and "Not now", 
 ## Consequences
 
 - Both questions pass guideline 5.1.1(iv).
-- A user who wants no reminders says no in the system's dialog; turning them on later needs the
-  phone's settings until the app gets a reminders setting.
+- A user who wants no reminders says no in the system's dialog, or with Not now where no dialog
+  comes; turning them on later needs the phone's settings until the app gets a reminders setting.
