@@ -94,13 +94,13 @@ export async function saveRecentWorkouts(queryClient: QueryClient): Promise<void
 export function useSavedToHealth(
   log: { id: number; startedAt: Date; finishedAt: Date } | null | undefined,
 ): SavedToHealth | null {
-  const writing = useMayWrite();
+  const savesWorkouts = useMayWrite();
   const { data } = useQuery({
     queryKey: [...SAVED_TO_HEALTH_KEY, log?.id],
     queryFn: async () =>
       whereStored(await storedWorkouts(log!.id, log!.startedAt, log!.finishedAt)),
-    enabled: writing && !!log,
+    enabled: savesWorkouts && !!log,
     staleTime: 60_000,
   });
-  return writing ? (data ?? null) : null;
+  return savesWorkouts ? (data ?? null) : null;
 }
