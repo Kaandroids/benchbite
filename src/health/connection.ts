@@ -119,6 +119,13 @@ export function useWritingWorkouts(): boolean {
   return useSyncExternalStore(listeners.subscribe, () => readItem(WRITE_SINCE_KEY) !== null);
 }
 
+/** Whether workouts may be saved now, kept up to date: mayWrite() for a component. */
+export function useMayWrite(): boolean {
+  const connected = useHealthConnected();
+  const writing = useWritingWorkouts();
+  return connected && writing;
+}
+
 /** Lets go of all the device keeps about the store, as when another user signs in. */
 export function forgetHealthOnDevice() {
   writeItem(KEY, null);

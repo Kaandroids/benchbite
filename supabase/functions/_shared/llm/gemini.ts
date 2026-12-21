@@ -303,6 +303,19 @@ class Stall {
   }
 }
 
+/**
+ * What Gemini blocks, for every task alike (ADR 0229): harassment, hate speech, sexually explicit
+ * and dangerous content of a medium probability or more. Said in each request, as the newer models
+ * block nothing by default. Not lower, as Bite talks of weight, food, the body and training all day,
+ * which a stricter filter could take for harm. Without `method`, which the Developer API refuses.
+ */
+const SAFETY_SETTINGS = [
+  'HARM_CATEGORY_HARASSMENT',
+  'HARM_CATEGORY_HATE_SPEECH',
+  'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+  'HARM_CATEGORY_DANGEROUS_CONTENT',
+].map((category) => ({ category, threshold: 'BLOCK_MEDIUM_AND_ABOVE' }));
+
 /** Our request in Gemini's terms. */
 function toGeminiRequest(request: ModelRequest, config: ModelConfig) {
   return {
@@ -325,6 +338,7 @@ function toGeminiRequest(request: ModelRequest, config: ModelConfig) {
     ...(request.toolChoice === 'none' && {
       toolConfig: { functionCallingConfig: { mode: 'NONE' } },
     }),
+    safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       thinkingConfig: { thinkingLevel: config.thinking },
       ...(request.maxOutputTokens && { maxOutputTokens: request.maxOutputTokens }),
