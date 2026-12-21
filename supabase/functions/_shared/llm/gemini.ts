@@ -309,7 +309,7 @@ class Stall {
  * block nothing by default. Not lower, as Bite talks of weight, food, the body and training all day,
  * which a stricter filter could take for harm. Without `method`, which the Developer API refuses.
  */
-export const SAFETY_SETTINGS = [
+const SAFETY_SETTINGS = [
   'HARM_CATEGORY_HARASSMENT',
   'HARM_CATEGORY_HATE_SPEECH',
   'HARM_CATEGORY_SEXUALLY_EXPLICIT',
