@@ -304,7 +304,7 @@ class Stall {
 }
 
 /**
- * What Gemini blocks, for every task alike (ADR 0228): harassment, hate speech, sexually explicit
+ * What Gemini blocks, for every task alike (ADR 0229): harassment, hate speech, sexually explicit
  * and dangerous content of a medium probability or more. Said in each request, as the newer models
  * block nothing by default. Not lower, as Bite talks of weight, food, the body and training all day,
  * which a stricter filter could take for harm. Without `method`, which the Developer API refuses.

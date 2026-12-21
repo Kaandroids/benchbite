@@ -40,7 +40,7 @@ const USAGE = {
   cachedContentTokenCount: 100,
 };
 
-/** What every request asks Gemini to block (ADR 0228), spelled out rather than imported. */
+/** What every request asks Gemini to block (ADR 0229), spelled out rather than imported. */
 const SAFETY = [
   { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
   { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
