@@ -42,4 +42,6 @@ This amends ADR 0221.
 
 - The water entry's litres follow `WATER_GUIDE_ML`; a different default water goal outside it fails
   a test.
-- Each screen that shows an estimate and links to the sources shows the note too.
+- The body fat estimate, the heart rate zones, the water goal and the pace step show the note; an
+  estimate shown elsewhere later gets it too. The daily goals and the plan's targets link to the
+  sources without it for now.
