@@ -1,4 +1,4 @@
-# 0228. Set Gemini's safety settings
+# 0229. Set Gemini's safety settings
 
 - **Status:** Accepted
 - **Date:** 2026-12-21
