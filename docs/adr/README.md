@@ -242,3 +242,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0224](0224-take-body-fat-and-waist-from-the-health-store.md)             | Take body fat and waist from the health store                                           | Accepted                                             |
 | [0225](0225-change-the-versions-by-migrations.md)                         | Change the versions by migrations                                                       | Accepted                                             |
 | [0226](0226-price-ai-calls-at-the-billed-skus.md)                         | Price AI calls at the billed SKUs                                                       | Accepted                                             |
+| [0227](0227-continue-to-the-notification-permission-without-not-now.md)   | Continue to the notification permission without Not now                                 | Accepted                                             |
