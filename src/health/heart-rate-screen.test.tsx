@@ -67,6 +67,7 @@ it('counts the time in each zone of the highest heart rate', async () => {
   expect(
     screen.getByText('Of a highest heart rate of 200 bpm, estimated from your age.'),
   ).toBeOnTheScreen();
+  expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
   // 150 is zone 3 of 200 (140–159), for a minute; 100 is zone 1, for 9 minutes.
   expect(screen.getByLabelText('Zone 3, 140–159 beats a minute, 1 minute')).toBeOnTheScreen();
   expect(screen.getByLabelText('Zone 1, 100–119 beats a minute, 9 minutes')).toBeOnTheScreen();
