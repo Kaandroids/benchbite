@@ -1,7 +1,7 @@
 import type { PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
 
 import { PLANNED_PRICES } from './planned-prices';
-import { pricesOf } from './prices';
+import { pricesOf, trialStatusOf, type OfferState, type StoreOffer } from './prices';
 
 const pack = (price: number, priceString: string, pricePerMonthString: string | null) =>
   ({ product: { price, priceString, pricePerMonthString } }) as unknown as PurchasesPackage;
@@ -40,5 +40,29 @@ describe('PLANNED_PRICES', () => {
     expect(
       pricesOf(offering(pack(79.99, '€79.99', '€6.67'), pack(8.99, '€8.99', '€8.99'))),
     ).toEqual(PLANNED_PRICES);
+  });
+});
+
+describe('trialStatusOf', () => {
+  const ready = (trialUsed: boolean | null): OfferState => ({
+    status: 'ready',
+    offer: { prices: PLANNED_PRICES, packages: {} as StoreOffer['packages'], trialUsed },
+  });
+
+  it('promises the trial only when neither the server nor the store says it was had', () => {
+    expect(trialStatusOf(false, ready(false))).toBe('offered');
+    expect(trialStatusOf(true, ready(false))).toBe('had');
+    expect(trialStatusOf(false, ready(true))).toBe('usedInStore');
+  });
+
+  it('leaves the trial unknown while the store cannot tell', () => {
+    expect(trialStatusOf(false, ready(null))).toBe('unknown');
+    expect(trialStatusOf(false, { status: 'loading' })).toBe('unknown');
+    expect(trialStatusOf(false, { status: 'error', retry: () => {} })).toBe('unknown');
+  });
+
+  it("goes by the server's record alone where purchases are off", () => {
+    expect(trialStatusOf(false, { status: 'off' })).toBe('offered');
+    expect(trialStatusOf(true, { status: 'off' })).toBe('had');
   });
 });
