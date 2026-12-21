@@ -115,8 +115,7 @@ export function GetPremiumFooter({ free }: { free: FreeSummary }) {
           store: STORE_NAME,
         })}
       </Text>
-      {/* The sheet reads the store's answer itself; it is told only the server's record. */}
-      {shown === 'plans' ? <PlansSheet trial={!free.hadTrial} onClose={close} /> : null}
+      {shown === 'plans' ? <PlansSheet hadTrial={free.hadTrial} onClose={close} /> : null}
       {shown === 'account' ? (
         <AccountFirstSheet
           onCreate={closeThen(close, () => router.push('/account/create'))}

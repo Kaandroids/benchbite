@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 async function open(props: Partial<Parameters<typeof PlansSheet>[0]> = {}) {
-  await render(<PlansSheet trial onClose={onClose} {...props} />);
+  await render(<PlansSheet hadTrial={false} onClose={onClose} {...props} />);
   await screen.findByText('$89.99');
 }
 
@@ -86,7 +86,7 @@ describe('PlansSheet', () => {
 
   it('closes after a change of plan, without the welcome', async () => {
     jest.mocked(buy).mockResolvedValue({ kind: 'bought', bought: { trial: false, until: null } });
-    await open({ trial: false, changing: true });
+    await open({ hadTrial: true, changing: true });
     await fireEvent.press(screen.getByRole('button', { name: 'Get premium' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(screen.queryByText('Welcome to premium')).toBeNull();
@@ -123,7 +123,7 @@ describe('PlansSheet', () => {
 
   it("sells nothing when the store's prices cannot be read, and reads them again", async () => {
     jest.mocked(Purchases.getOfferings).mockRejectedValueOnce(new Error('offline'));
-    await render(<PlansSheet trial onClose={onClose} />);
+    await render(<PlansSheet hadTrial={false} onClose={onClose} />);
     expect(await screen.findByText(/The prices couldn't be read/)).toBeOnTheScreen();
     expect(screen.queryByText('€79.99')).toBeNull();
     // Nor is a trial promised that the store could not be asked about.
@@ -169,7 +169,7 @@ describe('PlansSheet', () => {
     expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
 
     // Opened again, under a new key, with the offer the app keeps while the sheet is closed.
-    await screen.rerender(<PlansSheet key="again" trial onClose={onClose} />);
+    await screen.rerender(<PlansSheet key="again" hadTrial={false} onClose={onClose} />);
     expect(await screen.findByRole('button', { name: 'Start 7 days free' })).toBeOnTheScreen();
   });
 

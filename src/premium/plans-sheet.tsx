@@ -52,8 +52,11 @@ const WELCOME_TRIAL = {
 } as const;
 
 type PlansSheetProps = {
-  /** False for a user who has had their trial, who starts premium straight away. */
-  trial: boolean;
+  /**
+   * Whether the server's record says the user has had the trial, who then starts premium straight
+   * away; the sheet asks the store itself (ADR 0233).
+   */
+  hadTrial: boolean;
   /** The plan chosen at first: the one a paid user is on, or yearly. */
   initialBilling?: Billing;
   /** A paid user changing plan, for whom the sheet closes once it is bought, without a welcome. */
@@ -82,12 +85,7 @@ export function PlansSheet(props: PlansSheetProps) {
   );
 }
 
-function Plans({
-  trial: trialOffered,
-  initialBilling = 'yearly',
-  changing,
-  onClose,
-}: PlansSheetProps) {
+function Plans({ hadTrial, initialBilling = 'yearly', changing, onClose }: PlansSheetProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const queryClient = useQueryClient();
@@ -100,7 +98,7 @@ function Plans({
   const ready = offer.status === 'ready' ? offer.offer : null;
   // The store decides at the purchase: a trial its account had is not offered again, and one it
   // cannot tell about is not promised (ADR 0233).
-  const status = trialStatusOf(!trialOffered, offer);
+  const status = trialStatusOf(hadTrial, offer);
   const trial = status === 'offered';
   const prices = planPricesOf(offer);
   const buying = phase.kind === 'buying';

@@ -70,7 +70,7 @@ export function PremiumScreen({ onClose }: { onClose: () => void }) {
 
       {changing && paid ? (
         <PlansSheet
-          trial={false}
+          hadTrial
           initialBilling={paid.billing}
           changing
           onClose={() => setChanging(false)}
