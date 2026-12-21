@@ -20,7 +20,13 @@ import { useUserId } from '@/providers/session-provider';
 import { ThemeScheme, useTheme } from '@/theme';
 
 import { PlanPicker } from './plan-picker';
-import { planPricesOf, trialStatusOf, useStoreOffer, type Billing } from './prices';
+import {
+  planPricesOf,
+  trialStatusOf,
+  useStoreOffer,
+  type Billing,
+  type TrialStatus,
+} from './prices';
 import { useRestore } from './purchases';
 import { reloadAfterStoreChange } from './reload';
 import { buy, type Bought } from './revenuecat';
@@ -44,7 +50,7 @@ const BODY = {
   had: 'premium.plans.body',
   usedInStore: TRIAL_USED,
   unknown: 'premium.plans.trialUnknown',
-} as const;
+} as const satisfies Record<Exclude<TrialStatus, 'offered'>, string>;
 
 const WELCOME_TRIAL = {
   yearly: 'premium.welcome.trialYearly',
