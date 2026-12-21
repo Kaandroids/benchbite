@@ -4,8 +4,8 @@ import WatchKit
 
 /// The watch's workout session for the workout it follows (ADR 0113): it keeps the app running with
 /// the wrist down, measures the heart rate and the calories, and, when the phone saves its log,
-/// saves the watch's workout to the health store with them, as a watch's workout app does. A
-/// workout the phone lets go of is left out.
+/// saves the watch's workout to the health store with them, as a watch's workout app does, while
+/// the phone saves workouts there too (ADR 0229). A workout the phone lets go of is left out.
 ///
 /// What the phone last said decides, whatever order things happen in: `sync` keeps each state it
 /// sends, and each step that ends, whether taking up a session after a relaunch, asking the user
@@ -185,7 +185,9 @@ final class WorkoutSession: NSObject, ObservableObject {
       }
       if let end = said.ended.first(where: { $0.id == measuring }) {
         Log.session.info("The phone ended \(measuring, privacy: .public), saved \(end.saved, privacy: .public)")
-        self.end(session, saved: end.saved, at: end.endedAt.map(Self.date) ?? Date())
+        self.end(
+          session, saved: end.saved, toHealth: end.saved && said.savesToHealth,
+          at: end.endedAt.map(Self.date) ?? Date())
       } else if let running = said.workout?.id, running != measuring {
         Log.session.info(
           "The phone runs \(running, privacy: .public), not \(measuring, privacy: .public)")
@@ -287,10 +289,13 @@ final class WorkoutSession: NSObject, ObservableObject {
     }
   }
 
-  /// Ends the session, then its workout: saved to the health store, to the time the log ends, or
+  /// Ends the session, then its workout, to the time the log ends: summed up when the phone saved
+  /// its log, and saved to the health store when it also saves workouts there (ADR 0229), else
   /// left out. The workout is closed at once, as the session's own news of its end can wait while
   /// the app is in the background, and the workout closes only once the session has ended.
-  private func end(_ session: HKWorkoutSession, saved: Bool, at end: Date) {
+  private func end(
+    _ session: HKWorkoutSession, saved: Bool, toHealth: Bool = false, at end: Date
+  ) {
     guard let builder else {
       Log.session.error("Cannot end a session without its builder")
       return
@@ -315,10 +320,15 @@ final class WorkoutSession: NSObject, ObservableObject {
       } else if saved {
         let totals = workoutId.map { Self.totals(of: builder, for: $0) }
         Task { @MainActor in self.totals = totals }
-        builder.finishWorkout { _, error in
-          if let error {
-            Log.session.error("Could not save: \(error.localizedDescription, privacy: .public)")
+        if toHealth {
+          builder.finishWorkout { _, error in
+            if let error {
+              Log.session.error("Could not save: \(error.localizedDescription, privacy: .public)")
+            }
           }
+        } else {
+          Log.session.info("Not saved to the health store: the phone does not save workouts")
+          builder.discardWorkout()
         }
       } else {
         builder.discardWorkout()
