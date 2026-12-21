@@ -93,6 +93,8 @@ export type ChatMessage = {
   mealCards?: MealCard[];
   /** The notes Bite kept with it (ADR 0071). */
   notes?: NoteCard[];
+  /** Bite's answer's id as it is kept, once it is, which a report names (ADR 0231). */
+  storedId?: number;
 };
 
 /** What the user writes to Bite: text, photos as base64 JPEG ready to send, or both. */
@@ -303,6 +305,8 @@ export function useChat(
           keptNote = true;
           return updateMessage(biteId, (m) => ({ ...m, notes: [...(m.notes ?? []), note] }));
         }
+        case 'done':
+          return updateMessage(biteId, (m) => ({ ...m, storedId: event.messageId }));
       }
     };
 

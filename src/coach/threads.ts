@@ -292,6 +292,7 @@ export function storedMessages(rows: StoredMessage[], next?: ChatMessage['role']
     const removed = row.role === 'user' ? removedMedia(row.content) : undefined;
     return {
       id: `stored-${row.id}`,
+      ...(row.role === 'bite' && { storedId: row.id }),
       role: row.role,
       text: messageText(row.content),
       ...(photos.length > 0 && { photos }),
