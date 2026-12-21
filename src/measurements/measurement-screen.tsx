@@ -158,7 +158,8 @@ export function MeasurementScreen({ kind }: { kind: MeasurementKind }) {
                 : 'measurements.howEstimatedBody',
             )}
           </Note>
-          <EstimatesNote />
+          {/* Only for the app's own estimate, not a value typed in or from the health store. */}
+          {latest?.estimated ? <EstimatesNote /> : null}
           <SourcesLink />
         </View>
       ) : null}

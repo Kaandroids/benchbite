@@ -108,6 +108,7 @@ it('marks body fat estimated and says how, without letting an estimate be edited
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getAllByText('Estimated').length).toBeGreaterThan(0);
   expect(screen.getByText('How it’s estimated')).toBeOnTheScreen();
+  expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
   expect(screen.getByText('How we work these out')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /14\.1 %/ })).toBeNull();
 });
@@ -151,6 +152,8 @@ it('says where body fat from the store came from', async () => {
   );
   await render(<MeasurementScreen kind="body_fat" />);
   expect(screen.getByText(/, from your health app$/)).toBeOnTheScreen();
+  // Measured, not estimated.
+  expect(screen.queryByText('These are estimates, not medical advice.')).toBeNull();
 });
 
 it('corrects an entry from the health store but offers no delete, as the store would bring it back', async () => {

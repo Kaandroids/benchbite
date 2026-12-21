@@ -119,6 +119,10 @@ export function MeasurementsSection() {
       const series = seriesOf(kind, all, bodyFat.data ?? null);
       return { kind, latest: series[series.length - 1], change: seriesChange(series) };
     });
+    // Only the app's own estimate is called one, not a value typed in or from the health store.
+    const bodyFatEstimated = rows.some(
+      ({ kind, latest }) => kind === 'body_fat' && latest?.estimated === true,
+    );
     content = (
       <>
         <View style={[styles.row, { gap: spacing.md }]}>
@@ -161,7 +165,7 @@ export function MeasurementsSection() {
         ) : null}
         {shown.includes('body_fat') ? (
           <>
-            <EstimatesNote />
+            {bodyFatEstimated ? <EstimatesNote /> : null}
             <SourcesLink />
           </>
         ) : null}
