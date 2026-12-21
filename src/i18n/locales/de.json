@@ -2345,6 +2345,21 @@
     "cutOff": "Abgebrochen",
     "unanswered": "Nicht beantwortet",
     "askAgain": "Noch mal fragen",
+    "report": {
+      "action": "Melden",
+      "label": "Diese Antwort melden",
+      "title": "Was stimmt mit dieser Antwort nicht?",
+      "reasons": {
+        "harmful": "Schädlich oder gefährlich",
+        "wrong": "Falsch oder irreführend",
+        "offensive": "Beleidigend",
+        "other": "Etwas anderes"
+      },
+      "note": "Erzähl uns mehr (optional)",
+      "send": "Meldung senden",
+      "sent": "Danke, wir sehen es uns an.",
+      "failed": "Die Meldung konnte nicht gesendet werden. Versuch es noch einmal."
+    },
     "chats": {
       "title": "Chats",
       "search": "Chats durchsuchen",

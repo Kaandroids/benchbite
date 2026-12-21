@@ -2345,6 +2345,21 @@
     "cutOff": "Cut off",
     "unanswered": "Not answered",
     "askAgain": "Ask again",
+    "report": {
+      "action": "Report",
+      "label": "Report this answer",
+      "title": "What's wrong with this answer?",
+      "reasons": {
+        "harmful": "Harmful or unsafe",
+        "wrong": "Wrong or misleading",
+        "offensive": "Offensive",
+        "other": "Something else"
+      },
+      "note": "Tell us more (optional)",
+      "send": "Send report",
+      "sent": "Thanks, we'll look at it.",
+      "failed": "The report couldn't be sent. Try again."
+    },
     "chats": {
       "title": "Chats",
       "search": "Search chats",
