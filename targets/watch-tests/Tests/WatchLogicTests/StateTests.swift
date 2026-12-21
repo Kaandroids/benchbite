@@ -3,9 +3,13 @@ import XCTest
 @testable import WatchLogic
 
 final class StateTests: XCTestCase {
-  /// The phone's state with no workout under way, `ended` its ended workouts, in `version`.
-  func state(ended: [[String: Any]], version: Int = protocolVersion) -> String {
-    let json: [String: Any] = ["v": version, "seq": 3, "workout": NSNull(), "ended": ended]
+  /// The phone's state with no workout under way, `ended` its ended workouts, in `version`, with
+  /// `extra` fields.
+  func state(
+    ended: [[String: Any]], version: Int = protocolVersion, extra: [String: Any] = [:]
+  ) -> String {
+    let base: [String: Any] = ["v": version, "seq": 3, "workout": NSNull(), "ended": ended]
+    let json = base.merging(extra) { _, new in new }
     return String(data: try! JSONSerialization.data(withJSONObject: json), encoding: .utf8)!
   }
 
@@ -32,6 +36,16 @@ final class StateTests: XCTestCase {
     let decoded = WatchState.decode(state(ended: [saved]))!
     XCTAssertNil(
       FinishedWorkout.saved(workout([exercise("a", sets(2))], follows: false), in: decoded))
+  }
+
+  func testSavesToTheHealthStoreOnlyWhenThePhoneSaysSo() {
+    XCTAssertTrue(WatchState.decode(state(ended: [], extra: ["savesWorkouts": true]))!.savesToHealth)
+    XCTAssertFalse(
+      WatchState.decode(state(ended: [], extra: ["savesWorkouts": false]))!.savesToHealth)
+  }
+
+  func testSavesNothingToTheHealthStoreForAPhoneThatDoesNotSay() {
+    XCTAssertFalse(WatchState.decode(state(ended: []))!.savesToHealth)
   }
 
   func testCountsTheSetsDone() {
