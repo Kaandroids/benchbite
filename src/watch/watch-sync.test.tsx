@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { useExerciseLibrary } from '@/exercises/library';
+import { useHealthConnected, useWritingWorkouts } from '@/health/connection';
 import { supabase } from '@/lib/supabase';
 import {
   endSession,
@@ -28,6 +29,11 @@ jest.mock('expo-router', () => ({
   usePathname: () => '/session',
 }));
 jest.mock('@/health/health-catch-up', () => ({ afterWorkoutLogged: jest.fn() }));
+jest.mock('@/health/connection', () => ({
+  ...jest.requireActual<typeof import('@/health/connection')>('@/health/connection'),
+  useHealthConnected: jest.fn(),
+  useWritingWorkouts: jest.fn(),
+}));
 jest.mock('@/exercises/library', () => ({
   ...jest.requireActual<typeof import('@/exercises/library')>('@/exercises/library'),
   useExerciseLibrary: jest.fn(),
@@ -65,6 +71,8 @@ beforeEach(() => {
   mockSignIn.status = 'ready';
   jest.useFakeTimers({ now: NOW });
   jest.mocked(useExerciseLibrary).mockReturnValue(LOADED);
+  jest.mocked(useHealthConnected).mockReturnValue(false);
+  jest.mocked(useWritingWorkouts).mockReturnValue(false);
   jest.mocked(link.onCommand).mockImplementation((listener) => {
     deliver = listener;
     return stopListening;
@@ -129,6 +137,18 @@ it('tells the watch how the workout it followed ended', async () => {
     workout: null,
     ended: [{ id: 'workout-1', saved: true, endedAt: NOW + 60_000 }],
   });
+});
+
+it('tells the watch whether workouts are saved to the health store', async () => {
+  const { rerender } = await render(<WatchSync />);
+  expect(lastSent().savesWorkouts).toBe(false);
+  // Saving stays off while the store is not connected.
+  jest.mocked(useWritingWorkouts).mockReturnValue(true);
+  await rerender(<WatchSync />);
+  expect(lastSent().savesWorkouts).toBe(false);
+  jest.mocked(useHealthConnected).mockReturnValue(true);
+  await rerender(<WatchSync />);
+  expect(lastSent().savesWorkouts).toBe(true);
 });
 
 it('applies the watch’s commands to the workout, and sends it back', async () => {
