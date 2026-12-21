@@ -44,7 +44,9 @@ it('states the healthy BMI and the water guide from the app’s own constants', 
     screen.getByText('A target weight under a BMI of 18.5 counts as underweight.'),
   ).toBeOnTheScreen();
   expect(screen.getByText(/about 2 to 2\.5 litres a day from drinks and food/)).toBeOnTheScreen();
-  expect(screen.getByText('WHO, 2000. Obesity: preventing and managing the global epidemic'));
+  expect(
+    screen.getByText('WHO, 2000. Obesity: preventing and managing the global epidemic'),
+  ).toBeOnTheScreen();
   expect(screen.getByText('Hall, 2008. International Journal of Obesity')).toBeOnTheScreen();
 });
 
