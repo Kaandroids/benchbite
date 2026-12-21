@@ -1,6 +1,6 @@
 # 0053. Bite errs on the safe side when the snapshot is missing or unsafe
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0232
 - **Date:** 2026-10-30
 
 ## Context
