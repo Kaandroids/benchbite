@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, WKApplicationDelegate {
     // while the watch says it is there (ADR 0114). After the change, which the publishers announce
     // before it is made.
     Publishers.CombineLatest4(
-      phone.$workout, phone.$waiting, workoutSession.$measuring, restAlert.$allowed
+      phone.$workout, phone.$waiting, workoutSession.$measuring, restAlert.$status
     )
     .receive(on: RunLoop.main)
     .sink { [weak self] _ in

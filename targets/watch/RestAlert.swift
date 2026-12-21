@@ -17,12 +17,12 @@ final class RestAlert: NSObject, ObservableObject, UNUserNotificationCenterDeleg
 
   /// A rest that ended while the app was open, until Go.
   @Published var over: Rest?
-  /// Whether the user lets the app notify, without which a rest's end is not signalled with the
-  /// app closed; as last read.
-  @Published private(set) var allowed = false
-  /// Whether the user said no to notifications, as last read: the phone then keeps signalling the
-  /// rests (ADR 0228).
-  @Published private(set) var refused = false
+  /// Whether the user lets the app notify, as last read.
+  @Published private(set) var status = UNAuthorizationStatus.notDetermined
+  /// Allowed to notify, without which a rest's end is not signalled with the app closed.
+  var allowed: Bool { status == .authorized }
+  /// The user said no to notifications: the phone then keeps signalling the rests (ADR 0228).
+  var refused: Bool { status == .denied }
 
   /// What the notification and the rest-over screen say.
   static var title: String { L10n.t("restOver") }
@@ -45,9 +45,8 @@ final class RestAlert: NSObject, ObservableObject, UNUserNotificationCenterDeleg
     UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {
       granted, _ in
       Task { @MainActor in
-        self.allowed = granted
         // A no now, or one given before, which the system answers without asking again.
-        self.refused = !granted
+        self.status = granted ? .authorized : .denied
         answer(granted)
       }
     }
@@ -62,8 +61,7 @@ final class RestAlert: NSObject, ObservableObject, UNUserNotificationCenterDeleg
         if asking && status == .notDetermined {
           self.requestPermission()
         } else {
-          self.allowed = status == .authorized
-          self.refused = status == .denied
+          self.status = status
         }
       }
     }
