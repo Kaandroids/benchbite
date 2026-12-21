@@ -113,6 +113,22 @@ it('marks body fat estimated and says how, without letting an estimate be edited
   expect(screen.queryByRole('button', { name: /14\.1 %/ })).toBeNull();
 });
 
+it('says estimates are no medical advice while earlier ones are shown under a typed-in value', async () => {
+  mock(
+    [
+      { kind: 'waist', measuredOn: iso(9), value: 84, fromHealth: false, source: null },
+      { kind: 'neck', measuredOn: iso(9), value: 38, fromHealth: false, source: null },
+      { kind: 'body_fat', measuredOn: iso(2), value: 15, fromHealth: false, source: null },
+    ],
+    [
+      { measuredOn: iso(9), value: 16.2, estimated: true },
+      { measuredOn: iso(2), value: 15, estimated: false },
+    ],
+  );
+  await render(<MeasurementScreen kind="body_fat" />);
+  expect(screen.getByText('These are estimates, not medical advice.')).toBeOnTheScreen();
+});
+
 it('says why there is no estimate without the sex', async () => {
   mock(
     [{ kind: 'body_fat', measuredOn: iso(2), value: 19, fromHealth: false, source: null }],
