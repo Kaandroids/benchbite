@@ -20,6 +20,9 @@ final class RestAlert: NSObject, ObservableObject, UNUserNotificationCenterDeleg
   /// Whether the user lets the app notify, without which a rest's end is not signalled with the
   /// app closed; as last read.
   @Published private(set) var allowed = false
+  /// Whether the user said no to notifications, as last read: the phone then keeps signalling the
+  /// rests (ADR 0228).
+  @Published private(set) var refused = false
 
   /// What the notification and the rest-over screen say.
   static var title: String { L10n.t("restOver") }
@@ -43,6 +46,8 @@ final class RestAlert: NSObject, ObservableObject, UNUserNotificationCenterDeleg
       granted, _ in
       Task { @MainActor in
         self.allowed = granted
+        // A no now, or one given before, which the system answers without asking again.
+        self.refused = !granted
         answer(granted)
       }
     }
@@ -58,6 +63,7 @@ final class RestAlert: NSObject, ObservableObject, UNUserNotificationCenterDeleg
           self.requestPermission()
         } else {
           self.allowed = status == .authorized
+          self.refused = status == .denied
         }
       }
     }
