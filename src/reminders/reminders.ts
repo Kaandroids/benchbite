@@ -49,6 +49,11 @@ export function showRemindersInForeground(hidden: readonly string[] = []) {
   });
 }
 
+/** Whether notifications are allowed already, so that asking would show no system prompt. */
+export async function reminderPermissionGranted(): Promise<boolean> {
+  return (await getPermissionsAsync()).granted;
+}
+
 /**
  * Asks for permission to show notifications, with the system prompt if it may still be shown.
  * Resolves to whether reminders can be shown.

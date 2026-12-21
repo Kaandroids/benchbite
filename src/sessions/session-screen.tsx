@@ -163,7 +163,7 @@ export function SessionScreen() {
                     offTitle: t('session.restAlerts.offTitle'),
                     offMessage: t('session.restAlerts.offMessage'),
                     openSettings: t('session.restAlerts.openSettings'),
-                    notNow: t('session.restAlarm.notNow'),
+                    notNow: t('session.restAlerts.notNow'),
                   }).catch((error: unknown) => reportError('Could not turn on rest alerts', error))
               : undefined
           }
