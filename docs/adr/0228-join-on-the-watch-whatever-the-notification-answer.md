@@ -24,8 +24,9 @@ while it is allowed to notify, so a watch without notifications leaves every res
   the phone: the watch's sign carries no rest while it may not notify (ADR 0114), so the phone's
   notification comes when the rest ends, as without a watch.
 - **The hint stays where Join is.** Once notifications were refused, the join screen says that rest
-  alerts stay on the iPhone, and where to allow them to get them on the watch. It shows from the
-  answer on, and for later workouts before Join, while they stay refused.
+  alerts stay on the iPhone, and where to allow them to get them on the watch. It shows before
+  Join while they stay refused; right after a first no, only until the watch has joined, which is
+  usually a moment.
 
 ADR 0112's rule that joining needs the watch's notifications is replaced.
 
