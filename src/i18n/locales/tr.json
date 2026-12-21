@@ -2678,7 +2678,11 @@
       "title": "Premium yolda",
       "message": "Yakında premium'u tam buradan alabileceksin."
     },
-    "restore": "Geri yükle",
+    "restore": "Satın alımları geri yükle",
+    "cancel": {
+      "apple": "Yenilenmeden en az bir gün önce App Store’dan iptal et.",
+      "google": "Yenilenmeden en az bir gün önce Google Play’den iptal et."
+    },
     "page": {
       "title": "Bite ile antrenman yap, beslen",
       "subtitle": "Takip ücretsiz kalır. Premium koçunu ekler.",
@@ -2687,9 +2691,10 @@
       "thanks": "Bite ile antrenman yaptığın için teşekkürler.",
       "try_one": "{{count}} gün ücretsiz dene",
       "try_other": "{{count}} gün ücretsiz dene",
-      "then": "Sonra ayda {{price}}'dan başlar. İstediğin zaman iptal et.",
+      "then": "Sonra yılda {{yearly}} (ayda {{monthly}}). {{cancel}}",
       "get": "Premium al",
-      "from": "Ayda {{price}}'dan başlar. İstediğin zaman iptal et."
+      "from": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). {{cancel}}",
+      "fromTrialUnknown": "En uygun plan yılda {{yearly}} (ayda {{monthly}}). Ücretsiz haftanın geçerli olup olmadığını mağaza gösterir."
     },
     "compare": {
       "free": "Ücretsiz",
@@ -2735,8 +2740,7 @@
       "percent": "%{{percent}}",
       "leftLabel": "{{percent}} kaldı",
       "changePlan": "Planı değiştir",
-      "manage": "Aboneliği yönet",
-      "cancelNote": "{{store}} üzerinden, yenilenmeden en az bir gün önce iptal et."
+      "manage": "Aboneliği yönet"
     },
     "plans": {
       "titleTrial": "Bir plan seç, ücretsiz dene",
@@ -2744,6 +2748,7 @@
       "trialThen_one": "{{count}} gün bizden, sonra:",
       "trialThen_other": "{{count}} gün bizden, sonra:",
       "body": "İstediğin zaman değiştir ya da iptal et.",
+      "trialUnknown": "Ücretsiz haftanın geçerli olup olmadığını onaylarken mağaza gösterir.",
       "startTrial_one": "{{count}} gün ücretsiz başla",
       "startTrial_other": "{{count}} gün ücretsiz başla",
       "start": "Premium al",
@@ -2756,12 +2761,23 @@
       "termsMonthly": "Ayda {{price}}; yenilenmeden en az bir gün önce iptal edene kadar her ay yenilenir.",
       "privacy": "Gizlilik",
       "terms": "Kullanım koşulları",
-      "confirming": "{{store}} üzerinden onayla",
-      "failed": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da {{store}} ödeme bilgilerini kontrol et.",
+      "confirming": {
+        "apple": "App Store’da onayla",
+        "google": "Google Play’de onayla"
+      },
+      "failed": {
+        "apple": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da App Store’daki ödeme bilgilerini kontrol et.",
+        "google": "Satın alma tamamlanamadı, ücret alınmadı. Tekrar dene ya da Google Play’deki ödeme bilgilerini kontrol et."
+      },
       "tryAgain": "Tekrar dene",
-      "noPrices": "Fiyatlar {{store}} üzerinden okunamadı. Bağlantını kontrol edip tekrar dene.",
-      "trialUsedApple": "Bu Apple kimliği ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor.",
-      "trialUsedGoogle": "Bu Google hesabı ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor."
+      "noPrices": {
+        "apple": "Fiyatlar App Store’dan okunamadı. Bağlantını kontrol edip tekrar dene.",
+        "google": "Fiyatlar Google Play’den okunamadı. Bağlantını kontrol edip tekrar dene."
+      },
+      "trialUsed": {
+        "apple": "Bu Apple kimliği ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor.",
+        "google": "Bu Google hesabı ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor."
+      }
     },
     "accountFirst": {
       "title": "Önce ilerlemeni güvenceye al",
@@ -2775,7 +2791,10 @@
     },
     "pending": {
       "title": "Onay bekleniyor",
-      "body": "{{store}}, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından.",
+      "body": {
+        "apple": "App Store, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından.",
+        "google": "Google Play, satın almanın onaylanmasını bekliyor; örneğin aile düzenleyicin ya da bankan tarafından."
+      },
       "note": "Onaylandığı anda premium başlar. Bunu kapatıp bu arada Benchbite’ı kullanmaya devam edebilirsin.",
       "ok": "Tamam"
     },
@@ -2792,10 +2811,15 @@
     },
     "restored": {
       "title": "Premium geri geldi",
-      "message": "{{store}} aboneliğin yeniden bu hesapta.",
+      "message": {
+        "apple": "App Store aboneliğin yeniden bu hesapta.",
+        "google": "Google Play aboneliğin yeniden bu hesapta."
+      },
       "noneTitle": "Geri yüklenecek bir şey yok",
-      "noneApple": "Bu iPhone’daki Apple kimliği için premium abonelik bulunamadı. App Store’a başka bir kimlikle mi giriş yaptın? Ona geçip tekrar dene.",
-      "noneGoogle": "Bu telefondaki Google hesabı için premium abonelik bulunamadı. Google Play’de başka bir hesap mı kullanıyorsun? Ona geçip tekrar dene.",
+      "none": {
+        "apple": "Bu iPhone’daki Apple kimliği için premium abonelik bulunamadı. App Store’a başka bir kimlikle mi giriş yaptın? Ona geçip tekrar dene.",
+        "google": "Bu telefondaki Google hesabı için premium abonelik bulunamadı. Google Play’de başka bir hesap mı kullanıyorsun? Ona geçip tekrar dene."
+      },
       "failedTitle": "Geri yüklenemedi",
       "failedMessage": "Bağlantını kontrol edip tekrar dene."
     }
