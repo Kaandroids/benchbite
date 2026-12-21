@@ -473,6 +473,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      coach_answer_reports: {
+        Row: {
+          created_at: string;
+          id: number;
+          message_id: number;
+          note: string | null;
+          reason: Database['public']['Enums']['coach_answer_report_reason'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          message_id: number;
+          note?: string | null;
+          reason: Database['public']['Enums']['coach_answer_report_reason'];
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          message_id?: number;
+          note?: string | null;
+          reason?: Database['public']['Enums']['coach_answer_report_reason'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'coach_answer_reports_message_id_fkey';
+            columns: ['message_id'];
+            isOneToOne: true;
+            referencedRelation: 'coach_messages';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       coach_meal_cards: {
         Row: {
           created_at: string;
@@ -2882,6 +2918,7 @@ export type Database = {
             Returns: number;
           }
         | { Args: { sex: Database['public']['Enums']['sex'] }; Returns: number };
+      calorie_floor_of: { Args: { user_id: string }; Returns: number };
       calories_count: { Args: { kcal: number; target: number }; Returns: boolean };
       can_be_logged: {
         Args: { custom_food_id: number; food_id: string; recipe_id: number };
@@ -4131,6 +4168,7 @@ export type Database = {
       bite_expression: 'neutral' | 'happy' | 'sad' | 'angry' | 'surprised';
       body_measurement:
         'waist' | 'hips' | 'chest' | 'neck' | 'upper_arm' | 'thigh' | 'calf' | 'body_fat';
+      coach_answer_report_reason: 'harmful' | 'wrong' | 'offensive' | 'other';
       coach_interruption: 'failed' | 'refused' | 'stopped' | 'cut';
       coach_meal_card_status: 'pending' | 'logged' | 'undone';
       coach_note_category:
@@ -4456,6 +4494,7 @@ export const Constants = {
         'calf',
         'body_fat',
       ],
+      coach_answer_report_reason: ['harmful', 'wrong', 'offensive', 'other'],
       coach_interruption: ['failed', 'refused', 'stopped', 'cut'],
       coach_meal_card_status: ['pending', 'logged', 'undone'],
       coach_note_category: ['allergy', 'health', 'injury', 'training', 'food', 'goal', 'lifestyle'],

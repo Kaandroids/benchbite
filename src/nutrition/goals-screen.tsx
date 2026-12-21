@@ -32,7 +32,7 @@ import {
   type NutritionTargets,
   type TargetBasis,
 } from './targets';
-import { readTargetsForm, targetsFormOf, type TargetsForm } from './targets-form';
+import { lowestCalories, readTargetsForm, targetsFormOf, type TargetsForm } from './targets-form';
 import { SourcesLink } from '@/sources/sources-link';
 
 type Mode = 'calculated' | 'own';
@@ -74,7 +74,8 @@ function GoalsBody({ calculated, own, basis }: GoalsBodyProps) {
   const [mode, setMode] = useState<Mode>(own?.inUse ? 'own' : 'calculated');
   // One's own start from the last ones set, else from the calculated ones.
   const [form, setForm] = useState<TargetsForm>(() => targetsFormOf(own?.targets ?? calculated));
-  const result = readTargetsForm(form);
+  const calorieFloor = basis?.calorieFloor ?? null;
+  const result = readTargetsForm(form, calorieFloor);
 
   const choose = (next: Mode) => {
     // One switch at a time, so that a quick Save cannot reach the server before it.
@@ -141,8 +142,16 @@ function GoalsBody({ calculated, own, basis }: GoalsBodyProps) {
           </>
         ) : (
           <>
-            <EditTargets form={form} onChange={(change) => setForm({ ...form, ...change })} />
-            {result.kind === 'tooMuchMacros' ? (
+            <EditTargets
+              form={form}
+              belowFloor={result.kind === 'belowFloor'}
+              onChange={(change) => setForm({ ...form, ...change })}
+            />
+            {result.kind === 'belowFloor' ? (
+              <Note tone="danger">
+                {t('nutrition.goals.belowFloor', { floor: format(result.floor) })}
+              </Note>
+            ) : result.kind === 'tooMuchMacros' ? (
               <FormError>
                 {t('nutrition.goals.tooMuch', {
                   macros: format(result.macroCalories),
@@ -150,25 +159,16 @@ function GoalsBody({ calculated, own, basis }: GoalsBodyProps) {
                 })}
               </FormError>
             ) : result.kind === 'incomplete' ? (
-              <FormError>{t('nutrition.goals.limits')}</FormError>
+              <FormError>
+                {t('nutrition.goals.limits', { floor: format(lowestCalories(calorieFloor)) })}
+              </FormError>
             ) : (
-              <>
-                {/* Allowed, as some eat less under a doctor's care, but not without a word. */}
-                {basis?.calorieFloor != null && result.targets.calories < basis.calorieFloor ? (
-                  <Note tone="warning">
-                    {t('nutrition.goals.belowFloor', {
-                      calories: format(result.targets.calories),
-                      floor: format(basis.calorieFloor),
-                    })}
-                  </Note>
-                ) : null}
-                <Text variant="caption" color="textMuted">
-                  {t('nutrition.goals.macrosMake', {
-                    macros: format(result.macroCalories),
-                    calories: format(result.targets.calories),
-                  })}
-                </Text>
-              </>
+              <Text variant="caption" color="textMuted">
+                {t('nutrition.goals.macrosMake', {
+                  macros: format(result.macroCalories),
+                  calories: format(result.targets.calories),
+                })}
+              </Text>
             )}
           </>
         )}
@@ -221,12 +221,14 @@ function ReadTargets({ targets }: { targets: NutritionTargets }) {
   );
 }
 
-/** The goals to type in. */
+/** The goals to type in; the calories marked when they are under the user's floor. */
 function EditTargets({
   form,
+  belowFloor,
   onChange,
 }: {
   form: TargetsForm;
+  belowFloor: boolean;
   onChange: (change: Partial<TargetsForm>) => void;
 }) {
   const { t } = useTranslation();
@@ -255,7 +257,10 @@ function EditTargets({
                   fontFamily: font.fontFamily,
                   fontSize: font.fontSize,
                   color: large ? colors.primaryText : colors.text,
-                  borderBottomColor: colors.border,
+                  // A hairline is too faint for the danger colour to be seen.
+                  ...(field === 'calories' && belowFloor
+                    ? { borderBottomColor: colors.danger, borderBottomWidth: 2 }
+                    : { borderBottomColor: colors.border }),
                   minWidth: large ? 88 : 56,
                 },
               ]}

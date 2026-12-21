@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BiteSheet } from '@/coach/bite-sheet';
 import { openChat } from '@/coach/bite-route';
@@ -19,13 +19,18 @@ import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
 import { ThemeScheme, useTheme } from '@/theme';
 
-import { PLANNED_PRICES } from './planned-prices';
 import { PlanPicker } from './plan-picker';
-import { useStoreOffer, type Billing } from './prices';
+import {
+  planPricesOf,
+  trialStatusOf,
+  useStoreOffer,
+  type Billing,
+  type TrialStatus,
+} from './prices';
 import { useRestore } from './purchases';
 import { reloadAfterStoreChange } from './reload';
 import { buy, type Bought } from './revenuecat';
-import { STORE_NAME } from './store';
+import { STORE_TEXTS } from './store';
 import { TRIAL_DAYS } from './trial';
 
 /** What is due and when it renews, by whether the trial comes first and how it is billed. */
@@ -36,9 +41,12 @@ const TERMS = {
   'paid-monthly': 'premium.plans.termsMonthly',
 } as const;
 
-/** That the store's account had the trial, named as the store names its accounts. */
-const TRIAL_USED =
-  Platform.OS === 'ios' ? 'premium.plans.trialUsedApple' : 'premium.plans.trialUsedGoogle';
+/** What the sheet says under its title when no trial is promised, by where the trial stands. */
+const BODY = {
+  had: 'premium.plans.body',
+  usedInStore: STORE_TEXTS.trialUsed,
+  unknown: 'premium.plans.trialUnknown',
+} as const satisfies Record<Exclude<TrialStatus, 'offered'>, string>;
 
 const WELCOME_TRIAL = {
   yearly: 'premium.welcome.trialYearly',
@@ -46,8 +54,12 @@ const WELCOME_TRIAL = {
 } as const;
 
 type PlansSheetProps = {
-  /** False for a user who has had their trial, who starts premium straight away. */
-  trial: boolean;
+  /**
+   * Whether the server's record says the user has had the trial, or no trial may be offered at all,
+   * as to a paid user changing plan; premium then starts straight away. The sheet asks the store
+   * itself (ADR 0233).
+   */
+  hadTrial: boolean;
   /** The plan chosen at first: the one a paid user is on, or yearly. */
   initialBilling?: Billing;
   /** A paid user changing plan, for whom the sheet closes once it is bought, without a welcome. */
@@ -76,12 +88,7 @@ export function PlansSheet(props: PlansSheetProps) {
   );
 }
 
-function Plans({
-  trial: trialOffered,
-  initialBilling = 'yearly',
-  changing,
-  onClose,
-}: PlansSheetProps) {
+function Plans({ hadTrial, initialBilling = 'yearly', changing, onClose }: PlansSheetProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const queryClient = useQueryClient();
@@ -92,10 +99,11 @@ function Plans({
   const restore = useRestore(onClose);
 
   const ready = offer.status === 'ready' ? offer.offer : null;
-  // The store decides at the purchase: a trial its account had is not offered again.
-  const trialUsed = trialOffered && ready?.trialUsed === true;
-  const trial = trialOffered && !trialUsed;
-  const prices = ready?.prices ?? PLANNED_PRICES;
+  // The store decides at the purchase: a trial its account had is not offered again, and one it
+  // cannot tell about is not promised (ADR 0233).
+  const status = trialStatusOf(hadTrial, offer);
+  const trial = status === 'offered';
+  const prices = planPricesOf(offer);
   const buying = phase.kind === 'buying';
 
   const purchase = async () => {
@@ -136,11 +144,7 @@ function Plans({
 
   if (phase.kind === 'pending') {
     return (
-      <BiteSheet
-        title={t('premium.pending.title')}
-        body={t('premium.pending.body', { store: STORE_NAME })}
-        onClose={onClose}
-      >
+      <BiteSheet title={t('premium.pending.title')} body={t(STORE_TEXTS.pending)} onClose={onClose}>
         <Note tone="info">{t('premium.pending.note')}</Note>
         <Button variant="secondary" label={t('premium.pending.ok')} onPress={onClose} />
       </BiteSheet>
@@ -152,9 +156,7 @@ function Plans({
     <BiteSheet
       title={t(trial ? 'premium.plans.titleTrial' : 'premium.plans.title')}
       body={
-        trial
-          ? t('premium.plans.trialThen', { count: TRIAL_DAYS })
-          : t(trialUsed ? TRIAL_USED : 'premium.plans.body')
+        status === 'offered' ? t('premium.plans.trialThen', { count: TRIAL_DAYS }) : t(BODY[status])
       }
       // The store's own sheet is open while buying; leaving under it would lose the outcome.
       onClose={buying ? () => {} : onClose}
@@ -164,9 +166,7 @@ function Plans({
       ) : (
         <PlanPicker prices={prices} billing={billing} onChange={setBilling} disabled={buying} />
       )}
-      {phase.kind === 'failed' ? (
-        <Note tone="danger">{t('premium.plans.failed', { store: STORE_NAME })}</Note>
-      ) : null}
+      {phase.kind === 'failed' ? <Note tone="danger">{t(STORE_TEXTS.failed)}</Note> : null}
       <View style={{ gap: spacing.sm }}>
         <Button
           label={
@@ -186,7 +186,7 @@ function Plans({
           </Text>
         ) : buying ? (
           <Text variant="captionStrong" color="textMuted" align="center">
-            {t('premium.plans.confirming', { store: STORE_NAME })}
+            {t(STORE_TEXTS.confirming)}
           </Text>
         ) : null}
       </View>
@@ -222,7 +222,7 @@ function NoPrices({ onRetry }: { onRetry: () => void }) {
     <View accessibilityRole="alert">
       <Card style={styles.noPrices}>
         <Icon name="offline" size={28} color="textMuted" />
-        <Text align="center">{t('premium.plans.noPrices', { store: STORE_NAME })}</Text>
+        <Text align="center">{t(STORE_TEXTS.noPrices)}</Text>
         <Button
           variant="secondary"
           size="small"

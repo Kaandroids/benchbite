@@ -35,16 +35,28 @@ function offering() {
     .mockResolvedValue({ all: {}, current: { annual: YEARLY, monthly: MONTHLY } } as never);
 }
 
+const { INTRO_ELIGIBILITY_STATUS_UNKNOWN: UNKNOWN, INTRO_ELIGIBILITY_STATUS_ELIGIBLE: ELIGIBLE } =
+  Purchases.INTRO_ELIGIBILITY_STATUS;
+
+/** The store's answer on the trial, the same for both plans. */
+const eligibility = (status: number) =>
+  ({
+    test_yearly: { status, description: '' },
+    test_monthly: { status, description: '' },
+  }) as never;
+
 const onClose = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
   offering();
-  jest.mocked(Purchases.checkTrialOrIntroductoryPriceEligibility).mockResolvedValue({});
+  jest
+    .mocked(Purchases.checkTrialOrIntroductoryPriceEligibility)
+    .mockResolvedValue(eligibility(ELIGIBLE));
 });
 
 async function open(props: Partial<Parameters<typeof PlansSheet>[0]> = {}) {
-  await render(<PlansSheet trial onClose={onClose} {...props} />);
+  await render(<PlansSheet hadTrial={false} onClose={onClose} {...props} />);
   await screen.findByText('$89.99');
 }
 
@@ -74,7 +86,7 @@ describe('PlansSheet', () => {
 
   it('closes after a change of plan, without the welcome', async () => {
     jest.mocked(buy).mockResolvedValue({ kind: 'bought', bought: { trial: false, until: null } });
-    await open({ trial: false, changing: true });
+    await open({ hadTrial: true, changing: true });
     await fireEvent.press(screen.getByRole('button', { name: 'Get premium' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(screen.queryByText('Welcome to premium')).toBeNull();
@@ -84,7 +96,9 @@ describe('PlansSheet', () => {
     jest.mocked(buy).mockResolvedValueOnce({ kind: 'failed', error: new Error('store') });
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Start 7 days free' }));
-    expect(await screen.findByText(/nothing was charged/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(/check your payment details in the App Store\.$/),
+    ).toBeOnTheScreen();
 
     jest.mocked(buy).mockResolvedValueOnce({ kind: 'cancelled' });
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
@@ -97,6 +111,7 @@ describe('PlansSheet', () => {
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Start 7 days free' }));
     expect(await screen.findByText('Waiting for approval')).toBeOnTheScreen();
+    expect(screen.getByText(/^The App Store is waiting for the purchase/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
     expect(onClose).toHaveBeenCalled();
   });
@@ -105,26 +120,32 @@ describe('PlansSheet', () => {
     jest.mocked(buy).mockReturnValue(new Promise(() => {}));
     await open();
     await fireEvent.press(screen.getByRole('button', { name: 'Start 7 days free' }));
-    expect(await screen.findByText('Confirm in App Store')).toBeOnTheScreen();
+    expect(await screen.findByText('Confirm in the App Store')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: /Monthly/ })).toBeDisabled();
   });
 
   it("sells nothing when the store's prices cannot be read, and reads them again", async () => {
     jest.mocked(Purchases.getOfferings).mockRejectedValueOnce(new Error('offline'));
-    await render(<PlansSheet trial onClose={onClose} />);
-    expect(await screen.findByText(/The prices couldn't be read/)).toBeOnTheScreen();
+    await render(<PlansSheet hadTrial={false} onClose={onClose} />);
+    expect(
+      await screen.findByText(
+        "The prices couldn't be read from the App Store. Check your connection and try again.",
+      ),
+    ).toBeOnTheScreen();
     expect(screen.queryByText('€79.99')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start 7 days free' })).toBeDisabled();
+    // Nor is a trial promised that the store could not be asked about.
+    expect(screen.getByRole('button', { name: 'Get premium' })).toBeDisabled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('$89.99')).toBeOnTheScreen();
   });
 
   it('offers no trial the store says its account had', async () => {
-    jest.mocked(Purchases.checkTrialOrIntroductoryPriceEligibility).mockResolvedValue({
-      test_yearly: { status: 1, description: '' },
-      test_monthly: { status: 1, description: '' },
-    } as never);
+    jest
+      .mocked(Purchases.checkTrialOrIntroductoryPriceEligibility)
+      .mockResolvedValue(
+        eligibility(Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE),
+      );
     await open();
     expect(screen.getByText('Pick a plan')).toBeOnTheScreen();
     expect(screen.getByText(/has had the free week, so premium starts today/)).toBeOnTheScreen();
@@ -132,19 +153,51 @@ describe('PlansSheet', () => {
     expect(screen.queryByText(/Nothing due today/)).toBeNull();
   });
 
+  it.each([
+    ['cannot be asked', () => Promise.reject(new Error('offline'))],
+    ['does not know', () => Promise.resolve(eligibility(UNKNOWN))],
+  ])('promises no trial when the store %s whether its account had it', async (_, answer) => {
+    jest.mocked(Purchases.checkTrialOrIntroductoryPriceEligibility).mockImplementation(answer);
+    await open();
+    expect(screen.getByText('Pick a plan')).toBeOnTheScreen();
+    expect(
+      screen.getByText('The store shows whether a free week applies when you confirm.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Nothing due today/)).toBeNull();
+    expect(screen.getByText(/^\$89\.99 a year, renewing each year/)).toBeOnTheScreen();
+  });
+
+  it('asks the store again about the trial it could not tell about', async () => {
+    jest
+      .mocked(Purchases.checkTrialOrIntroductoryPriceEligibility)
+      .mockRejectedValueOnce(new Error('offline'));
+    await open();
+    expect(screen.getByRole('button', { name: 'Get premium' })).toBeOnTheScreen();
+
+    // Opened again, under a new key, with the offer the app keeps while the sheet is closed.
+    await screen.rerender(<PlansSheet key="again" hadTrial={false} onClose={onClose} />);
+    expect(await screen.findByRole('button', { name: 'Start 7 days free' })).toBeOnTheScreen();
+  });
+
   it('restores a purchase, and opens the terms of use', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     jest.mocked(restore).mockResolvedValueOnce({ trial: false, until: null });
     await open();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Premium is back', expect.any(String)));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'Premium is back',
+        'Your subscription from the App Store is on this account again.',
+      ),
+    );
     expect(onClose).toHaveBeenCalled();
     // The plan moves to this account through the webhook, which takes a while.
     expect(reloadAfterStoreChange).toHaveBeenCalled();
 
     jest.mocked(restore).mockResolvedValueOnce(null);
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     await waitFor(() =>
       expect(alert).toHaveBeenLastCalledWith('Nothing to restore', expect.any(String)),
     );
@@ -172,7 +225,7 @@ describe('PlansSheet', () => {
     const alert = jest.spyOn(Alert, 'alert');
     jest.mocked(restore).mockRejectedValueOnce(new Error('offline'));
     await open();
-    await fireEvent.press(screen.getByRole('button', { name: 'Restore' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Restore purchases' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't restore", expect.any(String)));
     expect(reportError).toHaveBeenCalledWith('Restoring purchases failed', new Error('offline'));
   });
