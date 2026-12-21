@@ -29,7 +29,8 @@ answer and a sheet with four reasons, an optional note and Send report.
 - **The app knows an answer by its stored id:** stored messages carry it, and a new answer gets it
   from coach-chat's `done` event, which has sent `messageId` all along. Report shows once an answer
   is kept and has ended, never while it streams, and also in a chat that is only to read, as its
-  answers are still shown.
+  answers are still shown. An answer the user stopped is kept, but its `done` event is lost with
+  the stopped stream, so Report shows under it once the chat is opened again.
 
 ## Alternatives considered
 
