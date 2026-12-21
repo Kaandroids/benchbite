@@ -143,7 +143,7 @@ final class WorkoutSession: NSObject, ObservableObject {
   private func stopWaiting(_ session: HKWorkoutSession) {
     guard session === self.session, case .waiting = phoneStart, measuring == nil else { return }
     Log.session.info("No workout came for the phone's start")
-    end(session, saved: false, at: Date())
+    end(session, saved: false, toHealth: false, at: Date())
   }
 
   /// Forgets the phone's start, once a session takes its workout or ends.
@@ -181,22 +181,22 @@ final class WorkoutSession: NSObject, ObservableObject {
     if let session {
       guard let measuring else {
         Log.session.info("Ending a session that measures no workout")
-        return end(session, saved: false, at: Date())
+        return end(session, saved: false, toHealth: false, at: Date())
       }
       if let end = said.ended.first(where: { $0.id == measuring }) {
         Log.session.info("The phone ended \(measuring, privacy: .public), saved \(end.saved, privacy: .public)")
         self.end(
-          session, saved: end.saved, toHealth: end.saved && said.savesToHealth,
+          session, saved: end.saved, toHealth: said.savesToHealth,
           at: end.endedAt.map(Self.date) ?? Date())
       } else if let running = said.workout?.id, running != measuring {
         Log.session.info(
           "The phone runs \(running, privacy: .public), not \(measuring, privacy: .public)")
         // The phone runs another workout, and says nothing of how this one ended. Running none,
         // as while it starts or signs in again, it may still run this one.
-        self.end(session, saved: false, at: Date())
+        self.end(session, saved: false, toHealth: false, at: Date())
       } else if let start = builder?.startDate, Date().timeIntervalSince(start) > Self.longest {
         Log.session.info("Ending \(measuring, privacy: .public): it ran too long")
-        self.end(session, saved: false, at: Date())
+        self.end(session, saved: false, toHealth: false, at: Date())
       } else if said.workout == nil {
         Log.session.info(
           "Keeping \(measuring, privacy: .public): the phone runs none and has not said it ended")
@@ -294,7 +294,7 @@ final class WorkoutSession: NSObject, ObservableObject {
   /// left out. The workout is closed at once, as the session's own news of its end can wait while
   /// the app is in the background, and the workout closes only once the session has ended.
   private func end(
-    _ session: HKWorkoutSession, saved: Bool, toHealth: Bool = false, at end: Date
+    _ session: HKWorkoutSession, saved: Bool, toHealth: Bool, at end: Date
   ) {
     guard let builder else {
       Log.session.error("Cannot end a session without its builder")
@@ -347,7 +347,7 @@ final class WorkoutSession: NSObject, ObservableObject {
     guard session === self.session else { return }
     Log.session.info("The session ended from outside, for \(self.measuring ?? "none", privacy: .public)")
     if let measuring, measuring != startedInBackground { stopped.insert(measuring) }
-    end(session, saved: false, at: Date())
+    end(session, saved: false, toHealth: false, at: Date())
   }
 
   /// A session that runs started, wherever it started.
