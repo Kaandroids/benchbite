@@ -2340,6 +2340,21 @@
     "cutOff": "Yarıda kesildi",
     "unanswered": "Cevaplanmadı",
     "askAgain": "Tekrar sor",
+    "report": {
+      "action": "Bildir",
+      "label": "Bu yanıtı bildir",
+      "title": "Bu yanıtta sorun ne?",
+      "reasons": {
+        "harmful": "Zararlı veya güvensiz",
+        "wrong": "Yanlış veya yanıltıcı",
+        "offensive": "Rahatsız edici",
+        "other": "Başka bir şey"
+      },
+      "note": "Biraz daha anlat (isteğe bağlı)",
+      "send": "Bildirimi gönder",
+      "sent": "Teşekkürler, inceleyeceğiz.",
+      "failed": "Bildirim gönderilemedi. Tekrar dene."
+    },
     "chats": {
       "title": "Sohbetler",
       "search": "Sohbetlerde ara",
