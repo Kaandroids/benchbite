@@ -1861,10 +1861,10 @@
     },
     "restAlarm": {
       "title": "Dinlenme bitince haber verelim mi?",
-      "message": "Telefonun kilitliyken de dinlenmenin bittiğini bildiririz.",
-      "notNow": "Şimdi değil"
+      "message": "Telefonun kilitliyken de dinlenmenin bittiğini bildiririz."
     },
     "restAlerts": {
+      "notNow": "Şimdi değil",
       "turnOn": "Dinlenme bildirimlerini aç",
       "offTitle": "Bildirimler kapalı",
       "offMessage": "Dinlenmenin bittiğini duymak için telefonunun ayarlarından Benchbite bildirimlerini aç.",

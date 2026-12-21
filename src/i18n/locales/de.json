@@ -1861,10 +1861,10 @@
     },
     "restAlarm": {
       "title": "Bescheid geben, wenn die Pause vorbei ist?",
-      "message": "Wir melden uns, wenn sie endet, auch bei gesperrtem Handy.",
-      "notNow": "Jetzt nicht"
+      "message": "Wir melden uns, wenn sie endet, auch bei gesperrtem Handy."
     },
     "restAlerts": {
+      "notNow": "Jetzt nicht",
       "turnOn": "Pausenhinweise einschalten",
       "offTitle": "Mitteilungen sind aus",
       "offMessage": "Schalte Mitteilungen für Benchbite in den Einstellungen deines Handys ein, um zu hören, wann deine Pause vorbei ist.",
