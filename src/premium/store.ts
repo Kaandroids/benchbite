@@ -23,6 +23,10 @@ export const STORE_TEXTS = {
   noPrices: byStore('premium.plans.noPrices'),
   pending: byStore('premium.pending.body'),
   restored: byStore('premium.restored.message'),
+  /** That nothing was found to restore, named as the store names its accounts. */
+  nothingFound: byStore('premium.restored.none'),
+  /** That the store's account had the trial, named as the store names its accounts. */
+  trialUsed: byStore('premium.plans.trialUsed'),
 };
 
 /** Where the user manages and cancels their subscriptions, in their phone's store. */

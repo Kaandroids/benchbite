@@ -15,11 +15,13 @@ describe('STORE_TEXTS', () => {
       cancel: 'premium.cancel.apple',
       confirming: 'premium.plans.confirming.apple',
       restored: 'premium.restored.message.apple',
+      nothingFound: 'premium.restored.none.apple',
     });
     expect(textsOn('android')).toMatchObject({
       cancel: 'premium.cancel.google',
       pending: 'premium.pending.body.google',
       noPrices: 'premium.plans.noPrices.google',
+      trialUsed: 'premium.plans.trialUsed.google',
     });
   });
 });

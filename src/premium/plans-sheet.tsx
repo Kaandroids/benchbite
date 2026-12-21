@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { BiteSheet } from '@/coach/bite-sheet';
 import { openChat } from '@/coach/bite-route';
@@ -41,14 +41,10 @@ const TERMS = {
   'paid-monthly': 'premium.plans.termsMonthly',
 } as const;
 
-/** That the store's account had the trial, named as the store names its accounts. */
-const TRIAL_USED =
-  Platform.OS === 'ios' ? 'premium.plans.trialUsedApple' : 'premium.plans.trialUsedGoogle';
-
 /** What the sheet says under its title when no trial is promised, by where the trial stands. */
 const BODY = {
   had: 'premium.plans.body',
-  usedInStore: TRIAL_USED,
+  usedInStore: STORE_TEXTS.trialUsed,
   unknown: 'premium.plans.trialUnknown',
 } as const satisfies Record<Exclude<TrialStatus, 'offered'>, string>;
 

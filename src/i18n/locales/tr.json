@@ -2774,8 +2774,10 @@
         "apple": "Fiyatlar App Store’dan okunamadı. Bağlantını kontrol edip tekrar dene.",
         "google": "Fiyatlar Google Play’den okunamadı. Bağlantını kontrol edip tekrar dene."
       },
-      "trialUsedApple": "Bu Apple kimliği ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor.",
-      "trialUsedGoogle": "Bu Google hesabı ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor."
+      "trialUsed": {
+        "apple": "Bu Apple kimliği ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor.",
+        "google": "Bu Google hesabı ücretsiz haftayı zaten kullandı, bu yüzden premium bugün başlıyor."
+      }
     },
     "accountFirst": {
       "title": "Önce ilerlemeni güvenceye al",
@@ -2814,8 +2816,10 @@
         "google": "Google Play aboneliğin yeniden bu hesapta."
       },
       "noneTitle": "Geri yüklenecek bir şey yok",
-      "noneApple": "Bu iPhone’daki Apple kimliği için premium abonelik bulunamadı. App Store’a başka bir kimlikle mi giriş yaptın? Ona geçip tekrar dene.",
-      "noneGoogle": "Bu telefondaki Google hesabı için premium abonelik bulunamadı. Google Play’de başka bir hesap mı kullanıyorsun? Ona geçip tekrar dene.",
+      "none": {
+        "apple": "Bu iPhone’daki Apple kimliği için premium abonelik bulunamadı. App Store’a başka bir kimlikle mi giriş yaptın? Ona geçip tekrar dene.",
+        "google": "Bu telefondaki Google hesabı için premium abonelik bulunamadı. Google Play’de başka bir hesap mı kullanıyorsun? Ona geçip tekrar dene."
+      },
       "failedTitle": "Geri yüklenemedi",
       "failedMessage": "Bağlantını kontrol edip tekrar dene."
     }

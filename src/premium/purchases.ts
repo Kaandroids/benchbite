@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform } from 'react-native';
+import { Alert } from 'react-native';
 
 import { reportError } from '@/lib/reporting';
 import { useUserId } from '@/providers/session-provider';
@@ -9,10 +9,6 @@ import { useUserId } from '@/providers/session-provider';
 import { reloadAfterStoreChange } from './reload';
 import { purchasesKey, restore } from './revenuecat';
 import { STORE_TEXTS } from './store';
-
-/** That nothing was found to restore, named as the store names its accounts. */
-const NOTHING_FOUND =
-  Platform.OS === 'ios' ? 'premium.restored.noneApple' : 'premium.restored.noneGoogle';
 
 /**
  * Restores the store's purchases to the signed-in account and says how it went (#434): premium
@@ -42,7 +38,7 @@ export function useRestore(onRestored?: () => void) {
         Alert.alert(t('premium.restored.title'), t(STORE_TEXTS.restored));
         onRestored?.();
       } else {
-        Alert.alert(t('premium.restored.noneTitle'), t(NOTHING_FOUND));
+        Alert.alert(t('premium.restored.noneTitle'), t(STORE_TEXTS.nothingFound));
       }
     } catch (error) {
       reportError('Restoring purchases failed', error);

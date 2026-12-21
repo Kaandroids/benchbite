@@ -2774,8 +2774,10 @@
         "apple": "The prices couldn't be read from the App Store. Check your connection and try again.",
         "google": "The prices couldn't be read from Google Play. Check your connection and try again."
       },
-      "trialUsedApple": "This Apple ID has had the free week, so premium starts today.",
-      "trialUsedGoogle": "This Google account has had the free week, so premium starts today."
+      "trialUsed": {
+        "apple": "This Apple ID has had the free week, so premium starts today.",
+        "google": "This Google account has had the free week, so premium starts today."
+      }
     },
     "accountFirst": {
       "title": "First, keep your progress safe",
@@ -2814,8 +2816,10 @@
         "google": "Your subscription from Google Play is on this account again."
       },
       "noneTitle": "Nothing to restore",
-      "noneApple": "No premium subscription was found for the Apple ID on this iPhone. Signed in to the App Store with another one? Switch to it and try again.",
-      "noneGoogle": "No premium subscription was found for the Google account on this phone. Using another one in Google Play? Switch to it and try again.",
+      "none": {
+        "apple": "No premium subscription was found for the Apple ID on this iPhone. Signed in to the App Store with another one? Switch to it and try again.",
+        "google": "No premium subscription was found for the Google account on this phone. Using another one in Google Play? Switch to it and try again."
+      },
       "failedTitle": "Couldn't restore",
       "failedMessage": "Check your connection and try again."
     }

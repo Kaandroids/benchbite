@@ -2774,8 +2774,10 @@
         "apple": "Die Preise konnten nicht aus dem App Store geladen werden. Prüfe deine Verbindung und versuch es noch mal.",
         "google": "Die Preise konnten nicht von Google Play geladen werden. Prüfe deine Verbindung und versuch es noch mal."
       },
-      "trialUsedApple": "Diese Apple-ID hatte die Gratiswoche schon, Premium startet also heute.",
-      "trialUsedGoogle": "Dieses Google-Konto hatte die Gratiswoche schon, Premium startet also heute."
+      "trialUsed": {
+        "apple": "Diese Apple-ID hatte die Gratiswoche schon, Premium startet also heute.",
+        "google": "Dieses Google-Konto hatte die Gratiswoche schon, Premium startet also heute."
+      }
     },
     "accountFirst": {
       "title": "Sichere zuerst deinen Fortschritt",
@@ -2814,8 +2816,10 @@
         "google": "Dein Abo von Google Play ist wieder bei diesem Konto."
       },
       "noneTitle": "Nichts wiederherzustellen",
-      "noneApple": "Für die Apple-ID auf diesem iPhone wurde kein Premium-Abo gefunden. Im App Store mit einer anderen angemeldet? Wechsle zu ihr und versuch es noch mal.",
-      "noneGoogle": "Für das Google-Konto auf diesem Handy wurde kein Premium-Abo gefunden. Nutzt du in Google Play ein anderes? Wechsle zu ihm und versuch es noch mal.",
+      "none": {
+        "apple": "Für die Apple-ID auf diesem iPhone wurde kein Premium-Abo gefunden. Im App Store mit einer anderen angemeldet? Wechsle zu ihr und versuch es noch mal.",
+        "google": "Für das Google-Konto auf diesem Handy wurde kein Premium-Abo gefunden. Nutzt du in Google Play ein anderes? Wechsle zu ihm und versuch es noch mal."
+      },
       "failedTitle": "Wiederherstellen fehlgeschlagen",
       "failedMessage": "Prüfe deine Verbindung und versuch es noch mal."
     }
