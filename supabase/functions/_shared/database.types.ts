@@ -2436,17 +2436,23 @@ export type Database = {
       user_streaks: {
         Row: {
           answered_through: string | null;
+          count: number | null;
+          count_on: string | null;
           freezes: number;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           answered_through?: string | null;
+          count?: number | null;
+          count_on?: string | null;
           freezes?: number;
           user_id: string;
         };
         Update: {
           answered_through?: string | null;
+          count?: number | null;
+          count_on?: string | null;
           freezes?: number;
           user_id?: string;
         };
@@ -3136,6 +3142,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      calculated_nutrition_targets_of: {
+        Args: { owner: string };
+        Returns: Database['public']['CompositeTypes']['nutrition_targets'];
+        SetofOptions: {
+          from: '*';
+          to: 'nutrition_targets';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       call_scheduled_function: {
         Args: { p_body?: Json; p_name: string; p_timeout_ms?: number };
         Returns: number;
@@ -3681,6 +3697,8 @@ export type Database = {
         Args: { today: string };
         Returns: {
           answered_through: string | null;
+          count: number | null;
+          count_on: string | null;
           freezes: number;
           user_id: string;
         };
@@ -3870,6 +3888,16 @@ export type Database = {
           target_weight_kg: number;
           weekly_pace_kg: number;
         }[];
+      };
+      nutrition_targets_of: {
+        Args: { owner: string };
+        Returns: Database['public']['CompositeTypes']['nutrition_targets'];
+        SetofOptions: {
+          from: '*';
+          to: 'nutrition_targets';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       one_rep_max: { Args: { reps: number; weight_kg: number }; Returns: number };
       outside_workout_limit: { Args: Record<PropertyKey, never>; Returns: number };
@@ -4285,6 +4313,16 @@ export type Database = {
           eaten: number;
           target: number;
           workouts: Database['public']['CompositeTypes']['break_workout'][];
+        }[];
+      };
+      streak_counts: {
+        Args: { today: string };
+        Returns: {
+          count: number;
+          counted_today: boolean;
+          freezes: number;
+          missed: string[];
+          saved_count: number;
         }[];
       };
       streak_start: { Args: Record<PropertyKey, never>; Returns: string };
