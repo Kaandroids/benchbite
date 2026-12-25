@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { preparePhoto } from '@/lib/photos';
 import { reportError } from '@/lib/reporting';
 import { supabase } from '@/lib/supabase';
-import { useIsAccount, useSession } from '@/providers/session-provider';
+import { useIsAccount, useSession, useUserId } from '@/providers/session-provider';
 
 import { DISPLAY_NAME_KEY } from './display-name';
 
@@ -57,12 +57,15 @@ export function aboutOf(text: string): string | null {
 /** The signed-in user's social profile, empty for a guest or before they made one. */
 export function useSocialProfile() {
   const isAccount = useIsAccount();
+  const userId = useUserId();
   return useQuery({
     queryKey: QUERY_KEY,
     queryFn: async (): Promise<SocialProfile> => {
+      // The user's own row: friends' rows are readable too (ADR 0237).
       const { data, error } = await supabase
         .from('social_profiles')
         .select('username, about, photo_path')
+        .eq('user_id', userId ?? '')
         .maybeSingle();
       if (error) {
         throw error;
@@ -71,7 +74,7 @@ export function useSocialProfile() {
         ? { username: data.username, about: data.about, photoPath: data.photo_path }
         : EMPTY_SOCIAL_PROFILE;
     },
-    enabled: isAccount,
+    enabled: isAccount && userId !== undefined,
   });
 }
 

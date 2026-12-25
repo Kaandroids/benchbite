@@ -57,6 +57,8 @@ create function pg_temp.kept_tables() returns text[] language sql as $$
     'data_export_runs',
     'favourite_foods', 'health_app_consent_withdrawals', 'health_app_consents',
     'health_data_consent_withdrawals', 'health_data_consents', 'password_changes', 'recipes',
+    'blocks', 'friend_code_tries', 'friend_codes', 'friend_request_sends', 'friend_requests',
+    'friendships',
     'social_profiles', 'subscriptions', 'terms_acceptances', 'trials'
   ];
 $$;
