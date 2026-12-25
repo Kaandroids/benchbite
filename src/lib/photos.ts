@@ -9,6 +9,8 @@ import {
   requestCameraPermissionsAsync,
 } from 'expo-image-picker';
 
+import { afterSheetCloses } from '@/components/ui/sheet';
+
 import { reportError } from './reporting';
 
 /**
@@ -105,4 +107,22 @@ export function discardPhotos(uris: string[]) {
   } catch (error) {
     reportError('Could not delete the photos', error);
   }
+}
+
+/**
+ * Closes a sheet, then opens the camera or the library with `pick` and hands its result to
+ * `onPicked`. They are screens of their own, which iOS shows only once the sheet has closed.
+ */
+export function pickAfterSheet<Picked>(
+  onClose: () => void,
+  pick: () => Promise<Picked>,
+  onPicked: (picked: Picked) => void,
+) {
+  onClose();
+  afterSheetCloses(() => {
+    pick()
+      .then(onPicked)
+      // A picker that fails to open leaves the screen as it was.
+      .catch((error: unknown) => reportError('Could not pick photos', error));
+  });
 }

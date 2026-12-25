@@ -3,7 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { PhotoMenu } from './photo-menu';
 
-jest.mock('@/lib/photos', () => ({ pickSquarePhoto: jest.fn() }));
+jest.mock('@/lib/photos', () => ({
+  ...jest.requireActual<object>('@/lib/photos'),
+  pickSquarePhoto: jest.fn(),
+}));
 
 const onPick = jest.fn();
 const onRemove = jest.fn();

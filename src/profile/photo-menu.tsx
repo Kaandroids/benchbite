@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { pickAfterSheet } from '@/components/photo-sheet';
 import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { TextLink } from '@/components/ui/text-link';
-import { pickSquarePhoto, type PhotoSource } from '@/lib/photos';
+import { pickAfterSheet, pickSquarePhoto, type PhotoSource } from '@/lib/photos';
 import { useTheme } from '@/theme';
 
 type PhotoMenuProps = {
