@@ -73,6 +73,26 @@ create table public.friend_request_sends (
 create index friend_request_sends_user_id_sent_at_idx
   on public.friend_request_sends (user_id, sent_at);
 
+-- The tries and sends look back an hour and a day; older rows are removed each night, as those of
+-- contact messages (20261128210000_contact_message_limits.sql).
+create function public.remove_old_friend_limit_rows()
+returns void
+language sql
+set search_path = ''
+as $$
+  delete from public.friend_code_tries where tried_at < now() - interval '2 days';
+  delete from public.friend_request_sends where sent_at < now() - interval '2 days';
+$$;
+
+revoke execute on function public.remove_old_friend_limit_rows()
+  from public, anon, authenticated, service_role;
+
+select cron.schedule(
+  'remove-old-friend-limit-rows',
+  '35 3 * * *',
+  'select public.remove_old_friend_limit_rows()'
+);
+
 alter table public.friend_codes enable row level security;
 alter table public.friend_requests enable row level security;
 alter table public.friendships enable row level security;

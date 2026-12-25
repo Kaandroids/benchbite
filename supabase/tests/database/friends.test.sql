@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(41);
 
 -- a and b have accounts and usernames, c has an account but no username, g is a guest.
 insert into auth.users (id, email, is_anonymous) values
@@ -219,6 +219,21 @@ reset role;
 select is_empty(
   $$ select 1 from public.friend_codes where user_id = '00000000-0000-0000-0000-00000000000e' $$,
   'Sending requests makes the sender no code'
+);
+
+-- Old tries and sends are removed each night; those the limits still count stay.
+insert into public.friend_code_tries (user_id, tried_at) values
+  ('00000000-0000-0000-0000-00000000000e', now() - interval '3 days');
+insert into public.friend_request_sends (user_id, sent_at) values
+  ('00000000-0000-0000-0000-00000000000e', now() - interval '3 days');
+select public.remove_old_friend_limit_rows();
+select is(
+  (select count(*)::int from public.friend_code_tries where tried_at < now() - interval '2 days')
+    + (select count(*)::int from public.friend_request_sends where sent_at < now() - interval '2 days')
+    + (select count(*)::int from public.friend_request_sends
+       where user_id = '00000000-0000-0000-0000-00000000000e'),
+  50,
+  'The night removes old tries and sends, and keeps the recent ones'
 );
 
 select * from finish();
