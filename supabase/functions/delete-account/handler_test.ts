@@ -2,6 +2,7 @@ import { assertEquals } from '@std/assert';
 
 import { EXPORTS_BUCKET } from '../_shared/data_export_zip.ts';
 import { EXERCISE_PHOTOS_BUCKET } from '../_shared/exercise_photos.ts';
+import { PROFILE_PHOTOS_BUCKET } from '../_shared/profile_photos.ts';
 import { codeHash } from '../_shared/deletion_code.ts';
 import { PAGE_SIZE } from '../_shared/storage.ts';
 import { handleDeleteRequest, passwordSignInFromClaims } from './handler.ts';
@@ -25,6 +26,8 @@ type Options = {
   email?: string;
   /** The user's export in its bucket (ADR 0169). */
   exports?: Set<string>;
+  /** The user's profile photos (ADR 0236). */
+  profilePhotos?: Set<string>;
   /** Auth cannot say who the user is. */
   readError?: boolean;
   /** The Apple Account the account signs in with, Apple's `sub` for it (ADR 0187). */
@@ -32,7 +35,7 @@ type Options = {
 };
 
 /**
- * A stand-in for the service role client: the exercise-photos bucket as a set of paths, refusing
+ * A stand-in for the service role client: the buckets of user files as sets of paths, refusing
  * other buckets, and auth's deleting of users, which records the ids and the order of the calls.
  */
 function fakeAdmin(
@@ -49,6 +52,7 @@ function fakeAdmin(
     readError,
     appleId,
     exports = new Set<string>(),
+    profilePhotos = new Set<string>(),
   }: Options = {},
 ) {
   const calls: string[] = [];
@@ -60,11 +64,17 @@ function fakeAdmin(
     },
     storage: {
       from: (bucket: string) => {
-        if (bucket !== EXERCISE_PHOTOS_BUCKET && bucket !== EXPORTS_BUCKET) {
+        // The user's export and profile photos, which their deletion removes too (ADR 0169, ADR
+        // 0236).
+        const buckets: Record<string, Set<string>> = {
+          [EXERCISE_PHOTOS_BUCKET]: objects,
+          [EXPORTS_BUCKET]: exports,
+          [PROFILE_PHOTOS_BUCKET]: profilePhotos,
+        };
+        const files = buckets[bucket];
+        if (!files) {
           throw new Error(`Unexpected bucket ${bucket}`);
         }
-        // The user's export, which their deletion removes too (ADR 0169).
-        const files = bucket === EXERCISE_PHOTOS_BUCKET ? objects : exports;
         return {
           list: (folder: string, { limit }: { limit: number }) => {
             if (storageError || (storageErrorAfter && deleted)) {
@@ -168,6 +178,17 @@ Deno.test('removes the user’s export with them, and no other user’s', async 
 
   assertEquals(response.status, 200);
   assertEquals([...exports], [`${B}/2.zip`]);
+  assertEquals(calls, ['remove', `delete ${A}`]);
+});
+
+Deno.test('removes the user’s profile photos with them, and no other user’s', async () => {
+  const profilePhotos = new Set([`${A}/1.jpg`, `${B}/2.jpg`]);
+  const { admin, calls } = fakeAdmin(new Set(), { stored: 'guest', profilePhotos });
+
+  const response = await handleDeleteRequest(post(), noPassword(admin));
+
+  assertEquals(response.status, 200);
+  assertEquals([...profilePhotos], [`${B}/2.jpg`]);
   assertEquals(calls, ['remove', `delete ${A}`]);
 });
 
