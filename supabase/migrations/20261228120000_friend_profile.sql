@@ -54,7 +54,6 @@ begin
         jsonb_build_object(
           'day', l.started_on,
           'name', l.name,
-          'type', l.type,
           'minutes', round(extract(epoch from l.finished_at - l.started_at) / 60)
         )
         order by l.started_at

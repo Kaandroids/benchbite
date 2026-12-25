@@ -19,7 +19,7 @@ export type FriendProfile = {
   /** Days in a row, while records are shared. */
   streak: number | null;
   /** This week's workouts, Monday to Sunday, while workouts are shared. */
-  week: { day: string; name: string | null; type: string | null; minutes: number }[] | null;
+  week: { day: string; name: string | null; minutes: number }[] | null;
   /** Today's meals and water, while meals are shared; calories only with meal_nutrition. */
   today: {
     meals: {
