@@ -8,7 +8,6 @@
 -- reads nothing of it either; friends_overview() says what the caller may know.
 --
 -- Errors:
---   BB072  the code is no one's the caller can send a request to: unknown, renewed or blocked
 --   BB073  the caller has no username yet, which friends need (#973)
 --   BB074  the code is the caller's own
 --   BB075  too many tries or requests for now
@@ -64,14 +63,25 @@ create table public.friend_code_tries (
 
 create index friend_code_tries_user_id_tried_at_idx on public.friend_code_tries (user_id, tried_at);
 
+-- Requests sent, kept when they are cancelled or declined, so that the limit a day holds.
+create table public.friend_request_sends (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  sent_at timestamptz not null default now()
+);
+
+create index friend_request_sends_user_id_sent_at_idx
+  on public.friend_request_sends (user_id, sent_at);
+
 alter table public.friend_codes enable row level security;
 alter table public.friend_requests enable row level security;
 alter table public.friendships enable row level security;
 alter table public.blocks enable row level security;
 alter table public.friend_code_tries enable row level security;
+alter table public.friend_request_sends enable row level security;
 
 revoke all on public.friend_codes, public.friend_requests, public.friendships, public.blocks,
-  public.friend_code_tries from anon, authenticated;
+  public.friend_code_tries, public.friend_request_sends from anon, authenticated;
 
 -- The caller, refused unless they have an account (BB076).
 create function public.friends_caller()
@@ -140,6 +150,7 @@ create policy "Users read the social profiles they may see"
   on public.social_profiles for select to authenticated
   using (public.can_see_profile(user_id));
 
+drop policy "Users read their own profile photos" on storage.objects;
 create policy "Users read the profile photos they may see"
   on storage.objects for select
   to authenticated
@@ -199,8 +210,28 @@ $$;
 
 revoke execute on function public.replace_friend_code(uuid) from public, anon, authenticated;
 
--- The caller's code, made the first time. Friends know each other by their username, so a user
--- sets one up first (BB073), as screen 7b asks.
+-- Refuses a caller without a username (BB073): friends know each other by it, so a user sets one
+-- up first, as screen 7b asks.
+create function public.require_username(caller_id uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.social_profiles s where s.user_id = caller_id and s.username is not null
+  ) then
+    raise exception 'Set up a username first' using errcode = 'BB073';
+  end if;
+end;
+$$;
+
+revoke execute on function public.require_username(uuid) from public, anon, authenticated;
+
+-- The caller's code, made the first time. Two first calls at once make one code: the second keeps
+-- the first one's, so both return the code that is stored.
 create function public.my_friend_code()
 returns text
 language plpgsql
@@ -212,13 +243,18 @@ declare
   caller_id uuid := public.friends_caller();
   code text;
 begin
-  if not exists (
-    select 1 from public.social_profiles s where s.user_id = caller_id and s.username is not null
-  ) then
-    raise exception 'Set up a username first' using errcode = 'BB073';
-  end if;
+  perform public.require_username(caller_id);
   select c.code into code from public.friend_codes c where c.user_id = caller_id;
-  return coalesce(code, public.replace_friend_code(caller_id));
+  while code is null loop
+    begin
+      insert into public.friend_codes (user_id, code) values (caller_id, public.new_friend_code())
+      on conflict (user_id) do nothing;
+    exception when unique_violation then
+      -- Another user has the new code: one in about 10^12, so try another.
+    end;
+    select c.code into code from public.friend_codes c where c.user_id = caller_id;
+  end loop;
+  return code;
 end;
 $$;
 
@@ -236,7 +272,7 @@ as $$
 declare
   caller_id uuid := public.friends_caller();
 begin
-  perform public.my_friend_code();
+  perform public.require_username(caller_id);
   return public.replace_friend_code(caller_id);
 end;
 $$;
@@ -244,11 +280,27 @@ $$;
 revoke execute on function public.renew_friend_code() from public, anon;
 grant execute on function public.renew_friend_code() to authenticated;
 
+-- Holds the pair of two users until the transaction ends, so that a request, an accept and a block
+-- between them do not cross: a request racing a block would stand beside it.
+create function public.lock_pair(a uuid, b uuid)
+returns void
+language sql
+volatile
+set search_path = ''
+as $$
+  select pg_advisory_xact_lock(
+    hashtextextended('friends:' || least(a, b)::text || ':' || greatest(a, b)::text, 0)
+  );
+$$;
+
+revoke execute on function public.lock_pair(uuid, uuid) from public, anon, authenticated;
+
 -- Sends a request to the owner of a code, typed in any case and with or without the dash. Returns
--- 'sent', or 'friends' when they were friends already or had asked the caller first, which this
--- accepts. A code that finds no one the caller may ask, as one renewed or of a user either blocked,
--- is refused the same way (BB072), so that a block is not told; each counts as a try, and 20 an
--- hour are allowed (BB075), as are 50 requests a day.
+-- 'sent'; 'friends' when they were friends already or had asked the caller first, which this
+-- accepts; or 'unknown' for a code that finds no one the caller may ask, as one renewed or of a
+-- user either blocked, so that a block is not told. Each unknown code counts as a try, kept as the
+-- call returns rather than undone by an error: 20 an hour are allowed, and 50 requests a day,
+-- counted as sent even when cancelled or declined later (BB075).
 create function public.send_friend_request(code text)
 returns text
 language plpgsql
@@ -261,15 +313,15 @@ declare
   typed text := upper(regexp_replace(coalesce(code, ''), '[^0-9A-Za-z]', '', 'g'));
   owner_id uuid;
 begin
-  perform public.my_friend_code();
+  perform public.require_username(caller_id);
   perform public.lock_user_limits(caller_id);
   if (
     select count(*) from public.friend_code_tries t
     where t.user_id = caller_id and t.tried_at > now() - interval '1 hour'
   ) >= 20
   or (
-    select count(*) from public.friend_requests r
-    where r.user_id = caller_id and r.created_at > now() - interval '1 day'
+    select count(*) from public.friend_request_sends r
+    where r.user_id = caller_id and r.sent_at > now() - interval '1 day'
   ) >= 50 then
     raise exception 'Too many tries for now' using errcode = 'BB075';
   end if;
@@ -279,9 +331,12 @@ begin
   if owner_id = caller_id then
     raise exception 'This is the caller''s own code' using errcode = 'BB074';
   end if;
+  if owner_id is not null then
+    perform public.lock_pair(caller_id, owner_id);
+  end if;
   if owner_id is null or public.is_blocked_between(caller_id, owner_id) then
     insert into public.friend_code_tries (user_id) values (caller_id);
-    raise exception 'No one has this code' using errcode = 'BB072';
+    return 'unknown';
   end if;
 
   if exists (
@@ -297,6 +352,9 @@ begin
   end if;
   insert into public.friend_requests (user_id, friend_id) values (caller_id, owner_id)
   on conflict do nothing;
+  if found then
+    insert into public.friend_request_sends (user_id) values (caller_id);
+  end if;
   return 'sent';
 end;
 $$;
@@ -348,9 +406,9 @@ as $$
 declare
   caller_id uuid := public.friends_caller();
 begin
-  if not exists (
-    select 1 from public.friend_requests r where r.user_id = requester and r.friend_id = caller_id
-  ) then
+  perform public.lock_pair(caller_id, requester);
+  delete from public.friend_requests r where r.user_id = requester and r.friend_id = caller_id;
+  if not found then
     return false;
   end if;
   perform public.make_friends(caller_id, requester);
@@ -418,6 +476,7 @@ begin
   if blocked = caller_id or not exists (select 1 from auth.users u where u.id = blocked) then
     return;
   end if;
+  perform public.lock_pair(caller_id, blocked);
   perform public.end_friendship(caller_id, blocked);
   insert into public.blocks (user_id, blocked_id) values (caller_id, blocked)
   on conflict do nothing;
@@ -509,8 +568,8 @@ $$;
 revoke execute on function public.friends_overview() from public, anon;
 grant execute on function public.friends_overview() to authenticated;
 
--- As before (20261128210000_contact_message_limits.sql), with the tries of friend codes: the
--- service's own guard against guessing, not the user's data.
+-- As before (20261128210000_contact_message_limits.sql), with the tries of friend codes and the
+-- requests sent: the service's own guard against guessing and spam, not the user's data.
 create or replace function public.export_left_out()
 returns setof text
 language sql
@@ -521,7 +580,8 @@ as $$
     ('account_deletion_codes'), ('account_deletion_links'), ('account_deletion_tries'),
     ('consent_withdrawal_links'), ('data_export_links'), ('ai_calls_in_flight'),
     ('coach_media_deletions'), ('coach_stops'), ('removed_meal_entries'), ('data_export_runs'),
-    ('auth_email_sends'), ('contact_message_sends'), ('friend_code_tries');
+    ('auth_email_sends'), ('contact_message_sends'), ('friend_code_tries'),
+    ('friend_request_sends');
 $$;
 
 -- As before (20261225120000_social_profiles.sql), with the user's code, requests, friends and

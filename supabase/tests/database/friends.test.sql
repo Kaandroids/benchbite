@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(40);
 
 -- a and b have accounts and usernames, c has an account but no username, g is a guest.
 insert into auth.users (id, email, is_anonymous) values
@@ -11,12 +11,14 @@ insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000b', 'b@example.com', false),
   ('00000000-0000-0000-0000-00000000000c', 'c@example.com', false),
   ('00000000-0000-0000-0000-00000000000d', 'd@example.com', false),
+  ('00000000-0000-0000-0000-00000000000e', 'e@example.com', false),
   ('00000000-0000-0000-0000-000000000009', null, true);
 insert into public.social_profiles (user_id, username, photo_path) values
   ('00000000-0000-0000-0000-00000000000a', 'anna',
     '00000000-0000-0000-0000-00000000000a/11111111-1111-1111-1111-111111111111.jpg'),
   ('00000000-0000-0000-0000-00000000000b', 'ben', null),
-  ('00000000-0000-0000-0000-00000000000d', 'dora', null);
+  ('00000000-0000-0000-0000-00000000000d', 'dora', null),
+  ('00000000-0000-0000-0000-00000000000e', 'emre', null);
 insert into storage.objects (bucket_id, name) values
   ('profile-photos', '00000000-0000-0000-0000-00000000000a/11111111-1111-1111-1111-111111111111.jpg');
 
@@ -56,9 +58,8 @@ select throws_ok(
   format('select public.send_friend_request(%L)', (select code from a_code)), 'BB074', null,
   'The user''s own code sends nothing'
 );
-select throws_ok(
-  format('select public.send_friend_request(%L)', (select code from b_old)), 'BB072', null,
-  'A renewed code finds no one'
+select is(
+  public.send_friend_request((select code from b_old)), 'unknown', 'A renewed code finds no one'
 );
 select is(
   public.send_friend_request(lower(replace((select code from b_code), '-', ' '))),
@@ -126,6 +127,7 @@ select is_empty(
 
 -- Asking someone who asked first makes friends.
 select is(public.send_friend_request((select code from a_code)), 'sent', 'd asks a');
+select public.my_friend_code();
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 create temp table d_code as select null::text as code;
 grant all on d_code to public;
@@ -173,8 +175,8 @@ select is(
   'and lists the user as blocked'
 );
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
-select throws_ok(
-  format('select public.send_friend_request(%L)', (select code from a_code)), 'BB072', null,
+select is(
+  public.send_friend_request((select code from a_code)), 'unknown',
   'A blocked user cannot send a request, and is told no more than for a wrong code'
 );
 select is_empty(
@@ -185,15 +187,38 @@ select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 select public.unblock_user('00000000-0000-0000-0000-00000000000b');
 select is(public.send_friend_request((select code from b_code)), 'sent', 'Unblocking lets them ask again');
 
--- Guessing codes is slow.
+-- Guessing codes is slow: each wrong code counts, though the call does not fail.
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000d');
-reset role;
-insert into public.friend_code_tries (user_id)
-select '00000000-0000-0000-0000-00000000000d' from generate_series(1, 20);
-select pg_temp.sign_in('00000000-0000-0000-0000-00000000000d');
+select is(
+  (select count(*)::int from generate_series(1, 20) g
+   where public.send_friend_request('2222-2222') = 'unknown'),
+  20,
+  'Wrong codes find no one'
+);
 select throws_ok(
   format('select public.send_friend_request(%L)', (select code from a_code)), 'BB075', null,
   'After 20 wrong codes in an hour, no more tries for now'
+);
+
+-- Requests sent count as sent when cancelled, so sending and cancelling is limited too; and
+-- sending makes the sender no code.
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000e');
+do $$
+begin
+  for i in 1..50 loop
+    perform public.send_friend_request((select code from b_code));
+    perform public.cancel_friend_request('00000000-0000-0000-0000-00000000000b');
+  end loop;
+end;
+$$;
+select throws_ok(
+  format('select public.send_friend_request(%L)', (select code from b_code)), 'BB075', null,
+  'After 50 requests in a day, cancelled ones too, no more for now'
+);
+reset role;
+select is_empty(
+  $$ select 1 from public.friend_codes where user_id = '00000000-0000-0000-0000-00000000000e' $$,
+  'Sending requests makes the sender no code'
 );
 
 select * from finish();
