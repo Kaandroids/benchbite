@@ -165,7 +165,11 @@ export class UsernameTakenError extends Error {
   }
 }
 
-/** Saves the name and, for an account, the social profile with its photo. */
+/**
+ * Saves the name and, for an account, the social profile, in one call of `save_profile` (ADR
+ * 0236). A new photo is uploaded first, removed again if the save fails, and the photo it replaces
+ * is removed once the save went through.
+ */
 export function useSaveProfile(saved: { name: string | null; social: SocialProfile }) {
   const queryClient = useQueryClient();
   const session = useSession();
@@ -175,55 +179,37 @@ export function useSaveProfile(saved: { name: string | null; social: SocialProfi
       if (session.status !== 'ready') {
         throw new Error('Not signed in');
       }
-      const userId = session.session.user.id;
-      let next = saved.social;
-      if (social) {
-        next = await saveSocial(userId, saved.social, social);
-      }
-      if (name !== saved.name) {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ display_name: name })
-          .eq('user_id', userId);
-        if (error) {
-          throw error;
+      const photo = social?.photo ?? { kind: 'keep' };
+      const uploaded =
+        photo.kind === 'new' ? await uploadPhoto(session.session.user.id, photo.uri) : null;
+      const photoPath = photo.kind === 'keep' ? saved.social.photoPath : uploaded;
+      // Each value left out is saved as null.
+      const { error } = await supabase.rpc('save_profile', {
+        with_social: social !== undefined,
+        name: name ?? undefined,
+        username: social?.username ?? undefined,
+        about: social?.about ?? undefined,
+        photo_path: photoPath ?? undefined,
+      });
+      if (error) {
+        if (uploaded) {
+          await removePhoto(uploaded);
         }
+        throw error.code === '23505' ? new UsernameTakenError() : error;
       }
-      return { name, social: next };
+      if (!social) {
+        return { name, social: saved.social };
+      }
+      if (photo.kind !== 'keep' && saved.social.photoPath) {
+        await removePhoto(saved.social.photoPath);
+      }
+      return { name, social: { username: social.username, about: social.about, photoPath } };
     },
     onSuccess: ({ name, social }) => {
       queryClient.setQueryData(DISPLAY_NAME_KEY, name);
       queryClient.setQueryData(QUERY_KEY, social);
     },
-    // Part of a save may have gone through, as the profile before the name: what is saved is read
-    // again, so that a second try starts from it and uploads no photo twice.
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: DISPLAY_NAME_KEY });
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-    },
   });
-}
-
-async function saveSocial(
-  userId: string,
-  saved: SocialProfile,
-  { username, about, photo }: NonNullable<ProfileChanges['social']>,
-): Promise<SocialProfile> {
-  const uploaded = photo.kind === 'new' ? await uploadPhoto(userId, photo.uri) : null;
-  const photoPath = photo.kind === 'keep' ? saved.photoPath : uploaded;
-  const { error } = await supabase
-    .from('social_profiles')
-    .upsert({ username, about, photo_path: photoPath }, { onConflict: 'user_id' });
-  if (error) {
-    if (uploaded) {
-      await removePhoto(uploaded);
-    }
-    throw error.code === '23505' ? new UsernameTakenError() : error;
-  }
-  if (photo.kind !== 'keep' && saved.photoPath) {
-    await removePhoto(saved.photoPath);
-  }
-  return { username, about, photoPath };
 }
 
 /** Scales a local photo down and uploads it to the user's folder. Resolves to its path. */

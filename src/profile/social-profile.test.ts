@@ -14,7 +14,7 @@ import {
 } from './social-profile';
 
 jest.mock('@/lib/supabase', () => ({
-  supabase: { from: jest.fn(), rpc: jest.fn(), storage: { from: jest.fn() } },
+  supabase: { rpc: jest.fn(), storage: { from: jest.fn() } },
 }));
 jest.mock('@/lib/photos', () => ({ preparePhoto: jest.fn() }));
 jest.mock('@/lib/reporting', () => ({ reportError: jest.fn() }));
@@ -64,8 +64,6 @@ describe('aboutOf', () => {
 });
 
 describe('useSaveProfile', () => {
-  const upsert = jest.fn();
-  const eq = jest.fn();
   const upload = jest.fn();
   const remove = jest.fn();
 
@@ -75,14 +73,9 @@ describe('useSaveProfile', () => {
       status: 'ready',
       session: { user: { id: USER } },
     } as never);
-    upsert.mockResolvedValue({ error: null });
-    eq.mockResolvedValue({ error: null });
+    jest.mocked(supabase.rpc).mockResolvedValue({ data: null, error: null } as never);
     upload.mockResolvedValue({ error: null });
     remove.mockResolvedValue({ error: null });
-    jest
-      .mocked(supabase.from)
-      .mockImplementation(((table: string) =>
-        table === 'social_profiles' ? { upsert } : { update: () => ({ eq }) }) as never);
     jest.mocked(supabase.storage.from).mockReturnValue({ upload, remove } as never);
     jest.mocked(preparePhoto).mockResolvedValue({ mimeType: 'image/jpeg', data: 'AAAA' });
   });
@@ -92,7 +85,7 @@ describe('useSaveProfile', () => {
     social: { username: 'kaan', about: null, photoPath: `${USER}/old.jpg` },
   };
 
-  it('uploads a new photo, saves the profile and removes the old photo', async () => {
+  it('uploads a new photo, saves it all in one call and removes the old photo', async () => {
     const { result } = await renderHook(() => useSaveProfile(saved));
     await act(() =>
       result.current.mutateAsync({
@@ -103,33 +96,38 @@ describe('useSaveProfile', () => {
     expect(upload).toHaveBeenCalledWith(`${USER}/new-uuid.jpg`, expect.anything(), {
       contentType: 'image/jpeg',
     });
-    expect(upsert).toHaveBeenCalledWith(
-      { username: 'kaan', about: 'Hi', photo_path: `${USER}/new-uuid.jpg` },
-      { onConflict: 'user_id' },
-    );
+    expect(supabase.rpc).toHaveBeenCalledWith('save_profile', {
+      with_social: true,
+      name: 'Kaan',
+      username: 'kaan',
+      about: 'Hi',
+      photo_path: `${USER}/new-uuid.jpg`,
+    });
     expect(remove).toHaveBeenCalledWith([`${USER}/old.jpg`]);
-    // The name did not change, so it is not saved again.
-    expect(eq).not.toHaveBeenCalled();
   });
 
-  it('removes the photo and saves a new name', async () => {
+  it('removes the photo and the name, saved as null', async () => {
     const { result } = await renderHook(() => useSaveProfile(saved));
     await act(() =>
       result.current.mutateAsync({
-        name: 'Kaan K',
+        name: null,
         social: { username: 'kaan', about: null, photo: { kind: 'remove' } },
       }),
     );
-    expect(upsert).toHaveBeenCalledWith(
-      { username: 'kaan', about: null, photo_path: null },
-      { onConflict: 'user_id' },
-    );
+    expect(supabase.rpc).toHaveBeenCalledWith('save_profile', {
+      with_social: true,
+      name: undefined,
+      username: 'kaan',
+      about: undefined,
+      photo_path: undefined,
+    });
     expect(remove).toHaveBeenCalledWith([`${USER}/old.jpg`]);
-    expect(eq).toHaveBeenCalledWith('user_id', USER);
   });
 
   it('says a username taken in between, and removes the photo it uploaded', async () => {
-    upsert.mockResolvedValue({ error: { code: '23505', message: 'duplicate' } });
+    jest
+      .mocked(supabase.rpc)
+      .mockResolvedValue({ data: null, error: { code: '23505', message: 'duplicate' } } as never);
     const { result } = await renderHook(() => useSaveProfile(saved));
     let failure: unknown;
     await act(async () => {
@@ -145,29 +143,15 @@ describe('useSaveProfile', () => {
     expect(remove).not.toHaveBeenCalledWith([`${USER}/old.jpg`]);
   });
 
-  it('reads the profile again when part of a save failed', async () => {
-    eq.mockResolvedValue({ error: { message: 'down' } });
-    const queryClient = createTestQueryClient();
-    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
-    const { result } = await renderHook(() => useSaveProfile(saved), { queryClient });
-    await act(async () => {
-      await result.current
-        .mutateAsync({
-          name: 'Kaan K',
-          social: { username: 'kaan', about: null, photo: { kind: 'keep' } },
-        })
-        .catch(() => undefined);
-    });
-    expect(upsert).toHaveBeenCalled();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile', 'social'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile', 'display-name'] });
-  });
-
   it('saves only the name of a guest', async () => {
-    const { result } = await renderHook(() => useSaveProfile({ name: null, social: saved.social }));
-    await act(() => result.current.mutateAsync({ name: 'Kaan' }));
-    expect(upsert).not.toHaveBeenCalled();
-    expect(eq).toHaveBeenCalledWith('user_id', USER);
+    const { result } = await renderHook(() => useSaveProfile(saved));
+    await act(() => result.current.mutateAsync({ name: 'Kaan K' }));
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      'save_profile',
+      expect.objectContaining({ with_social: false, name: 'Kaan K' }),
+    );
+    expect(upload).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
   });
 });
 

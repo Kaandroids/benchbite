@@ -20,6 +20,10 @@ of it.
   and the path of the photo. The name stays `profiles.display_name`: one name, which Benchbite
   greets with and friends will see, so a user never keeps two in step. Friends will read it through
   a function that returns only the name (#821), never the row of `profiles`.
+- **One function, `save_profile`, saves the name and the social profile together,** as one
+  operation over two tables. It runs as the caller, so the policies and grants decide what it may
+  write. A new photo is uploaded before it is called and removed again if the save fails; the photo
+  it replaces is removed once the save went through.
 - **Only users with an account have a social profile.** Friends need an account, so the insert and
   update policies, and the upload policy of the photos, refuse a token whose `is_anonymous` claim
   is true. Signing up keeps the user and turns the claim false. A guest's Edit profile changes the
@@ -34,7 +38,8 @@ of it.
 - **Photos are kept in the private bucket `profile-photos`** as `<user id>/<uuid>.jpg`, JPEG of at
   most 1 MB, as the photos of exercises ([ADR 0027](0027-private-exercise-photos.md)):
   each user reads, uploads and removes only their own folder, and the app shows them through
-  signed URLs. A new photo gets a new path; the old file is removed once the profile names the new
+  signed URLs. A photo sits directly in the folder, where deleting the user finds it, and a token
+  that outlives its user uploads none. A new photo gets a new path; the old file is removed once the profile names the new
   one, and a file left behind by a failure is removed with the account.
 - **Until friends exist, each user reads only their own profile and photos.** Who else may read
   them, friends and users with a pending request, comes with friendship in #821.
