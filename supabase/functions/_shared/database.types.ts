@@ -1427,6 +1427,47 @@ export type Database = {
         };
         Relationships: [];
       };
+      friends_consent_withdrawals: {
+        Row: {
+          id: number;
+          user_id: string;
+          withdrawn_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          user_id: string;
+          withdrawn_at?: string;
+        };
+        Update: {
+          id?: never;
+          user_id?: string;
+          withdrawn_at?: string;
+        };
+        Relationships: [];
+      };
+      friends_consents: {
+        Row: {
+          consent_version: string;
+          granted_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consent_version: string;
+          granted_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          consent_version?: string;
+          granted_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       friendships: {
         Row: {
           created_at: string;
@@ -2181,6 +2222,50 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      share_defaults: {
+        Row: {
+          created_at: string;
+          scope: Database['public']['Enums']['share_scope'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          scope: Database['public']['Enums']['share_scope'];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          scope?: Database['public']['Enums']['share_scope'];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      share_exceptions: {
+        Row: {
+          created_at: string;
+          friend_id: string;
+          scope: Database['public']['Enums']['share_scope'];
+          shared: boolean;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          friend_id: string;
+          scope: Database['public']['Enums']['share_scope'];
+          shared: boolean;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          friend_id?: string;
+          scope?: Database['public']['Enums']['share_scope'];
+          shared?: boolean;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       social_profiles: {
         Row: {
@@ -3383,7 +3468,10 @@ export type Database = {
       };
       friend_card: { Args: { person: string; since: string }; Returns: Json };
       friends_caller: { Args: Record<PropertyKey, never>; Returns: string };
+      friends_consent_given_at: { Args: { person: string }; Returns: string };
+      friends_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
       friends_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      give_friends_consent: { Args: Record<PropertyKey, never>; Returns: undefined };
       give_health_app_consent: {
         Args: { consent_version: string; store: string };
         Returns: undefined;
@@ -3741,6 +3829,7 @@ export type Database = {
         };
       };
       my_plan: { Args: Record<PropertyKey, never>; Returns: Database['public']['Enums']['plan'] };
+      my_sharing: { Args: Record<PropertyKey, never>; Returns: Json };
       my_streak_states: {
         Args: { first_open: string; today: string };
         Returns: {
@@ -3989,7 +4078,9 @@ export type Database = {
       request_coach_media_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_data_exports_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_inactive_guest_removal: { Args: Record<PropertyKey, never>; Returns: number };
+      require_friends_consent: { Args: { caller_id: string }; Returns: undefined };
       require_username: { Args: { caller_id: string }; Returns: undefined };
+      reset_share_exceptions: { Args: { friend: string }; Returns: undefined };
       restore_meal_entry: { Args: { entry_id: number }; Returns: undefined };
       save_coach_recipe: {
         Args: { change: Json; kept: Json; recipe_id: number };
@@ -4047,6 +4138,18 @@ export type Database = {
         }[];
       };
       send_friend_request: { Args: { code: string }; Returns: string };
+      set_share_default: {
+        Args: { scope: Database['public']['Enums']['share_scope']; shared: boolean };
+        Returns: undefined;
+      };
+      set_share_exception: {
+        Args: {
+          friend: string;
+          scope: Database['public']['Enums']['share_scope'];
+          shared: boolean;
+        };
+        Returns: undefined;
+      };
       set_suits: {
         Args: {
           meters: number;
@@ -4122,6 +4225,14 @@ export type Database = {
         Returns: undefined;
       };
       share_left: { Args: { budget: number; used: number }; Returns: number };
+      shared_scopes: {
+        Args: { owner: string; viewer: string };
+        Returns: Database['public']['Enums']['share_scope'][];
+      };
+      shares: {
+        Args: { owner: string; scope: Database['public']['Enums']['share_scope']; viewer: string };
+        Returns: boolean;
+      };
       stale_data_exports: { Args: { p_limit: number }; Returns: string[] };
       star_coach_foods: { Args: { foods: Json; starred: boolean }; Returns: undefined };
       start_account_deletion: {
@@ -4300,6 +4411,7 @@ export type Database = {
         Args: { p_consent: string; p_token_hash: string };
         Returns: boolean;
       };
+      withdraw_friends_consent: { Args: Record<PropertyKey, never>; Returns: undefined };
       withdraw_health_app_consent: { Args: Record<PropertyKey, never>; Returns: undefined };
       withdraw_health_consent: { Args: Record<PropertyKey, never>; Returns: undefined };
       withdraw_health_consent_of: { Args: { user_id: string }; Returns: undefined };
@@ -4471,6 +4583,7 @@ export type Database = {
         | 'can'
         | 'bottle';
       sex: 'female' | 'male' | 'unspecified';
+      share_scope: 'workouts' | 'records' | 'body' | 'meals' | 'meal_nutrition' | 'targets';
       streak_state: 'done' | 'frozen' | 'missed' | 'open';
       subscription_source: 'manual' | 'revenuecat';
       training_setup: 'gym' | 'dumbbells' | 'bodyweight';
@@ -4803,6 +4916,7 @@ export const Constants = {
         'bottle',
       ],
       sex: ['female', 'male', 'unspecified'],
+      share_scope: ['workouts', 'records', 'body', 'meals', 'meal_nutrition', 'targets'],
       streak_state: ['done', 'frozen', 'missed', 'open'],
       subscription_source: ['manual', 'revenuecat'],
       training_setup: ['gym', 'dumbbells', 'bodyweight'],
