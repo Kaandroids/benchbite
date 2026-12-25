@@ -1386,6 +1386,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      friend_request_sends: {
+        Row: {
+          id: number;
+          sent_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          id?: never;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       friend_requests: {
         Row: {
           created_at: string;
@@ -3560,6 +3579,7 @@ export type Database = {
         };
       };
       lock_own_workout: { Args: { workout_id: number }; Returns: undefined };
+      lock_pair: { Args: { a: string; b: string }; Returns: undefined };
       lock_planned_days: { Args: { owner: string }; Returns: undefined };
       lock_user_limits: { Args: { user_id: string }; Returns: undefined };
       lock_user_streak: {
@@ -3965,6 +3985,7 @@ export type Database = {
       request_coach_media_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_data_exports_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_inactive_guest_removal: { Args: Record<PropertyKey, never>; Returns: number };
+      require_username: { Args: { caller_id: string }; Returns: undefined };
       restore_meal_entry: { Args: { entry_id: number }; Returns: undefined };
       save_coach_recipe: {
         Args: { change: Json; kept: Json; recipe_id: number };
