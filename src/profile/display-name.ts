@@ -6,7 +6,8 @@ import { useSession } from '@/providers/session-provider';
 /** The longest name `profiles.display_name` accepts. */
 export const MAX_DISPLAY_NAME_LENGTH = 30;
 
-const QUERY_KEY = ['profile', 'display-name'];
+/** The query key of the signed-in user's name, which saving the profile updates too. */
+export const DISPLAY_NAME_KEY = ['profile', 'display-name'];
 
 /**
  * The name to save for what was typed: without the spaces around it, or none if nothing is left.
@@ -21,7 +22,7 @@ export function displayNameOf(text: string): string | null {
 /** What the signed-in user wants to be called, or null if they gave no name. */
 export function useDisplayName() {
   return useQuery({
-    queryKey: QUERY_KEY,
+    queryKey: DISPLAY_NAME_KEY,
     queryFn: async (): Promise<string | null> => {
       const { data, error } = await supabase.from('profiles').select('display_name').maybeSingle();
       if (error) {
@@ -51,6 +52,6 @@ export function useSetDisplayName() {
       }
       return name;
     },
-    onSuccess: (name) => queryClient.setQueryData(QUERY_KEY, name),
+    onSuccess: (name) => queryClient.setQueryData(DISPLAY_NAME_KEY, name),
   });
 }
