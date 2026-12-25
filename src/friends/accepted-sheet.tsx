@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { LoadState } from '@/components/load-state';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -21,7 +22,8 @@ type AcceptedSheetProps = {
 export function AcceptedSheet({ name, onChange, onClose }: AcceptedSheetProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const defaults = useMySharing().data?.defaults ?? [];
+  const sharing = useMySharing();
+  const defaults = sharing.data?.defaults;
   return (
     <Sheet onClose={onClose}>
       <View style={{ gap: spacing.xs }}>
@@ -33,14 +35,18 @@ export function AcceptedSheet({ name, onChange, onClose }: AcceptedSheetProps) {
         <Text variant="caption" color="textMuted">
           {t('friends.accepted.yourDefault')}
         </Text>
-        {SCOPES.filter(({ under }) => under === undefined).map(({ scope }) => (
-          <View key={scope} style={styles.row}>
-            <Text style={styles.flex}>{t(`friends.scopes.${scope}.title`)}</Text>
-            <Text variant="bodyStrong" color="textMuted">
-              {t(defaults.includes(scope) ? 'friends.accepted.on' : 'friends.accepted.off')}
-            </Text>
-          </View>
-        ))}
+        {defaults === undefined ? (
+          <LoadState queries={[sharing]} />
+        ) : (
+          SCOPES.filter(({ under }) => under === undefined).map(({ scope }) => (
+            <View key={scope} style={styles.row}>
+              <Text style={styles.flex}>{t(`friends.scopes.${scope}.title`)}</Text>
+              <Text variant="bodyStrong" color="textMuted">
+                {t(defaults.includes(scope) ? 'friends.accepted.on' : 'friends.accepted.off')}
+              </Text>
+            </View>
+          ))
+        )}
       </View>
       <View style={{ gap: spacing.md }}>
         <Button label={t('friends.accepted.done')} onPress={onClose} />
