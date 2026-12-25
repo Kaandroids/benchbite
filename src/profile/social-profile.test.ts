@@ -7,6 +7,7 @@ import {
   aboutOf,
   isValidUsername,
   useSaveProfile,
+  useSocialProfile,
   useUsernameCheck,
   UsernameTakenError,
   usernameOf,
@@ -14,7 +15,7 @@ import {
 } from './social-profile';
 
 jest.mock('@/lib/supabase', () => ({
-  supabase: { rpc: jest.fn(), storage: { from: jest.fn() } },
+  supabase: { from: jest.fn(), rpc: jest.fn(), storage: { from: jest.fn() } },
 }));
 jest.mock('@/lib/photos', () => ({ preparePhoto: jest.fn() }));
 jest.mock('@/lib/reporting', () => ({ reportError: jest.fn() }));
@@ -193,5 +194,23 @@ describe('useUsernameCheck', () => {
     // The hook draws again with the failed check before it is asked.
     await act(async () => {});
     expect(result.current).toBe('taken');
+  });
+});
+
+describe('useSocialProfile', () => {
+  it('reads the user’s own row, as friends’ rows are readable too', async () => {
+    const maybeSingle = jest.fn().mockResolvedValue({
+      data: { username: 'kaan', about: null, photo_path: null },
+      error: null,
+    });
+    const eq = jest.fn().mockReturnValue({ maybeSingle });
+    jest.mocked(supabase.from).mockReturnValue({ select: () => ({ eq }) } as never);
+    jest.mocked(useSession).mockReturnValue({
+      status: 'ready',
+      session: { user: { id: USER } },
+    } as never);
+    const { result } = await renderHook(() => useSocialProfile());
+    await waitFor(() => expect(result.current.data?.username).toBe('kaan'));
+    expect(eq).toHaveBeenCalledWith('user_id', USER);
   });
 });
