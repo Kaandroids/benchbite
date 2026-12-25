@@ -2081,10 +2081,44 @@
   "profile": {
     "name": "Name",
     "namePlaceholder": "Your name or a nickname",
-    "nameHint": "Opens the name to change it",
     "nameMessage": "How Benchbite greets you. Leave it empty to be greeted without a name.",
     "save": "Save",
-    "notSaved": "Couldn’t save the name. Try again."
+    "edit": {
+      "title": "Edit profile",
+      "whoSees": "Friends see your photo, name, username and about text, and so do people you send a request to or get one from. Nothing else is shared unless you choose to.",
+      "notSaved": "Couldn’t save your profile. Try again."
+    },
+    "photo": {
+      "title": "Profile photo",
+      "change": "Change photo",
+      "remove": "Remove photo"
+    },
+    "username": {
+      "label": "Username",
+      "placeholder": "yourname",
+      "rules": "Letters, numbers, _ and . · people can’t search for it",
+      "invalid": "3 to 20 letters, numbers, _ and ., with no dot at the start or end",
+      "checking": "Checking…",
+      "available": "Available",
+      "taken": "Taken. Try another.",
+      "unchecked": "Couldn’t check it now. It’s checked again as you save."
+    },
+    "about": {
+      "label": "About you",
+      "placeholder": "What you train for, in a line or two",
+      "count": "{{length}} / {{max}}"
+    },
+    "guest": {
+      "title": "Photo, username and about you",
+      "message": "For friends. They come with a free account.",
+      "create": "Create a free account"
+    },
+    "row": {
+      "edit": "Edit profile",
+      "withUsername": "@{{username}} · Edit profile",
+      "noName": "Your profile",
+      "hint": "Opens your profile to change it"
+    }
   },
   "progress": {
     "range": {

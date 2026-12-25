@@ -9,6 +9,8 @@ import {
   requestCameraPermissionsAsync,
 } from 'expo-image-picker';
 
+import { afterSheetCloses } from '@/components/ui/sheet';
+
 import { reportError } from './reporting';
 
 /**
@@ -44,6 +46,28 @@ export async function pickPhotos(source: PhotoSource, limit: number): Promise<st
           selectionLimit: limit,
         });
   return result.canceled ? [] : result.assets.slice(0, limit).map(({ uri }) => uri);
+}
+
+/**
+ * Takes a photo with the camera or chooses one from the library, cropped square as the app shows
+ * the photos of exercises and profiles. Resolves to its local URI, or null when cancelled or the
+ * camera is not allowed.
+ */
+export async function pickSquarePhoto(source: PhotoSource): Promise<string | null> {
+  const options = {
+    mediaTypes: ['images' as const],
+    allowsEditing: true,
+    aspect: [1, 1] as [1, 1],
+  };
+  if (source === 'camera') {
+    const permission = await requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      return null;
+    }
+  }
+  const result =
+    source === 'camera' ? await launchCameraAsync(options) : await launchImageLibraryAsync(options);
+  return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
 /**
@@ -83,4 +107,22 @@ export function discardPhotos(uris: string[]) {
   } catch (error) {
     reportError('Could not delete the photos', error);
   }
+}
+
+/**
+ * Closes a sheet, then opens the camera or the library with `pick` and hands its result to
+ * `onPicked`. They are screens of their own, which iOS shows only once the sheet has closed.
+ */
+export function pickAfterSheet<Picked>(
+  onClose: () => void,
+  pick: () => Promise<Picked>,
+  onPicked: (picked: Picked) => void,
+) {
+  onClose();
+  afterSheetCloses(() => {
+    pick()
+      .then(onPicked)
+      // A picker that fails to open leaves the screen as it was.
+      .catch((error: unknown) => reportError('Could not pick photos', error));
+  });
 }

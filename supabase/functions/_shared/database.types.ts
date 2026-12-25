@@ -2065,6 +2065,34 @@ export type Database = {
           },
         ];
       };
+      social_profiles: {
+        Row: {
+          about: string | null;
+          created_at: string;
+          photo_path: string | null;
+          updated_at: string;
+          user_id: string;
+          username: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          about?: string | null;
+          created_at?: string;
+          photo_path?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          username?: string | null;
+        };
+        Update: {
+          about?: string | null;
+          created_at?: string;
+          photo_path?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          username?: string | null;
+        };
+        Relationships: [];
+      };
       step_days: {
         Row: {
           day: string;
@@ -2925,6 +2953,7 @@ export type Database = {
         Returns: boolean;
       };
       can_upload_exercise_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
+      can_upload_profile_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
       card_alternative: { Args: { alternative: Json }; Returns: Json };
       change_workout: {
         Args: { change: Json; today: string; workout_id: number };
@@ -3844,6 +3873,16 @@ export type Database = {
       };
       save_own_nutrition_targets: { Args: { targets: Json; today: string }; Returns: undefined };
       save_own_targets_within_floor: { Args: { targets: Json; today: string }; Returns: undefined };
+      save_profile: {
+        Args: {
+          about?: string;
+          name?: string;
+          photo_path?: string;
+          username?: string;
+          with_social: boolean;
+        };
+        Returns: undefined;
+      };
       save_recipe: {
         Args: {
           ingredients: Json;
@@ -4089,6 +4128,7 @@ export type Database = {
         Args: { alternative_id: number; today: string };
         Returns: undefined;
       };
+      username_available: { Args: { username: string }; Returns: boolean };
       version_number: { Args: { version: string }; Returns: number[] };
       week_of: { Args: { at: string; period: unknown }; Returns: unknown };
       week_room: {

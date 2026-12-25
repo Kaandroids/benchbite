@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { afterSheetCloses, Sheet } from '@/components/ui/sheet';
+import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { pickPhotos, type PhotoSource } from '@/lib/photos';
-import { reportError } from '@/lib/reporting';
+import { pickAfterSheet, pickPhotos, type PhotoSource } from '@/lib/photos';
 import { useTheme } from '@/theme';
 
 type PhotoSheetProps = {
@@ -24,21 +23,16 @@ export function PhotoSheet({ title, hint, limit, onPick, onClose }: PhotoSheetPr
   const { t } = useTranslation();
   const { spacing } = useTheme();
 
-  const pick = (source: PhotoSource) => {
-    onClose();
-    // The camera and the library are screens of their own, which iOS shows only once the sheet
-    // has closed.
-    afterSheetCloses(() => {
-      pickPhotos(source, limit)
-        .then((photos) => {
-          if (photos.length > 0) {
-            onPick(photos);
-          }
-        })
-        // A picker that fails to open leaves the screen as it was.
-        .catch((error: unknown) => reportError('Could not pick photos', error));
-    });
-  };
+  const pick = (source: PhotoSource) =>
+    pickAfterSheet(
+      onClose,
+      () => pickPhotos(source, limit),
+      (photos) => {
+        if (photos.length > 0) {
+          onPick(photos);
+        }
+      },
+    );
 
   return (
     <Sheet onClose={onClose}>
