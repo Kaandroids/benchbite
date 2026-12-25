@@ -319,7 +319,8 @@
         "failed": "Dosya oluşturulamadı. Tekrar dene.",
         "tooMany": "Verilerini saatte iki kez dışa aktarabilirsin. Daha sonra tekrar dene.",
         "first": "Önce verilerini dışa aktar"
-      }
+      },
+      "friends": "Arkadaşların gördükleri"
     },
     "assistants": {
       "title": "Bağlı asistanlar",
@@ -3302,18 +3303,104 @@
       "unblock": "Engeli kaldır",
       "openMenu": "Yapabileceklerini açar",
       "removed": "Arkadaşlardan çıkarıldı",
-      "blockedDone": "Engellendi"
+      "blockedDone": "Engellendi",
+      "privacy": "Gizlilik"
     },
     "menu": {
       "remove": "Arkadaşlardan çıkar",
       "block": "Engelle",
       "notTold": "Bunların hiçbiri karşı tarafa bildirilmez.",
-      "cancel": "Vazgeç"
+      "cancel": "Vazgeç",
+      "sharing": "Bu arkadaşın gördükleri"
     },
     "guest": {
       "title": "Birbirinizi motive edin",
       "message": "Arkadaşlar için ücretsiz bir hesap gerekir. Verilerin olduğu gibi kalır.",
       "create": "Ücretsiz hesap oluştur"
+    },
+    "scopes": {
+      "workouts": {
+        "title": "Antrenmanlar",
+        "detail": "Egzersizler, setler, süre, nabız dahil"
+      },
+      "records": {
+        "title": "Rekorlar ve seri",
+        "detail": "Yeni rekorlar, art arda günler"
+      },
+      "body": {
+        "title": "Kilo ve ölçüler",
+        "detail": "Kilo, bel, vücut yağı"
+      },
+      "meals": {
+        "title": "Öğünler ve su",
+        "detail": "Yiyecekler, içecekler ve su"
+      },
+      "meal_nutrition": {
+        "title": "Kalori ve makroları göster",
+        "detail": "Öğünlerin kalori ve makroları"
+      },
+      "targets": {
+        "title": "Hedefler",
+        "detail": "Kalori ve makro hedefleri"
+      }
+    },
+    "consent": {
+      "title": "Sağlık verilerin arkadaşlarınla paylaşılsın mı?",
+      "message": "Paylaştıkların sağlık verisi içerebilir. Sadece seçtiğin arkadaşlar, sadece açtığın şeyleri görür.",
+      "items": {
+        "workouts": "Antrenmanlar, nabız dahil",
+        "body": "Kilo ve ölçüler",
+        "meals": "Öğünler ve su"
+      },
+      "agree": "Benchbite’ın bu verileri seçtiğim arkadaşlara göstermesine onay veriyorum. Bunu istediğim zaman Gizlilik’ten geri çekebilirim.",
+      "readPolicy": "Gizlilik politikasını oku",
+      "confirm": "Onayla ve paylaş",
+      "notNow": "Şimdi değil"
+    },
+    "privacy": {
+      "title": "Gizlilik",
+      "defaults": "Tüm arkadaşlar için · varsayılanın",
+      "history": "Arkadaşların, bir şeyi açmadan önce kaydettiklerini de görür.",
+      "exceptions": "İstisnalar · {{count}}",
+      "openFriend": "Bu arkadaşın gördüklerini açar",
+      "addException": "İstisna ekle",
+      "consent": "Sağlık verisi onayı",
+      "consentGiven": "{{date}} tarihinde verildi",
+      "consentNone": "Henüz verilmedi. İlk kez bir şey paylaşırken sorulur.",
+      "withdraw": "Geri çek",
+      "withdrawTitle": "Onay geri çekilsin mi?",
+      "withdrawMessage": "Tüm arkadaşlarınla paylaşım bir anda biter, varsayılanın ve istisnaların kapanır. Arkadaşların arkadaşın olarak kalır, onların paylaştıklarını görmeye devam edersin.",
+      "withdrawCancel": "Vazgeç",
+      "withdrawConfirm": "Geri çek ve paylaşımı durdur",
+      "blocked": "Engellenen · {{count}}",
+      "footer": "Yeni arkadaşlar varsayılanını alır. Her arkadaşın profili, seninle ne paylaştığını gösterir.",
+      "confirmAllTitle": "Tüm arkadaşlarla paylaşılsın mı?",
+      "confirmAllMessage": "{{scope}}: {{count}} arkadaşının hepsi ve sonradan ekleyeceklerin, önceden kaydettiklerinle birlikte görür.",
+      "confirmAllCancel": "Şimdi değil",
+      "confirmAll": "Herkesle paylaş",
+      "alsoSees": "Bunları da görür: {{scopes}}",
+      "notSees": "Bunları görmez: {{scopes}}",
+      "chooseFriend": "İstisna eklenecek arkadaş",
+      "noFriendsLeft": "Her arkadaşının zaten bir istisnası var."
+    },
+    "sharing": {
+      "title": "Bu arkadaşın gördükleri",
+      "gone": "Bu kişi artık arkadaşın değil.",
+      "intro": "Satırlar, burada değiştirene kadar varsayılanını izler.",
+      "defaultOn": "Varsayılan · Açık",
+      "defaultOff": "Varsayılan · Kapalı",
+      "justThisFriend": "Sadece bu arkadaş için",
+      "reset": "Varsayılanıma dön",
+      "healthNote": "Antrenmanlar nabzı da içerir. Öğünler, kilo ve nabız sağlık verisidir: istediğin zaman kapatabilirsin."
+    },
+    "accepted": {
+      "title": "Artık arkadaşsınız",
+      "sees": "Bu arkadaşın senden gördükleri",
+      "yourDefault": "Tüm arkadaşlar için varsayılanın",
+      "on": "Açık",
+      "off": "Kapalı",
+      "change": "Değiştir",
+      "done": "Tamam"
     }
   }
 }
