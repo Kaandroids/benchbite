@@ -440,17 +440,20 @@ export type Database = {
         Row: {
           blocked_id: string;
           created_at: string;
+          name: string | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           blocked_id: string;
           created_at?: string;
+          name?: string | null;
           user_id: string;
         };
         Update: {
           blocked_id?: string;
           created_at?: string;
+          name?: string | null;
           user_id?: string;
         };
         Relationships: [];
