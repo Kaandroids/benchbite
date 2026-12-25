@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { allLoaded, LoadState } from '@/components/load-state';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -48,16 +50,16 @@ type EditProfileScreenProps = {
  */
 export function EditProfileScreen({ onBack, onCreateAccount }: EditProfileScreenProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const isAccount = useIsAccount();
   const name = useDisplayName();
   const social = useSocialProfile();
-  const loaded = name.data !== undefined && (!isAccount || social.data !== undefined);
+  // A guest's social profile is never asked for, so only an account waits for it.
+  const queries = isAccount ? [name, social] : [name];
 
-  if (!loaded) {
+  if (!allLoaded(queries)) {
     return (
       <Screen onBack={onBack} title={t('profile.edit.title')}>
-        <ActivityIndicator color={colors.primary} accessibilityLabel={t('common.loading')} />
+        <LoadState queries={queries} />
       </Screen>
     );
   }

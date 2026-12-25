@@ -138,4 +138,19 @@ describe('EditProfileScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Create a free account' }));
     expect(onCreateAccount).toHaveBeenCalled();
   });
+
+  it('offers to try again when the profile cannot load', async () => {
+    mockScreen();
+    const refetch = jest.fn();
+    jest.mocked(useDisplayName).mockReturnValue({
+      data: undefined,
+      isError: true,
+      isPending: false,
+      isFetching: false,
+      refetch,
+    } as never);
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalled();
+  });
 });
