@@ -3469,6 +3469,7 @@ export type Database = {
         }[];
       };
       friend_card: { Args: { person: string; since: string }; Returns: Json };
+      friend_profile: { Args: { friend: string; today: string }; Returns: Json };
       friends_caller: { Args: Record<PropertyKey, never>; Returns: string };
       friends_consent_given_at: { Args: { person: string }; Returns: string };
       friends_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
