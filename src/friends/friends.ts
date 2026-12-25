@@ -157,6 +157,7 @@ export function useFriendAction(action: FriendAction) {
       }
       return data !== false;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY }),
+    // Ending a friendship removes its exceptions too, so what is shared is read again with the lists.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['friends'] }),
   });
 }
