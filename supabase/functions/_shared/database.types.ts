@@ -3873,6 +3873,16 @@ export type Database = {
       };
       save_own_nutrition_targets: { Args: { targets: Json; today: string }; Returns: undefined };
       save_own_targets_within_floor: { Args: { targets: Json; today: string }; Returns: undefined };
+      save_profile: {
+        Args: {
+          about?: string;
+          name?: string;
+          photo_path?: string;
+          username?: string;
+          with_social: boolean;
+        };
+        Returns: undefined;
+      };
       save_recipe: {
         Args: {
           ingredients: Json;

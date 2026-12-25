@@ -3,12 +3,23 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
   ('00000000-0000-0000-0000-00000000000b', 'b@example.com', false),
   ('00000000-0000-0000-0000-00000000000c', null, true);
+
+insert into public.profiles (
+  user_id, sex, birth_year, height_cm, weight_unit, height_unit, activity_level, experience,
+  training_setup, training_days, session_minutes
+)
+select id, 'male', 1990, 180, 'kg', 'cm', 'moderate', 'beginner', 'gym', '{1,3,5}', 60
+from auth.users
+where id in (
+  '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b',
+  '00000000-0000-0000-0000-00000000000c'
+);
 
 -- The Storage API deletes with this set; without it storage refuses every delete.
 select set_config('storage.allow_delete_query', 'true', true);
@@ -148,6 +159,29 @@ select throws_ok(
   $$ select public.username_available('kaan') $$,
   '42501', null,
   'Anon cannot check usernames'
+);
+
+-- save_profile writes the name and the social profile together, as the caller.
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
+select lives_ok(
+  $$ select public.save_profile(true, 'Elif', 'elif', 'Runs') $$,
+  'A user with an account saves the name and the social profile in one go'
+);
+select is(
+  (select display_name || ' ' || s.username from public.profiles p
+   join public.social_profiles s using (user_id)),
+  'Elif elif',
+  'and both are saved'
+);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000c', true);
+select throws_ok(
+  $$ select public.save_profile(true, 'Guest', 'guest') $$,
+  '42501', null,
+  'A guest saving a social profile is refused'
+);
+select lives_ok(
+  $$ select public.save_profile(false, 'Guest') $$,
+  'A guest saves the name alone'
 );
 
 select * from finish();

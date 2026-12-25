@@ -53,6 +53,37 @@ grant select on public.social_profiles to authenticated;
 grant insert (username, about, photo_path) on public.social_profiles to authenticated;
 grant update (username, about, photo_path) on public.social_profiles to authenticated;
 
+-- Saves the name and, for an account, the social profile, in one go (#973): the photo is uploaded
+-- before, and its path given here. It runs as the caller, so the policies and grants above decide:
+-- a guest saving a social profile is refused, and a username taken in between too (23505).
+-- What is left out is null, as a name removed or a profile without a photo.
+create function public.save_profile(
+  with_social boolean,
+  name text default null,
+  username text default null,
+  about text default null,
+  photo_path text default null
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  update public.profiles p set display_name = save_profile.name
+  where p.user_id = (select auth.uid());
+  if with_social then
+    insert into public.social_profiles (username, about, photo_path)
+    values (save_profile.username, save_profile.about, save_profile.photo_path)
+    on conflict (user_id) do update
+      set username = excluded.username, about = excluded.about, photo_path = excluded.photo_path;
+  end if;
+end;
+$$;
+
+revoke execute on function public.save_profile(boolean, text, text, text, text) from public, anon;
+grant execute on function public.save_profile(boolean, text, text, text, text) to authenticated;
+
 -- Whether a username is free for the caller, checked as they type. It reads every profile, which
 -- the policies hide, so it runs as its owner and says only yes or no; it takes the username as
 -- typed, in any case.
@@ -74,10 +105,26 @@ revoke execute on function public.username_available(text) from public, anon;
 grant execute on function public.username_available(text) to authenticated;
 
 -- The photos, kept as "<user id>/<uuid>.jpg" and shown through short-lived signed URLs. Each user
--- reads, uploads and removes only their own folder, and a guest uploads none. JPEG only, at most
--- 1 MB, as the photos of exercises (ADR 0027); the app sends them far smaller.
+-- reads, uploads and removes only their own folder, and a guest uploads none. Photos sit directly in
+-- the folder, as the app writes them and as deleting a user removes them, and a token that outlives
+-- its user uploads none, as nothing would ever remove the file: as the photos of exercises
+-- (ADR 0027, 20261106110000_let_nothing_stop_deleting_a_user.sql). JPEG only, at most 1 MB; the
+-- app sends them far smaller.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('profile-photos', 'profile-photos', false, 1048576, array['image/jpeg']);
+
+create function public.can_upload_profile_photo()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from auth.users u where u.id = (select auth.uid()));
+$$;
+
+revoke execute on function public.can_upload_profile_photo() from public, anon;
+grant execute on function public.can_upload_profile_photo() to authenticated;
 
 create policy "Users read their own profile photos"
   on storage.objects for select
@@ -90,7 +137,9 @@ create policy "Users with an account upload their own profile photos"
   with check (
     bucket_id = 'profile-photos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
+    and cardinality(storage.foldername(name)) = 1
     and not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false)
+    and public.can_upload_profile_photo()
   );
 
 create policy "Users delete their own profile photos"
