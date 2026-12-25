@@ -3970,6 +3970,7 @@ export type Database = {
       remove_old_consent_withdrawals: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_contact_message_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_data_exports: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_old_friend_limit_rows: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_unconfirmed_users: { Args: Record<PropertyKey, never>; Returns: undefined };
       rename_workout_alternative: {
         Args: { alternative_id: number; name: string };
