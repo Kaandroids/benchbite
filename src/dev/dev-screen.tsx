@@ -21,6 +21,12 @@ const TOOLS: { icon: IconName; title: string; detail: string; href: Href }[] = [
     href: '/dev/components',
   },
   {
+    icon: 'account',
+    title: 'Friends (in development)',
+    detail: 'Friends by code: the list, adding, requests and blocking, until Friends ships (#821)',
+    href: '/friends',
+  },
+  {
     icon: 'calendar',
     title: 'Offer: trial ends soon',
     detail: 'The reminder before the free week ends, with the planned prices',
