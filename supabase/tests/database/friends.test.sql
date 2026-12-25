@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(41);
+select plan(42);
 
 -- a and b have accounts and usernames, c has an account but no username, g is a guest.
 insert into auth.users (id, email, is_anonymous) values
@@ -234,6 +234,28 @@ select is(
        where user_id = '00000000-0000-0000-0000-00000000000e'),
   50,
   'The night removes old tries and sends, and keeps the recent ones'
+);
+
+-- The list of blocked users keeps the name as it was when blocked.
+reset role;
+insert into public.profiles (
+  user_id, sex, birth_year, height_cm, weight_unit, height_unit, activity_level, experience,
+  training_setup, training_days, session_minutes, display_name
+) values (
+  '00000000-0000-0000-0000-00000000000d', 'female', 1992, 168, 'kg', 'cm', 'moderate',
+  'beginner', 'gym', '{1,3,5}', 45, 'Dora'
+) on conflict (user_id) do update set display_name = 'Dora';
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select public.block_user('00000000-0000-0000-0000-00000000000d');
+reset role;
+update public.profiles set display_name = 'Dora K'
+where user_id = '00000000-0000-0000-0000-00000000000d';
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (select b ->> 'name' from jsonb_array_elements(public.friends_overview() -> 'blocked') b
+   where b ->> 'userId' = '00000000-0000-0000-0000-00000000000d'),
+  'Dora',
+  'A blocked user is listed by the name they had when blocked, not their name now'
 );
 
 select * from finish();

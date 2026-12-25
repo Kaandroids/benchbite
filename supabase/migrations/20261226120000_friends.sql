@@ -43,10 +43,13 @@ create table public.friendships (
 
 create index friendships_friend_id_idx on public.friendships (friend_id);
 
--- user_id blocked blocked_id.
+-- user_id blocked blocked_id. The name is the blocked user's as it was then, which the list of
+-- blocked users shows: anyone can be blocked, as one who declined or removed the user, and reading
+-- the name as it is now would show it to someone who may no longer see the profile.
 create table public.blocks (
   user_id uuid not null references auth.users (id) on delete cascade,
   blocked_id uuid not null references auth.users (id) on delete cascade,
+  name text,
   created_at timestamptz not null default now(),
   primary key (user_id, blocked_id),
   check (user_id <> blocked_id)
@@ -498,7 +501,10 @@ begin
   end if;
   perform public.lock_pair(caller_id, blocked);
   perform public.end_friendship(caller_id, blocked);
-  insert into public.blocks (user_id, blocked_id) values (caller_id, blocked)
+  insert into public.blocks (user_id, blocked_id, name)
+  values (
+    caller_id, blocked, (select p.display_name from public.profiles p where p.user_id = blocked)
+  )
   on conflict do nothing;
 end;
 $$;
@@ -550,7 +556,7 @@ $$;
 revoke execute on function public.friend_card(uuid, timestamptz) from public, anon, authenticated;
 
 -- The caller's friends, the requests sent to them and by them, and whom they blocked, the newest
--- first: what screens 7 and 9 show. A blocked user is shown by name only, as they see nothing more.
+-- first: what screens 7 and 9 show. A blocked user is shown by the name they had when blocked.
 create function public.friends_overview()
 returns jsonb
 language sql
@@ -576,7 +582,7 @@ as $$
       select jsonb_agg(
         jsonb_build_object(
           'userId', k.blocked_id,
-          'name', (select p.display_name from public.profiles p where p.user_id = k.blocked_id),
+          'name', k.name,
           'since', k.created_at
         ) order by k.created_at desc
       )

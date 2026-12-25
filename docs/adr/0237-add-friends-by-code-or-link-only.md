@@ -27,6 +27,10 @@ a user can remove a friend or block a user (screens 7 to 10, 7b, 7f and 12).
   policies and no grants; each change is a function that checks the caller, refuses a guest, and
   keeps both sides in step. `friends_overview()` returns what screens 7 and 9 show: friends,
   requests received and sent, with name, username and photo, and the blocked users by name.
+- **Anyone the caller knows can be blocked,** also someone who declined them or removed them. The
+  list of blocked users shows the name as it was when the block was made, kept with the block, so
+  that blocking does not become a way to read the current name of someone whose profile the caller
+  may no longer see.
 - **Friends, and two users a request stands between, see each other's profile and photo**
   (`can_see_profile`), so a user sees who asks before accepting. What else friends see is #966.
 - **Guessing codes is slow:** 20 codes that find no one an hour, and 50 requests a day, are
