@@ -319,7 +319,8 @@
         "failed": "Die Datei konnte nicht erstellt werden. Versuch es noch einmal.",
         "tooMany": "Du kannst deine Daten zweimal pro Stunde exportieren. Versuch es später noch einmal.",
         "first": "Erst deine Daten exportieren"
-      }
+      },
+      "friends": "Was Freunde sehen"
     },
     "assistants": {
       "title": "Verbundene Assistenten",
@@ -3288,7 +3289,6 @@
       "detail": "möchte befreundet sein",
       "accept": "Annehmen",
       "decline": "Ablehnen",
-      "accepted": "Freund hinzugefügt",
       "sent": "Gesendete Anfragen · {{count}}"
     },
     "list": {
@@ -3302,18 +3302,104 @@
       "unblock": "Freigeben",
       "openMenu": "Öffnet, was du tun kannst",
       "removed": "Aus Freunden entfernt",
-      "blockedDone": "Blockiert"
+      "blockedDone": "Blockiert",
+      "privacy": "Datenschutz"
     },
     "menu": {
       "remove": "Aus Freunden entfernen",
       "block": "Blockieren",
       "notTold": "Davon erfährt die Person nichts.",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "sharing": "Was dieser Freund sieht"
     },
     "guest": {
       "title": "Motiviert euch gegenseitig",
       "message": "Für Freunde brauchst du ein kostenloses Konto. Deine Daten bleiben, wie sie sind.",
       "create": "Kostenloses Konto erstellen"
+    },
+    "scopes": {
+      "workouts": {
+        "title": "Trainings",
+        "detail": "Übungen, Sätze, Zeit, mit Herzfrequenz"
+      },
+      "records": {
+        "title": "Rekorde und Serie",
+        "detail": "Neue Rekorde, Tage am Stück"
+      },
+      "body": {
+        "title": "Gewicht und Maße",
+        "detail": "Gewicht, Taille, Körperfett"
+      },
+      "meals": {
+        "title": "Mahlzeiten und Wasser",
+        "detail": "Essen, Getränke und Wasser"
+      },
+      "meal_nutrition": {
+        "title": "Kalorien und Makros zeigen",
+        "detail": "Die Kalorien und Makros der Mahlzeiten"
+      },
+      "targets": {
+        "title": "Ziele",
+        "detail": "Kalorien- und Makroziele"
+      }
+    },
+    "consent": {
+      "title": "Gesundheitsdaten mit Freunden teilen?",
+      "message": "Was du teilst, kann Gesundheitsdaten enthalten. Nur die Freunde, die du wählst, sehen es, und nur, was du einschaltest.",
+      "items": {
+        "workouts": "Trainings, mit Herzfrequenz",
+        "body": "Gewicht und Maße",
+        "meals": "Mahlzeiten und Wasser"
+      },
+      "agree": "Ich willige ein, dass Benchbite diese Daten den Freunden zeigt, die ich wähle. Ich kann das jederzeit unter Datenschutz widerrufen.",
+      "readPolicy": "Datenschutzerklärung lesen",
+      "confirm": "Einwilligen und teilen",
+      "notNow": "Nicht jetzt"
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "defaults": "Für alle Freunde · deine Vorgabe",
+      "history": "Freunde sehen auch, was du vor dem Einschalten eingetragen hast.",
+      "exceptions": "Ausnahmen · {{count}}",
+      "openFriend": "Öffnet, was dieser Freund sieht",
+      "addException": "Ausnahme hinzufügen",
+      "consent": "Einwilligung für Gesundheitsdaten",
+      "consentGiven": "Erteilt am {{date}}",
+      "consentNone": "Noch nicht erteilt. Du wirst gefragt, wenn du zum ersten Mal etwas teilst.",
+      "withdraw": "Widerrufen",
+      "withdrawTitle": "Einwilligung widerrufen?",
+      "withdrawMessage": "Du teilst sofort nichts mehr mit allen Freunden, und deine Vorgabe und Ausnahmen werden ausgeschaltet. Freunde bleiben Freunde, und du siehst weiter, was sie teilen.",
+      "withdrawCancel": "Abbrechen",
+      "withdrawConfirm": "Widerrufen und nicht mehr teilen",
+      "blocked": "Blockiert · {{count}}",
+      "footer": "Neue Freunde bekommen deine Vorgabe. Das Profil jedes Freundes zeigt, was er mit dir teilt.",
+      "confirmAllTitle": "Mit allen Freunden teilen?",
+      "confirmAllMessage": "{{scope}}: Alle {{count}} Freunde und Freunde, die du später hinzufügst, sehen es, auch was du vorher eingetragen hast.",
+      "confirmAllCancel": "Nicht jetzt",
+      "confirmAll": "Mit allen teilen",
+      "alsoSees": "Sieht auch {{scopes}}",
+      "notSees": "Sieht nicht {{scopes}}",
+      "chooseFriend": "Ausnahme hinzufügen für",
+      "noFriendsLeft": "Jeder Freund hat schon eine Ausnahme."
+    },
+    "sharing": {
+      "title": "Was dieser Freund sieht",
+      "gone": "Diese Person ist nicht mehr dein Freund.",
+      "intro": "Die Zeilen folgen deiner Vorgabe, bis du sie hier änderst.",
+      "defaultOn": "Vorgabe · An",
+      "defaultOff": "Vorgabe · Aus",
+      "justThisFriend": "Nur für diesen Freund",
+      "reset": "Zurück zu meiner Vorgabe",
+      "healthNote": "Trainings enthalten die Herzfrequenz. Mahlzeiten, Gewicht und Herzfrequenz sind Gesundheitsdaten: Du kannst sie jederzeit ausschalten."
+    },
+    "accepted": {
+      "title": "Ihr seid jetzt Freunde",
+      "sees": "Was dieser Freund von dir sieht",
+      "yourDefault": "Deine Vorgabe für alle Freunde",
+      "on": "An",
+      "off": "Aus",
+      "change": "Ändern",
+      "done": "Fertig"
     }
   }
 }

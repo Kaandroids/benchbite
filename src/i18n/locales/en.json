@@ -319,7 +319,8 @@
         "failed": "Couldn’t make the file. Try again.",
         "tooMany": "You can export your data twice an hour. Try again later.",
         "first": "Export your data first"
-      }
+      },
+      "friends": "What friends see"
     },
     "assistants": {
       "title": "Connected assistants",
@@ -3288,7 +3289,6 @@
       "detail": "wants to be friends",
       "accept": "Accept",
       "decline": "Decline",
-      "accepted": "Friend added",
       "sent": "Sent requests · {{count}}"
     },
     "list": {
@@ -3302,18 +3302,104 @@
       "unblock": "Unblock",
       "openMenu": "Opens what you can do",
       "removed": "Removed from friends",
-      "blockedDone": "Blocked"
+      "blockedDone": "Blocked",
+      "privacy": "Privacy"
     },
     "menu": {
       "remove": "Remove from friends",
       "block": "Block",
       "notTold": "They aren’t told about any of these.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "sharing": "What this friend sees"
     },
     "guest": {
       "title": "Keep each other going",
       "message": "Friends need a free account. Your data stays as it is.",
       "create": "Create a free account"
+    },
+    "scopes": {
+      "workouts": {
+        "title": "Workouts",
+        "detail": "Exercises, sets, time, including heart rate"
+      },
+      "records": {
+        "title": "Records and streak",
+        "detail": "New records, days in a row"
+      },
+      "body": {
+        "title": "Weight and measurements",
+        "detail": "Weight, waist, body fat"
+      },
+      "meals": {
+        "title": "Meals and water",
+        "detail": "Foods, drinks and water"
+      },
+      "meal_nutrition": {
+        "title": "Show calories and macros",
+        "detail": "The calories and macros of meals"
+      },
+      "targets": {
+        "title": "Targets",
+        "detail": "Calorie and macro targets"
+      }
+    },
+    "consent": {
+      "title": "Share health data with friends?",
+      "message": "What you share can include health data. Only the friends you choose see it, and only what you turn on.",
+      "items": {
+        "workouts": "Workouts, including heart rate",
+        "body": "Weight and measurements",
+        "meals": "Meals and water"
+      },
+      "agree": "I agree that Benchbite shows this data to the friends I choose. I can withdraw this in Privacy at any time.",
+      "readPolicy": "Read the privacy policy",
+      "confirm": "Agree and share",
+      "notNow": "Not now"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "defaults": "For all friends · your default",
+      "history": "Friends also see what you logged before you turned something on.",
+      "exceptions": "Exceptions · {{count}}",
+      "openFriend": "Opens what this friend sees",
+      "addException": "Add an exception",
+      "consent": "Consent for health data",
+      "consentGiven": "Given on {{date}}",
+      "consentNone": "Not given yet. You’re asked the first time you share something.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw consent?",
+      "withdrawMessage": "You stop sharing everything with every friend at once, and your default and exceptions turn off. Friends stay friends, and you still see what they share.",
+      "withdrawCancel": "Cancel",
+      "withdrawConfirm": "Withdraw and stop sharing",
+      "blocked": "Blocked · {{count}}",
+      "footer": "New friends get your default. Each friend’s profile shows what they share with you.",
+      "confirmAllTitle": "Share with all friends?",
+      "confirmAllMessage": "{{scope}}: all {{count}} friends, and friends you add later, will see it, with what you logged before.",
+      "confirmAllCancel": "Not now",
+      "confirmAll": "Share with all",
+      "alsoSees": "Also sees {{scopes}}",
+      "notSees": "Doesn’t see {{scopes}}",
+      "chooseFriend": "Add an exception for",
+      "noFriendsLeft": "Every friend has an exception already."
+    },
+    "sharing": {
+      "title": "What this friend sees",
+      "gone": "This person is no longer your friend.",
+      "intro": "Rows follow your default until you change them here.",
+      "defaultOn": "Default · On",
+      "defaultOff": "Default · Off",
+      "justThisFriend": "Just for this friend",
+      "reset": "Back to my default",
+      "healthNote": "Workouts include heart rate. Meals, weight and heart rate are health data: you can turn them off at any time."
+    },
+    "accepted": {
+      "title": "You’re now friends",
+      "sees": "What this friend sees from you",
+      "yourDefault": "Your default for all friends",
+      "on": "On",
+      "off": "Off",
+      "change": "Change",
+      "done": "Done"
     }
   }
 }

@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(31);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -126,6 +126,21 @@ select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
 select throws_ok(
   $$ select public.set_share_default('workouts', true) $$, 'BB077', null,
   'A consent to an older text asks again'
+);
+
+-- A new version of the text ends the sharing of the old one.
+reset role;
+insert into public.share_defaults (user_id, scope)
+values ('00000000-0000-0000-0000-00000000000a', 'records');
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  public.my_sharing() -> 'defaults', '[]'::jsonb,
+  'Without a consent that holds, nothing is shown as shared'
+);
+select public.give_friends_consent();
+select is(
+  public.my_sharing() -> 'defaults', '[]'::jsonb,
+  'and agreeing to the new text turns nothing on'
 );
 
 -- Removing and blocking

@@ -31,7 +31,8 @@ all friends and exceptions for single friends.
   withdrawing it turns the default and every exception off at once; friends stay friends.
   Withdrawing the consent to process health data at all ends it the same way, as it rests on that
   consent, so giving that consent again shares nothing until the user turns it on again. A new
-  version of the text asks again. The version is a function, as for the assistant consent
+  version of the text asks again, and ends the sharing of the old one the same way: while the user
+  has not agreed, nothing is shown as shared, and agreeing turns nothing on by itself. The version is a function, as for the assistant consent
   (ADR 0217); the text is reviewed by the lawyer before Friends ships (#972).
 - **A friendship that ends takes its exceptions with it,** both ways, so a friend added again
   starts from the default.

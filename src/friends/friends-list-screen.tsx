@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { allLoaded, LoadState } from '@/components/load-state';
 import { Card } from '@/components/ui/card';
+import { LinkRow } from '@/components/ui/link-row';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { Text } from '@/components/ui/text';
@@ -22,10 +23,20 @@ type FriendsListScreenProps = {
   onBack: () => void;
   onAdd: () => void;
   onCreateAccount: () => void;
+  /** Opens Privacy for friends. */
+  onOpenPrivacy: () => void;
+  /** Opens what one friend sees. */
+  onOpenSharing: (friendId: string) => void;
 };
 
 /** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
-export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsListScreenProps) {
+export function FriendsListScreen({
+  onBack,
+  onAdd,
+  onCreateAccount,
+  onOpenPrivacy,
+  onOpenSharing,
+}: FriendsListScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const isAccount = useIsAccount();
@@ -60,6 +71,16 @@ export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsLis
     <>
       <Screen onBack={onBack} title={title} action={add}>
         <View style={{ gap: spacing.lg }}>
+          <Card list>
+            <View style={{ paddingHorizontal: spacing.md }}>
+              <LinkRow
+                label={t('friends.list.privacy')}
+                icon="forward"
+                first
+                onPress={onOpenPrivacy}
+              />
+            </View>
+          </Card>
           <Section title={t('friends.list.friends', { count: friends.length })}>
             {friends.length === 0 ? (
               <Text color="textMuted">{t('friends.list.none')}</Text>
@@ -129,6 +150,7 @@ export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsLis
       {menu ? (
         <FriendMenu
           name={friendName(menu)}
+          onSharing={() => onOpenSharing(menu.userId)}
           onRemove={() =>
             remove.mutate(menu.userId, {
               onSuccess: () => setToast(t('friends.list.removed')),

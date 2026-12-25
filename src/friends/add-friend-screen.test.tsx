@@ -1,7 +1,7 @@
 import { Alert, Share } from 'react-native';
 
 import { useIsAccount } from '@/providers/session-provider';
-import { fireEvent, render, screen } from '@/test/render';
+import { fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { AddFriendScreen } from './add-friend-screen';
 import {
@@ -24,6 +24,10 @@ jest.mock('./friends', () => ({
   useFriendAction: jest.fn(),
 }));
 jest.mock('@/profile/social-profile', () => ({ useProfilePhotoUrl: () => null }));
+jest.mock('./sharing', () => ({
+  ...jest.requireActual<object>('./sharing'),
+  useMySharing: () => ({ data: { consentGivenAt: null, defaults: ['workouts'], friends: [] } }),
+}));
 
 const send = jest.fn();
 const renew = jest.fn();
@@ -33,6 +37,7 @@ const props = {
   onOpenProfile: jest.fn(),
   onCreateAccount: jest.fn(),
   onOpenFriends: jest.fn(),
+  onOpenSharing: jest.fn(),
 };
 const ANNA = { userId: 'a', name: 'Anna', username: 'anna', photoPath: null, since: '' };
 
@@ -110,6 +115,19 @@ it('accepts and declines requests, and leads to those sent', async () => {
   expect(props.onOpenFriends).toHaveBeenCalled();
 });
 
+it('shows what a new friend sees, and leads to change it', async () => {
+  mock();
+  act.mockImplementation((_id: string, options?: { onSuccess?: (added: boolean) => void }) =>
+    options?.onSuccess?.(true),
+  );
+  await render(<AddFriendScreen {...props} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
+  expect(screen.getByText('What this friend sees from you')).toBeTruthy();
+  expect(screen.getAllByText('On')).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+  await waitFor(() => expect(props.onOpenSharing).toHaveBeenCalledWith('a'));
+});
+
 it('says nothing when a request was gone before it was accepted', async () => {
   mock();
   act.mockImplementation((_id: string, options?: { onSuccess?: (added: boolean) => void }) =>
@@ -117,7 +135,7 @@ it('says nothing when a request was gone before it was accepted', async () => {
   );
   await render(<AddFriendScreen {...props} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
-  expect(screen.queryByText('Friend added')).toBeNull();
+  expect(screen.queryByText('What this friend sees from you')).toBeNull();
 });
 
 it('says when accepting failed', async () => {

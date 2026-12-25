@@ -72,6 +72,8 @@ it('accepts a request and reads the lists again', async () => {
   await act(() => result.current.mutateAsync('user-b'));
   expect(rpc).toHaveBeenCalledWith('accept_friend_request', { requester: 'user-b' });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'overview'] });
+  // What is shared too, as ending a friendship removes its exceptions.
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'sharing'] });
 });
 
 it('blocks a user by their id', async () => {

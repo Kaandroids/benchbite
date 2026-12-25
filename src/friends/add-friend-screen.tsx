@@ -10,6 +10,7 @@ import { FieldLabel, useFieldStyle } from '@/components/ui/field';
 import { FormError } from '@/components/ui/form-error';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
+import { closeThen } from '@/components/ui/sheet';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { Text } from '@/components/ui/text';
@@ -22,14 +23,17 @@ import { fonts, useTheme } from '@/theme';
 import { FriendRow } from './friend-row';
 import {
   friendLink,
+  friendName,
   useFriendAction,
   useFriendCode,
   useFriendsOverview,
   UsernameNeededError,
   useRenewFriendCode,
   useSendFriendRequest,
+  type FriendCard,
   type SendResult,
 } from './friends';
+import { AcceptedSheet } from './accepted-sheet';
 import { GuestFriends } from './guest-friends';
 
 type AddFriendScreenProps = {
@@ -39,6 +43,8 @@ type AddFriendScreenProps = {
   onCreateAccount: () => void;
   /** Opens the list of friends, where the requests sent are. */
   onOpenFriends: () => void;
+  /** Opens what one friend sees, as after accepting their request. */
+  onOpenSharing: (friendId: string) => void;
 };
 
 /**
@@ -50,11 +56,13 @@ export function AddFriendScreen({
   onOpenProfile,
   onCreateAccount,
   onOpenFriends,
+  onOpenSharing,
 }: AddFriendScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const isAccount = useIsAccount();
   const [toast, setToast] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<FriendCard | null>(null);
 
   if (!isAccount) {
     return (
@@ -69,9 +77,19 @@ export function AddFriendScreen({
         <View style={{ gap: spacing.lg }}>
           <CodeCard onOpenProfile={onOpenProfile} />
           <AddByCode onDone={setToast} />
-          <Requests onDone={setToast} onOpenFriends={onOpenFriends} />
+          <Requests onDone={setToast} onAccepted={setAccepted} onOpenFriends={onOpenFriends} />
         </View>
       </Screen>
+      {accepted ? (
+        <AcceptedSheet
+          name={friendName(accepted)}
+          onChange={closeThen(
+            () => setAccepted(null),
+            () => onOpenSharing(accepted.userId),
+          )}
+          onClose={() => setAccepted(null)}
+        />
+      ) : null}
       {toast ? <Toast message={toast} onHide={() => setToast(null)} /> : null}
     </KeyboardAvoiding>
   );
@@ -221,9 +239,12 @@ function AddByCode({ onDone }: { onDone: (message: string) => void }) {
 /** The requests sent to the user, to accept or decline, and the way to those the user sent. */
 function Requests({
   onDone,
+  onAccepted,
   onOpenFriends,
 }: {
   onDone: (message: string) => void;
+  /** Called with the friend just added. */
+  onAccepted: (card: FriendCard) => void;
   onOpenFriends: () => void;
 }) {
   const { t } = useTranslation();
@@ -271,7 +292,7 @@ function Requests({
                           accept.mutate(card.userId, {
                             // A request gone meanwhile adds no one; the list drops it.
                             onSuccess: (added) => {
-                              if (added) onDone(t('friends.requests.accepted'));
+                              if (added) onAccepted(card);
                             },
                             onError: failed,
                           })
