@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -136,8 +136,15 @@ select is(
   'and the day''s kept targets over both'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.nutrition_targets_of(uuid)', 'execute'),
+  not has_function_privilege('authenticated', 'public.nutrition_targets_of(uuid)', 'execute')
+    and not has_function_privilege(
+      'authenticated', 'public.calculated_nutrition_targets_of(uuid)', 'execute'
+    ),
   'Clients cannot read anyone''s targets directly'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.streak_counts(date)', 'execute'),
+  'nor work out the streak without it being kept'
 );
 
 -- A stranger sees nothing.
