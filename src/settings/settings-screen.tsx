@@ -1,7 +1,5 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { AccountSection, DeleteAccountButton } from '@/account/account-section';
 import { HealthSection } from '@/health/health-section';
@@ -9,8 +7,7 @@ import { PrivacySection } from '@/privacy/privacy-section';
 import { HelpSection } from '@/support/help-section';
 import { healthStore } from '@/health/health';
 import { Screen } from '@/components/ui/screen';
-import { Caption } from '@/components/ui/caption';
-import { useTheme } from '@/theme';
+import { Section } from '@/components/ui/section';
 import { hasWatch } from '@/watch/types';
 import { WatchSection } from '@/watch/watch-section';
 import { useWatchStatus } from '@/watch/watch-status';
@@ -77,15 +74,5 @@ export function SettingsScreen() {
       </Section>
       <DeleteAccountButton />
     </Screen>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Caption accessibilityRole="header">{title}</Caption>
-      {children}
-    </View>
   );
 }

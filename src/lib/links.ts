@@ -10,6 +10,9 @@ export const IMPRINT_URL = 'https://benchbite.com/imprint';
 /** How to connect Benchbite to Claude or ChatGPT, which the settings link to without one (#849). */
 export const CONNECT_ASSISTANT_URL = 'https://benchbite.com/connect';
 
+/** Where a friend's link opens, the code at its end (#821, #974). */
+export const FRIEND_LINK_URL = 'https://www.benchbite.com/add/';
+
 /** The website's languages besides English, as its `LOCALES` (website/src/i18n/index.ts). */
 const WEBSITE_LANGUAGES: readonly string[] = ['de', 'tr'];
 

@@ -3255,5 +3255,65 @@
     "entriesNoteFromHealth": "Tipp auf einen Eintrag, um ihn zu korrigieren, oder auf einen eigenen, um ihn zu löschen. Was du korrigierst, bleibt so, wie du es eingetragen hast.",
     "editHint": "Öffnet den Eintrag zum Korrigieren oder Löschen",
     "delete": "Löschen"
+  },
+  "friends": {
+    "add": {
+      "title": "Freunde hinzufügen",
+      "codeLabel": "Mit dem Code eines Freundes hinzufügen",
+      "codePlaceholder": "z. B. 7Q4F-K2MX",
+      "send": "Hinzufügen",
+      "sent": "Anfrage gesendet",
+      "nowFriends": "Ihr seid jetzt Freunde",
+      "unknown": "Diesen Code hat niemand. Prüf ihn mit deinem Freund.",
+      "own": "Das ist dein eigener Code.",
+      "tooMany": "Zu viele Versuche. Versuch es in einer Stunde noch einmal.",
+      "failed": "Die Anfrage konnte nicht gesendet werden. Versuch es noch einmal."
+    },
+    "code": {
+      "title": "Dein Code",
+      "message": "Wer deinen Code oder Link hat, kann dir eine Anfrage schicken. Du entscheidest.",
+      "share": "Link teilen",
+      "shareMessage": "Füg mich bei Benchbite hinzu: {{link}}",
+      "renew": "Neuen Code holen",
+      "renewTitle": "Neuen Code holen?",
+      "renewMessage": "Dein alter Code und Link funktionieren dann nicht mehr. Deine Freunde bleiben Freunde, und gesendete Anfragen bleiben.",
+      "renewCancel": "Abbrechen",
+      "renewFailed": "Es konnte kein neuer Code geholt werden. Versuch es noch einmal.",
+      "usernameTitle": "Wähl zuerst einen Benutzernamen",
+      "usernameMessage": "Freunde kennen dich an deinem Benutzernamen. Leg ihn in deinem Profil fest und komm dann für deinen Code zurück.",
+      "usernameAction": "Profil einrichten"
+    },
+    "requests": {
+      "title": "Anfragen · {{count}}",
+      "detail": "möchte befreundet sein",
+      "accept": "Annehmen",
+      "decline": "Ablehnen",
+      "accepted": "Freund hinzugefügt",
+      "sent": "Gesendete Anfragen · {{count}}"
+    },
+    "list": {
+      "title": "Freunde",
+      "add": "Freund hinzufügen",
+      "friends": "Freunde · {{count}}",
+      "none": "Noch keine Freunde. Füg einen mit deinem Code hinzu.",
+      "sent": "Gesendet · {{count}}",
+      "blocked": "Blockiert · {{count}}",
+      "cancel": "Zurückziehen",
+      "unblock": "Freigeben",
+      "openMenu": "Öffnet, was du tun kannst",
+      "removed": "Aus Freunden entfernt",
+      "blockedDone": "Blockiert"
+    },
+    "menu": {
+      "remove": "Aus Freunden entfernen",
+      "block": "Blockieren",
+      "notTold": "Davon erfährt die Person nichts.",
+      "cancel": "Abbrechen"
+    },
+    "guest": {
+      "title": "Motiviert euch gegenseitig",
+      "message": "Für Freunde brauchst du ein kostenloses Konto. Deine Daten bleiben, wie sie sind.",
+      "create": "Kostenloses Konto erstellen"
+    }
   }
 }
