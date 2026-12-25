@@ -1,4 +1,4 @@
-// The codes the database raises for requests it refuses (BB001 to BB078 in the migrations, and
+// The codes the database raises for requests it refuses (BB001 to BB077 in the migrations, and
 // some of Postgres's own), named by what they mean, for the ones the app tells apart.
 const DB_ERRORS = {
   onboardingCompleted: 'BB001',
@@ -41,9 +41,8 @@ const DB_ERRORS = {
   usernameNeeded: 'BB073',
   ownFriendCode: 'BB074',
   tooManyFriendTries: 'BB075',
-  // Sharing with friends needs the consent first, and exceptions are for friends (ADR 0238).
+  // Sharing with friends needs the consent first (ADR 0238).
   friendsConsentNeeded: 'BB077',
-  notAFriend: 'BB078',
   // Postgres's own, for a row that is not there, such as an alternative deleted elsewhere.
   notFound: 'P0002',
   // Postgres's own, for a row that would repeat a unique value, such as a food's name.
