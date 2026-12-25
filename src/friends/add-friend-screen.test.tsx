@@ -129,6 +129,21 @@ it('says when accepting failed', async () => {
 });
 
 it('asks for a username when a code is sent without one', async () => {
+  mock({ code: { data: undefined, error: new UsernameNeededError() } });
+  jest.mocked(useSendFriendRequest).mockReturnValue({
+    mutate: send,
+    reset: jest.fn(),
+    data: undefined,
+    error: new UsernameNeededError(),
+    isPending: false,
+    isError: true,
+  } as never);
+  await render(<AddFriendScreen {...props} />);
+  expect(screen.getAllByText('Choose a username first')).toHaveLength(2);
+  expect(screen.queryByText('Couldn’t send the request. Try again.')).toBeNull();
+});
+
+it('drops the username message once the user has a code', async () => {
   mock();
   jest.mocked(useSendFriendRequest).mockReturnValue({
     mutate: send,
@@ -139,8 +154,7 @@ it('asks for a username when a code is sent without one', async () => {
     isError: true,
   } as never);
   await render(<AddFriendScreen {...props} />);
-  expect(screen.getAllByText('Choose a username first').length).toBeGreaterThan(0);
-  expect(screen.queryByText('Couldn’t send the request. Try again.')).toBeNull();
+  expect(screen.queryByText('Choose a username first')).toBeNull();
 });
 
 it('asks a guest for an account', async () => {

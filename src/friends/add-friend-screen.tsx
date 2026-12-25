@@ -11,6 +11,7 @@ import { FormError } from '@/components/ui/form-error';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
 import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { Screen } from '@/components/ui/screen';
+import { Section } from '@/components/ui/section';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { Toast } from '@/components/ui/toast';
@@ -157,6 +158,8 @@ function AddByCode({ onDone }: { onDone: (message: string) => void }) {
   const field = useFieldStyle();
   const [text, setText] = useState('');
   const send = useSendFriendRequest();
+  // The same query as the code card's: once there is a code, the username is no longer missing.
+  const code = useFriendCode();
   const result = send.data;
   const refused = result ? RESULT_ERRORS[result] : undefined;
 
@@ -205,7 +208,9 @@ function AddByCode({ onDone }: { onDone: (message: string) => void }) {
       </View>
       {refused ? <FormError>{t(refused)}</FormError> : null}
       {send.error instanceof UsernameNeededError ? (
-        <FormError>{t('friends.code.usernameTitle')}</FormError>
+        code.data === undefined ? (
+          <FormError>{t('friends.code.usernameTitle')}</FormError>
+        ) : null
       ) : send.isError ? (
         <FormError>{t('friends.add.failed')}</FormError>
       ) : null}
@@ -236,10 +241,7 @@ function Requests({
   return (
     <View style={{ gap: spacing.sm }}>
       {received.length > 0 ? (
-        <>
-          <Caption accessibilityRole="header">
-            {t('friends.requests.title', { count: received.length })}
-          </Caption>
+        <Section title={t('friends.requests.title', { count: received.length })}>
           <Card list>
             <View style={{ paddingHorizontal: spacing.md }}>
               {received.map((card) => (
@@ -281,7 +283,7 @@ function Requests({
               ))}
             </View>
           </Card>
-        </>
+        </Section>
       ) : null}
       {sent.length > 0 ? (
         <TextLink
