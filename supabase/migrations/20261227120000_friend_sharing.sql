@@ -111,10 +111,6 @@ $$;
 
 revoke execute on function public.friends_consent_given_at(uuid) from public, anon, authenticated;
 
--- Whether `viewer` may see `owner`'s data in `scope`: they are friends; the owner's consent to
--- share with friends holds, and so does their consent to process health data at all, whose
--- withdrawal deletes the data (ADR 0144); and the owner shares the scope with them, by an exception
--- or else the default. The calories and macros of meals go only with the meals.
 -- Whether two users are friends.
 create function public.are_friends(a uuid, b uuid)
 returns boolean
@@ -130,18 +126,24 @@ revoke execute on function public.are_friends(uuid, uuid) from public, anon, aut
 
 -- Holds a user's sharing until the transaction ends, so that turning a scope on, a withdrawal and
 -- an exception of the same user do not cross: a scope turned on as the consent is withdrawn would
--- stay stored, and come back with the next consent.
+-- stay stored, and come back with the next consent. The health data consent is held first, in the
+-- order its withdrawal takes the two, so that they never wait for each other.
 create function public.lock_sharing(person uuid)
 returns void
 language sql
 volatile
 set search_path = ''
 as $$
+  select public.lock_health_consent(person);
   select pg_advisory_xact_lock(hashtextextended('sharing:' || person::text, 0));
 $$;
 
 revoke execute on function public.lock_sharing(uuid) from public, anon, authenticated;
 
+-- Whether `viewer` may see `owner`'s data in `scope`: they are friends; the owner's consent to
+-- share with friends holds, and so does their consent to process health data at all, whose
+-- withdrawal deletes the data (ADR 0144); and the owner shares the scope with them, by an exception
+-- or else the default. The calories and macros of meals go only with the meals.
 create function public.shares(owner uuid, viewer uuid, scope public.share_scope)
 returns boolean
 language sql
@@ -298,6 +300,8 @@ declare
   by_default boolean;
 begin
   perform public.lock_sharing(caller_id);
+  -- Held with the friendship's end, so that an exception is not written just after it.
+  perform public.lock_pair(caller_id, friend);
   if not public.are_friends(caller_id, friend) then
     raise exception 'Not a friend' using errcode = 'BB078';
   end if;
@@ -455,6 +459,7 @@ volatile
 security definer
 set search_path = ''
 as $$
+  select public.lock_pair(a, b);
   delete from public.friendships f
   where (f.user_id = a and f.friend_id = b) or (f.user_id = b and f.friend_id = a);
   delete from public.friend_requests r
