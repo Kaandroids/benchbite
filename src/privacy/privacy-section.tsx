@@ -80,6 +80,14 @@ export function PrivacySection() {
             onPress={() => setExporting(true)}
           />
         </View>
+        {/* Friends stay out of users' reach until the first version is whole (#966, #967). */}
+        {__DEV__ && isAccount ? (
+          <LinkRow
+            label={t('settings.privacy.friends')}
+            icon="forward"
+            onPress={() => router.push('/friends/privacy')}
+          />
+        ) : null}
         <LinkRow
           label={t('settings.privacy.policy')}
           icon="link"

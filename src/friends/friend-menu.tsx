@@ -2,19 +2,21 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetTitle } from '@/components/ui/sheet';
+import { closeThen, Sheet, SheetTitle } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme';
 
 type FriendMenuProps = {
   name: string;
+  /** Opens what this friend sees. */
+  onSharing: () => void;
   onRemove: () => void;
   onBlock: () => void;
   onClose: () => void;
 };
 
 /** What can be done with a friend: remove them or block them (screen 12; reporting is #970). */
-export function FriendMenu({ name, onRemove, onBlock, onClose }: FriendMenuProps) {
+export function FriendMenu({ name, onSharing, onRemove, onBlock, onClose }: FriendMenuProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const then = (action: () => void) => () => {
@@ -25,6 +27,7 @@ export function FriendMenu({ name, onRemove, onBlock, onClose }: FriendMenuProps
     <Sheet onClose={onClose}>
       <SheetTitle>{name}</SheetTitle>
       <View style={{ gap: spacing.md }}>
+        <Button label={t('friends.menu.sharing')} onPress={closeThen(onClose, onSharing)} />
         <Button label={t('friends.menu.remove')} variant="secondary" onPress={then(onRemove)} />
         <Button label={t('friends.menu.block')} variant="danger" onPress={then(onBlock)} />
         <Text variant="caption" color="textMuted">
