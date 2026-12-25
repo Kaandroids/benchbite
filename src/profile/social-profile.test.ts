@@ -206,6 +206,8 @@ describe('useUsernameCheck', () => {
         'error',
       ),
     );
+    // The hook draws again with the failed check before it is asked.
+    await act(async () => {});
     expect(result.current).toBe('taken');
   });
 });
