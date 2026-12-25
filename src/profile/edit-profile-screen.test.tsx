@@ -34,7 +34,13 @@ function mockScreen({
   account = true,
   check = 'available' as const,
   error = null as unknown,
-}: { account?: boolean; check?: 'available' | 'taken' | 'invalid'; error?: unknown } = {}) {
+  variables = undefined as unknown,
+}: {
+  account?: boolean;
+  check?: 'available' | 'taken' | 'invalid';
+  error?: unknown;
+  variables?: unknown;
+} = {}) {
   jest.mocked(useIsAccount).mockReturnValue(account);
   jest.mocked(useDisplayName).mockReturnValue({ data: 'Kaan' } as never);
   jest.mocked(useSocialProfile).mockReturnValue({
@@ -42,9 +48,13 @@ function mockScreen({
   } as never);
   jest.mocked(useUsernameCheck).mockReturnValue(check);
   jest.mocked(useProfilePhotoUrl).mockReturnValue(null);
-  jest
-    .mocked(useSaveProfile)
-    .mockReturnValue({ mutate, isPending: false, isError: error !== null, error } as never);
+  jest.mocked(useSaveProfile).mockReturnValue({
+    mutate,
+    isPending: false,
+    isError: error !== null,
+    error,
+    variables,
+  } as never);
 }
 
 async function renderScreen() {
@@ -84,10 +94,22 @@ describe('EditProfileScreen', () => {
   });
 
   it('says a username was taken as it was saved', async () => {
-    mockScreen({ error: new UsernameTakenError() });
+    mockScreen({ error: new UsernameTakenError(), variables: { social: { username: 'kaan' } } });
     await renderScreen();
     expect(screen.getByText('Taken. Try another.')).toBeTruthy();
     expect(screen.queryByText('Couldn’t save your profile. Try again.')).toBeNull();
+  });
+
+  it('saves again once a username taken as it was saved is changed', async () => {
+    mockScreen({ error: new UsernameTakenError(), variables: { social: { username: 'kaan' } } });
+    await renderScreen();
+    await fireEvent.changeText(screen.getByLabelText('Username'), 'kaan2');
+    expect(screen.queryByText('Taken. Try another.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ social: expect.objectContaining({ username: 'kaan2' }) }),
+      expect.anything(),
+    );
   });
 
   it('removes the photo through the photo menu', async () => {

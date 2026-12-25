@@ -94,7 +94,10 @@ function ProfileForm({ savedName, saved, isAccount, onBack, onCreateAccount }: P
   const photoUri =
     photo.kind === 'new' ? photo.uri : photo.kind === 'remove' ? null : savedPhotoUrl;
   const hasPhoto = photo.kind === 'new' || (photo.kind === 'keep' && saved.photoPath !== null);
-  const taken = check === 'taken' || save.error instanceof UsernameTakenError;
+  // A username refused as it was saved stays refused only while it is the one typed.
+  const taken =
+    check === 'taken' ||
+    (save.error instanceof UsernameTakenError && save.variables?.social?.username === username);
   const blocked = isAccount && (check === 'invalid' || check === 'checking' || taken);
 
   const submit = () => {
