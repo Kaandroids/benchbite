@@ -16,10 +16,11 @@ jest.mock('./sharing', () => ({
   useChangeSharing: jest.fn(),
 }));
 
-const mutate = jest.fn();
+const mutateAsync = jest.fn().mockResolvedValue(undefined);
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mutateAsync.mockResolvedValue(undefined);
   jest.mocked(useFriendsOverview).mockReturnValue({
     data: {
       friends: [{ userId: 'b', name: 'Ben', username: 'ben', photoPath: null, since: '' }],
@@ -35,7 +36,7 @@ beforeEach(() => {
       friends: [{ userId: 'b', exceptions: { body: true }, sharesWithMe: [] }],
     },
   } as never);
-  jest.mocked(useChangeSharing).mockReturnValue({ mutate, isPending: false } as never);
+  jest.mocked(useChangeSharing).mockReturnValue({ mutateAsync, isPending: false } as never);
 });
 
 it('shows each scope by the default or this friend’s exception', async () => {
@@ -48,12 +49,14 @@ it('shows each scope by the default or this friend’s exception', async () => {
 it('changes a scope for this friend, and goes back to the default', async () => {
   await render(<FriendSharingScreen friendId="b" onBack={jest.fn()} />);
   await fireEvent(screen.getByRole('switch', { name: 'Workouts' }), 'valueChange', false);
-  expect(mutate).toHaveBeenCalledWith(
-    { kind: 'exception', friendId: 'b', scope: 'workouts', shared: false },
-    expect.anything(),
-  );
+  expect(mutateAsync).toHaveBeenCalledWith({
+    kind: 'exception',
+    friendId: 'b',
+    scope: 'workouts',
+    shared: false,
+  });
   await fireEvent.press(screen.getByRole('button', { name: 'Back to my default' }));
-  expect(mutate).toHaveBeenCalledWith({ kind: 'reset', friendId: 'b' }, expect.anything());
+  expect(mutateAsync).toHaveBeenCalledWith({ kind: 'reset', friendId: 'b' });
 });
 
 it('says when the person is no longer a friend', async () => {

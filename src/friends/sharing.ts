@@ -63,15 +63,21 @@ export function useMySharing() {
   });
 }
 
+/** The icon of a scope. */
+export function scopeIcon(scope: ShareScope): IconName {
+  return SCOPES.find((item) => item.scope === scope)?.icon ?? 'dumbbell';
+}
+
 /** Whether a friend sees a scope: their exception, else the default. */
 export function sharedWith(sharing: MySharing, friendId: string, scope: ShareScope): boolean {
   const exception = sharing.friends.find((friend) => friend.userId === friendId)?.exceptions[scope];
   return exception ?? sharing.defaults.includes(scope);
 }
 
-type Change =
+/** A change to what is shared. */
+export type Change =
   | { kind: 'default'; scope: ShareScope; shared: boolean }
-  | { kind: 'exception'; friendId: string; scope: ShareScope; shared: boolean | null }
+  | { kind: 'exception'; friendId: string; scope: ShareScope; shared: boolean }
   | { kind: 'reset'; friendId: string }
   | { kind: 'consent' }
   | { kind: 'withdraw' };
@@ -84,8 +90,7 @@ async function apply(change: Change) {
       return supabase.rpc('set_share_exception', {
         friend: change.friendId,
         scope: change.scope,
-        // Null follows the default again; the generated type does not know it may be null.
-        shared: change.shared as boolean,
+        shared: change.shared,
       });
     case 'reset':
       return supabase.rpc('reset_share_exceptions', { friend: change.friendId });
@@ -111,6 +116,58 @@ export function useChangeSharing() {
         throw isDbError(error, 'friendsConsentNeeded') ? new ConsentNeededError() : error;
       }
     },
+    // The switch moves at once, and back if the change fails.
+    onMutate: async (change: Change) => {
+      await queryClient.cancelQueries({ queryKey: SHARING_KEY });
+      const previous = queryClient.getQueryData<MySharing>(SHARING_KEY);
+      queryClient.setQueryData<MySharing>(SHARING_KEY, (sharing) =>
+        sharing ? changed(sharing, change) : sharing,
+      );
+      return { previous };
+    },
+    onError: (_error, _change, context) => {
+      queryClient.setQueryData(SHARING_KEY, context?.previous);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: SHARING_KEY }),
+    // One change after another, so that a later one never lands before an earlier one.
+    scope: { id: 'friends-sharing' },
   });
+}
+
+/** What is shared once a change is made, as the screens show it before the server answers. */
+export function changed(sharing: MySharing, change: Change): MySharing {
+  const forFriend = (friendId: string, update: (friend: FriendSharing) => FriendSharing) => {
+    const known = sharing.friends.some((friend) => friend.userId === friendId);
+    const friends = known
+      ? sharing.friends
+      : [...sharing.friends, { userId: friendId, exceptions: {}, sharesWithMe: [] }];
+    return {
+      ...sharing,
+      friends: friends.map((friend) => (friend.userId === friendId ? update(friend) : friend)),
+    };
+  };
+  switch (change.kind) {
+    case 'default':
+      return {
+        ...sharing,
+        defaults: change.shared
+          ? [...new Set([...sharing.defaults, change.scope])]
+          : sharing.defaults.filter((scope) => scope !== change.scope),
+      };
+    case 'exception':
+      return forFriend(change.friendId, (friend) => {
+        const { [change.scope]: _, ...rest } = friend.exceptions;
+        const byDefault = sharing.defaults.includes(change.scope);
+        // An exception that says what the default says is not kept, as on the server.
+        return {
+          ...friend,
+          exceptions:
+            change.shared === byDefault ? rest : { ...rest, [change.scope]: change.shared },
+        };
+      });
+    case 'reset':
+      return forFriend(change.friendId, (friend) => ({ ...friend, exceptions: {} }));
+    default:
+      return sharing;
+  }
 }

@@ -1,7 +1,13 @@
 import { supabase } from '@/lib/supabase';
-import { act, renderHook } from '@/test/render';
+import { act, createTestQueryClient, renderHook } from '@/test/render';
 
-import { ConsentNeededError, sharedWith, useChangeSharing, type MySharing } from './sharing';
+import {
+  changed,
+  ConsentNeededError,
+  sharedWith,
+  useChangeSharing,
+  type MySharing,
+} from './sharing';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 jest.mock('@/providers/session-provider', () => ({ useIsAccount: () => true }));
@@ -35,15 +41,35 @@ it('says a scope needs the consent first', async () => {
   expect(failure).toBeInstanceOf(ConsentNeededError);
 });
 
-it('lets a friend follow the default again with null', async () => {
-  rpc.mockResolvedValue({ data: null, error: null } as never);
-  const { result } = await renderHook(() => useChangeSharing());
-  await act(() =>
-    result.current.mutateAsync({ kind: 'exception', friendId: 'b', scope: 'body', shared: null }),
-  );
-  expect(rpc).toHaveBeenCalledWith('set_share_exception', {
-    friend: 'b',
-    scope: 'body',
-    shared: null,
+it('shows a change before the server answers, and drops exceptions the default agrees with', () => {
+  expect(changed(sharing, { kind: 'default', scope: 'body', shared: true }).defaults).toEqual([
+    'workouts',
+    'records',
+    'body',
+  ]);
+  expect(
+    changed(sharing, { kind: 'exception', friendId: 'b', scope: 'workouts', shared: true })
+      .friends[0]?.exceptions,
+  ).toEqual({ body: true });
+  expect(
+    changed(sharing, { kind: 'exception', friendId: 'c', scope: 'targets', shared: true })
+      .friends[1],
+  ).toEqual({ userId: 'c', exceptions: { targets: true }, sharesWithMe: [] });
+  expect(changed(sharing, { kind: 'reset', friendId: 'b' }).friends[0]?.exceptions).toEqual({});
+});
+
+it('puts a switch back when the change fails', async () => {
+  rpc.mockResolvedValue({ data: null, error: { message: 'down' } } as never);
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(['friends', 'sharing'], sharing);
+  const { result } = await renderHook(() => useChangeSharing(), { queryClient });
+  await act(async () => {
+    await result.current
+      .mutateAsync({ kind: 'default', scope: 'body', shared: true })
+      .catch(() => undefined);
   });
+  expect(queryClient.getQueryData<MySharing>(['friends', 'sharing'])?.defaults).toEqual([
+    'workouts',
+    'records',
+  ]);
 });

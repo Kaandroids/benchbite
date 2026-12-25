@@ -13,7 +13,14 @@ import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { openWebsite } from '@/lib/open-website';
 import { useTheme } from '@/theme';
 
-import { ConsentNeededError, SCOPES, useChangeSharing, type ShareScope } from './sharing';
+import {
+  ConsentNeededError,
+  SCOPES,
+  scopeIcon,
+  useChangeSharing,
+  type Change,
+  type ShareScope,
+} from './sharing';
 
 type ScopeRowProps = {
   scope: ShareScope;
@@ -37,9 +44,8 @@ export function ScopeRow({
 }: ScopeRowProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
-  const info = SCOPES.find((item) => item.scope === scope);
-  const icon = info?.icon ?? 'dumbbell';
-  const under = info?.under;
+  const under = SCOPES.find((item) => item.scope === scope)?.under;
+  const icon = scopeIcon(scope);
   const title = t(`friends.scopes.${scope}.title`);
   const detail = line ?? (under ? undefined : t(`friends.scopes.${scope}.detail`));
   return (
@@ -71,8 +77,6 @@ export function ScopeRow({
   );
 }
 
-type Change = Parameters<ReturnType<typeof useChangeSharing>['mutate']>[0];
-
 /**
  * Changes what is shared, asking for the consent first when a scope is turned on before it, and
  * making the change once it is given. Renders the consent sheet when it asks.
@@ -81,37 +85,31 @@ export function useSharingChanger(onFailed: () => void) {
   const change = useChangeSharing();
   const [pending, setPending] = useState<Change | null>(null);
 
-  const run = (next: Change) =>
-    change.mutate(next, {
-      onError: (error) => {
-        if (error instanceof ConsentNeededError) {
-          setPending(next);
-        } else {
-          onFailed();
-        }
-      },
+  // Each change handles its own outcome: a later change would take the callbacks given to mutate.
+  const run = (next: Change) => {
+    change.mutateAsync(next).catch((error: unknown) => {
+      if (error instanceof ConsentNeededError) {
+        setPending(next);
+      } else {
+        onFailed();
+      }
     });
+  };
 
   const sheet = pending ? (
     <ConsentSheet
-      onAgree={() =>
-        change.mutate(
-          { kind: 'consent' },
-          {
-            onSuccess: () => {
-              setPending(null);
-              run(pending);
-            },
-            onError: onFailed,
-          },
-        )
-      }
+      onAgree={() => {
+        change.mutateAsync({ kind: 'consent' }).then(() => {
+          setPending(null);
+          run(pending);
+        }, onFailed);
+      }}
       agreeing={change.isPending}
       onClose={() => setPending(null)}
     />
   ) : null;
 
-  return { run, sheet, busy: change.isPending };
+  return { run, sheet };
 }
 
 type ConsentSheetProps = {
@@ -121,7 +119,7 @@ type ConsentSheetProps = {
 };
 
 /** The consent to share health data with friends (#975, screen 16b), asked before the first share. */
-export function ConsentSheet({ onAgree, agreeing, onClose }: ConsentSheetProps) {
+function ConsentSheet({ onAgree, agreeing, onClose }: ConsentSheetProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const [checked, setChecked] = useState(false);
@@ -133,10 +131,7 @@ export function ConsentSheet({ onAgree, agreeing, onClose }: ConsentSheetProps) 
       <View style={{ gap: spacing.sm }}>
         {health.map((scope) => (
           <View key={scope} style={[styles.row, { gap: spacing.md }]}>
-            <IconTile
-              name={SCOPES.find((item) => item.scope === scope)?.icon ?? 'dumbbell'}
-              size={36}
-            />
+            <IconTile name={scopeIcon(scope)} size={36} />
             <Text variant="bodyStrong">{t(`friends.consent.items.${scope}`)}</Text>
           </View>
         ))}
