@@ -1,7 +1,7 @@
 import { preparePhoto } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
-import { act, renderHook, waitFor } from '@/test/render';
+import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
 import {
   aboutOf,
@@ -143,6 +143,24 @@ describe('useSaveProfile', () => {
     expect(failure).toBeInstanceOf(UsernameTakenError);
     expect(remove).toHaveBeenCalledWith([`${USER}/new-uuid.jpg`]);
     expect(remove).not.toHaveBeenCalledWith([`${USER}/old.jpg`]);
+  });
+
+  it('reads the profile again when part of a save failed', async () => {
+    eq.mockResolvedValue({ error: { message: 'down' } });
+    const queryClient = createTestQueryClient();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useSaveProfile(saved), { queryClient });
+    await act(async () => {
+      await result.current
+        .mutateAsync({
+          name: 'Kaan K',
+          social: { username: 'kaan', about: null, photo: { kind: 'keep' } },
+        })
+        .catch(() => undefined);
+    });
+    expect(upsert).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile', 'social'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['profile', 'display-name'] });
   });
 
   it('saves only the name of a guest', async () => {

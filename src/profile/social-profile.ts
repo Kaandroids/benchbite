@@ -193,6 +193,12 @@ export function useSaveProfile(saved: { name: string | null; social: SocialProfi
       queryClient.setQueryData(DISPLAY_NAME_KEY, name);
       queryClient.setQueryData(QUERY_KEY, social);
     },
+    // Part of a save may have gone through, as the profile before the name: what is saved is read
+    // again, so that a second try starts from it and uploads no photo twice.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: DISPLAY_NAME_KEY });
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
   });
 }
 
