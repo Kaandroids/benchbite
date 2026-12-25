@@ -3068,6 +3068,7 @@ export type Database = {
         Returns: undefined;
       };
       archive_exercise: { Args: { archived: boolean; exercise_id: string }; Returns: undefined };
+      are_friends: { Args: { a: string; b: string }; Returns: boolean };
       assert_device_today: { Args: { today: string }; Returns: undefined };
       assistant_client_name: { Args: { client_id: string }; Returns: string };
       assistant_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
@@ -3364,6 +3365,7 @@ export type Database = {
       edit_workout_log: { Args: { log: Json; log_id: number }; Returns: undefined };
       edited_workout_exercises: { Args: { edit: Json; workout: Json }; Returns: Json };
       end_ai_consent: { Args: { user_id: string }; Returns: undefined };
+      end_friends_sharing: { Args: { person: string }; Returns: undefined };
       end_friendship: { Args: { a: string; b: string }; Returns: undefined };
       end_health_app_consent: { Args: { user_id: string }; Returns: undefined };
       end_store_plan: { Args: { user_id: string }; Returns: boolean };
@@ -3672,6 +3674,7 @@ export type Database = {
       lock_own_workout: { Args: { workout_id: number }; Returns: undefined };
       lock_pair: { Args: { a: string; b: string }; Returns: undefined };
       lock_planned_days: { Args: { owner: string }; Returns: undefined };
+      lock_sharing: { Args: { person: string }; Returns: undefined };
       lock_user_limits: { Args: { user_id: string }; Returns: undefined };
       lock_user_streak: {
         Args: { today: string };
