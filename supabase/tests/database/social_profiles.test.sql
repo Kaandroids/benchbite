@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(24);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -92,6 +92,22 @@ select throws_ok(
      values ('profile-photos', '00000000-0000-0000-0000-00000000000b/1.jpg') $$,
   '42501', null,
   'Users cannot upload photos to the folder of another user'
+);
+
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('profile-photos', '00000000-0000-0000-0000-00000000000a/a/1.jpg') $$,
+  '42501', null,
+  'Photos sit directly in the user''s folder, where deleting the user finds them'
+);
+
+-- A token that outlives its user, deleted already.
+select pg_temp.sign_in('00000000-0000-0000-0000-0000000000dd');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('profile-photos', '00000000-0000-0000-0000-0000000000dd/1.jpg') $$,
+  '42501', null,
+  'A user who is gone uploads no photo'
 );
 
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');

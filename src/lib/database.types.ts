@@ -2953,6 +2953,7 @@ export type Database = {
         Returns: boolean;
       };
       can_upload_exercise_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
+      can_upload_profile_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
       card_alternative: { Args: { alternative: Json }; Returns: Json };
       change_workout: {
         Args: { change: Json; today: string; workout_id: number };
