@@ -3255,5 +3255,65 @@
     "entriesNoteFromHealth": "Tap an entry to correct it, or one you logged to delete it. A correction stays as you entered it.",
     "editHint": "Opens the entry to correct or delete it",
     "delete": "Delete"
+  },
+  "friends": {
+    "add": {
+      "title": "Add friends",
+      "codeLabel": "Add with a friend’s code",
+      "codePlaceholder": "e.g. 7Q4F-K2MX",
+      "send": "Add",
+      "sent": "Request sent",
+      "nowFriends": "You’re friends now",
+      "unknown": "No one has this code. Check it with your friend.",
+      "own": "That’s your own code.",
+      "tooMany": "Too many tries. Try again in an hour.",
+      "failed": "Couldn’t send the request. Try again."
+    },
+    "code": {
+      "title": "Your code",
+      "message": "Anyone with your code or link can send you a request. You decide.",
+      "share": "Share link",
+      "shareMessage": "Add me on Benchbite: {{link}}",
+      "renew": "Get a new code",
+      "renewTitle": "Get a new code?",
+      "renewMessage": "Your old code and link stop working. Friends you have stay friends, and requests already sent stay.",
+      "renewCancel": "Cancel",
+      "renewFailed": "Couldn’t get a new code. Try again.",
+      "usernameTitle": "Choose a username first",
+      "usernameMessage": "Friends know you by your username. Set it up in your profile, then come back for your code.",
+      "usernameAction": "Set up your profile"
+    },
+    "requests": {
+      "title": "Requests · {{count}}",
+      "detail": "wants to be friends",
+      "accept": "Accept",
+      "decline": "Decline",
+      "accepted": "Friend added",
+      "sent": "Sent requests · {{count}}"
+    },
+    "list": {
+      "title": "Friends",
+      "add": "Add a friend",
+      "friends": "Friends · {{count}}",
+      "none": "No friends yet. Add one with your code.",
+      "sent": "Sent · {{count}}",
+      "blocked": "Blocked · {{count}}",
+      "cancel": "Cancel",
+      "unblock": "Unblock",
+      "openMenu": "Opens what you can do",
+      "removed": "Removed from friends",
+      "blockedDone": "Blocked"
+    },
+    "menu": {
+      "remove": "Remove from friends",
+      "block": "Block",
+      "notTold": "They aren’t told about any of these.",
+      "cancel": "Cancel"
+    },
+    "guest": {
+      "title": "Keep each other going",
+      "message": "Friends need a free account. Your data stays as it is.",
+      "create": "Create a free account"
+    }
   }
 }

@@ -3255,5 +3255,65 @@
     "entriesNoteFromHealth": "Düzeltmek için bir kayda, silmek için kendi girdiğin bir kayda dokun. Düzelttiğin bir kayıt girdiğin gibi kalır.",
     "editHint": "Kaydı düzeltmek ya da silmek için açar",
     "delete": "Sil"
+  },
+  "friends": {
+    "add": {
+      "title": "Arkadaş ekle",
+      "codeLabel": "Bir arkadaşının koduyla ekle",
+      "codePlaceholder": "ör. 7Q4F-K2MX",
+      "send": "Ekle",
+      "sent": "İstek gönderildi",
+      "nowFriends": "Artık arkadaşsınız",
+      "unknown": "Bu kod kimseye ait değil. Arkadaşınla kontrol et.",
+      "own": "Bu senin kendi kodun.",
+      "tooMany": "Çok fazla deneme. Bir saat sonra tekrar dene.",
+      "failed": "İstek gönderilemedi. Tekrar dene."
+    },
+    "code": {
+      "title": "Kodun",
+      "message": "Kodun ya da linkin olan herkes sana istek gönderebilir. Kararı sen verirsin.",
+      "share": "Linki paylaş",
+      "shareMessage": "Benchbite’ta beni ekle: {{link}}",
+      "renew": "Yeni kod al",
+      "renewTitle": "Yeni kod alınsın mı?",
+      "renewMessage": "Eski kodun ve linkin artık çalışmaz. Arkadaşların arkadaşın olarak kalır, gönderilmiş istekler de kalır.",
+      "renewCancel": "Vazgeç",
+      "renewFailed": "Yeni kod alınamadı. Tekrar dene.",
+      "usernameTitle": "Önce bir kullanıcı adı seç",
+      "usernameMessage": "Arkadaşların seni kullanıcı adınla tanır. Profilinde belirle, sonra kodun için geri gel.",
+      "usernameAction": "Profilini oluştur"
+    },
+    "requests": {
+      "title": "İstekler · {{count}}",
+      "detail": "arkadaş olmak istiyor",
+      "accept": "Kabul et",
+      "decline": "Reddet",
+      "accepted": "Arkadaş eklendi",
+      "sent": "Gönderilen istekler · {{count}}"
+    },
+    "list": {
+      "title": "Arkadaşlar",
+      "add": "Arkadaş ekle",
+      "friends": "Arkadaşlar · {{count}}",
+      "none": "Henüz arkadaşın yok. Kodunla birini ekle.",
+      "sent": "Gönderilen · {{count}}",
+      "blocked": "Engellenen · {{count}}",
+      "cancel": "Geri çek",
+      "unblock": "Engeli kaldır",
+      "openMenu": "Yapabileceklerini açar",
+      "removed": "Arkadaşlardan çıkarıldı",
+      "blockedDone": "Engellendi"
+    },
+    "menu": {
+      "remove": "Arkadaşlardan çıkar",
+      "block": "Engelle",
+      "notTold": "Bunların hiçbiri karşı tarafa bildirilmez.",
+      "cancel": "Vazgeç"
+    },
+    "guest": {
+      "title": "Birbirinizi motive edin",
+      "message": "Arkadaşlar için ücretsiz bir hesap gerekir. Verilerin olduğu gibi kalır.",
+      "create": "Ücretsiz hesap oluştur"
+    }
   }
 }
