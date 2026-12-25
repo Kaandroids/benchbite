@@ -47,6 +47,28 @@ export async function pickPhotos(source: PhotoSource, limit: number): Promise<st
 }
 
 /**
+ * Takes a photo with the camera or chooses one from the library, cropped square as the app shows
+ * the photos of exercises and profiles. Resolves to its local URI, or null when cancelled or the
+ * camera is not allowed.
+ */
+export async function pickSquarePhoto(source: PhotoSource): Promise<string | null> {
+  const options = {
+    mediaTypes: ['images' as const],
+    allowsEditing: true,
+    aspect: [1, 1] as [1, 1],
+  };
+  if (source === 'camera') {
+    const permission = await requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      return null;
+    }
+  }
+  const result =
+    source === 'camera' ? await launchCameraAsync(options) : await launchImageLibraryAsync(options);
+  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+}
+
+/**
  * A local photo as a JPEG at most `PHOTO_SIDE` on its longest side, as base64. The scaled copy is
  * deleted once it is read.
  */

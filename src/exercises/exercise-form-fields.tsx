@@ -16,12 +16,13 @@ import { FieldLabel, useFieldStyle } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import type { Database } from '@/lib/database.types';
+import { pickSquarePhoto } from '@/lib/photos';
 import { reportError } from '@/lib/reporting';
 import { useTheme } from '@/theme';
 
 import { LOG_KINDS, type CustomExerciseForm, type KindLock, type LogKind } from './custom';
 import { MUSCLE_GROUPS } from './library';
-import { isUserPhoto, pickPhoto, usePictureUrls } from './photos';
+import { isUserPhoto, usePictureUrls } from './photos';
 
 type Muscle = Database['public']['Enums']['muscle'];
 type Equipment = Database['public']['Enums']['equipment'];
@@ -237,7 +238,7 @@ export function PhotosField({
 
   const choose = (index: 0 | 1) => {
     const take = (source: 'camera' | 'library') => () =>
-      void pickPhoto(source).then(
+      void pickSquarePhoto(source).then(
         (uri) => uri && onChange(index, uri),
         (error: unknown) => reportError('Could not pick a photo', error),
       );

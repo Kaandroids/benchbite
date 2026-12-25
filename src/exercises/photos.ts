@@ -5,11 +5,6 @@ import { fromBase64 } from '@shared/base64_bytes';
 import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import {
-  launchCameraAsync,
-  launchImageLibraryAsync,
-  requestCameraPermissionsAsync,
-} from 'expo-image-picker';
 
 import { EXERCISE_PHOTOS_BUCKET } from '@shared/exercise_photos';
 
@@ -25,27 +20,6 @@ const SIGNED_SECONDS = 3600;
 /** Whether a picture is a user's photo, in the user's folder, rather than one of the library. */
 export function isUserPhoto(path: string): boolean {
   return /^[0-9a-f-]{36}\//.test(path);
-}
-
-/**
- * Takes a photo with the camera or chooses one from the library, square as the app shows them.
- * Resolves to its local URI, or null when cancelled or not allowed.
- */
-export async function pickPhoto(source: 'camera' | 'library'): Promise<string | null> {
-  const options = {
-    mediaTypes: ['images' as const],
-    allowsEditing: true,
-    aspect: [1, 1] as [1, 1],
-  };
-  if (source === 'camera') {
-    const permission = await requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      return null;
-    }
-  }
-  const result =
-    source === 'camera' ? await launchCameraAsync(options) : await launchImageLibraryAsync(options);
-  return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
 /**
