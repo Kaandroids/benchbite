@@ -113,14 +113,27 @@ grant execute on function public.username_available(text) to authenticated;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('profile-photos', 'profile-photos', false, 1048576, array['image/jpeg']);
 
+-- At most 3 photos in a folder: the one the profile names, the new one uploaded
+-- before the old is removed, and room for one a failed removal left behind. So no one fills the
+-- bucket by calling Storage directly.
 create function public.can_upload_profile_photo()
 returns boolean
-language sql
-stable
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  select exists (select 1 from auth.users u where u.id = (select auth.uid()));
+declare
+  caller_id uuid := auth.uid();
+begin
+  if not exists (select 1 from auth.users u where u.id = caller_id) then
+    return false;
+  end if;
+  perform public.lock_user_limits(caller_id);
+  return (
+    select count(*) from storage.objects o
+    where o.bucket_id = 'profile-photos' and o.name like caller_id::text || '/%'
+  ) < 3;
+end;
 $$;
 
 revoke execute on function public.can_upload_profile_photo() from public, anon;

@@ -39,7 +39,9 @@ of it.
   most 1 MB, as the photos of exercises ([ADR 0027](0027-private-exercise-photos.md)):
   each user reads, uploads and removes only their own folder, and the app shows them through
   signed URLs. A photo sits directly in the folder, where deleting the user finds it, and a token
-  that outlives its user uploads none. A new photo gets a new path; the old file is removed once the profile names the new
+  that outlives its user uploads none. A folder holds at most 3 photos: the one the profile names, a
+  new one uploaded before the old is removed, and room for one a failed removal left behind, so no
+  one fills the bucket by calling Storage directly. A new photo gets a new path; the old file is removed once the profile names the new
   one, and a file left behind by a failure is removed with the account.
 - **Until friends exist, each user reads only their own profile and photos.** Who else may read
   them, friends and users with a pending request, comes with friendship in #821.
