@@ -2084,7 +2084,42 @@
     "nameHint": "Öffnet den Namen zum Ändern",
     "nameMessage": "So begrüßt dich Benchbite. Lass das Feld leer, um ohne Namen begrüßt zu werden.",
     "save": "Speichern",
-    "notSaved": "Der Name konnte nicht gespeichert werden. Versuch es noch einmal."
+    "notSaved": "Der Name konnte nicht gespeichert werden. Versuch es noch einmal.",
+    "edit": {
+      "title": "Profil bearbeiten",
+      "whoSees": "Dein Foto, deinen Namen, Benutzernamen und Text über dich sehen Freunde und Menschen, denen du eine Anfrage schickst oder die dir eine schicken. Alles andere teilst du nur, wenn du es auswählst.",
+      "notSaved": "Dein Profil konnte nicht gespeichert werden. Versuch es noch einmal."
+    },
+    "photo": {
+      "title": "Profilfoto",
+      "change": "Foto ändern",
+      "remove": "Foto entfernen"
+    },
+    "username": {
+      "label": "Benutzername",
+      "placeholder": "deinname",
+      "rules": "Buchstaben, Zahlen, _ und . · niemand kann danach suchen",
+      "invalid": "3 bis 20 Buchstaben, Zahlen, _ und ., ohne Punkt am Anfang oder Ende",
+      "checking": "Wird geprüft …",
+      "available": "Verfügbar",
+      "taken": "Schon vergeben. Versuch einen anderen."
+    },
+    "about": {
+      "label": "Über dich",
+      "placeholder": "Wofür du trainierst, in ein, zwei Sätzen",
+      "count": "{{length}} / {{max}}"
+    },
+    "guest": {
+      "title": "Foto, Benutzername und Text über dich",
+      "message": "Für Freunde. Das gibt es mit einem kostenlosen Konto.",
+      "create": "Kostenloses Konto erstellen"
+    },
+    "row": {
+      "edit": "Profil bearbeiten",
+      "withUsername": "@{{username}} · Profil bearbeiten",
+      "noName": "Dein Profil",
+      "hint": "Öffnet dein Profil zum Ändern"
+    }
   },
   "progress": {
     "range": {
