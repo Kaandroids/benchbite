@@ -436,6 +436,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      blocks: {
+        Row: {
+          blocked_id: string;
+          created_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          created_at?: string;
+          user_id: string;
+        };
+        Update: {
+          blocked_id?: string;
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       body_measurements: {
         Row: {
           assistant_client_id: string | null;
@@ -1326,6 +1345,82 @@ export type Database = {
           saturated_fat_g?: number | null;
           source?: Database['public']['Enums']['food_source'];
           sugar_g?: number | null;
+        };
+        Relationships: [];
+      };
+      friend_code_tries: {
+        Row: {
+          id: number;
+          tried_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          tried_at?: string;
+          user_id: string;
+        };
+        Update: {
+          id?: never;
+          tried_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      friend_codes: {
+        Row: {
+          code: string;
+          created_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          user_id: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      friend_requests: {
+        Row: {
+          created_at: string;
+          friend_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          friend_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          friend_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      friendships: {
+        Row: {
+          created_at: string;
+          friend_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          friend_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          friend_id?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -2674,6 +2769,7 @@ export type Database = {
       };
     };
     Functions: {
+      accept_friend_request: { Args: { requester: string }; Returns: boolean };
       accept_terms: { Args: { terms_version: string }; Returns: undefined };
       account_deletion_tries_since: {
         Args: { p_kind: string; p_since: string; p_user: string };
@@ -2868,6 +2964,7 @@ export type Database = {
       assert_device_today: { Args: { today: string }; Returns: undefined };
       assistant_client_name: { Args: { client_id: string }; Returns: string };
       assistant_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
+      block_user: { Args: { blocked: string }; Returns: undefined };
       body_fat_days: {
         Args: { from_day: string; to_day: string };
         Returns: {
@@ -2952,8 +3049,10 @@ export type Database = {
         Args: { custom_food_id: number; food_id: string; recipe_id: number };
         Returns: boolean;
       };
+      can_see_profile: { Args: { owner: string }; Returns: boolean };
       can_upload_exercise_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
       can_upload_profile_photo: { Args: Record<PropertyKey, never>; Returns: boolean };
+      cancel_friend_request: { Args: { friend: string }; Returns: undefined };
       card_alternative: { Args: { alternative: Json }; Returns: Json };
       change_workout: {
         Args: { change: Json; today: string; workout_id: number };
@@ -3142,6 +3241,7 @@ export type Database = {
         };
         Returns: Database['public']['Enums']['coach_proposal_status'];
       };
+      decline_friend_request: { Args: { requester: string }; Returns: undefined };
       delete_workout: { Args: { today: string; workout_id: number }; Returns: undefined };
       delete_workout_alternative: { Args: { alternative_id: number }; Returns: undefined };
       dev_set_plan: {
@@ -3157,6 +3257,7 @@ export type Database = {
       edit_workout_log: { Args: { log: Json; log_id: number }; Returns: undefined };
       edited_workout_exercises: { Args: { edit: Json; workout: Json }; Returns: Json };
       end_ai_consent: { Args: { user_id: string }; Returns: undefined };
+      end_friendship: { Args: { a: string; b: string }; Returns: undefined };
       end_health_app_consent: { Args: { user_id: string }; Returns: undefined };
       end_store_plan: { Args: { user_id: string }; Returns: boolean };
       exercise_bests: {
@@ -3258,6 +3359,9 @@ export type Database = {
           times: number;
         }[];
       };
+      friend_card: { Args: { person: string; since: string }; Returns: Json };
+      friends_caller: { Args: Record<PropertyKey, never>; Returns: string };
+      friends_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       give_health_app_consent: {
         Args: { consent_version: string; store: string };
         Returns: undefined;
@@ -3353,6 +3457,7 @@ export type Database = {
         Args: { items: Json; user_id: string; workout_id: number };
         Returns: undefined;
       };
+      is_blocked_between: { Args: { a: string; b: string }; Returns: boolean };
       is_coach_food_ref: { Args: { ref: Json }; Returns: boolean };
       is_guest: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_held_workout: { Args: { workout_id: number }; Returns: boolean };
@@ -3545,6 +3650,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      make_friends: { Args: { a: string; b: string }; Returns: undefined };
       max_heart_rate: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3598,6 +3704,7 @@ export type Database = {
           health_given_at: string;
         }[];
       };
+      my_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
       my_health_app_consent: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_latest_weight_kg: { Args: Record<PropertyKey, never>; Returns: number };
       my_nutrition_targets: {
@@ -3633,6 +3740,7 @@ export type Database = {
         Args: { p_code_hash: string; p_email: string; p_user: string };
         Returns: string;
       };
+      new_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
       nutrition_targets_basis: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3835,6 +3943,7 @@ export type Database = {
         Returns: boolean;
       };
       refresh_day_nutrition_targets: { Args: { from_day: string }; Returns: undefined };
+      remove_friend: { Args: { friend: string }; Returns: undefined };
       remove_old_account_deletions: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_auth_email_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_coach_chats: { Args: { p_limit?: number }; Returns: number };
@@ -3846,10 +3955,12 @@ export type Database = {
         Args: { alternative_id: number; name: string };
         Returns: undefined;
       };
+      renew_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
       reorder_workout_alternatives: {
         Args: { alternative_ids: number[]; workout_id: number };
         Returns: undefined;
       };
+      replace_friend_code: { Args: { caller_id: string }; Returns: string };
       request_coach_media_expiry: { Args: Record<PropertyKey, never>; Returns: number };
       request_coach_media_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_data_exports_purge: { Args: Record<PropertyKey, never>; Returns: number };
@@ -3910,6 +4021,7 @@ export type Database = {
           recipe_id: number;
         }[];
       };
+      send_friend_request: { Args: { code: string }; Returns: string };
       set_suits: {
         Args: {
           meters: number;
@@ -4086,6 +4198,7 @@ export type Database = {
           workout_id: number;
         }[];
       };
+      unblock_user: { Args: { blocked: string }; Returns: undefined };
       undo_coach_change: {
         Args: {
           after: Json;
