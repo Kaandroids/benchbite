@@ -184,13 +184,17 @@ function PhotoBadge() {
 
 const HINTS: Record<
   UsernameCheck,
-  { key: 'rules' | 'invalid' | 'checking' | 'available' | 'taken'; color: keyof ColorTokens }
+  {
+    key: 'rules' | 'invalid' | 'checking' | 'available' | 'taken' | 'unchecked';
+    color: keyof ColorTokens;
+  }
 > = {
   none: { key: 'rules', color: 'textMuted' },
   invalid: { key: 'invalid', color: 'danger' },
   checking: { key: 'checking', color: 'textMuted' },
   available: { key: 'available', color: 'success' },
   taken: { key: 'taken', color: 'danger' },
+  unchecked: { key: 'unchecked', color: 'textMuted' },
 };
 
 type UsernameFieldProps = {

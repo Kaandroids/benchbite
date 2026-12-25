@@ -2100,7 +2100,8 @@
       "invalid": "3 bis 20 Buchstaben, Zahlen, _ und ., ohne Punkt am Anfang oder Ende",
       "checking": "Wird geprüft …",
       "available": "Verfügbar",
-      "taken": "Schon vergeben. Versuch einen anderen."
+      "taken": "Schon vergeben. Versuch einen anderen.",
+      "unchecked": "Konnte gerade nicht geprüft werden. Beim Speichern wird es noch einmal geprüft."
     },
     "about": {
       "label": "Über dich",

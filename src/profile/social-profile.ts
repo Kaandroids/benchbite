@@ -74,7 +74,11 @@ export function useSocialProfile() {
   });
 }
 
-export type UsernameCheck = 'none' | 'invalid' | 'checking' | 'available' | 'taken';
+/**
+ * Whether a username can be saved. `unchecked` when the check failed, as offline: saving still
+ * goes ahead, and the unique index refuses a username that is taken.
+ */
+export type UsernameCheck = 'none' | 'invalid' | 'checking' | 'available' | 'taken' | 'unchecked';
 
 /**
  * Whether a typed username can be saved: checked once typing pauses. The user's own username, as
@@ -112,6 +116,9 @@ export function useUsernameCheck(username: string | null, saved: string | null):
   }
   if (!needsCheck) {
     return 'available';
+  }
+  if (settled === username && check.isError) {
+    return 'unchecked';
   }
   if (settled !== username || check.data === undefined) {
     return 'checking';

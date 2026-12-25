@@ -2100,7 +2100,8 @@
       "invalid": "3 to 20 letters, numbers, _ and ., with no dot at the start or end",
       "checking": "Checking…",
       "available": "Available",
-      "taken": "Taken. Try another."
+      "taken": "Taken. Try another.",
+      "unchecked": "Couldn’t check it now. It’s checked again as you save."
     },
     "about": {
       "label": "About you",

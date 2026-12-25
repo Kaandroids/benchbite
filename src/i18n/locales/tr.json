@@ -2100,7 +2100,8 @@
       "invalid": "3 ila 20 harf, rakam, _ ve .; başta ve sonda nokta olmadan",
       "checking": "Kontrol ediliyor…",
       "available": "Kullanılabilir",
-      "taken": "Bu ad alınmış. Başka bir tane dene."
+      "taken": "Bu ad alınmış. Başka bir tane dene.",
+      "unchecked": "Şu an kontrol edilemedi. Kaydederken yeniden kontrol edilir."
     },
     "about": {
       "label": "Hakkında",

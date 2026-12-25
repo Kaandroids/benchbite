@@ -1,19 +1,20 @@
 import { preparePhoto } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session-provider';
-import { act, renderHook } from '@/test/render';
+import { act, renderHook, waitFor } from '@/test/render';
 
 import {
   aboutOf,
   isValidUsername,
   useSaveProfile,
+  useUsernameCheck,
   UsernameTakenError,
   usernameOf,
   type SocialProfile,
 } from './social-profile';
 
 jest.mock('@/lib/supabase', () => ({
-  supabase: { from: jest.fn(), storage: { from: jest.fn() } },
+  supabase: { from: jest.fn(), rpc: jest.fn(), storage: { from: jest.fn() } },
 }));
 jest.mock('@/lib/photos', () => ({ preparePhoto: jest.fn() }));
 jest.mock('@/lib/reporting', () => ({ reportError: jest.fn() }));
@@ -149,5 +150,27 @@ describe('useSaveProfile', () => {
     await act(() => result.current.mutateAsync({ name: 'Kaan' }));
     expect(upsert).not.toHaveBeenCalled();
     expect(eq).toHaveBeenCalledWith('user_id', USER);
+  });
+});
+
+describe('useUsernameCheck', () => {
+  it('says whether a typed username is free', async () => {
+    jest.mocked(supabase.rpc).mockResolvedValue({ data: false, error: null } as never);
+    const { result } = await renderHook(() => useUsernameCheck('elif', 'kaan'));
+    await waitFor(() => expect(result.current).toBe('taken'));
+    expect(supabase.rpc).toHaveBeenCalledWith('username_available', { username: 'elif' });
+  });
+
+  it('needs no check for the username saved', async () => {
+    const { result } = await renderHook(() => useUsernameCheck('kaan', 'kaan'));
+    expect(result.current).toBe('available');
+  });
+
+  it('lets saving go ahead when the check fails', async () => {
+    jest
+      .mocked(supabase.rpc)
+      .mockResolvedValue({ data: null, error: { message: 'offline' } } as never);
+    const { result } = await renderHook(() => useUsernameCheck('elif', 'kaan'));
+    await waitFor(() => expect(result.current).toBe('unchecked'));
   });
 });
