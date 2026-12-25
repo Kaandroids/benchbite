@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { afterSheetCloses, Sheet, SheetTitle } from '@/components/ui/sheet';
+import { pickAfterSheet } from '@/components/photo-sheet';
+import { Sheet, SheetTitle } from '@/components/ui/sheet';
 import { TextLink } from '@/components/ui/text-link';
 import { pickSquarePhoto, type PhotoSource } from '@/lib/photos';
-import { reportError } from '@/lib/reporting';
 import { useTheme } from '@/theme';
 
 type PhotoMenuProps = {
@@ -22,21 +22,16 @@ export function PhotoMenu({ canRemove, onPick, onRemove, onClose }: PhotoMenuPro
   const { t } = useTranslation();
   const { spacing } = useTheme();
 
-  const pick = (source: PhotoSource) => {
-    onClose();
-    // The camera and the library are screens of their own, which iOS shows only once the sheet
-    // has closed.
-    afterSheetCloses(() => {
-      pickSquarePhoto(source)
-        .then((uri) => {
-          if (uri) {
-            onPick(uri);
-          }
-        })
-        // A picker that fails to open leaves the photo as it was.
-        .catch((error: unknown) => reportError('Could not pick a profile photo', error));
-    });
-  };
+  const pick = (source: PhotoSource) =>
+    pickAfterSheet(
+      onClose,
+      () => pickSquarePhoto(source),
+      (uri) => {
+        if (uri) {
+          onPick(uri);
+        }
+      },
+    );
 
   return (
     <Sheet onClose={onClose}>

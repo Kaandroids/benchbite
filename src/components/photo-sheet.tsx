@@ -19,26 +19,39 @@ type PhotoSheetProps = {
   onClose: () => void;
 };
 
+/**
+ * Closes a sheet, then opens the camera or the library with `pick` and hands its result to
+ * `onPicked`. They are screens of their own, which iOS shows only once the sheet has closed.
+ */
+export function pickAfterSheet<Picked>(
+  onClose: () => void,
+  pick: () => Promise<Picked>,
+  onPicked: (picked: Picked) => void,
+) {
+  onClose();
+  afterSheetCloses(() => {
+    pick()
+      .then(onPicked)
+      // A picker that fails to open leaves the screen as it was.
+      .catch((error: unknown) => reportError('Could not pick photos', error));
+  });
+}
+
 /** Takes a photo with the camera, or chooses up to `limit` from the library. */
 export function PhotoSheet({ title, hint, limit, onPick, onClose }: PhotoSheetProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
 
-  const pick = (source: PhotoSource) => {
-    onClose();
-    // The camera and the library are screens of their own, which iOS shows only once the sheet
-    // has closed.
-    afterSheetCloses(() => {
-      pickPhotos(source, limit)
-        .then((photos) => {
-          if (photos.length > 0) {
-            onPick(photos);
-          }
-        })
-        // A picker that fails to open leaves the screen as it was.
-        .catch((error: unknown) => reportError('Could not pick photos', error));
-    });
-  };
+  const pick = (source: PhotoSource) =>
+    pickAfterSheet(
+      onClose,
+      () => pickPhotos(source, limit),
+      (photos) => {
+        if (photos.length > 0) {
+          onPick(photos);
+        }
+      },
+    );
 
   return (
     <Sheet onClose={onClose}>
