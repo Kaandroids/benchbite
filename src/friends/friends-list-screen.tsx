@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { allLoaded, LoadState } from '@/components/load-state';
-import { Caption } from '@/components/ui/caption';
 import { Card } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
+import { Section } from '@/components/ui/section';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { Toast } from '@/components/ui/toast';
@@ -15,7 +15,7 @@ import { useTheme } from '@/theme';
 
 import { FriendMenu } from './friend-menu';
 import { FriendRow } from './friend-row';
-import { useFriendAction, useFriendsOverview, type FriendCard } from './friends';
+import { friendName, useFriendAction, useFriendsOverview, type FriendCard } from './friends';
 import { GuestFriends } from './guest-friends';
 
 type FriendsListScreenProps = {
@@ -37,6 +37,7 @@ export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsLis
   const [menu, setMenu] = useState<FriendCard | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const title = t('friends.list.title');
+  const failed = () => setToast(t('common.saveFailed'));
 
   if (!isAccount) {
     return (
@@ -93,7 +94,7 @@ export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsLis
                         <TextLink
                           label={t('friends.list.cancel')}
                           tone="muted"
-                          onPress={() => cancel.mutate(card.userId)}
+                          onPress={() => cancel.mutate(card.userId, { onError: failed })}
                         />
                       }
                     />
@@ -114,7 +115,7 @@ export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsLis
                         <TextLink
                           label={t('friends.list.unblock')}
                           tone="muted"
-                          onPress={() => unblock.mutate(card.userId)}
+                          onPress={() => unblock.mutate(card.userId, { onError: failed })}
                         />
                       }
                     />
@@ -127,27 +128,23 @@ export function FriendsListScreen({ onBack, onAdd, onCreateAccount }: FriendsLis
       </Screen>
       {menu ? (
         <FriendMenu
-          name={menu.name ?? (menu.username ? `@${menu.username}` : '')}
+          name={friendName(menu)}
           onRemove={() =>
-            remove.mutate(menu.userId, { onSuccess: () => setToast(t('friends.list.removed')) })
+            remove.mutate(menu.userId, {
+              onSuccess: () => setToast(t('friends.list.removed')),
+              onError: failed,
+            })
           }
           onBlock={() =>
-            block.mutate(menu.userId, { onSuccess: () => setToast(t('friends.list.blockedDone')) })
+            block.mutate(menu.userId, {
+              onSuccess: () => setToast(t('friends.list.blockedDone')),
+              onError: failed,
+            })
           }
           onClose={() => setMenu(null)}
         />
       ) : null}
       {toast ? <Toast message={toast} onHide={() => setToast(null)} /> : null}
     </>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Caption accessibilityRole="header">{title}</Caption>
-      {children}
-    </View>
   );
 }

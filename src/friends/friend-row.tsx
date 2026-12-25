@@ -6,6 +6,8 @@ import { ProfileAvatar } from '@/profile/profile-avatar';
 import { useProfilePhotoUrl } from '@/profile/social-profile';
 import { useTheme } from '@/theme';
 
+import { friendName } from './friends';
+
 type FriendRowProps = {
   name: string | null;
   username?: string | null;
@@ -32,7 +34,7 @@ export function FriendRow({
 }: FriendRowProps) {
   const { spacing } = useTheme();
   const photoUrl = useProfilePhotoUrl(photoPath ?? null);
-  const title = name ?? (username ? `@${username}` : '—');
+  const title = friendName({ name, username });
   const line = [username && name ? `@${username}` : null, detail].filter(Boolean).join(' · ');
   const body = (
     <>

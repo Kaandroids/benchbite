@@ -1,8 +1,10 @@
+import { isExpected } from '@/lib/reporting';
 import { supabase } from '@/lib/supabase';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
 import {
   friendLink,
+  friendName,
   useFriendAction,
   useFriendCode,
   UsernameNeededError,
@@ -18,6 +20,16 @@ beforeEach(() => jest.clearAllMocks());
 
 it('links to a code on the website', () => {
   expect(friendLink('7Q4F-K2MX')).toBe('https://www.benchbite.com/add/7Q4F-K2MX');
+});
+
+it('names a user by name, else username', () => {
+  expect(friendName({ name: 'Anna', username: 'anna' })).toBe('Anna');
+  expect(friendName({ name: null, username: 'anna' })).toBe('@anna');
+  expect(friendName({ name: null })).toBe('—');
+});
+
+it('does not report a missing username as a failure', () => {
+  expect(isExpected(new UsernameNeededError())).toBe(true);
 });
 
 it('says the user needs a username before a code', async () => {
@@ -40,6 +52,16 @@ it.each([
   });
   expect(rpc).toHaveBeenCalledWith('send_friend_request', { code: '7q4f k2mx' });
   expect(sent).toBe(expected);
+});
+
+it('says when a request was gone before it was accepted', async () => {
+  rpc.mockResolvedValue({ data: false, error: null } as never);
+  const { result } = await renderHook(() => useFriendAction('accept'));
+  let added: boolean | undefined;
+  await act(async () => {
+    added = await result.current.mutateAsync('user-b');
+  });
+  expect(added).toBe(false);
 });
 
 it('accepts a request and reads the lists again', async () => {

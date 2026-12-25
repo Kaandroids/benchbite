@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useState } from 'react';
 
+import { CODE_KEY as FRIEND_CODE_KEY } from '@/friends/friends';
 import { preparePhoto } from '@/lib/photos';
 import { reportError } from '@/lib/reporting';
 import { supabase } from '@/lib/supabase';
@@ -211,6 +212,10 @@ export function useSaveProfile(saved: { name: string | null; social: SocialProfi
     onSuccess: ({ name, social }) => {
       queryClient.setQueryData(DISPLAY_NAME_KEY, name);
       queryClient.setQueryData(QUERY_KEY, social);
+      // A username saved lets the user have a friend code, which Add friends may wait for.
+      if (social.username) {
+        void queryClient.invalidateQueries({ queryKey: FRIEND_CODE_KEY });
+      }
     },
   });
 }

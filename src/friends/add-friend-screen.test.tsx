@@ -105,9 +105,42 @@ it('accepts and declines requests, and leads to those sent', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
   expect(act).toHaveBeenCalledWith('a', expect.anything());
   await fireEvent.press(screen.getByRole('button', { name: 'Decline' }));
-  expect(act).toHaveBeenCalledWith('a');
+  expect(act).toHaveBeenCalledWith('a', expect.anything());
   await fireEvent.press(screen.getByRole('button', { name: 'Sent requests · 1' }));
   expect(props.onOpenFriends).toHaveBeenCalled();
+});
+
+it('says nothing when a request was gone before it was accepted', async () => {
+  mock();
+  act.mockImplementation((_id: string, options?: { onSuccess?: (added: boolean) => void }) =>
+    options?.onSuccess?.(false),
+  );
+  await render(<AddFriendScreen {...props} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
+  expect(screen.queryByText('Friend added')).toBeNull();
+});
+
+it('says when accepting failed', async () => {
+  mock();
+  act.mockImplementation((_id: string, options?: { onError?: () => void }) => options?.onError?.());
+  await render(<AddFriendScreen {...props} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
+  expect(screen.getByText('That couldn’t be saved. Try again.')).toBeTruthy();
+});
+
+it('asks for a username when a code is sent without one', async () => {
+  mock();
+  jest.mocked(useSendFriendRequest).mockReturnValue({
+    mutate: send,
+    reset: jest.fn(),
+    data: undefined,
+    error: new UsernameNeededError(),
+    isPending: false,
+    isError: true,
+  } as never);
+  await render(<AddFriendScreen {...props} />);
+  expect(screen.getAllByText('Choose a username first').length).toBeGreaterThan(0);
+  expect(screen.queryByText('Couldn’t send the request. Try again.')).toBeNull();
 });
 
 it('asks a guest for an account', async () => {

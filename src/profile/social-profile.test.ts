@@ -145,6 +145,19 @@ describe('useSaveProfile', () => {
     expect(remove).not.toHaveBeenCalledWith([`${USER}/old.jpg`]);
   });
 
+  it('asks for the friend code again once a username is saved', async () => {
+    const queryClient = createTestQueryClient();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useSaveProfile(saved), { queryClient });
+    await act(() =>
+      result.current.mutateAsync({
+        name: 'Kaan',
+        social: { username: 'kaan', about: null, photo: { kind: 'keep' } },
+      }),
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'code'] });
+  });
+
   it('saves only the name of a guest', async () => {
     const { result } = await renderHook(() => useSaveProfile(saved));
     await act(() => result.current.mutateAsync({ name: 'Kaan K' }));

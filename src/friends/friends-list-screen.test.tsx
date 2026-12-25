@@ -44,9 +44,9 @@ it('lists friends, requests sent and blocked users', async () => {
   await render(<FriendsListScreen {...props} />);
   expect(screen.getByText('Ben')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-  expect(actions.cancel).toHaveBeenCalledWith('c');
+  expect(actions.cancel).toHaveBeenCalledWith('c', expect.anything());
   await fireEvent.press(screen.getByRole('button', { name: 'Unblock' }));
-  expect(actions.unblock).toHaveBeenCalledWith('d');
+  expect(actions.unblock).toHaveBeenCalledWith('d', expect.anything());
 });
 
 it('removes or blocks a friend from their menu', async () => {
@@ -54,6 +54,16 @@ it('removes or blocks a friend from their menu', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Ben, @ben' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Block' }));
   expect(actions.block).toHaveBeenCalledWith('b', expect.anything());
+});
+
+it('says when blocking failed', async () => {
+  await render(<FriendsListScreen {...props} />);
+  actions.block?.mockImplementation((_id: string, options?: { onError?: () => void }) =>
+    options?.onError?.(),
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Ben, @ben' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Block' }));
+  expect(screen.getByText('That couldn’t be saved. Try again.')).toBeTruthy();
 });
 
 it('adds a friend from the top bar', async () => {

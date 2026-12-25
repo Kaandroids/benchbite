@@ -2,13 +2,13 @@
 // functions of 20261226120000_friends.sql, which check the caller and refuse a guest.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { isDbError } from '@/lib/errors';
+import { FRIEND_LINK_URL } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { useIsAccount } from '@/providers/session-provider';
 
-/** Where a friend's link opens, the code at its end (#974). */
-export const FRIEND_LINK = 'https://www.benchbite.com/add/';
-
-const CODE_KEY = ['friends', 'code'];
+/** The query key of the user's code, which saving a username makes ask again. */
+export const CODE_KEY = ['friends', 'code'];
 const OVERVIEW_KEY = ['friends', 'overview'];
 
 /** A user as the friends' lists show them. */
@@ -33,6 +33,9 @@ export type FriendsOverview = {
 
 /** The user has no username yet, which friends need first (BB073). */
 export class UsernameNeededError extends Error {
+  /** A state the app asks the user to change, not a failure to report. */
+  readonly expected = true;
+
   constructor() {
     super('A username is needed first');
     this.name = 'UsernameNeededError';
@@ -41,7 +44,12 @@ export class UsernameNeededError extends Error {
 
 /** The link that opens a code, to share. */
 export function friendLink(code: string): string {
-  return FRIEND_LINK + code;
+  return FRIEND_LINK_URL + code;
+}
+
+/** The name to show for a user: their name, else their username, else a dash. */
+export function friendName(card: { name: string | null; username?: string | null }): string {
+  return card.name ?? (card.username ? `@${card.username}` : '—');
 }
 
 /** The user's code, made the first time; fails with UsernameNeededError before a username. */
@@ -52,7 +60,7 @@ export function useFriendCode() {
     queryFn: async (): Promise<string> => {
       const { data, error } = await supabase.rpc('my_friend_code');
       if (error) {
-        throw error.code === 'BB073' ? new UsernameNeededError() : error;
+        throw isDbError(error, 'usernameNeeded') ? new UsernameNeededError() : error;
       }
       return data;
     },
@@ -109,9 +117,9 @@ export function useSendFriendRequest() {
     mutationFn: async (code: string): Promise<SendResult> => {
       const { data, error } = await supabase.rpc('send_friend_request', { code });
       if (error) {
-        if (error.code === 'BB074') return 'own';
-        if (error.code === 'BB075') return 'tooMany';
-        throw error.code === 'BB073' ? new UsernameNeededError() : error;
+        if (isDbError(error, 'ownFriendCode')) return 'own';
+        if (isDbError(error, 'tooManyFriendTries')) return 'tooMany';
+        throw isDbError(error, 'usernameNeeded') ? new UsernameNeededError() : error;
       }
       return data as SendResult;
     },
@@ -132,18 +140,22 @@ const CALLS = {
   remove: (id: string) => supabase.rpc('remove_friend', { friend: id }),
   block: (id: string) => supabase.rpc('block_user', { blocked: id }),
   unblock: (id: string) => supabase.rpc('unblock_user', { blocked: id }),
-} satisfies Record<FriendAction, (id: string) => PromiseLike<{ error: unknown }>>;
+} satisfies Record<FriendAction, (id: string) => PromiseLike<{ data: unknown; error: unknown }>>;
 
-/** Accepts, declines or cancels a request, removes a friend, or blocks or unblocks a user. */
+/**
+ * Accepts, declines or cancels a request, removes a friend, or blocks or unblocks a user. Accepting
+ * resolves to false when the request was gone, as cancelled meanwhile.
+ */
 export function useFriendAction(action: FriendAction) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { where: `Could not ${action} a friend` },
-    mutationFn: async (userId: string) => {
-      const { error } = await CALLS[action](userId);
+    mutationFn: async (userId: string): Promise<boolean> => {
+      const { data, error } = await CALLS[action](userId);
       if (error) {
         throw error;
       }
+      return data !== false;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY }),
   });

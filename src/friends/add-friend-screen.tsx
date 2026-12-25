@@ -204,7 +204,11 @@ function AddByCode({ onDone }: { onDone: (message: string) => void }) {
         />
       </View>
       {refused ? <FormError>{t(refused)}</FormError> : null}
-      {send.isError ? <FormError>{t('friends.add.failed')}</FormError> : null}
+      {send.error instanceof UsernameNeededError ? (
+        <FormError>{t('friends.code.usernameTitle')}</FormError>
+      ) : send.isError ? (
+        <FormError>{t('friends.add.failed')}</FormError>
+      ) : null}
     </View>
   );
 }
@@ -222,12 +226,13 @@ function Requests({
   const overview = useFriendsOverview();
   const accept = useFriendAction('accept');
   const decline = useFriendAction('decline');
-  const received = overview.data?.received ?? [];
-  const sent = overview.data?.sent ?? [];
+  const busy = accept.isPending || decline.isPending;
+  const failed = () => onDone(t('common.saveFailed'));
 
   if (overview.data === undefined) {
     return <LoadState queries={[overview]} />;
   }
+  const { received, sent } = overview.data;
   return (
     <View style={{ gap: spacing.sm }}>
       {received.length > 0 ? (
@@ -252,14 +257,21 @@ function Requests({
                         background="surface"
                         bordered
                         label={t('friends.requests.decline')}
-                        onPress={() => decline.mutate(card.userId)}
+                        disabled={busy}
+                        onPress={() => decline.mutate(card.userId, { onError: failed })}
                       />
                       <Button
                         label={t('friends.requests.accept')}
                         size="small"
+                        loading={accept.isPending && accept.variables === card.userId}
+                        disabled={busy}
                         onPress={() =>
                           accept.mutate(card.userId, {
-                            onSuccess: () => onDone(t('friends.requests.accepted')),
+                            // A request gone meanwhile adds no one; the list drops it.
+                            onSuccess: (added) => {
+                              if (added) onDone(t('friends.requests.accepted'));
+                            },
+                            onError: failed,
                           })
                         }
                       />
