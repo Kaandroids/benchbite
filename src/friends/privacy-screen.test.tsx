@@ -118,7 +118,14 @@ it('keeps both of two quick changes made before the consent', async () => {
   await fireEvent(screen.getByRole('switch', { name: 'Records and streak' }), 'valueChange', true);
   await fireEvent(screen.getByRole('switch', { name: 'Targets' }), 'valueChange', true);
   expect(await screen.findByText('Share health data with friends?')).toBeTruthy();
-  expect(mutateAsync).toHaveBeenCalledTimes(2);
+  await fireEvent.press(screen.getByRole('checkbox'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Agree and share' }));
+  await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(5));
+  expect(mutateAsync.mock.calls.slice(2).map(([change]) => change)).toEqual([
+    { kind: 'consent' },
+    { kind: 'default', scope: 'records', shared: true },
+    { kind: 'default', scope: 'targets', shared: true },
+  ]);
 });
 
 it('withdraws the consent after asking', async () => {

@@ -83,31 +83,33 @@ export function ScopeRow({
  */
 export function useSharingChanger(onFailed: () => void) {
   const change = useChangeSharing();
-  const [pending, setPending] = useState<Change | null>(null);
+  // The changes refused for want of the consent, made in order once it is given.
+  const [pending, setPending] = useState<Change[]>([]);
 
   // Each change handles its own outcome: a later change would take the callbacks given to mutate.
   const run = (next: Change) => {
     change.mutateAsync(next).catch((error: unknown) => {
       if (error instanceof ConsentNeededError) {
-        setPending(next);
+        setPending((waiting) => [...waiting, next]);
       } else {
         onFailed();
       }
     });
   };
 
-  const sheet = pending ? (
-    <ConsentSheet
-      onAgree={() => {
-        change.mutateAsync({ kind: 'consent' }).then(() => {
-          setPending(null);
-          run(pending);
-        }, onFailed);
-      }}
-      agreeing={change.isPending}
-      onClose={() => setPending(null)}
-    />
-  ) : null;
+  const sheet =
+    pending.length > 0 ? (
+      <ConsentSheet
+        onAgree={() => {
+          change.mutateAsync({ kind: 'consent' }).then(() => {
+            setPending([]);
+            pending.forEach(run);
+          }, onFailed);
+        }}
+        agreeing={change.isPending}
+        onClose={() => setPending([])}
+      />
+    ) : null;
 
   return { run, sheet };
 }

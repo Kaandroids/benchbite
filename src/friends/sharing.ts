@@ -20,7 +20,9 @@ export const SCOPES: { scope: ShareScope; icon: IconName; under?: ShareScope }[]
   { scope: 'targets', icon: 'target' },
 ];
 
-const SHARING_KEY = ['friends', 'sharing'];
+/** The query key of what the user shares, which ending a friendship changes too. */
+export const SHARING_KEY = ['friends', 'sharing'];
+const CHANGE_KEY = ['friends', 'sharing', 'change'];
 
 export type FriendSharing = {
   userId: string;
@@ -125,10 +127,19 @@ export function useChangeSharing() {
       );
       return { previous };
     },
+    // Changes wait for each other, but each moved its switch as it was made: only the last one to
+    // finish puts things back, or reads what is shared again, so that the ones still waiting keep
+    // their switches. This one counts itself until it has settled.
     onError: (_error, _change, context) => {
-      queryClient.setQueryData(SHARING_KEY, context?.previous);
+      if (queryClient.isMutating({ mutationKey: CHANGE_KEY }) === 1) {
+        queryClient.setQueryData(SHARING_KEY, context?.previous);
+      }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: SHARING_KEY }),
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: CHANGE_KEY }) === 1
+        ? queryClient.invalidateQueries({ queryKey: SHARING_KEY })
+        : undefined,
+    mutationKey: CHANGE_KEY,
     // One change after another, so that a later one never lands before an earlier one.
     scope: { id: 'friends-sharing' },
   });
@@ -153,6 +164,12 @@ export function changed(sharing: MySharing, change: Change): MySharing {
         defaults: change.shared
           ? [...new Set([...sharing.defaults, change.scope])]
           : sharing.defaults.filter((scope) => scope !== change.scope),
+        // Exceptions that now say what the default says are no exceptions, as on the server.
+        friends: sharing.friends.map((friend) => {
+          if (friend.exceptions[change.scope] !== change.shared) return friend;
+          const { [change.scope]: _, ...rest } = friend.exceptions;
+          return { ...friend, exceptions: rest };
+        }),
       };
     case 'exception':
       return forFriend(change.friendId, (friend) => {

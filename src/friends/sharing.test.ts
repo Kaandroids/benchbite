@@ -56,6 +56,37 @@ it('shows a change before the server answers, and drops exceptions the default a
       .friends[1],
   ).toEqual({ userId: 'c', exceptions: { targets: true }, sharesWithMe: [] });
   expect(changed(sharing, { kind: 'reset', friendId: 'b' }).friends[0]?.exceptions).toEqual({});
+  // A default that comes to agree with an exception removes it; one that does not keeps it.
+  expect(
+    changed(sharing, { kind: 'default', scope: 'body', shared: true }).friends[0]?.exceptions,
+  ).toEqual({ workouts: false });
+});
+
+it('keeps the switches of a change still waiting when an earlier one fails', async () => {
+  let answerSecond: (value: unknown) => void = () => undefined;
+  rpc
+    .mockResolvedValueOnce({ data: null, error: { message: 'down' } } as never)
+    .mockImplementationOnce(() => new Promise((resolve) => (answerSecond = resolve)) as never);
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(['friends', 'sharing'], sharing);
+  const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+  const { result } = await renderHook(() => useChangeSharing(), { queryClient });
+  await act(async () => {
+    const first = result.current
+      .mutateAsync({ kind: 'default', scope: 'body', shared: true })
+      .catch(() => undefined);
+    void result.current.mutateAsync({ kind: 'default', scope: 'targets', shared: true });
+    await first;
+  });
+  expect(queryClient.getQueryData<MySharing>(['friends', 'sharing'])?.defaults).toContain(
+    'targets',
+  );
+  expect(invalidate).not.toHaveBeenCalled();
+  await act(async () => {
+    answerSecond({ data: null, error: null });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'sharing'] });
 });
 
 it('puts a switch back when the change fails', async () => {

@@ -7,6 +7,8 @@ import { FRIEND_LINK_URL } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { useIsAccount } from '@/providers/session-provider';
 
+import { SHARING_KEY } from './sharing';
+
 /** The query key of the user's code, which saving a username makes ask again. */
 export const CODE_KEY = ['friends', 'code'];
 const OVERVIEW_KEY = ['friends', 'overview'];
@@ -158,6 +160,10 @@ export function useFriendAction(action: FriendAction) {
       return data !== false;
     },
     // Ending a friendship removes its exceptions too, so what is shared is read again with the lists.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['friends'] }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY }),
+        queryClient.invalidateQueries({ queryKey: SHARING_KEY }),
+      ]),
   });
 }
