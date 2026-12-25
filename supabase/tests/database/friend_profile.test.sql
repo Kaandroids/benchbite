@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(17);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -29,18 +29,28 @@ insert into public.water_days (user_id, day, ml)
 values ('00000000-0000-0000-0000-00000000000b', current_date, 1500);
 insert into public.weight_entries (user_id, weight_kg, measured_on)
 values ('00000000-0000-0000-0000-00000000000b', 82.5, current_date);
-insert into public.streak_days (user_id, day, result) values
-  ('00000000-0000-0000-0000-00000000000b', current_date - 5, 'missed'),
-  ('00000000-0000-0000-0000-00000000000b', current_date - 4, 'done'),
-  ('00000000-0000-0000-0000-00000000000b', current_date - 3, 'frozen'),
-  ('00000000-0000-0000-0000-00000000000b', current_date - 2, 'done'),
-  ('00000000-0000-0000-0000-00000000000b', current_date - 1, 'done');
+-- The streak b's own app worked out today, as streak() keeps it.
+insert into public.user_streaks (user_id, count, count_on)
+values ('00000000-0000-0000-0000-00000000000b', 12, current_date);
+-- What b's targets are calculated from: a profile, a goal and the weight above.
+insert into public.profiles (
+  user_id, sex, birth_year, height_cm, weight_unit, height_unit, activity_level, experience,
+  training_setup, training_days, session_minutes
+) values (
+  '00000000-0000-0000-0000-00000000000b', 'male', 1990, 180, 'kg', 'cm', 'moderate', 'beginner',
+  'gym', '{1,3,5}', 60
+);
+insert into public.goals (user_id, kind) values ('00000000-0000-0000-0000-00000000000b', 'stay_healthy');
 
 create function pg_temp.sign_in(user_id uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
     set_config('request.jwt.claims', json_build_object(
       'sub', user_id, 'role', 'authenticated', 'is_anonymous', false
     )::text, true);
+$$;
+-- b's calculated calories, as their own app reads them.
+create function pg_temp.calculated_calories() returns int language sql security definer as $$
+  select (public.calculated_nutrition_targets_of('00000000-0000-0000-0000-00000000000b')).calories;
 $$;
 grant execute on all functions in schema pg_temp to public;
 
@@ -71,7 +81,7 @@ select is(
 );
 select is((select p -> 'week' -> 0 ->> 'name' from seen), 'Pull', 'This week''s workouts');
 select is((select (p -> 'week' -> 0 ->> 'minutes')::int from seen), 50, 'with their minutes');
-select is((select (p ->> 'streak')::int from seen), 4, 'The streak counts back to the last miss');
+select is((select (p ->> 'streak')::int from seen), 12, 'The streak is the one the friend''s app worked out');
 select is(
   (select p -> 'today' -> 'meals' -> 0 ->> 'entries' from seen), '1', 'Today''s meals'
 );
@@ -82,6 +92,52 @@ select is(
 select is((select (p -> 'today' ->> 'waterMl')::int from seen), 1500, 'and the water');
 select is(
   (select p -> 'weight' from seen), 'null'::jsonb, 'Weight stays hidden while not shared'
+);
+
+-- An old streak says nothing of today.
+reset role;
+update public.user_streaks set count_on = current_date - 5
+where user_id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  public.friend_profile('00000000-0000-0000-0000-00000000000b', current_date) -> 'streak',
+  'null'::jsonb,
+  'A streak worked out days ago is not shown'
+);
+
+-- Targets, once shared: calculated ones, own ones in use, and a day's kept ones.
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
+select public.set_share_default('targets', true);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (public.friend_profile('00000000-0000-0000-0000-00000000000b', current_date) -> 'targets'
+    ->> 'calories')::int,
+  pg_temp.calculated_calories(),
+  'Calculated targets show before any meal is logged'
+);
+reset role;
+insert into public.own_nutrition_targets (user_id, calories, protein_g, carbs_g, fat_g)
+values ('00000000-0000-0000-0000-00000000000b', 2400, 160, 250, 70);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (public.friend_profile('00000000-0000-0000-0000-00000000000b', current_date) -> 'targets'
+    ->> 'calories')::int,
+  2400,
+  'and the friend''s own targets once they use them'
+);
+reset role;
+insert into public.day_nutrition_targets (user_id, day, calories, protein_g, carbs_g, fat_g)
+values ('00000000-0000-0000-0000-00000000000b', current_date, 2100, 150, 220, 60);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (public.friend_profile('00000000-0000-0000-0000-00000000000b', current_date) -> 'targets'
+    ->> 'calories')::int,
+  2100,
+  'and the day''s kept targets over both'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.nutrition_targets_of(uuid)', 'execute'),
+  'Clients cannot read anyone''s targets directly'
 );
 
 -- A stranger sees nothing.
