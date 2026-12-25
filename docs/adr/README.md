@@ -252,3 +252,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0234](0234-cite-the-healthy-weight-and-water-and-note-the-estimates.md)   | Cite the healthy weight and water, and note the estimates                               | Accepted                                             |
 | [0235](0235-ask-for-new-health-reads-by-cards-on-android-only.md)          | Ask for new health reads by cards on Android only                                       | Accepted                                             |
 | [0236](0236-keep-the-profile-friends-see-apart-from-the-health-profile.md) | Keep the profile friends see apart from the health profile                              | Accepted                                             |
+| [0237](0237-add-friends-by-code-or-link-only.md)                           | Add friends by code or link only                                                        | Accepted                                             |
