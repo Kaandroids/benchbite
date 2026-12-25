@@ -2065,6 +2065,34 @@ export type Database = {
           },
         ];
       };
+      social_profiles: {
+        Row: {
+          about: string | null;
+          created_at: string;
+          photo_path: string | null;
+          updated_at: string;
+          user_id: string;
+          username: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          about?: string | null;
+          created_at?: string;
+          photo_path?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          username?: string | null;
+        };
+        Update: {
+          about?: string | null;
+          created_at?: string;
+          photo_path?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          username?: string | null;
+        };
+        Relationships: [];
+      };
       step_days: {
         Row: {
           day: string;
@@ -4089,6 +4117,7 @@ export type Database = {
         Args: { alternative_id: number; today: string };
         Returns: undefined;
       };
+      username_available: { Args: { username: string }; Returns: boolean };
       version_number: { Args: { version: string }; Returns: number[] };
       week_of: { Args: { at: string; period: unknown }; Returns: unknown };
       week_room: {
