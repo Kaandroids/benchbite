@@ -191,4 +191,21 @@ describe('useUsernameCheck', () => {
     const { result } = await renderHook(() => useUsernameCheck('elif', 'kaan'));
     await waitFor(() => expect(result.current).toBe('unchecked'));
   });
+
+  it('keeps a username known to be taken when a later check fails', async () => {
+    jest
+      .mocked(supabase.rpc)
+      .mockResolvedValueOnce({ data: false, error: null } as never)
+      .mockResolvedValue({ data: null, error: { message: 'offline' } } as never);
+    const queryClient = createTestQueryClient();
+    const { result } = await renderHook(() => useUsernameCheck('elif', 'kaan'), { queryClient });
+    await waitFor(() => expect(result.current).toBe('taken'));
+    await act(() => queryClient.refetchQueries({ queryKey: ['profile', 'username-available'] }));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['profile', 'username-available', 'elif'])?.status).toBe(
+        'error',
+      ),
+    );
+    expect(result.current).toBe('taken');
+  });
 });

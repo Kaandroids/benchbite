@@ -118,7 +118,8 @@ export function useUsernameCheck(username: string | null, saved: string | null):
   if (!needsCheck) {
     return 'available';
   }
-  if (settled === username && check.isError) {
+  // A check that failed to refresh keeps what it knew.
+  if (settled === username && check.isError && check.data === undefined) {
     return 'unchecked';
   }
   if (settled !== username || check.data === undefined) {
