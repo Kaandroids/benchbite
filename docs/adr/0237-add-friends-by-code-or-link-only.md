@@ -30,7 +30,11 @@ a user can remove a friend or block a user (screens 7 to 10, 7b, 7f and 12).
 - **Friends, and two users a request stands between, see each other's profile and photo**
   (`can_see_profile`), so a user sees who asks before accepting. What else friends see is #966.
 - **Guessing codes is slow:** 20 codes that find no one an hour, and 50 requests a day, are
-  allowed per user.
+  allowed per user. A code that finds no one returns `unknown` rather than an error, so that its
+  try is kept and not undone with the call; requests are counted as sent even when cancelled or
+  declined later.
+- **Calls between the same two users do not cross:** a request, an accept and a block lock the
+  pair until they end, so a request cannot stand beside a block.
 - **Friends are free,** and need an account, as ADR 0236 says of the profile.
 - **The data goes with the account and into the export:** codes, requests, friendships and blocks
   are listed in `export_tables()`; the tries of codes are the service's own guard and left out.
