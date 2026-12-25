@@ -23,12 +23,14 @@ all friends and exceptions for single friends.
   screens say so.
 - **One function decides:** `shares(owner, viewer, scope)` is true only when the two are friends,
   the owner's consent to share with friends holds, their consent to process health data at all
-  holds (ADR 0143), and the owner shares the scope with that friend. Friends' data is read only
+  holds (ADR 0144), and the owner shares the scope with that friend. Friends' data is read only
   through functions that ask it (the friend's profile, #966; the feed, #967), never through policies
   on the data's own tables, which stay each user's own.
 - **The consent to share health data with friends** is recorded as the other consents are, with
   the version of its text, and withdrawals beside it. Nothing can be turned on before it, and
-  withdrawing it turns the default and every exception off at once; friends stay friends. A new
+  withdrawing it turns the default and every exception off at once; friends stay friends.
+  Withdrawing the consent to process health data at all ends it the same way, as it rests on that
+  consent, so giving that consent again shares nothing until the user turns it on again. A new
   version of the text asks again. The version is a function, as for the assistant consent
   (ADR 0217); the text is reviewed by the lawyer before Friends ships (#972).
 - **A friendship that ends takes its exceptions with it,** both ways, so a friend added again

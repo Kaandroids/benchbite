@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(29);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -146,15 +146,24 @@ select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
 select public.block_user('00000000-0000-0000-0000-00000000000a');
 select ok(not pg_temp.b_sees('workouts'), 'Blocking ends what the blocked friend saw');
 
--- Withdrawing the consent to process health data at all ends sharing too.
+-- Withdrawing the consent to process health data at all ends sharing too, for good: giving it
+-- again shares nothing until the user turns it on again.
 reset role;
 delete from public.blocks;
 insert into public.friendships (user_id, friend_id) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'),
   ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a');
-insert into public.health_data_consent_withdrawals (user_id)
-values ('00000000-0000-0000-0000-00000000000a');
-select ok(not pg_temp.b_sees('workouts'), 'Without the consent to process health data, nothing is shared');
+select ok(pg_temp.b_sees('workouts'), 'Before the withdrawal, the friend sees the default');
+select public.withdraw_health_consent_of('00000000-0000-0000-0000-00000000000a');
+insert into public.health_data_consents (user_id, policy_version)
+values ('00000000-0000-0000-0000-00000000000a', '2026-10-21');
+select ok(not pg_temp.b_sees('workouts'), 'After it and a new health consent, nothing is shared');
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  public.my_sharing() - 'friends',
+  '{"defaults": [], "consentGivenAt": null}'::jsonb,
+  'and the default and the consent to share with friends are gone'
+);
 
 select * from finish();
 rollback;

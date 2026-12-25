@@ -57,6 +57,15 @@ create table public.friends_consent_withdrawals (
 create index friends_consent_withdrawals_user_id_idx
   on public.friends_consent_withdrawals (user_id);
 
+-- Sharing rests on the health data consent: while it is withdrawn, nothing can be shared (BB063).
+create trigger share_defaults_need_health_consent
+  before insert on public.share_defaults
+  for each row execute function public.refuse_write_after_health_withdrawal();
+
+create trigger share_exceptions_need_health_consent
+  before insert or update on public.share_exceptions
+  for each row execute function public.refuse_write_after_health_withdrawal();
+
 alter table public.share_defaults enable row level security;
 alter table public.share_exceptions enable row level security;
 alter table public.friends_consents enable row level security;
@@ -102,10 +111,37 @@ $$;
 
 revoke execute on function public.friends_consent_given_at(uuid) from public, anon, authenticated;
 
--- Whether `viewer` may see `owner`'s data in `scope`: they are friends, the owner's consent to
--- share with friends holds, and so does their consent to process health data at all, which a
--- withdrawal ends with the data (ADR 0143); and the owner shares the scope with them, by an exception or else the default. The calories and
--- macros of meals go only with the meals.
+-- Whether `viewer` may see `owner`'s data in `scope`: they are friends; the owner's consent to
+-- share with friends holds, and so does their consent to process health data at all, whose
+-- withdrawal deletes the data (ADR 0144); and the owner shares the scope with them, by an exception
+-- or else the default. The calories and macros of meals go only with the meals.
+-- Whether two users are friends.
+create function public.are_friends(a uuid, b uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.friendships f where f.user_id = a and f.friend_id = b);
+$$;
+
+revoke execute on function public.are_friends(uuid, uuid) from public, anon, authenticated;
+
+-- Holds a user's sharing until the transaction ends, so that turning a scope on, a withdrawal and
+-- an exception of the same user do not cross: a scope turned on as the consent is withdrawn would
+-- stay stored, and come back with the next consent.
+create function public.lock_sharing(person uuid)
+returns void
+language sql
+volatile
+set search_path = ''
+as $$
+  select pg_advisory_xact_lock(hashtextextended('sharing:' || person::text, 0));
+$$;
+
+revoke execute on function public.lock_sharing(uuid) from public, anon, authenticated;
+
 create function public.shares(owner uuid, viewer uuid, scope public.share_scope)
 returns boolean
 language sql
@@ -113,9 +149,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (
-      select 1 from public.friendships f where f.user_id = owner and f.friend_id = viewer
-    )
+  select public.are_friends(owner, viewer)
     and public.friends_consent_given_at(owner) is not null
     and public.has_health_consent(owner)
     and (scope <> 'meal_nutrition' or public.shares(owner, viewer, 'meals'))
@@ -166,8 +200,30 @@ begin
 end;
 $$;
 
--- Withdraws the consent: the default and every exception go at once, so friends see nothing more.
--- Friends stay friends, and the user still sees what they share.
+-- Ends what a user shares: the default and every exception go at once, so friends see nothing
+-- more, and a consent that holds is withdrawn. Friends stay friends, and the user still sees what
+-- they share. Shared by the withdrawal of this consent and that of the health data consent, on
+-- which it rests.
+create function public.end_friends_sharing(person uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.lock_sharing(person);
+  delete from public.share_defaults d where d.user_id = person;
+  delete from public.share_exceptions e where e.user_id = person;
+  if public.friends_consent_given_at(person) is not null then
+    insert into public.friends_consent_withdrawals (user_id) values (person);
+  end if;
+end;
+$$;
+
+revoke execute on function public.end_friends_sharing(uuid) from public, anon, authenticated;
+
+-- Withdraws the consent to share health data with friends.
 create function public.withdraw_friends_consent()
 returns void
 language plpgsql
@@ -175,14 +231,8 @@ volatile
 security definer
 set search_path = ''
 as $$
-declare
-  caller_id uuid := public.friends_caller();
 begin
-  delete from public.share_defaults d where d.user_id = caller_id;
-  delete from public.share_exceptions e where e.user_id = caller_id;
-  if public.friends_consent_given_at(caller_id) is not null then
-    insert into public.friends_consent_withdrawals (user_id) values (caller_id);
-  end if;
+  perform public.end_friends_sharing(public.friends_caller());
 end;
 $$;
 
@@ -214,6 +264,7 @@ as $$
 declare
   caller_id uuid := public.friends_caller();
 begin
+  perform public.lock_sharing(caller_id);
   if set_share_default.shared then
     perform public.require_friends_consent(caller_id);
     insert into public.share_defaults (user_id, scope) values (caller_id, set_share_default.scope)
@@ -246,9 +297,8 @@ declare
   caller_id uuid := public.friends_caller();
   by_default boolean;
 begin
-  if not exists (
-    select 1 from public.friendships f where f.user_id = caller_id and f.friend_id = friend
-  ) then
+  perform public.lock_sharing(caller_id);
+  if not public.are_friends(caller_id, friend) then
     raise exception 'Not a friend' using errcode = 'BB078';
   end if;
   by_default := exists (
@@ -332,6 +382,69 @@ $$;
 
 revoke execute on function public.my_sharing() from public, anon;
 grant execute on function public.my_sharing() to authenticated;
+
+-- As before (20261215180000_body_measurements.sql), and sharing with friends ends with the consent:
+-- giving it again shares nothing until the user turns it on again.
+create or replace function public.withdraw_health_consent_of(user_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  -- Named apart from the tables' columns, so that queries cannot confuse the two.
+  owner_id uuid := withdraw_health_consent_of.user_id;
+begin
+  -- In the order other writes take them, the limits first (save_workout()), so that the two never
+  -- wait for each other. After a write being made now, which this then deletes, or before it,
+  -- which is then refused.
+  perform public.lock_user_limits(owner_id);
+  perform public.lock_health_consent(owner_id);
+  if not public.has_health_consent(owner_id) then
+    raise exception 'There is no health data consent to withdraw' using errcode = 'BB062';
+  end if;
+
+  perform public.end_ai_consent(owner_id);
+  -- Reading the store rests on this consent too: it ends with it.
+  perform public.end_health_app_consent(owner_id);
+  -- Sharing with friends rests on it too (ADR 0238).
+  perform public.end_friends_sharing(owner_id);
+  -- And the export of the data it held, removed once this commits (ADR 0169). A request that cannot
+  -- be sent is only warned of, so that it never stops the withdrawal; the daily purge catches it.
+  begin
+    perform public.call_scheduled_function(
+      'purge-data-exports', jsonb_build_object('userId', owner_id), 10000
+    );
+  exception when others then
+    raise warning 'purge-data-exports is not called: %', sqlerrm;
+  end;
+
+  delete from public.meal_entries m where m.user_id = owner_id;
+  -- After the meals, whose delete records them here.
+  delete from public.removed_meal_entries r where r.user_id = owner_id;
+  delete from public.water_days w where w.user_id = owner_id;
+  delete from public.step_days s where s.user_id = owner_id;
+
+  delete from public.workout_logs l where l.user_id = owner_id;
+  delete from public.outside_workouts o where o.user_id = owner_id;
+  delete from public.workout_moves m where m.user_id = owner_id;
+  delete from public.workouts w where w.user_id = owner_id;
+  delete from public.planned_days_kept k where k.user_id = owner_id;
+  delete from public.planned_days d where d.user_id = owner_id;
+  delete from public.applied_plans a where a.user_id = owner_id;
+
+  delete from public.day_nutrition_targets d where d.user_id = owner_id;
+  delete from public.own_nutrition_targets o where o.user_id = owner_id;
+  delete from public.streak_days s where s.user_id = owner_id;
+  delete from public.user_streaks s where s.user_id = owner_id;
+  delete from public.body_measurements b where b.user_id = owner_id;
+  delete from public.weight_entries w where w.user_id = owner_id;
+  delete from public.goals g where g.user_id = owner_id;
+  delete from public.profiles p where p.user_id = owner_id;
+
+  -- Last, as deleting workouts writes their planned days, which the withdrawal would refuse.
+  insert into public.health_data_consent_withdrawals (user_id) values (owner_id);
+end;
+$$;
 
 -- As before (20261226120000_friends.sql), and a friendship that ends takes its exceptions with it,
 -- both ways, so that a friend added again starts from the default.
