@@ -3289,7 +3289,6 @@
       "detail": "arkadaş olmak istiyor",
       "accept": "Kabul et",
       "decline": "Reddet",
-      "accepted": "Arkadaş eklendi",
       "sent": "Gönderilen istekler · {{count}}"
     },
     "list": {

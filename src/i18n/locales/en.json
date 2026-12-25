@@ -3289,7 +3289,6 @@
       "detail": "wants to be friends",
       "accept": "Accept",
       "decline": "Decline",
-      "accepted": "Friend added",
       "sent": "Sent requests · {{count}}"
     },
     "list": {

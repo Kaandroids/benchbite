@@ -135,7 +135,7 @@ it('says nothing when a request was gone before it was accepted', async () => {
   );
   await render(<AddFriendScreen {...props} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
-  expect(screen.queryByText('Friend added')).toBeNull();
+  expect(screen.queryByText('What this friend sees from you')).toBeNull();
 });
 
 it('says when accepting failed', async () => {
