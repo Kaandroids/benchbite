@@ -31,7 +31,8 @@ export type SocialProfile = {
   photoPath: string | null;
 };
 
-const EMPTY: SocialProfile = { username: null, about: null, photoPath: null };
+/** The profile of a user who has not made one. */
+export const EMPTY_SOCIAL_PROFILE: SocialProfile = { username: null, about: null, photoPath: null };
 
 /** The username to save for what was typed: lower case, without an "@" or spaces, or none. */
 export function usernameOf(text: string): string | null {
@@ -68,7 +69,7 @@ export function useSocialProfile() {
       }
       return data
         ? { username: data.username, about: data.about, photoPath: data.photo_path }
-        : EMPTY;
+        : EMPTY_SOCIAL_PROFILE;
     },
     enabled: isAccount,
   });

@@ -23,6 +23,7 @@ import { PhotoMenu } from './photo-menu';
 import { ProfileAvatar } from './profile-avatar';
 import {
   aboutOf,
+  EMPTY_SOCIAL_PROFILE,
   MAX_ABOUT_LENGTH,
   MAX_USERNAME_LENGTH,
   useProfilePhotoUrl,
@@ -66,7 +67,7 @@ export function EditProfileScreen({ onBack, onCreateAccount }: EditProfileScreen
   return (
     <ProfileForm
       savedName={name.data ?? null}
-      saved={social.data ?? { username: null, about: null, photoPath: null }}
+      saved={social.data ?? EMPTY_SOCIAL_PROFILE}
       isAccount={isAccount}
       onBack={onBack}
       onCreateAccount={onCreateAccount}
