@@ -2081,10 +2081,8 @@
   "profile": {
     "name": "Ad",
     "namePlaceholder": "Adın ya da takma adın",
-    "nameHint": "Adı değiştirmek için açar",
     "nameMessage": "Benchbite seni böyle selamlar. Adsız selamlanmak için boş bırak.",
     "save": "Kaydet",
-    "notSaved": "Ad kaydedilemedi. Tekrar dene.",
     "edit": {
       "title": "Profili düzenle",
       "whoSees": "Fotoğrafını, adını, kullanıcı adını ve hakkındaki yazını arkadaşların görür; istek gönderdiğin ya da sana istek gönderen kişiler de görür. Başka hiçbir şey sen seçmedikçe paylaşılmaz.",

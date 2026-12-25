@@ -2081,10 +2081,8 @@
   "profile": {
     "name": "Name",
     "namePlaceholder": "Dein Name oder Spitzname",
-    "nameHint": "Öffnet den Namen zum Ändern",
     "nameMessage": "So begrüßt dich Benchbite. Lass das Feld leer, um ohne Namen begrüßt zu werden.",
     "save": "Speichern",
-    "notSaved": "Der Name konnte nicht gespeichert werden. Versuch es noch einmal.",
     "edit": {
       "title": "Profil bearbeiten",
       "whoSees": "Dein Foto, deinen Namen, Benutzernamen und Text über dich sehen Freunde und Menschen, denen du eine Anfrage schickst oder die dir eine schicken. Alles andere teilst du nur, wenn du es auswählst.",

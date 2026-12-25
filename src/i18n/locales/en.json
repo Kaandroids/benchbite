@@ -2081,10 +2081,8 @@
   "profile": {
     "name": "Name",
     "namePlaceholder": "Your name or a nickname",
-    "nameHint": "Opens the name to change it",
     "nameMessage": "How Benchbite greets you. Leave it empty to be greeted without a name.",
     "save": "Save",
-    "notSaved": "Couldn’t save the name. Try again.",
     "edit": {
       "title": "Edit profile",
       "whoSees": "Friends see your photo, name, username and about text, and so do people you send a request to or get one from. Nothing else is shared unless you choose to.",

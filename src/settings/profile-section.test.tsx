@@ -1,74 +1,40 @@
-import { useDisplayName, useSetDisplayName } from '@/profile/display-name';
+import { router } from 'expo-router';
+
+import { useDisplayName } from '@/profile/display-name';
+import { useProfilePhotoUrl, useSocialProfile } from '@/profile/social-profile';
 import { fireEvent, render, screen } from '@/test/render';
 
 import { ProfileSection } from './profile-section';
 
-jest.mock('@/profile/display-name', () => ({
-  ...jest.requireActual<object>('@/profile/display-name'),
-  useDisplayName: jest.fn(),
-  useSetDisplayName: jest.fn(),
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@/profile/display-name', () => ({ useDisplayName: jest.fn() }));
+jest.mock('@/profile/social-profile', () => ({
+  useSocialProfile: jest.fn(),
+  useProfilePhotoUrl: jest.fn(),
 }));
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-const mutate = jest.fn();
-
-function mockName(name: string | null, saving = { isPending: false, isError: false }) {
+function mockProfile(name: string | null, username: string | null) {
   jest.mocked(useDisplayName).mockReturnValue({ data: name } as never);
-  jest.mocked(useSetDisplayName).mockReturnValue({ mutate, ...saving } as never);
-}
-
-async function openSheet() {
-  await fireEvent.press(screen.getByRole('button', { name: /^Name/ }));
+  jest
+    .mocked(useSocialProfile)
+    .mockReturnValue({ data: { username, about: null, photoPath: null } } as never);
+  jest.mocked(useProfilePhotoUrl).mockReturnValue(null);
 }
 
 describe('ProfileSection', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('shows the name and saves a new one', async () => {
-    mockName('Kaan');
+  it('shows the name, the initials and the username, and opens Edit profile', async () => {
+    mockProfile('Kaan Kara', 'kaan');
     await render(<ProfileSection />);
-    expect(screen.getByText('Kaan')).toBeTruthy();
-    await openSheet();
-    await fireEvent.changeText(screen.getByLabelText('Name'), ' Kaan K ');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(mutate).toHaveBeenCalledWith('Kaan K', expect.anything());
+    expect(screen.getByText('KK', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Kaan Kara, @kaan · Edit profile' }));
+    expect(router.push).toHaveBeenCalledWith('/profile');
   });
 
-  it('removes the name when the field is emptied', async () => {
-    mockName('Kaan');
+  it('asks to edit the profile when there is no name or username yet', async () => {
+    mockProfile(null, null);
     await render(<ProfileSection />);
-    await openSheet();
-    await fireEvent.changeText(screen.getByLabelText('Name'), '  ');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(mutate).toHaveBeenCalledWith(null, expect.anything());
-  });
-
-  it('closes without saving an unchanged name', async () => {
-    mockName(null);
-    await render(<ProfileSection />);
-    await openSheet();
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(mutate).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-  });
-
-  it('does not remove a name that loaded after the sheet opened', async () => {
-    jest.mocked(useDisplayName).mockReturnValue({ data: undefined } as never);
-    jest
-      .mocked(useSetDisplayName)
-      .mockReturnValue({ mutate, isPending: false, isError: false } as never);
-    await render(<ProfileSection />);
-    await openSheet();
-    mockName('Kaan');
-    await screen.rerender(<ProfileSection />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(mutate).not.toHaveBeenCalled();
-  });
-
-  it('says when the name could not be saved', async () => {
-    mockName('Kaan', { isPending: false, isError: true });
-    await render(<ProfileSection />);
-    await openSheet();
-    expect(screen.getByText('Couldn’t save the name. Try again.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Your profile, Edit profile' })).toBeTruthy();
   });
 });
