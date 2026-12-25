@@ -28,7 +28,7 @@ import { useTheme } from '@/theme';
 
 import { FriendMenu } from './friend-menu';
 import { useFriendProfile, type FriendProfile } from './friend-profile';
-import { friendName, useFriendAction } from './friends';
+import { friendName, useFriendAction, type FriendEnded } from './friends';
 import { SCOPES } from './sharing';
 
 type FriendProfileScreenProps = {
@@ -37,7 +37,7 @@ type FriendProfileScreenProps = {
   /** Opens what the user shares with this friend. */
   onOpenSharing: () => void;
   /** Leaves the profile once the friend is removed or blocked, for the list to say so. */
-  onEnded: (done: 'removed' | 'blocked') => void;
+  onEnded: (done: FriendEnded) => void;
 };
 
 /**

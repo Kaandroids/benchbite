@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -15,7 +15,7 @@ import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
 import { FriendRow } from './friend-row';
-import { useFriendAction, useFriendsOverview } from './friends';
+import { useFriendAction, useFriendsOverview, type FriendEnded } from './friends';
 import { GuestFriends } from './guest-friends';
 
 type FriendsListScreenProps = {
@@ -27,7 +27,9 @@ type FriendsListScreenProps = {
   /** Opens a friend's profile. */
   onOpenProfile: (friendId: string) => void;
   /** What a friend's profile just did before it came back here, to say so. */
-  done?: 'removed' | 'blocked';
+  done?: FriendEnded;
+  /** Called once `done` was said, for it to be cleared and said again next time. */
+  onDoneShown: () => void;
 };
 
 /** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
@@ -38,6 +40,7 @@ export function FriendsListScreen({
   onOpenPrivacy,
   onOpenProfile,
   done,
+  onDoneShown,
 }: FriendsListScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -45,13 +48,19 @@ export function FriendsListScreen({
   const overview = useFriendsOverview();
   const cancel = useFriendAction('cancel');
   const unblock = useFriendAction('unblock');
-  const [toast, setToast] = useState<string | null>(() =>
-    done === 'removed'
-      ? t('friends.list.removed')
-      : done === 'blocked'
-        ? t('friends.list.blockedDone')
-        : null,
-  );
+  const [toast, setToast] = useState<string | null>(null);
+  // The list stays open under a profile, which comes back here only with new params: each `done`
+  // is said once, as it arrives, then cleared so that the same one can be said again.
+  const [said, setSaid] = useState<FriendEnded | undefined>();
+  if (done !== said) {
+    setSaid(done);
+    if (done) {
+      setToast(t(done === 'removed' ? 'friends.list.removed' : 'friends.list.blockedDone'));
+    }
+  }
+  useEffect(() => {
+    if (done) onDoneShown();
+  }, [done, onDoneShown]);
   const title = t('friends.list.title');
   const failed = () => setToast(t('common.saveFailed'));
 

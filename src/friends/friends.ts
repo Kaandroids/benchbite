@@ -23,6 +23,9 @@ export type FriendCard = {
   since: string;
 };
 
+/** How a friendship ended from a friend's profile, for the list to say so. */
+export type FriendEnded = 'removed' | 'blocked';
+
 /** A blocked user, by the name they had when blocked. */
 export type BlockedCard = { userId: string; name: string | null; since: string };
 

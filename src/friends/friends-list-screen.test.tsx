@@ -20,6 +20,7 @@ const props = {
   onCreateAccount: jest.fn(),
   onOpenPrivacy: jest.fn(),
   onOpenProfile: jest.fn(),
+  onDoneShown: jest.fn(),
 };
 const card = (userId: string, name: string, username: string) => ({
   userId,
@@ -63,9 +64,15 @@ it('opens Privacy and a friend’s profile', async () => {
   expect(props.onOpenProfile).toHaveBeenCalledWith('b');
 });
 
-it('says a friend was blocked when their profile comes back so', async () => {
-  await render(<FriendsListScreen {...props} done="blocked" />);
-  expect(screen.getByText('Blocked')).toBeTruthy();
+it.each([
+  ['removed', 'Removed from friends'],
+  ['blocked', 'Blocked'],
+] as const)('says so when a profile comes back %s', async (done, message) => {
+  const { rerender } = await render(<FriendsListScreen {...props} />);
+  expect(screen.queryByText(message)).toBeNull();
+  await rerender(<FriendsListScreen {...props} done={done} />);
+  expect(screen.getByText(message)).toBeTruthy();
+  expect(props.onDoneShown).toHaveBeenCalledTimes(1);
 });
 
 it('adds a friend from the top bar', async () => {
