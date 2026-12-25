@@ -14,7 +14,7 @@ jest.mock('./friends', () => ({
 }));
 
 const block = jest.fn();
-const props = { friendId: 'b', onBack: jest.fn(), onOpenSharing: jest.fn() };
+const props = { friendId: 'b', onBack: jest.fn(), onOpenSharing: jest.fn(), onEnded: jest.fn() };
 const base: FriendProfile = {
   profile: { userId: 'b', name: 'Ben', username: 'ben', about: 'Marathon soon', photoPath: null },
   sharesWithMe: [],
@@ -45,7 +45,7 @@ it('shows each part the friend shares', async () => {
     ...base,
     sharesWithMe: ['workouts', 'records', 'meals', 'body'],
     streak: 12,
-    week: [{ day: '2026-12-26', name: 'Pull', type: null, minutes: 52 }],
+    week: [{ day: '2026-12-26', name: 'Pull', minutes: 52 }],
     today: { meals: [{ meal: 'lunch', entries: 3, kcal: null }], waterMl: 1500 },
     weight: { kg: 82.5, on: '2026-12-26' },
   });
@@ -71,6 +71,8 @@ it('blocks from the menu, and leads to what the friend sees', async () => {
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Block' }));
   expect(block).toHaveBeenCalledWith('b', expect.anything());
+  block.mock.calls[0]?.[1]?.onSuccess?.();
+  expect(props.onEnded).toHaveBeenCalledWith('blocked');
   await fireEvent.press(screen.getByRole('button', { name: 'What this friend sees' }));
   await waitFor(() => expect(props.onOpenSharing).toHaveBeenCalled());
 });

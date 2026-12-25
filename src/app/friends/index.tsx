@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 
 import { SectionErrorBoundary } from '@/components/error-screen';
 import { FriendsListScreen } from '@/friends/friends-list-screen';
@@ -7,6 +7,7 @@ import { FriendsListScreen } from '@/friends/friends-list-screen';
 export const ErrorBoundary = SectionErrorBoundary;
 
 export default function FriendsRoute() {
+  const { done } = useLocalSearchParams<{ done?: 'removed' | 'blocked' }>();
   // Friends open only from the developer tools until the first version is whole (#966, #967).
   if (!__DEV__) {
     return <Redirect href="/" />;
@@ -18,6 +19,7 @@ export default function FriendsRoute() {
       onCreateAccount={() => router.push('/account/create')}
       onOpenPrivacy={() => router.push('/friends/privacy')}
       onOpenProfile={(friendId) => router.push(`/friends/profile/${friendId}`)}
+      done={done}
     />
   );
 }

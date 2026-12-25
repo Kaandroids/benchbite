@@ -63,6 +63,11 @@ it('opens Privacy and a friend’s profile', async () => {
   expect(props.onOpenProfile).toHaveBeenCalledWith('b');
 });
 
+it('says a friend was blocked when their profile comes back so', async () => {
+  await render(<FriendsListScreen {...props} done="blocked" />);
+  expect(screen.getByText('Blocked')).toBeTruthy();
+});
+
 it('adds a friend from the top bar', async () => {
   await render(<FriendsListScreen {...props} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Add a friend' }));

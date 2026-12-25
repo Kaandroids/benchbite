@@ -17,6 +17,7 @@ export default function FriendProfileRoute() {
       friendId={id}
       onBack={() => router.back()}
       onOpenSharing={() => router.push(`/friends/sharing/${id}`)}
+      onEnded={(done) => router.dismissTo({ pathname: '/friends', params: { done } })}
     />
   );
 }

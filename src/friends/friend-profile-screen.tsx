@@ -12,7 +12,14 @@ import { Tag } from '@/components/ui/tag';
 import { Text } from '@/components/ui/text';
 import { Toast } from '@/components/ui/toast';
 import { TopBarButton } from '@/components/ui/top-bar-button';
-import { fromIsoDate, useDateFormat } from '@/i18n/dates';
+import {
+  addDays,
+  fromIsoDate,
+  toIsoDate,
+  useDateFormat,
+  useWeekdayFormat,
+  weekStart,
+} from '@/i18n/dates';
 import { useWeightLabel } from '@/i18n/units';
 import { ProfileAvatar } from '@/profile/profile-avatar';
 import { useProfilePhotoUrl } from '@/profile/social-profile';
@@ -29,13 +36,20 @@ type FriendProfileScreenProps = {
   onBack: () => void;
   /** Opens what the user shares with this friend. */
   onOpenSharing: () => void;
+  /** Leaves the profile once the friend is removed or blocked, for the list to say so. */
+  onEnded: (done: 'removed' | 'blocked') => void;
 };
 
 /**
  * A friend's profile (#966, screen 11): who they are, what they share with the user, and each part
  * they share, with the menu to remove or block them and the way to what they see.
  */
-export function FriendProfileScreen({ friendId, onBack, onOpenSharing }: FriendProfileScreenProps) {
+export function FriendProfileScreen({
+  friendId,
+  onBack,
+  onOpenSharing,
+  onEnded,
+}: FriendProfileScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const query = useFriendProfile(friendId);
@@ -62,10 +76,6 @@ export function FriendProfileScreen({ friendId, onBack, onOpenSharing }: FriendP
   }
   const name = friendName(data.profile);
   const failed = () => setToast(t('common.saveFailed'));
-  const ended = (message: string) => () => {
-    setToast(message);
-    onBack();
-  };
 
   return (
     <>
@@ -134,13 +144,13 @@ export function FriendProfileScreen({ friendId, onBack, onOpenSharing }: FriendP
           onSharing={onOpenSharing}
           onRemove={() =>
             remove.mutate(friendId, {
-              onSuccess: ended(t('friends.list.removed')),
+              onSuccess: () => onEnded('removed'),
               onError: failed,
             })
           }
           onBlock={() =>
             block.mutate(friendId, {
-              onSuccess: ended(t('friends.list.blockedDone')),
+              onSuccess: () => onEnded('blocked'),
               onError: failed,
             })
           }
@@ -154,17 +164,13 @@ export function FriendProfileScreen({ friendId, onBack, onOpenSharing }: FriendP
 
 /** This week, Monday to Sunday: a dot for each day, filled when the friend trained. */
 function Week({ week }: { week: NonNullable<FriendProfile['week']> }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors, spacing } = useTheme();
-  const today = new Date();
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: 'narrow' });
+  const weekday = useWeekdayFormat('narrow');
+  const monday = weekStart(new Date());
   const days = Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(monday);
-    day.setDate(monday.getDate() + index);
-    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-    return { iso, label: weekday.format(day), trained: week.some((log) => log.day === iso) };
+    const iso = toIsoDate(addDays(monday, index));
+    return { iso, label: weekday(index + 1), trained: week.some((log) => log.day === iso) };
   });
   const minutes = week.reduce((sum, log) => sum + log.minutes, 0);
   return (

@@ -26,6 +26,8 @@ type FriendsListScreenProps = {
   onOpenPrivacy: () => void;
   /** Opens a friend's profile. */
   onOpenProfile: (friendId: string) => void;
+  /** What a friend's profile just did before it came back here, to say so. */
+  done?: 'removed' | 'blocked';
 };
 
 /** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
@@ -35,6 +37,7 @@ export function FriendsListScreen({
   onCreateAccount,
   onOpenPrivacy,
   onOpenProfile,
+  done,
 }: FriendsListScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -42,7 +45,13 @@ export function FriendsListScreen({
   const overview = useFriendsOverview();
   const cancel = useFriendAction('cancel');
   const unblock = useFriendAction('unblock');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(() =>
+    done === 'removed'
+      ? t('friends.list.removed')
+      : done === 'blocked'
+        ? t('friends.list.blockedDone')
+        : null,
+  );
   const title = t('friends.list.title');
   const failed = () => setToast(t('common.saveFailed'));
 
