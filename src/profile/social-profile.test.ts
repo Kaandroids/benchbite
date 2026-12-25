@@ -23,6 +23,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'new-uuid' }));
 jest.mock('@/providers/session-provider', () => ({
   useSession: jest.fn(),
   useIsAccount: () => true,
+  useUserId: () => '00000000-0000-0000-0000-00000000000a',
 }));
 
 const USER = '00000000-0000-0000-0000-00000000000a';

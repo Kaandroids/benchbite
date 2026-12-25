@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { preparePhoto } from '@/lib/photos';
 import { reportError } from '@/lib/reporting';
 import { supabase } from '@/lib/supabase';
-import { useIsAccount, useSession } from '@/providers/session-provider';
+import { useIsAccount, useSession, useUserId } from '@/providers/session-provider';
 
 import { DISPLAY_NAME_KEY } from './display-name';
 
@@ -57,8 +57,7 @@ export function aboutOf(text: string): string | null {
 /** The signed-in user's social profile, empty for a guest or before they made one. */
 export function useSocialProfile() {
   const isAccount = useIsAccount();
-  const session = useSession();
-  const userId = session.status === 'ready' ? session.session.user.id : null;
+  const userId = useUserId();
   return useQuery({
     queryKey: QUERY_KEY,
     queryFn: async (): Promise<SocialProfile> => {
@@ -75,10 +74,14 @@ export function useSocialProfile() {
         ? { username: data.username, about: data.about, photoPath: data.photo_path }
         : EMPTY_SOCIAL_PROFILE;
     },
-    enabled: isAccount && userId !== null,
+    enabled: isAccount && userId !== undefined,
   });
 }
 
+/**
+ * Whether a username can be saved. `unchecked` when the check failed, as offline: saving still
+ * goes ahead, and the unique index refuses a username that is taken.
+ */
 export type UsernameCheck = 'none' | 'invalid' | 'checking' | 'available' | 'taken' | 'unchecked';
 
 /**
