@@ -5,13 +5,14 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(24);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
   ('00000000-0000-0000-0000-00000000000b', 'b@example.com', false),
   ('00000000-0000-0000-0000-00000000000c', 'c@example.com', false),
-  ('00000000-0000-0000-0000-00000000000d', 'd@example.com', false);
+  ('00000000-0000-0000-0000-00000000000d', 'd@example.com', false),
+  ('00000000-0000-0000-0000-00000000000e', null, true);
 -- a and b are friends; c asked a; d is a stranger to a.
 insert into public.friendships (user_id, friend_id) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'),
@@ -60,6 +61,10 @@ select throws_ok(
   'BB080', null, 'nor the user''s own'
 );
 select throws_ok(
+  $$ select public.report_profile(null, 'spam') $$,
+  'BB080', null, 'nor no profile at all'
+);
+select throws_ok(
   $$ select * from public.profile_reports $$,
   '42501', null, 'Users read no report'
 );
@@ -73,6 +78,19 @@ select throws_ok(
   '42501', null, 'Users cannot remove what is in a profile'
 );
 
+-- A guest has no friends to report, and anon may not call it.
+select set_config('request.jwt.claims', json_build_object(
+  'sub', '00000000-0000-0000-0000-00000000000e', 'role', 'authenticated', 'is_anonymous', true
+)::text, true);
+select throws_ok(
+  $$ select public.report_profile('00000000-0000-0000-0000-00000000000b', 'spam') $$,
+  'BB076', null, 'A guest cannot report'
+);
+set local role anon;
+select throws_ok(
+  $$ select public.report_profile('00000000-0000-0000-0000-00000000000b', 'spam') $$,
+  '42501', null, 'nor anon'
+);
 reset role;
 
 select results_eq(

@@ -72,7 +72,8 @@ declare
   caller_id uuid := public.friends_caller();
   kept boolean := false;
 begin
-  if reported = caller_id or not public.can_see_profile(reported) then
+  if reported is null or reported = caller_id
+    or not coalesce(public.can_see_profile(reported), false) then
     raise exception 'Not a profile the caller may see' using errcode = 'BB080';
   end if;
   perform public.lock_user_limits(caller_id);
@@ -123,8 +124,10 @@ declare
   removed_photo text;
   removal_id bigint;
 begin
+  -- Locked, so that a photo the owner saves meanwhile is not emptied unseen in place of this one.
   select s.photo_path into removed_photo
-  from public.social_profiles s where s.user_id = target;
+  from public.social_profiles s where s.user_id = target
+  for update;
   insert into public.profile_removals (user_id, parts, reason, note, photo_path)
   values (
     target, parts, remove_profile_content.reason, remove_profile_content.note,
