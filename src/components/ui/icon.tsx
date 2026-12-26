@@ -46,6 +46,7 @@ export const ICONS = {
   flag: { ios: 'flag', android: 'flag', web: 'flag' },
   flame: { ios: 'flame', android: 'local_fire_department', web: 'local_fire_department' },
   forward: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  hand: { ios: 'hand.raised', android: 'back_hand', web: 'back_hand' },
   gym: { ios: 'building.2', android: 'apartment', web: 'apartment' },
   history: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' },
   hiking: { ios: 'figure.hiking', android: 'hiking', web: 'hiking' },
