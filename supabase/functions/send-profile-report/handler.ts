@@ -2,9 +2,11 @@
 // profile as it was reported and its photo attached, and how to remove what breaks the rules.
 import { toBase64 } from '../_shared/base64_bytes.ts';
 import { SUPPORT_ADDRESS } from '../_shared/contact.ts';
+import type { Tables } from '../_shared/database.types.ts';
 import type { Attachment, Email, Send } from '../_shared/email.ts';
 import { escape } from '../_shared/account_email.ts';
 import { isObject } from '../_shared/json.ts';
+import { PROFILE_PHOTOS_BUCKET } from '../_shared/profile_photos.ts';
 import { readJson } from '../_shared/request.ts';
 import { type Client, logError } from '../_shared/supabase.ts';
 
@@ -14,17 +16,7 @@ export type ProfileReportContext = {
   send: Send;
 };
 
-export type ProfileReport = {
-  id: number;
-  user_id: string | null;
-  reported_id: string;
-  reason: 'photo' | 'text' | 'impersonation' | 'spam' | 'other';
-  name: string | null;
-  username: string | null;
-  about: string | null;
-  photo_path: string | null;
-  created_at: string;
-};
+export type ProfileReport = Tables<'profile_reports'>;
 
 const REASONS: Record<ProfileReport['reason'], string> = {
   photo: 'Offensive photo',
@@ -69,7 +61,7 @@ export async function handleProfileReport(
 
 /** The reported photo, if Storage still has it; the email goes without it otherwise. */
 async function photoOf(admin: Client, path: string): Promise<Attachment | undefined> {
-  const { data, error } = await admin.storage.from('profile-photos').download(path);
+  const { data, error } = await admin.storage.from(PROFILE_PHOTOS_BUCKET).download(path);
   if (error || !data) {
     logError('Reading the reported photo failed', error);
     return undefined;
