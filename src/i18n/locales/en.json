@@ -3303,14 +3303,16 @@
       "removed": "Removed from friends",
       "blockedDone": "Blocked",
       "privacy": "Privacy",
-      "openProfile": "Opens their profile"
+      "openProfile": "Opens their profile",
+      "reportedBlocked": "Reported and blocked. Thanks, we’ll look at it."
     },
     "menu": {
       "remove": "Remove from friends",
       "block": "Block",
       "notTold": "They aren’t told about any of these.",
       "cancel": "Cancel",
-      "sharing": "What this friend sees"
+      "sharing": "What this friend sees",
+      "report": "Report profile"
     },
     "guest": {
       "title": "Keep each other going",
@@ -3402,7 +3404,7 @@
       "done": "Done"
     },
     "profile": {
-      "more": "More: what this friend sees, remove, block",
+      "more": "More: what this friend sees, remove, block, report",
       "streak": "{{count}}-day streak",
       "sharesWithYou": "Shares with you",
       "sharesNothing": "Shares nothing with you yet.",
@@ -3457,6 +3459,21 @@
       "newEntries": "New from friends: {{count}}",
       "friends": "Friends: {{count}}",
       "nothingNew": "Nothing new since you looked"
+    },
+    "report": {
+      "title": "Report profile",
+      "question": "What’s wrong with it?",
+      "reasons": {
+        "photo": "Offensive photo",
+        "text": "Offensive name or about text",
+        "impersonation": "Pretends to be someone else",
+        "spam": "Spam or advertising",
+        "other": "Something else"
+      },
+      "block": "Also block this person",
+      "send": "Send report",
+      "sent": "Thanks, we’ll look at it.",
+      "failed": "The report couldn’t be sent. Try again."
     }
   }
 }

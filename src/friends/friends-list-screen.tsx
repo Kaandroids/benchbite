@@ -33,6 +33,13 @@ type FriendsListScreenProps = {
 };
 
 /** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
+/** What the list says once the user ended a friendship from a profile. */
+const DONE_MESSAGES = {
+  removed: 'friends.list.removed',
+  blocked: 'friends.list.blockedDone',
+  reportedBlocked: 'friends.list.reportedBlocked',
+} as const satisfies Record<FriendEnded, string>;
+
 export function FriendsListScreen({
   onBack,
   onAdd,
@@ -54,8 +61,9 @@ export function FriendsListScreen({
   const [said, setSaid] = useState<FriendEnded | undefined>();
   if (done !== said) {
     setSaid(done);
-    if (done) {
-      setToast(t(done === 'removed' ? 'friends.list.removed' : 'friends.list.blockedDone'));
+    // A link can carry any text: only the known ones are said.
+    if (done && Object.hasOwn(DONE_MESSAGES, done)) {
+      setToast(t(DONE_MESSAGES[done]));
     }
   }
   useEffect(() => {

@@ -80,3 +80,10 @@ it('adds a friend from the top bar', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Add a friend' }));
   expect(props.onAdd).toHaveBeenCalled();
 });
+
+it('says a profile was reported and blocked, and nothing for an unknown word in a link', async () => {
+  const { rerender } = await render(<FriendsListScreen {...props} done="reportedBlocked" />);
+  expect(screen.getByText('Reported and blocked. Thanks, we’ll look at it.')).toBeTruthy();
+  await rerender(<FriendsListScreen {...props} done={'hello' as never} />);
+  expect(screen.queryByText('undefined')).toBeNull();
+});
