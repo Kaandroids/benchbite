@@ -116,3 +116,22 @@ Deno.test('refuses anything but a POST with a report id', async () => {
   assertEquals((await handleProfileReport(request({ reportId: '7' }), ctx)).status, 400);
   assert((await handleProfileReport(request({}), ctx)).status === 400);
 });
+
+Deno.test('names what is missing: no photo, no name, a reporter since deleted', async () => {
+  const { sent, context: ctx } = context({
+    ...REPORT,
+    reason: 'photo',
+    user_id: null,
+    name: null,
+    username: null,
+    about: null,
+    photo_path: null,
+  });
+  await handleProfileReport(request({ reportId: 7 }), ctx);
+  assertEquals(sent[0].subject, '[Profile report] Offensive photo');
+  assertStringIncludes(sent[0].text, 'Name: —');
+  assertStringIncludes(sent[0].text, 'Photo: none');
+  assertStringIncludes(sent[0].text, 'Reported by: a deleted account');
+  assertStringIncludes(sent[0].text, "array['photo'], 'photo', null");
+  assertEquals(sent[0].attachments, undefined);
+});
