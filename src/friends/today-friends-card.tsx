@@ -9,22 +9,20 @@ import { Text } from '@/components/ui/text';
 import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
+import { useEntryLabel } from './entry-label';
 import { useFeedSummary, type FeedSummary } from './feed';
 import { friendName } from './friends';
 
 /**
  * The Friends card at the end of Today (#967, screens 1 and 1b): who trained today and the latest
  * entry, the requests waiting, or the way to the first friend; a count of what is new. Opens the
- * Friends screen. Only in development builds until Friends ships.
+ * Friends screen. Today shows it only in development builds until Friends ships.
  */
 export function TodayFriendsCard() {
   const isAccount = useIsAccount();
   const summary = useFeedSummary();
-  if (!__DEV__) {
-    return null;
-  }
   if (!isAccount) {
-    return <FriendsCard lines={['guest']} />;
+    return <FriendsCard guest />;
   }
   if (!summary.data) {
     return null;
@@ -32,20 +30,19 @@ export function TodayFriendsCard() {
   return <FriendsCard summary={summary.data} />;
 }
 
-function FriendsCard({ summary, lines }: { summary?: FeedSummary; lines?: ['guest'] }) {
+function FriendsCard({ summary, guest = false }: { summary?: FeedSummary; guest?: boolean }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
+  const entryLabel = useEntryLabel();
   const count = (summary?.newEntries ?? 0) + (summary?.requests ?? 0);
   // The latest entry in a line, as "Selin · Meal: Lunch".
   const latestLine = (latest: NonNullable<FeedSummary['latest']>) =>
-    `${friendName(latest.friend)} · ${
-      latest.kind === 'workout'
-        ? t('friends.feed.workout')
-        : t('friends.feed.meal', { meal: t(`nutrition.meals.${latest.meal}`) })
-    }`;
+    `${friendName(latest.friend)} · ${entryLabel(
+      latest.kind === 'workout' ? { kind: 'workout' } : { kind: 'meals', meal: latest.meal },
+    )}`;
   let title: string;
   let detail: string;
-  if (lines || !summary) {
+  if (guest || !summary) {
     title = t('friends.today.guestTitle');
     detail = t('friends.today.guestDetail');
   } else if (summary.friends === 0 && summary.requests === 0) {
