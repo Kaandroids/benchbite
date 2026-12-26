@@ -26,7 +26,9 @@ to 6). What friends may see is decided by `shares()` (ADR 0238).
   users to moderate. A high five needs an entry the giver may see at that moment (BB079); it can be
   taken back; the owner sees who gave it. Ending a friendship takes the high fives between the two.
 - **What is new is counted from when the user last looked** (`feed_seen`), which the Friends screen
-  sets. `feed_summary(today)` gives the card on Today: the count, the friends who trained today,
+  sets, by when each entry reached the server: a workout log now keeps its arrival (`created_at`),
+  as a watch may send it long after it ended. Before the first look, the last week is new, not a
+  friend's whole past. `feed_summary(today)` gives the card on Today: the count, the friends who trained today,
   the latest entry and the requests waiting. There are no push notifications in this version.
 - **Records and streak milestones come later** (#983): they need the records worked out for
   another user.

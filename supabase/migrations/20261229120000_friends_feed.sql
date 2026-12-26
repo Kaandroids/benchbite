@@ -8,6 +8,13 @@
 -- Errors:
 --   BB079  the entry is not one the caller may see
 
+-- When each workout log arrived on the server. A log's own times come from the phone or watch,
+-- which may send it long after it ended (ADR 0178), so what is new on the feed is counted by this.
+-- Logs from before keep their end as their arrival.
+alter table public.workout_logs add column created_at timestamptz default now();
+update public.workout_logs set created_at = finished_at;
+alter table public.workout_logs alter column created_at set not null;
+
 -- A high five, by user_id on an entry of owner_id.
 create table public.high_fives (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -36,6 +43,8 @@ alter table public.feed_seen enable row level security;
 revoke all on public.high_fives, public.feed_seen from anon, authenticated;
 
 -- The entries of the caller's friends that the caller may see, with the friend who made each.
+-- feed_summary() reads who trained today the same way, from the logs by their index: a change to
+-- which workouts show here changes it too.
 -- Meals are an entry for each meal of a day, at the time its last food was logged, with the day's
 -- water.
 create function public.friend_entries(caller_id uuid)
@@ -43,6 +52,8 @@ returns table (
   owner_id uuid,
   entry_key text,
   at timestamptz,
+  -- When the entry reached the server, which what is new is counted by.
+  arrived_at timestamptz,
   details jsonb
 )
 language sql
@@ -55,7 +66,7 @@ as $$
     from public.friendships f
     where f.user_id = caller_id
   )
-  select l.user_id, 'workout:' || l.id, l.finished_at, jsonb_build_object(
+  select l.user_id, 'workout:' || l.id, l.finished_at, l.created_at, jsonb_build_object(
     'kind', 'workout',
     'name', l.name,
     'minutes', round(extract(epoch from l.finished_at - l.started_at) / 60),
@@ -69,7 +80,7 @@ as $$
   join public.workout_logs l on l.user_id = fr.friend_id
   where 'workouts' = any (fr.scopes)
   union all
-  select m.user_id, 'meals:' || m.day || ':' || m.meal, m.at, jsonb_build_object(
+  select m.user_id, 'meals:' || m.day || ':' || m.meal, m.at, m.at, jsonb_build_object(
     'kind', 'meals',
     'day', m.day,
     'meal', m.meal,
@@ -231,14 +242,16 @@ as $$
   seen as (
     select coalesce(
       (select f.seen_at from public.feed_seen f, caller where f.user_id = caller.id),
-      '-infinity'
+      -- Before the first look, the last week is new, not a friend's whole past.
+      now() - interval '7 days'
     ) as at
   ),
   entries as (select e.* from caller, public.friend_entries(caller.id) e)
   select jsonb_build_object(
     'friends', (select count(*) from public.friendships f, caller where f.user_id = caller.id),
-    'newEntries', (select count(*) from entries, seen where entries.at > seen.at),
-    -- From the friendships, so that each friend's logs of the day are read by their index.
+    'newEntries', (select count(*) from entries, seen where entries.arrived_at > seen.at),
+    -- From the friendships, so that each friend's logs of the day are read by their index; the
+    -- same workouts friend_entries() shows, which a change there must keep.
     'trainedToday', coalesce((
       select jsonb_agg(public.friend_card(f.friend_id, null))
       from public.friendships f, caller

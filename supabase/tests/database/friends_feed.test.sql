@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -146,6 +146,32 @@ select is((public.feed_summary(current_date) ->> 'requests')::int, 0, 'and no re
 select public.mark_feed_seen();
 select is(
   (public.feed_summary(current_date) ->> 'newEntries')::int, 0, 'Looking at the feed clears them'
+);
+-- A workout that arrives after the look counts as new, though it ended before it.
+reset role;
+set local session_replication_role = replica;
+insert into public.workout_logs (user_id, name, started_at, finished_at, started_on, created_at)
+values ('00000000-0000-0000-0000-00000000000b', 'Legs', now() - interval '6 hours',
+  now() - interval '5 hours', current_date, clock_timestamp() + interval '1 second');
+set local session_replication_role = origin;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (public.feed_summary(current_date) ->> 'newEntries')::int, 1,
+  'A workout synced late counts as new'
+);
+
+-- Before the first look, only the last week counts as new.
+reset role;
+delete from public.feed_seen;
+set local session_replication_role = replica;
+insert into public.workout_logs (user_id, name, started_at, finished_at, started_on, created_at)
+values ('00000000-0000-0000-0000-00000000000b', 'Old', now() - interval '20 days 1 hour',
+  now() - interval '20 days', current_date - 20, now() - interval '20 days');
+set local session_replication_role = origin;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (public.feed_summary(current_date) ->> 'newEntries')::int, 5,
+  'Before the first look, only the last week is new'
 );
 
 -- A high five needs the scope still shared.
