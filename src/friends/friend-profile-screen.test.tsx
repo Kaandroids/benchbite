@@ -122,3 +122,16 @@ it('thanks the user for a report that blocks no one', async () => {
   expect(screen.getByText('Thanks, we’ll look at it.')).toBeTruthy();
   expect(props.onEnded).not.toHaveBeenCalled();
 });
+
+it('keeps the report sheet open while it sends', async () => {
+  mock(base);
+  jest.mocked(useReportProfile).mockReturnValue({ mutate: report, isPending: true } as never);
+  await render(<FriendProfileScreen {...props} />);
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'More: what this friend sees, remove, block, report' }),
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Report profile' }));
+  await screen.findByText('What’s wrong with it?');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Close' }).at(-1)!);
+  expect(screen.getByText('What’s wrong with it?')).toBeTruthy();
+});

@@ -34,13 +34,17 @@ export function ReportProfileSheet({ userId, onSent, onClose }: ReportProfileShe
   const [block, setBlock] = useState(true);
   const report = useReportProfile();
 
+  // Kept open while it sends: closed, the sheet would miss the answer, and with it what follows.
+  const close = () => {
+    if (!report.isPending) onClose();
+  };
   const send = () => {
     if (!reason) return;
     report.mutate({ userId, reason, block }, { onSuccess: () => onSent(block) });
   };
 
   return (
-    <Sheet onClose={onClose}>
+    <Sheet onClose={close}>
       <SheetTitle>{t('friends.report.title')}</SheetTitle>
       <Text color="textMuted">{t('friends.report.question')}</Text>
       <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
