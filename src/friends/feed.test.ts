@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
-import { highFived, useFriendsFeed, useSetHighFive, type FeedEntry } from './feed';
+import { entryOfKey, highFived, useFriendsFeed, useSetHighFive, type FeedEntry } from './feed';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 jest.mock('@/providers/session-provider', () => ({ useIsAccount: () => true }));
@@ -68,4 +68,18 @@ it('gives a high five at once, and takes it back if it fails', async () => {
     queryClient.getQueryData<{ pages: FeedEntry[][] }>(['friends', 'feed'])?.pages[0]?.[0]
       ?.myHighFive,
   ).toBe(false);
+});
+
+it('reads the feed again once a high five is sent, so it shows what the server kept', async () => {
+  rpc.mockResolvedValue({ data: null, error: null } as never);
+  const queryClient = createTestQueryClient();
+  const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+  const { result } = await renderHook(() => useSetHighFive(), { queryClient });
+  await act(() => result.current.mutateAsync({ entry: entry('workout:1', 'x'), given: true }));
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed'] });
+});
+
+it('reads what an entry key names', () => {
+  expect(entryOfKey('workout:12')).toEqual({ kind: 'workout' });
+  expect(entryOfKey('meals:2026-12-26:lunch')).toEqual({ kind: 'meals', meal: 'lunch' });
 });

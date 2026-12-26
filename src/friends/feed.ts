@@ -10,6 +10,7 @@ import {
 
 import { toIsoDate } from '@/i18n/dates';
 import { supabase } from '@/lib/supabase';
+import type { Meal } from '@/nutrition/meals';
 import { useIsAccount } from '@/providers/session-provider';
 
 import type { FriendCard } from './friends';
@@ -38,7 +39,7 @@ export type WorkoutEntry = EntryBase & {
 export type MealsEntry = EntryBase & {
   kind: 'meals';
   day: string;
-  meal: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  meal: Meal;
   entries: number;
   /** Only while the friend shares calories and macros. */
   kcal: number | null;
@@ -175,6 +176,9 @@ export function useSetHighFive() {
     onError: (_error, _change, context) => {
       queryClient.setQueryData(FEED_KEY, context?.previous);
     },
+    // What the server keeps, once quick taps have all been sent, one after another.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: FEED_KEY }),
+    scope: { id: 'high-five' },
   });
 }
 
@@ -184,4 +188,10 @@ export function highFived(entry: FeedEntry, given: boolean): FeedEntry {
     return entry;
   }
   return { ...entry, myHighFive: given, highFives: entry.highFives + (given ? 1 : -1) };
+}
+
+/** What an entry key names: a workout, or a meal of a day (ADR 0239). */
+export function entryOfKey(key: string): { kind: 'workout' } | { kind: 'meals'; meal: Meal } {
+  const [kind, , meal] = key.split(':');
+  return kind === 'meals' && meal ? { kind: 'meals', meal: meal as Meal } : { kind: 'workout' };
 }
