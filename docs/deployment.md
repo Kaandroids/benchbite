@@ -224,7 +224,8 @@ Look at each report within a day or two, as App Review Guideline 1.2 asks.
   ```
 
   The owner is emailed what was removed, why, and that they can write to support; the photo is
-  deleted from Storage.
+  deleted from Storage. If `send-profile-removal` logs "Deleting the removed photo failed", delete
+  the logged path from the `profile-photos` bucket in Storage by hand: the owner was told anyway.
 
 - **Suspend** an account that keeps breaking the rules: in Authentication → Users, open the user
   and ban them. They are signed out within the hour and cannot sign in until the ban ends; tell them

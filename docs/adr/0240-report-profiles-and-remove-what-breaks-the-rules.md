@@ -27,13 +27,14 @@ Blocking exists already (ADR 0237).
 - **Each report emails support.** A trigger calls `send-profile-report` through
   `call_scheduled_function()` (ADR 0131), as the password emails do (ADR 0167). The email has the
   profile as reported, the photo attached while Storage has it, and the call that removes it.
-- **Support removes parts of a profile in the SQL editor.** `remove_profile_content(target, parts,
-reason, note)`, which no client role may call, empties the photo, the about text, the username or
-  the name, and keeps a row of `profile_removals` with the parts, the reason and support's note. A
-  trigger calls `send-profile-removal`, which deletes the photo from Storage and emails the owner,
-  in the language the account was made in, what was removed, why, and that they can write to
-  support to object. An account that keeps breaking the rules is banned in Auth, by hand, as
-  `docs/deployment.md` says.
+- **Support removes parts of a profile in the SQL editor.** `remove_profile_content()`, which no
+  client role may call, takes the parts, the reason and a note. It empties the photo, the about
+  text, the username or the name, and keeps a row of `profile_removals` with the parts, the reason
+  and support's note. A trigger calls `send-profile-removal`, which deletes the photo from Storage
+  and emails the owner, in the language the account was made in, what was removed, why, and that
+  they can write to support to object. The owner is told even if the photo cannot be deleted, which
+  support then does by hand from the logged path. An account that keeps breaking the rules is
+  banned in Auth, by hand, as `docs/deployment.md` says.
 - **Both are kept for 180 days**, then a nightly job deletes them. Each is in the data export: the
   reports a user sent, and what was removed from their profile. A reporter's id goes when their
   account does, while the report stays for review; a report goes with the reported account.
