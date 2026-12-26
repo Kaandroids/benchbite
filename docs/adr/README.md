@@ -255,3 +255,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0237](0237-add-friends-by-code-or-link-only.md)                           | Add friends by code or link only                                                        | Accepted                                             |
 | [0238](0238-let-users-choose-what-each-friend-sees.md)                     | Let users choose what each friend sees                                                  | Accepted                                             |
 | [0239](0239-build-the-friends-feed-from-what-friends-share.md)             | Build the friends feed from what friends share                                          | Accepted                                             |
+| [0240](0240-report-profiles-and-remove-what-breaks-the-rules.md)           | Report profiles, and remove what breaks the rules                                       | Accepted                                             |

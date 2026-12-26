@@ -231,6 +231,8 @@ Look at each report within a day or two, as App Review Guideline 1.2 asks.
   at their address why.
 - Reports and removals are deleted after 180 days. Nothing else is needed for a report you dismiss.
 
+## Install on an iPhone
+
 A release build runs on its own, without the dev server, against the hosted project. It needs a Mac
 with Xcode and an Apple Developer account added in Xcode's settings.
 
