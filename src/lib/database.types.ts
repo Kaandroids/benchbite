@@ -2667,6 +2667,7 @@ export type Database = {
           alternative_name: string | null;
           alternative_position: number | null;
           client_id: string | null;
+          created_at: string;
           estimated_kcal: number | null;
           finished_at: string;
           health_source: string | null;
@@ -2692,6 +2693,7 @@ export type Database = {
           alternative_name?: string | null;
           alternative_position?: number | null;
           client_id?: string | null;
+          created_at?: string;
           estimated_kcal?: number | null;
           finished_at: string;
           health_source?: string | null;
@@ -2716,6 +2718,7 @@ export type Database = {
           alternative_name?: string | null;
           alternative_position?: number | null;
           client_id?: string | null;
+          created_at?: string;
           estimated_kcal?: number | null;
           finished_at?: string;
           health_source?: string | null;
@@ -3531,6 +3534,7 @@ export type Database = {
       friend_entries: {
         Args: { caller_id: string };
         Returns: {
+          arrived_at: string;
           at: string;
           details: Json;
           entry_key: string;
