@@ -27,9 +27,9 @@ import { useWeightUnit } from '@/profile/units';
 import { useTheme } from '@/theme';
 
 import { FriendMenu } from './friend-menu';
-import { ReportProfileSheet } from './report-profile-sheet';
 import { useFriendProfile, type FriendProfile } from './friend-profile';
 import { friendName, useFriendAction, type FriendEnded } from './friends';
+import { ReportProfileSheet } from './report-profile-sheet';
 import { SCOPES } from './sharing';
 
 type FriendProfileScreenProps = {

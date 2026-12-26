@@ -32,7 +32,6 @@ type FriendsListScreenProps = {
   onDoneShown: () => void;
 };
 
-/** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
 /** What the list says once the user ended a friendship from a profile. */
 const DONE_MESSAGES = {
   removed: 'friends.list.removed',
@@ -40,6 +39,7 @@ const DONE_MESSAGES = {
   reportedBlocked: 'friends.list.reportedBlocked',
 } as const satisfies Record<FriendEnded, string>;
 
+/** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
 export function FriendsListScreen({
   onBack,
   onAdd,
