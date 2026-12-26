@@ -254,3 +254,4 @@ and mark the old one as `Superseded by ADR-NNNN`.
 | [0236](0236-keep-the-profile-friends-see-apart-from-the-health-profile.md) | Keep the profile friends see apart from the health profile                              | Accepted                                             |
 | [0237](0237-add-friends-by-code-or-link-only.md)                           | Add friends by code or link only                                                        | Accepted                                             |
 | [0238](0238-let-users-choose-what-each-friend-sees.md)                     | Let users choose what each friend sees                                                  | Accepted                                             |
+| [0239](0239-build-the-friends-feed-from-what-friends-share.md)             | Build the friends feed from what friends share                                          | Accepted                                             |
