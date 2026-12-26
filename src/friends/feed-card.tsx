@@ -5,12 +5,14 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { PillButton } from '@/components/ui/pill-button';
 import { Text } from '@/components/ui/text';
-import { sameDay, useClockFormat, useDurationFormat, useShortDateFormat } from '@/i18n/dates';
-import { useNumberFormat } from '@/i18n/units';
+import { useDurationFormat, useMomentFormat } from '@/i18n/dates';
+import { useNumberFormat, useWeightLabel } from '@/i18n/units';
 import { ProfileAvatar } from '@/profile/profile-avatar';
 import { useProfilePhotoUrl } from '@/profile/social-profile';
+import { useWeightUnit } from '@/profile/units';
 import { useTheme } from '@/theme';
 
+import { useEntryLabel } from './entry-label';
 import type { FeedEntry } from './feed';
 import { friendName } from './friends';
 
@@ -29,16 +31,14 @@ export function FeedCard({ entry, onHighFive, onOpenFriend }: FeedCardProps) {
   const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const photoUrl = useProfilePhotoUrl(entry.friend.photoPath);
-  const when = useWhen();
+  const when = useMomentFormat({ withTime: true });
+  const entryLabel = useEntryLabel();
+  const unit = useWeightUnit().data ?? 'kg';
+  const weight = useWeightLabel();
   const { format } = useNumberFormat();
   const duration = useDurationFormat();
   const name = friendName(entry.friend);
-  const what =
-    entry.kind === 'workout'
-      ? entry.name
-        ? t('friends.feed.workoutNamed', { name: entry.name })
-        : t('friends.feed.workout')
-      : t('friends.feed.meal', { meal: t(`nutrition.meals.${entry.meal}`) });
+  const what = entryLabel(entry);
 
   return (
     <Card>
@@ -59,7 +59,7 @@ export function FeedCard({ entry, onHighFive, onOpenFriend }: FeedCardProps) {
               {name}
             </Text>
             <Text variant="caption" color="textMuted">
-              {what} · {when(entry.at)}
+              {what} · {when(new Date(entry.at))}
             </Text>
           </View>
         </View>
@@ -67,7 +67,7 @@ export function FeedCard({ entry, onHighFive, onOpenFriend }: FeedCardProps) {
           <View style={[styles.row, { gap: spacing.sm }]}>
             {[
               { value: duration(entry.minutes), label: t('friends.feed.time') },
-              { value: `${format(entry.liftedKg)} kg`, label: t('friends.feed.lifted') },
+              { value: weight(entry.liftedKg, unit), label: t('friends.feed.lifted') },
               { value: format(entry.sets), label: t('friends.feed.sets') },
             ].map((stat) => (
               <View
@@ -133,17 +133,6 @@ export function FeedCard({ entry, onHighFive, onOpenFriend }: FeedCardProps) {
       </View>
     </Card>
   );
-}
-
-/** When an entry was, as a time today or a day and time before. */
-function useWhen() {
-  const today = new Date();
-  const clock = useClockFormat();
-  const day = useShortDateFormat(today);
-  return (at: string) => {
-    const moment = new Date(at);
-    return sameDay(moment, today) ? clock(moment) : `${day(moment)} ${clock(moment)}`;
-  };
 }
 
 const styles = StyleSheet.create({
