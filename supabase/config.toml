@@ -602,6 +602,24 @@ verify_jwt = false
 import_map = "./functions/deno.json"
 entrypoint = "./functions/send-password-email/index.ts"
 
+# Emails support about a new report of a profile (ADR 0240). Only a trigger on profile_reports calls
+# it, with the secret API key, which the function checks; the key is no JWT, so the platform's JWT
+# check is off.
+[functions.send-profile-report]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+entrypoint = "./functions/send-profile-report/index.ts"
+
+# Tells the owner what support removed from their profile, and deletes a removed photo (ADR 0240).
+# Only a trigger on profile_removals calls it, with the secret API key, which the function checks;
+# the key is no JWT, so the platform's JWT check is off.
+[functions.send-profile-removal]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+entrypoint = "./functions/send-profile-removal/index.ts"
+
 # Removes the export ZIPs made more than a day ago (ADR 0169). Only the pg_cron job calls it, with
 # the secret API key, which the function checks; the key is no JWT, so the platform's JWT check is
 # off.

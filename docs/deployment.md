@@ -206,7 +206,30 @@ deploy's: create it under Account → Access Tokens for this project alone, with
 **Database: Read**, and an expiry, such as a year; the Monitor fails once it expires, and a new one
 replaces it. Start it from the Actions tab with **Run workflow** to check at once.
 
-## Install on an iPhone
+## Moderating profiles
+
+Users report a profile from its menu: a reason, and the profile as it was then
+([ADR 0240](adr/0240-report-profiles-and-remove-what-breaks-the-rules.md)). Each report emails
+support@benchbite.com, with the photo attached and the call that removes what breaks the rules.
+Look at each report within a day or two, as App Review Guideline 1.2 asks.
+
+- **Remove** what breaks the rules in the SQL editor: the parts (`photo`, `about`, `name`,
+  `username`), one of the report reasons (`photo`, `text`, `impersonation`, `spam`, `other`), and a
+  note to the owner if you like, in the language they write in:
+
+  ```sql
+  select public.remove_profile_content(
+    '<user id>', array['photo'], 'photo', null
+  );
+  ```
+
+  The owner is emailed what was removed, why, and that they can write to support; the photo is
+  deleted from Storage.
+
+- **Suspend** an account that keeps breaking the rules: in Authentication → Users, open the user
+  and ban them. They are signed out within the hour and cannot sign in until the ban ends; tell them
+  at their address why.
+- Reports and removals are deleted after 180 days. Nothing else is needed for a report you dismiss.
 
 A release build runs on its own, without the dev server, against the hosted project. It needs a Mac
 with Xcode and an Apple Developer account added in Xcode's settings.
