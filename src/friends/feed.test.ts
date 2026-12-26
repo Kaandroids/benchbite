@@ -1,7 +1,16 @@
 import { supabase } from '@/lib/supabase';
 import { act, createTestQueryClient, renderHook, waitFor } from '@/test/render';
 
-import { entryOfKey, highFived, useFriendsFeed, useSetHighFive, type FeedEntry } from './feed';
+import {
+  entryOfKey,
+  highFived,
+  useFeedSummary,
+  useFriendsFeed,
+  useMarkFeedSeen,
+  useMyHighFives,
+  useSetHighFive,
+  type FeedEntry,
+} from './feed';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 jest.mock('@/providers/session-provider', () => ({ useIsAccount: () => true }));
@@ -106,4 +115,24 @@ it('reads the feed again only once the last quick tap is sent', async () => {
 it('reads what an entry key names', () => {
   expect(entryOfKey('workout:12')).toEqual({ kind: 'workout' });
   expect(entryOfKey('meals:2026-12-26:lunch')).toEqual({ kind: 'meals', meal: 'lunch' });
+});
+
+it('reads the summary by the day of the user, and marking the feed seen reads it again', async () => {
+  rpc.mockResolvedValue({ data: { friends: 1 }, error: null } as never);
+  const queryClient = createTestQueryClient();
+  const summary = await renderHook(() => useFeedSummary(), { queryClient });
+  await waitFor(() => expect(summary.result.current.data).toEqual({ friends: 1 }));
+  expect(rpc).toHaveBeenCalledWith('feed_summary', { today: expect.any(String) as string });
+  const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+  const seen = await renderHook(() => useMarkFeedSeen(), { queryClient });
+  await act(() => seen.result.current.mutateAsync());
+  expect(rpc).toHaveBeenCalledWith('mark_feed_seen');
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed-summary'] });
+});
+
+it('reads the high fives the user got', async () => {
+  rpc.mockResolvedValue({ data: [], error: null } as never);
+  const { result } = await renderHook(() => useMyHighFives());
+  await waitFor(() => expect(result.current.data).toEqual([]));
+  expect(rpc).toHaveBeenCalledWith('my_high_fives');
 });

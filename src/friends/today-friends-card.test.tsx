@@ -46,3 +46,22 @@ it('says nothing is new', async () => {
   await render(<TodayFriendsCard />);
   expect(screen.getByText('Nothing new since you looked')).toBeTruthy();
 });
+
+it('counts what is new and names the latest entry', async () => {
+  mock({
+    friends: 2,
+    newEntries: 2,
+    trainedToday: [],
+    latest: { kind: 'meals', meal: 'lunch', friend: ben, at: '' },
+    requests: 0,
+  });
+  await render(<TodayFriendsCard />);
+  expect(screen.getByText('Ben · Meal: Lunch')).toBeTruthy();
+});
+
+it('tells a guest that friends need an account', async () => {
+  jest.mocked(useIsAccount).mockReturnValue(false);
+  jest.mocked(useFeedSummary).mockReturnValue({ data: undefined } as never);
+  await render(<TodayFriendsCard />);
+  expect(screen.getByText('Needs a free account')).toBeTruthy();
+});

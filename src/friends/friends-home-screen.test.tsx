@@ -1,5 +1,5 @@
 import { useIsAccount } from '@/providers/session-provider';
-import { fireEvent, render, screen } from '@/test/render';
+import { act, fireEvent, render, screen, waitFor } from '@/test/render';
 
 import { useFeedSummary, useFriendsFeed, useMarkFeedSeen, useSetHighFive } from './feed';
 import { useFriendAction, useFriendsOverview } from './friends';
@@ -87,6 +87,13 @@ it('marks the feed as seen and shows who trained today', async () => {
     expect.objectContaining({ given: true }),
     expect.anything(),
   );
+  // The strip and the entry both open Ben.
+  for (const link of screen.getAllByRole('link', { name: 'Ben' })) await fireEvent.press(link);
+  expect(props.onOpenFriend).toHaveBeenCalledTimes(2);
+  // A high five that fails says so.
+  const [, options] = highFive.mock.calls[0] as [unknown, { onError: () => void }];
+  await act(() => options.onError());
+  expect(screen.getByText('That couldn’t be saved. Try again.')).toBeTruthy();
 });
 
 it('invites to add a friend before the first one', async () => {
@@ -111,4 +118,21 @@ it('opens My friends, Privacy and My profile from the menu', async () => {
   expect(screen.getByRole('button', { name: 'My friends' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Privacy' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'My profile' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Privacy' }));
+  await waitFor(() => expect(props.onOpenPrivacy).toHaveBeenCalled());
+});
+
+it('opens the high fives received, and loads more of the feed', async () => {
+  mock(1);
+  const fetchNextPage = jest.fn(() => Promise.resolve());
+  jest.mocked(useFriendsFeed).mockReturnValue({
+    data: { pages: [[]], pageParams: [undefined] },
+    hasNextPage: true,
+    fetchNextPage,
+  } as never);
+  await render(<FriendsHomeScreen {...props} />);
+  await fireEvent.press(screen.getByText('High fives for you'));
+  expect(props.onOpenHighFives).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Show more' }));
+  expect(fetchNextPage).toHaveBeenCalled();
 });
