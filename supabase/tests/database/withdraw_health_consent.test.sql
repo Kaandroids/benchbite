@@ -59,7 +59,8 @@ create function pg_temp.kept_tables() returns text[] language sql as $$
     'health_data_consent_withdrawals', 'health_data_consents', 'password_changes', 'recipes',
     'blocks', 'friend_code_tries', 'friend_codes', 'friend_request_sends', 'friend_requests',
     'friendships', 'friends_consent_withdrawals', 'friends_consents', 'high_fives', 'feed_seen',
-    'social_profiles', 'subscriptions', 'terms_acceptances', 'trials'
+    'profile_removals', 'profile_reports', 'social_profiles', 'subscriptions', 'terms_acceptances',
+    'trials'
   ];
 $$;
 -- The tables with a user_id, but those kept on purpose.
