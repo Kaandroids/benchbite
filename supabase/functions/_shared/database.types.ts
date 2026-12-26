@@ -1245,6 +1245,22 @@ export type Database = {
           },
         ];
       };
+      feed_seen: {
+        Row: {
+          seen_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          seen_at?: string;
+          user_id: string;
+        };
+        Update: {
+          seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       food_names: {
         Row: {
           food_id: string;
@@ -1596,6 +1612,28 @@ export type Database = {
           granted_at?: string;
           id?: never;
           policy_version?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      high_fives: {
+        Row: {
+          created_at: string;
+          entry_key: string;
+          owner_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          entry_key: string;
+          owner_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          entry_key?: string;
+          owner_id?: string;
           user_id?: string;
         };
         Relationships: [];
@@ -2629,6 +2667,7 @@ export type Database = {
           alternative_name: string | null;
           alternative_position: number | null;
           client_id: string | null;
+          created_at: string;
           estimated_kcal: number | null;
           finished_at: string;
           health_source: string | null;
@@ -2654,6 +2693,7 @@ export type Database = {
           alternative_name?: string | null;
           alternative_position?: number | null;
           client_id?: string | null;
+          created_at?: string;
           estimated_kcal?: number | null;
           finished_at: string;
           health_source?: string | null;
@@ -2678,6 +2718,7 @@ export type Database = {
           alternative_name?: string | null;
           alternative_position?: number | null;
           client_id?: string | null;
+          created_at?: string;
           estimated_kcal?: number | null;
           finished_at?: string;
           health_source?: string | null;
@@ -3446,6 +3487,11 @@ export type Database = {
         }[];
       };
       export_user_data: { Args: { user_id: string }; Returns: Json };
+      feed_entry: {
+        Args: { at: string; details: Json; entry_key: string; owner: string };
+        Returns: Json;
+      };
+      feed_summary: { Args: { today: string }; Returns: Json };
       first_day_of_break: { Args: { today: string }; Returns: string };
       fitted_food_values: {
         Args: {
@@ -3485,10 +3531,24 @@ export type Database = {
         }[];
       };
       friend_card: { Args: { person: string; since: string }; Returns: Json };
+      friend_entries: {
+        Args: { caller_id: string };
+        Returns: {
+          arrived_at: string;
+          at: string;
+          details: Json;
+          entry_key: string;
+          owner_id: string;
+        }[];
+      };
       friend_profile: { Args: { friend: string; today: string }; Returns: Json };
       friends_caller: { Args: Record<PropertyKey, never>; Returns: string };
       friends_consent_given_at: { Args: { person: string }; Returns: string };
       friends_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
+      friends_feed: {
+        Args: { before_at?: string; before_key?: string; page_size?: number };
+        Returns: Json;
+      };
       friends_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       give_friends_consent: { Args: Record<PropertyKey, never>; Returns: undefined };
       give_health_app_consent: {
@@ -3784,6 +3844,7 @@ export type Database = {
         };
       };
       make_friends: { Args: { a: string; b: string }; Returns: undefined };
+      mark_feed_seen: { Args: Record<PropertyKey, never>; Returns: undefined };
       max_heart_rate: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3839,6 +3900,7 @@ export type Database = {
       };
       my_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
       my_health_app_consent: { Args: Record<PropertyKey, never>; Returns: boolean };
+      my_high_fives: { Args: { page_size?: number }; Returns: Json };
       my_latest_weight_kg: { Args: Record<PropertyKey, never>; Returns: number };
       my_nutrition_targets: {
         Args: Record<PropertyKey, never>;
@@ -4170,6 +4232,10 @@ export type Database = {
         }[];
       };
       send_friend_request: { Args: { code: string }; Returns: string };
+      set_high_five: {
+        Args: { entry_key: string; given: boolean; owner: string };
+        Returns: undefined;
+      };
       set_share_default: {
         Args: { scope: Database['public']['Enums']['share_scope']; shared: boolean };
         Returns: undefined;
