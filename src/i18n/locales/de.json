@@ -3414,6 +3414,49 @@
       "kcal": "{{kcal}} kcal",
       "water": "Wasser: {{ml}} ml",
       "targets": "{{kcal}} kcal · Protein {{protein}} g · Kohlenhydrate {{carbs}} g · Fett {{fat}} g"
+    },
+    "feed": {
+      "workout": "Training beendet",
+      "workoutNamed": "Training beendet: {{name}}",
+      "meal": "Mahlzeit: {{meal}}",
+      "time": "Zeit",
+      "lifted": "Bewegt",
+      "sets": "Sätze",
+      "foodsKcal": "Lebensmittel: {{count}} · {{kcal}} kcal",
+      "highFive": "High five",
+      "highFiveCount": "High five · {{count}}",
+      "give": "High five geben",
+      "takeBack": "High five zurücknehmen"
+    },
+    "home": {
+      "more": "Mehr: meine Freunde, Datenschutz, mein Profil",
+      "highFives": "High fives für dich",
+      "nothingShared": "Deine Freunde haben noch nichts geteilt.",
+      "moreEntries": "Mehr zeigen",
+      "myFriends": "Meine Freunde",
+      "myProfile": "Mein Profil",
+      "trainedToday": "Heute trainiert",
+      "friendsCount": "Freunde: {{count}}",
+      "emptyMessage": "Sieh, was Freunde teilen, und gib ihnen ein High five.",
+      "invite": "Freund hinzufügen"
+    },
+    "highFives": {
+      "title": "High fives für dich",
+      "none": "Noch keine High fives.",
+      "forWorkout": "Für dein Training",
+      "forWorkoutNamed": "Für dein Training: {{name}}",
+      "forMeal": "Für deine Mahlzeit: {{meal}}"
+    },
+    "today": {
+      "guestTitle": "Mit Freunden trainieren",
+      "guestDetail": "Braucht ein kostenloses Konto",
+      "noFriends": "Füg einen Freund mit deinem Code oder Link hinzu",
+      "requests": "Freundschaftsanfragen: {{count}}",
+      "openToAccept": "Öffnen, um anzunehmen oder abzulehnen",
+      "trained": "Heute trainiert: {{names}}",
+      "newEntries": "Neu von Freunden: {{count}}",
+      "friends": "Freunde: {{count}}",
+      "nothingNew": "Nichts Neues seit deinem letzten Blick"
     }
   }
 }

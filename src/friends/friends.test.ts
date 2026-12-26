@@ -38,6 +38,16 @@ it('says the user needs a username before a code', async () => {
   await waitFor(() => expect(result.current.error).toBeInstanceOf(UsernameNeededError));
 });
 
+it('reads the feed and Today again when a code makes friends at once', async () => {
+  rpc.mockResolvedValue({ data: 'friends', error: null } as never);
+  const queryClient = createTestQueryClient();
+  const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+  const { result } = await renderHook(() => useSendFriendRequest(), { queryClient });
+  await act(() => result.current.mutateAsync('ABCD-EFGH'));
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed'] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed-summary'] });
+});
+
 it.each([
   [{ data: 'sent', error: null }, 'sent'],
   [{ data: 'unknown', error: null }, 'unknown'],
@@ -74,6 +84,9 @@ it('accepts a request and reads the lists again', async () => {
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'overview'] });
   // What is shared too, as ending a friendship removes its exceptions.
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'sharing'] });
+  // A friend gained or lost changes the feed and the card on Today.
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed'] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed-summary'] });
 });
 
 it('blocks a user by their id', async () => {

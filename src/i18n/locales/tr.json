@@ -3414,6 +3414,49 @@
       "kcal": "{{kcal}} kcal",
       "water": "Su: {{ml}} ml",
       "targets": "{{kcal}} kcal · protein {{protein}} g · karbonhidrat {{carbs}} g · yağ {{fat}} g"
+    },
+    "feed": {
+      "workout": "Antrenmanı bitirdi",
+      "workoutNamed": "Antrenmanı bitirdi: {{name}}",
+      "meal": "Öğün: {{meal}}",
+      "time": "Süre",
+      "lifted": "Kaldırılan",
+      "sets": "Set",
+      "foodsKcal": "Yiyecek: {{count}} · {{kcal}} kcal",
+      "highFive": "Beşlik",
+      "highFiveCount": "Beşlik · {{count}}",
+      "give": "Beşlik çak",
+      "takeBack": "Beşliği geri al"
+    },
+    "home": {
+      "more": "Daha fazla: arkadaşlarım, gizlilik, profilim",
+      "highFives": "Sana gelen beşlikler",
+      "nothingShared": "Arkadaşların henüz bir şey paylaşmadı.",
+      "moreEntries": "Daha fazla göster",
+      "myFriends": "Arkadaşlarım",
+      "myProfile": "Profilim",
+      "trainedToday": "Bugün antrenman yapanlar",
+      "friendsCount": "Arkadaş: {{count}}",
+      "emptyMessage": "Arkadaşlarının paylaştıklarını gör ve onlara beşlik çak.",
+      "invite": "Arkadaş ekle"
+    },
+    "highFives": {
+      "title": "Sana gelen beşlikler",
+      "none": "Henüz beşlik yok.",
+      "forWorkout": "Antrenmanın için",
+      "forWorkoutNamed": "Antrenmanın için: {{name}}",
+      "forMeal": "Öğünün için: {{meal}}"
+    },
+    "today": {
+      "guestTitle": "Arkadaşlarınla antrenman yap",
+      "guestDetail": "Ücretsiz bir hesap gerekir",
+      "noFriends": "Kodun ya da linkinle bir arkadaş ekle",
+      "requests": "Arkadaşlık isteği: {{count}}",
+      "openToAccept": "Kabul etmek ya da reddetmek için aç",
+      "trained": "Bugün antrenman yapanlar: {{names}}",
+      "newEntries": "Arkadaşlardan yeni: {{count}}",
+      "friends": "Arkadaş: {{count}}",
+      "nothingNew": "Son baktığından beri yeni bir şey yok"
     }
   }
 }

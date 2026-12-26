@@ -9,6 +9,7 @@ import { MessageView } from '@/components/ui/message-view';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Toast } from '@/components/ui/toast';
+import { TodayFriendsCard } from '@/friends/today-friends-card';
 import { AlsoTodayCard } from '@/health/also-today-card';
 import { countByDay, useOutsideWorkoutsOn } from '@/health/outside-workouts';
 import { ReadAskCard } from '@/health/read-ask-card';
@@ -164,6 +165,9 @@ export function TodayScreen() {
           entering={cardEntering(4)}
           workouts={outside.filter((workout) => workout.startedOn === todayOn)}
         />
+        {/* Under the day's own cards: what friends did (#967), in development builds until
+            Friends ships, so that no other build asks for it. */}
+        {__DEV__ ? <TodayFriendsCard /> : null}
         {/* Last, under the day's own cards: an offer, not part of the day. */}
         <ReadAskCard ask={stepsAsk} entering={cardEntering(5)} />
       </>

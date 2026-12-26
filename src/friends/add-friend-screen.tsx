@@ -9,10 +9,8 @@ import { Card } from '@/components/ui/card';
 import { FieldLabel, useFieldStyle } from '@/components/ui/field';
 import { FormError } from '@/components/ui/form-error';
 import { KeyboardAvoiding } from '@/components/ui/keyboard-avoiding';
-import { RoundIconButton } from '@/components/ui/round-icon-button';
 import { closeThen } from '@/components/ui/sheet';
 import { Screen } from '@/components/ui/screen';
-import { Section } from '@/components/ui/section';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
 import { Toast } from '@/components/ui/toast';
@@ -20,13 +18,10 @@ import { reportError } from '@/lib/reporting';
 import { useIsAccount } from '@/providers/session-provider';
 import { fonts, useTheme } from '@/theme';
 
-import { FriendRow } from './friend-row';
 import {
   friendLink,
   friendName,
-  useFriendAction,
   useFriendCode,
-  useFriendsOverview,
   UsernameNeededError,
   useRenewFriendCode,
   useSendFriendRequest,
@@ -34,6 +29,7 @@ import {
   type SendResult,
 } from './friends';
 import { AcceptedSheet } from './accepted-sheet';
+import { Requests } from './requests';
 import { GuestFriends } from './guest-friends';
 
 type AddFriendScreenProps = {
@@ -231,88 +227,6 @@ function AddByCode({ onDone }: { onDone: (message: string) => void }) {
         ) : null
       ) : send.isError ? (
         <FormError>{t('friends.add.failed')}</FormError>
-      ) : null}
-    </View>
-  );
-}
-
-/** The requests sent to the user, to accept or decline, and the way to those the user sent. */
-function Requests({
-  onDone,
-  onAccepted,
-  onOpenFriends,
-}: {
-  onDone: (message: string) => void;
-  /** Called with the friend just added. */
-  onAccepted: (card: FriendCard) => void;
-  onOpenFriends: () => void;
-}) {
-  const { t } = useTranslation();
-  const { spacing } = useTheme();
-  const overview = useFriendsOverview();
-  const accept = useFriendAction('accept');
-  const decline = useFriendAction('decline');
-  const busy = accept.isPending || decline.isPending;
-  const failed = () => onDone(t('common.saveFailed'));
-
-  if (overview.data === undefined) {
-    return <LoadState queries={[overview]} />;
-  }
-  const { received, sent } = overview.data;
-  return (
-    <View style={{ gap: spacing.sm }}>
-      {received.length > 0 ? (
-        <Section title={t('friends.requests.title', { count: received.length })}>
-          <Card list>
-            <View style={{ paddingHorizontal: spacing.md }}>
-              {received.map((card) => (
-                <FriendRow
-                  key={card.userId}
-                  name={card.name}
-                  username={card.username}
-                  photoPath={card.photoPath}
-                  detail={t('friends.requests.detail')}
-                  end={
-                    <View style={[styles.row, { gap: spacing.sm }]}>
-                      <RoundIconButton
-                        icon="close"
-                        color="text"
-                        background="surface"
-                        bordered
-                        label={t('friends.requests.decline')}
-                        disabled={busy}
-                        onPress={() => decline.mutate(card.userId, { onError: failed })}
-                      />
-                      <Button
-                        label={t('friends.requests.accept')}
-                        size="small"
-                        loading={accept.isPending && accept.variables === card.userId}
-                        disabled={busy}
-                        onPress={() =>
-                          accept.mutate(card.userId, {
-                            // A request gone meanwhile adds no one; the list drops it.
-                            onSuccess: (added) => {
-                              if (added) onAccepted(card);
-                            },
-                            onError: failed,
-                          })
-                        }
-                      />
-                    </View>
-                  }
-                />
-              ))}
-            </View>
-          </Card>
-        </Section>
-      ) : null}
-      {sent.length > 0 ? (
-        <TextLink
-          label={t('friends.requests.sent', { count: sent.length })}
-          tone="muted"
-          align="start"
-          onPress={onOpenFriends}
-        />
       ) : null}
     </View>
   );

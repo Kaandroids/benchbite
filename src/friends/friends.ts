@@ -7,11 +7,14 @@ import { FRIEND_LINK_URL } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { useIsAccount } from '@/providers/session-provider';
 
+import { FEED_KEY, SUMMARY_KEY } from './feed';
 import { SHARING_KEY } from './sharing';
 
 /** The query key of the user's code, which saving a username makes ask again. */
 export const CODE_KEY = ['friends', 'code'];
 const OVERVIEW_KEY = ['friends', 'overview'];
+/** What a friend gained or lost changes: the lists, what is shared, the feed and Today's card. */
+const FRIENDS_CHANGED_KEYS = [OVERVIEW_KEY, SHARING_KEY, FEED_KEY, SUMMARY_KEY];
 
 /** A user as the friends' lists show them. */
 export type FriendCard = {
@@ -129,8 +132,13 @@ export function useSendFriendRequest() {
       return data as SendResult;
     },
     onSuccess: (result) => {
-      if (result === 'sent' || result === 'friends') {
+      if (result === 'sent') {
         void queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY });
+      }
+      // A code of someone who asked first makes friends at once.
+      if (result === 'friends') {
+        for (const queryKey of FRIENDS_CHANGED_KEYS)
+          void queryClient.invalidateQueries({ queryKey });
       }
     },
   });
@@ -162,11 +170,11 @@ export function useFriendAction(action: FriendAction) {
       }
       return data !== false;
     },
-    // Ending a friendship removes its exceptions too, so what is shared is read again with the lists.
+    // Ending a friendship removes its exceptions and entries too, and accepting adds a friend: what
+    // is shared, the feed and the card on Today are read again with the lists.
     onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY }),
-        queryClient.invalidateQueries({ queryKey: SHARING_KEY }),
-      ]),
+      Promise.all(
+        FRIENDS_CHANGED_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
   });
 }
