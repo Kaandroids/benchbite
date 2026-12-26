@@ -79,6 +79,30 @@ it('reads the feed again once a high five is sent, so it shows what the server k
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed'] });
 });
 
+it('reads the feed again only once the last quick tap is sent', async () => {
+  let answerFirst: (value: unknown) => void = () => undefined;
+  rpc
+    .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)) as never)
+    .mockResolvedValue({ data: null, error: null } as never);
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(['friends', 'feed'], {
+    pages: [[entry('workout:1', 'x')]],
+    pageParams: [undefined],
+  });
+  const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+  const { result } = await renderHook(() => useSetHighFive(), { queryClient });
+  let second: Promise<unknown> = Promise.resolve();
+  await act(async () => {
+    void result.current.mutateAsync({ entry: entry('workout:1', 'x'), given: true });
+    second = result.current.mutateAsync({ entry: entry('workout:1', 'x'), given: false });
+  });
+  await act(async () => {
+    answerFirst({ data: null, error: null });
+    await second;
+  });
+  expect(invalidate).toHaveBeenCalledTimes(1);
+});
+
 it('reads what an entry key names', () => {
   expect(entryOfKey('workout:12')).toEqual({ kind: 'workout' });
   expect(entryOfKey('meals:2026-12-26:lunch')).toEqual({ kind: 'meals', meal: 'lunch' });

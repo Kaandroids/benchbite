@@ -15,8 +15,10 @@ import { useIsAccount } from '@/providers/session-provider';
 
 import type { FriendCard } from './friends';
 
-const FEED_KEY = ['friends', 'feed'];
-const SUMMARY_KEY = ['friends', 'feed-summary'];
+/** The feed and its summary for Today, which a friend gained or lost changes too. */
+export const FEED_KEY = ['friends', 'feed'];
+export const SUMMARY_KEY = ['friends', 'feed-summary'];
+const HIGH_FIVE_KEY = ['friends', 'high-five'];
 const HIGH_FIVES_KEY = ['friends', 'high-fives'];
 const PAGE_SIZE = 20;
 
@@ -174,10 +176,18 @@ export function useSetHighFive() {
       return { previous };
     },
     onError: (_error, _change, context) => {
-      queryClient.setQueryData(FEED_KEY, context?.previous);
+      if (queryClient.isMutating({ mutationKey: HIGH_FIVE_KEY }) === 1) {
+        queryClient.setQueryData(FEED_KEY, context?.previous);
+      }
     },
-    // What the server keeps, once quick taps have all been sent, one after another.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: FEED_KEY }),
+    // Quick taps are sent one after another, each moving the button at once: only the last one to
+    // finish reads the feed again, or puts it back, so that the taps still waiting keep theirs.
+    // This one counts itself until it has settled.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: HIGH_FIVE_KEY }) === 1
+        ? queryClient.invalidateQueries({ queryKey: FEED_KEY })
+        : undefined,
+    mutationKey: HIGH_FIVE_KEY,
     scope: { id: 'high-five' },
   });
 }

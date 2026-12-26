@@ -6,10 +6,10 @@ import { Icon } from '@/components/ui/icon';
 import { PillButton } from '@/components/ui/pill-button';
 import { Text } from '@/components/ui/text';
 import { useDurationFormat, useMomentFormat } from '@/i18n/dates';
-import { useNumberFormat, useWeightLabel } from '@/i18n/units';
+import { useNumberFormat } from '@/i18n/units';
 import { ProfileAvatar } from '@/profile/profile-avatar';
 import { useProfilePhotoUrl } from '@/profile/social-profile';
-import { useWeightUnit } from '@/profile/units';
+import { useWholeWeight } from '@/sets/workout-unit';
 import { useTheme } from '@/theme';
 
 import { useEntryLabel } from './entry-label';
@@ -33,8 +33,7 @@ export function FeedCard({ entry, onHighFive, onOpenFriend }: FeedCardProps) {
   const photoUrl = useProfilePhotoUrl(entry.friend.photoPath);
   const when = useMomentFormat({ withTime: true });
   const entryLabel = useEntryLabel();
-  const unit = useWeightUnit().data ?? 'kg';
-  const weight = useWeightLabel();
+  const { unit, whole } = useWholeWeight();
   const { format } = useNumberFormat();
   const duration = useDurationFormat();
   const name = friendName(entry.friend);
@@ -67,7 +66,7 @@ export function FeedCard({ entry, onHighFive, onOpenFriend }: FeedCardProps) {
           <View style={[styles.row, { gap: spacing.sm }]}>
             {[
               { value: duration(entry.minutes), label: t('friends.feed.time') },
-              { value: weight(entry.liftedKg, unit), label: t('friends.feed.lifted') },
+              { value: `${whole(entry.liftedKg)} ${unit}`, label: t('friends.feed.lifted') },
               { value: format(entry.sets), label: t('friends.feed.sets') },
             ].map((stat) => (
               <View
