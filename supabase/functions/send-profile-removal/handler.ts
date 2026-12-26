@@ -3,6 +3,7 @@
 // the account was made in (Digital Services Act, Art. 17).
 import { isObject } from '../_shared/json.ts';
 import type { Send } from '../_shared/email.ts';
+import { PROFILE_PHOTOS_BUCKET } from '../_shared/profile_photos.ts';
 import { readJson } from '../_shared/request.ts';
 import { siteLocale } from '../_shared/site.ts';
 import { storedUser } from '../_shared/stored_user.ts';
@@ -40,11 +41,12 @@ export async function handleProfileRemoval(
   if (!removal) return Response.json({ sent: false });
   if (removal.photo_path) {
     const { error: removeError } = await admin.storage
-      .from('profile-photos')
+      .from(PROFILE_PHOTOS_BUCKET)
       .remove([removal.photo_path]);
+    // The profile shows it no more; support deletes it by hand from the logged path. The owner
+    // is told anyway, as nothing calls again.
     if (removeError) {
-      logError('Deleting the removed photo failed', removeError);
-      return Response.json({ error: 'unavailable' }, { status: 503 });
+      logError('Deleting the removed photo failed', removeError, { path: removal.photo_path });
     }
   }
   const user = await storedUser(admin, removal.user_id);

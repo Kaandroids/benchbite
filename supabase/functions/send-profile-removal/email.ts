@@ -1,12 +1,13 @@
 // The email that tells the owner of a profile what was removed from it (#970, ADR 0240), in the
 // app's language, in the layout of _shared/account_email.ts: what, why, and how to object.
 import { accountEmailHtml, note, paragraph, points } from '../_shared/account_email.ts';
+import type { Database } from '../_shared/database.types.ts';
 import type { Email } from '../_shared/email.ts';
 import type { SiteLocale } from '../_shared/site.ts';
 
 export type Removal = {
   parts: string[];
-  reason: 'photo' | 'text' | 'impersonation' | 'spam' | 'other';
+  reason: Database['public']['Enums']['profile_report_reason'];
   /** Support's own words, as written. */
   note: string | null;
 };

@@ -83,11 +83,14 @@ Deno.test('writes in the language the account was made in', async () => {
   assertStringIncludes(sent[0].html, 'Spam ya da reklamdı.');
 });
 
-Deno.test('keeps the email back while the photo cannot be deleted, and says so', async () => {
-  const { sent, context: ctx } = context(REMOVAL, { removeFails: true });
-  assertEquals((await handleProfileRemoval(request({ removalId: 3 }), ctx)).status, 503);
-  assertEquals(sent.length, 0);
-});
+Deno.test(
+  'tells the owner even when the photo cannot be deleted, as nothing calls again',
+  async () => {
+    const { sent, context: ctx } = context(REMOVAL, { removeFails: true });
+    assertEquals((await handleProfileRemoval(request({ removalId: 3 }), ctx)).status, 200);
+    assertEquals(sent.length, 1);
+  },
+);
 
 Deno.test('does nothing for a removal gone with the account', async () => {
   const { sent, removed, context: ctx } = context(null);
