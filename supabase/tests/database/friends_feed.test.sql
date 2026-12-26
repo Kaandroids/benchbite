@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(28);
 
 insert into auth.users (id, email, is_anonymous) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com', false),
@@ -67,7 +67,8 @@ select is((select (f -> 0 ->> 'entries')::int from feed), 1, 'Meals have their f
 select is((select f -> 0 -> 'kcal' from feed), 'null'::jsonb, 'without calories unless shared');
 select is((select (f -> 0 ->> 'waterMl')::int from feed), 750, 'and the day''s water');
 select is(
-  (select jsonb_array_length(public.friends_feed((f -> 0 ->> 'at')::timestamptz)) from feed), 1,
+  (select jsonb_array_length(public.friends_feed((f -> 0 ->> 'at')::timestamptz, f -> 0 ->> 'key'))
+   from feed), 1,
   'A page goes on before the last entry it showed'
 );
 
@@ -81,6 +82,11 @@ select throws_ok(
   $$ select public.set_high_five('00000000-0000-0000-0000-00000000000b', 'workout:1', true) $$,
   'BB079', null, 'A high five needs an entry the giver may see'
 );
+select public.set_high_five('00000000-0000-0000-0000-00000000000b', 'workout:9001', false);
+select is(
+  (public.friends_feed() -> 1 ->> 'highFives')::int, 0, 'and can be taken back'
+);
+select public.set_high_five('00000000-0000-0000-0000-00000000000b', 'workout:9001', true);
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
 select is(
   public.my_high_fives() -> 0 -> 'friend' ->> 'userId',
@@ -89,17 +95,77 @@ select is(
 );
 select is(public.my_high_fives() -> 0 ->> 'workoutName', 'Pull', 'and on which workout');
 
+-- Pages: of the same time, none is skipped; and a page holds 1 to 50.
+reset role;
+set local session_replication_role = replica;
+insert into public.meal_entries (user_id, day, meal, food_id, grams, created_at)
+values
+  ('00000000-0000-0000-0000-00000000000b', current_date - 1, 'breakfast',
+    (select id from public.foods limit 1), 100, now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000000b', current_date - 1, 'dinner',
+    (select id from public.foods limit 1), 100, now() - interval '1 day');
+set local session_replication_role = origin;
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select is(
+  (
+    select jsonb_agg(e ->> 'key') from jsonb_array_elements(
+      public.friends_feed(before_at => now() - interval '2 hours', page_size => 1)
+      || public.friends_feed(
+        before_at => (public.friends_feed(before_at => now() - interval '2 hours', page_size => 1)
+          -> 0 ->> 'at')::timestamptz,
+        before_key => public.friends_feed(before_at => now() - interval '2 hours', page_size => 1)
+          -> 0 ->> 'key',
+        page_size => 1
+      )
+    ) e
+  ),
+  jsonb_build_array(
+    'meals:' || (current_date - 1) || ':dinner',
+    'meals:' || (current_date - 1) || ':breakfast'
+  ),
+  'Entries of the same time are not skipped between pages'
+);
+select is(
+  jsonb_array_length(public.friends_feed(page_size => 0)), 1, 'A page holds one at least'
+);
+
+-- Calories show once shared.
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
+select public.set_share_default('meal_nutrition', true);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select isnt(public.friends_feed() -> 0 -> 'kcal', 'null'::jsonb, 'Calories show once shared');
+
 -- What is new, for Today
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
-select is((public.feed_summary(current_date) ->> 'newEntries')::int, 2, 'Both entries are new');
+select is((public.feed_summary(current_date) ->> 'newEntries')::int, 4, 'Every entry is new');
 select is(
   public.feed_summary(current_date) -> 'trainedToday' -> 0 ->> 'username', 'ben',
   'and the friend trained today'
 );
+select is((public.feed_summary(current_date) ->> 'requests')::int, 0, 'and no requests wait');
 select public.mark_feed_seen();
 select is(
   (public.feed_summary(current_date) ->> 'newEntries')::int, 0, 'Looking at the feed clears them'
 );
+
+-- A high five needs the scope still shared.
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000b');
+select public.set_share_default('workouts', false);
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000a');
+select throws_ok(
+  $$ select public.set_high_five('00000000-0000-0000-0000-00000000000b', 'workout:9001', true) $$,
+  'BB079', null, 'A high five needs the entry still shared'
+);
+
+-- A guest and anon are refused.
+reset role;
+update auth.users set is_anonymous = true where id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.sign_in('00000000-0000-0000-0000-00000000000c');
+select throws_ok($$ select public.friends_feed() $$, 'BB076', null, 'A guest has no feed');
+reset role;
+update auth.users set is_anonymous = false where id = '00000000-0000-0000-0000-00000000000c';
+set local role anon;
+select throws_ok($$ select public.feed_summary(current_date) $$, '42501', null, 'Anon cannot ask');
 
 -- A stranger sees nothing, and an ended friendship leaves nothing.
 select pg_temp.sign_in('00000000-0000-0000-0000-00000000000c');

@@ -19,8 +19,9 @@ to 6). What friends may see is decided by `shares()` (ADR 0238).
   is copied into a feed table, so turning a scope off, removing or blocking a friend, or deleting
   a log takes the entry away at once, and the past shows too, as ADR 0238 decides.
 - **An entry is known by a key:** `workout:<log id>`, or `meals:<day>:<meal>` of its owner.
-- **`friends_feed(before, page_size)`** returns a page, the newest first, before a time, with each
-  entry's friend and high fives; at most 50 an entry.
+- **`friends_feed(before_at, before_key, page_size)`** returns a page, the newest first, after the
+  last entry shown, known by its time and key so that entries of the same time are not skipped,
+  with each entry's friend and high fives; at most 50 entries a page.
 - **High fives are the only reaction,** and there are no comments, so there is no text of other
   users to moderate. A high five needs an entry the giver may see at that moment (BB079); it can be
   taken back; the owner sees who gave it. Ending a friendship takes the high fives between the two.

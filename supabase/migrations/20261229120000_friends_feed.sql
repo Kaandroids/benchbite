@@ -92,9 +92,32 @@ $$;
 
 revoke execute on function public.friend_entries(uuid) from public, anon, authenticated;
 
--- A page of the feed, the newest first: the entries before `before` (all, when null), each with
--- its friend and its high fives, `page_size` at most (50 at most).
-create function public.friends_feed(before timestamptz default null, page_size integer default 20)
+-- An entry as the screens show it: its key and time, its friend, and what it holds.
+create function public.feed_entry(owner uuid, entry_key text, at timestamptz, details jsonb)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'key', entry_key,
+    'at', at,
+    'friend', public.friend_card(owner, null)
+  ) || details;
+$$;
+
+revoke execute on function public.feed_entry(uuid, text, timestamptz, jsonb)
+  from public, anon, authenticated;
+
+-- A page of the feed, the newest first: the entries after the last one shown, known by its time
+-- and key (all, when null), each with its high fives, `page_size` at most (1 to 50). Entries of
+-- the same time keep their place by key, so none is skipped between pages.
+create function public.friends_feed(
+  before_at timestamptz default null,
+  before_key text default null,
+  page_size integer default 20
+)
 returns jsonb
 language sql
 stable
@@ -104,20 +127,12 @@ as $$
   with caller as (select public.friends_caller() as id),
   page as (
     select e.* from caller, public.friend_entries(caller.id) e
-    where before is null or e.at < before
+    where before_at is null or (e.at, e.entry_key) < (before_at, coalesce(before_key, ''))
     order by e.at desc, e.entry_key desc
     limit least(greatest(page_size, 1), 50)
   )
   select coalesce(jsonb_agg(
-    jsonb_build_object(
-      'key', p.entry_key,
-      'at', p.at,
-      'friend', jsonb_build_object(
-        'userId', p.owner_id,
-        'name', (select pr.display_name from public.profiles pr where pr.user_id = p.owner_id),
-        'username', (select s.username from public.social_profiles s where s.user_id = p.owner_id),
-        'photoPath', (select s.photo_path from public.social_profiles s where s.user_id = p.owner_id)
-      ),
+    public.feed_entry(p.owner_id, p.entry_key, p.at, p.details) || jsonb_build_object(
       'highFives', (
         select count(*) from public.high_fives h
         where h.owner_id = p.owner_id and h.entry_key = p.entry_key
@@ -126,14 +141,14 @@ as $$
         select 1 from public.high_fives h, caller
         where h.user_id = caller.id and h.owner_id = p.owner_id and h.entry_key = p.entry_key
       )
-    ) || p.details
+    )
     order by p.at desc, p.entry_key desc
   ), '[]')
   from page p;
 $$;
 
-revoke execute on function public.friends_feed(timestamptz, integer) from public, anon;
-grant execute on function public.friends_feed(timestamptz, integer) to authenticated;
+revoke execute on function public.friends_feed(timestamptz, text, integer) from public, anon;
+grant execute on function public.friends_feed(timestamptz, text, integer) to authenticated;
 
 -- Gives a high five on an entry of a friend the caller may see (BB079 otherwise), or takes it back.
 create function public.set_high_five(owner uuid, entry_key text, given boolean)
@@ -223,16 +238,20 @@ as $$
   select jsonb_build_object(
     'friends', (select count(*) from public.friendships f, caller where f.user_id = caller.id),
     'newEntries', (select count(*) from entries, seen where entries.at > seen.at),
+    -- From the friendships, so that each friend's logs of the day are read by their index.
     'trainedToday', coalesce((
-      select jsonb_agg(distinct public.friend_card(e.owner_id, null))
-      from entries e
-      join public.workout_logs l on e.entry_key = 'workout:' || l.id
-      where l.started_on = today
+      select jsonb_agg(public.friend_card(f.friend_id, null))
+      from public.friendships f, caller
+      where f.user_id = caller.id
+        and public.shares(f.friend_id, caller.id, 'workouts')
+        and exists (
+          select 1 from public.workout_logs l
+          where l.user_id = f.friend_id and l.started_on = today
+        )
     ), '[]'),
     'latest', (
-      select jsonb_build_object('key', e.entry_key, 'at', e.at, 'friend',
-        public.friend_card(e.owner_id, null)) || e.details
-      from entries e order by e.at desc limit 1
+      select public.feed_entry(e.owner_id, e.entry_key, e.at, e.details)
+      from entries e order by e.at desc, e.entry_key desc limit 1
     ),
     'requests', (
       select count(*) from public.friend_requests r, caller where r.friend_id = caller.id
