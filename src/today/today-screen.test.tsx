@@ -44,6 +44,8 @@ jest.mock('@/nutrition/meals', () => ({
   useDayEntries: jest.fn(),
 }));
 jest.mock('@/profile/display-name', () => ({ useDisplayName: jest.fn() }));
+// The Friends card is tested on its own.
+jest.mock('@/friends/today-friends-card', () => ({ TodayFriendsCard: () => null }));
 jest.mock('@/exercises/library', () => ({
   ...jest.requireActual('@/exercises/library'),
   useExerciseLibrary: () => ({

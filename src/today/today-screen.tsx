@@ -31,6 +31,8 @@ import type { WeekSession } from '@/workouts/workouts';
 import { useGreeting } from './greeting';
 import { CatchUp } from './catch-up';
 import { DayMenu } from './day-menu';
+import { TodayFriendsCard } from '@/friends/today-friends-card';
+
 import { MissedCard } from './missed-card';
 import { PastWeek } from './past-week';
 import { PickDay } from './pick-day';
@@ -164,6 +166,8 @@ export function TodayScreen() {
           entering={cardEntering(4)}
           workouts={outside.filter((workout) => workout.startedOn === todayOn)}
         />
+        {/* Under the day's own cards: what friends did (#967). */}
+        <TodayFriendsCard />
         {/* Last, under the day's own cards: an offer, not part of the day. */}
         <ReadAskCard ask={stepsAsk} entering={cardEntering(5)} />
       </>
