@@ -12,6 +12,9 @@ import { SHARING_KEY } from './sharing';
 /** The query key of the user's code, which saving a username makes ask again. */
 export const CODE_KEY = ['friends', 'code'];
 const OVERVIEW_KEY = ['friends', 'overview'];
+/** The feed and its summary for Today (feed.ts), which a friend gained or lost changes. */
+const FEED_KEY = ['friends', 'feed'];
+const FEED_SUMMARY_KEY = ['friends', 'feed-summary'];
 
 /** A user as the friends' lists show them. */
 export type FriendCard = {
@@ -162,11 +165,13 @@ export function useFriendAction(action: FriendAction) {
       }
       return data !== false;
     },
-    // Ending a friendship removes its exceptions too, so what is shared is read again with the lists.
+    // Ending a friendship removes its exceptions and entries too, and accepting adds a friend: what
+    // is shared, the feed and the card on Today are read again with the lists.
     onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: OVERVIEW_KEY }),
-        queryClient.invalidateQueries({ queryKey: SHARING_KEY }),
-      ]),
+      Promise.all(
+        [OVERVIEW_KEY, SHARING_KEY, FEED_KEY, FEED_SUMMARY_KEY].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }

@@ -74,6 +74,9 @@ it('accepts a request and reads the lists again', async () => {
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'overview'] });
   // What is shared too, as ending a friendship removes its exceptions.
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'sharing'] });
+  // A friend gained or lost changes the feed and the card on Today.
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed'] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['friends', 'feed-summary'] });
 });
 
 it('blocks a user by their id', async () => {
