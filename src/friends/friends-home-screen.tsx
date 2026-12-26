@@ -19,11 +19,11 @@ import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
 import { AcceptedSheet } from './accepted-sheet';
-import { Requests } from './add-friend-screen';
 import { FeedCard } from './feed-card';
 import { useFeedSummary, useFriendsFeed, useMarkFeedSeen, useSetHighFive } from './feed';
 import { friendName, type FriendCard } from './friends';
 import { GuestFriends } from './guest-friends';
+import { Requests } from './requests';
 
 type FriendsHomeScreenProps = {
   onBack: () => void;

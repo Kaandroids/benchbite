@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { toIsoDate } from '@/i18n/dates';
 import { supabase } from '@/lib/supabase';
+import type { Meal } from '@/nutrition/meals';
 
 import type { ShareScope } from './sharing';
 
@@ -23,7 +24,7 @@ export type FriendProfile = {
   /** Today's meals and water, while meals are shared; calories only with meal_nutrition. */
   today: {
     meals: {
-      meal: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+      meal: Meal;
       entries: number;
       kcal: number | null;
     }[];

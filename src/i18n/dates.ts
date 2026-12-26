@@ -209,6 +209,20 @@ export function useShortDateFormat(today: Date) {
     (date.getFullYear() === today.getFullYear() ? thisYear : otherYear).format(date);
 }
 
+/**
+ * A moment as its time of day when it is today, else as its day, with the time after it when
+ * `withTime`, such as "18:30" or "Oct 23 18:30".
+ */
+export function useMomentFormat({ withTime }: { withTime: boolean }) {
+  const today = new Date();
+  const clock = useClockFormat();
+  const day = useShortDateFormat(today);
+  return (moment: Date) => {
+    if (sameDay(moment, today)) return clock(moment);
+    return withTime ? `${day(moment)} ${clock(moment)}` : day(moment);
+  };
+}
+
 /** A length of time in minutes, such as "52 min" or "2 h 41 min". */
 export function useDurationFormat() {
   const { t } = useTranslation();
