@@ -29,6 +29,7 @@ import { useTheme } from '@/theme';
 import { FriendMenu } from './friend-menu';
 import { useFriendProfile, type FriendProfile } from './friend-profile';
 import { friendName, useFriendAction, type FriendEnded } from './friends';
+import { ReportProfileSheet } from './report-profile-sheet';
 import { SCOPES } from './sharing';
 
 type FriendProfileScreenProps = {
@@ -56,6 +57,7 @@ export function FriendProfileScreen({
   const remove = useFriendAction('remove');
   const block = useFriendAction('block');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const photoUrl = useProfilePhotoUrl(query.data?.profile.photoPath ?? null);
 
@@ -154,7 +156,22 @@ export function FriendProfileScreen({
               onError: failed,
             })
           }
+          onReport={() => setReporting(true)}
           onClose={() => setMenuOpen(false)}
+        />
+      ) : null}
+      {reporting ? (
+        <ReportProfileSheet
+          userId={friendId}
+          onSent={(blocked) => {
+            setReporting(false);
+            if (blocked) {
+              onEnded('reportedBlocked');
+            } else {
+              setToast(t('friends.report.sent'));
+            }
+          }}
+          onClose={() => setReporting(false)}
         />
       ) : null}
       {toast ? <Toast message={toast} onHide={() => setToast(null)} /> : null}

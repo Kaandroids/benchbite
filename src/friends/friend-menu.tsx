@@ -12,11 +12,20 @@ type FriendMenuProps = {
   onSharing: () => void;
   onRemove: () => void;
   onBlock: () => void;
+  /** Opens the report sheet. */
+  onReport: () => void;
   onClose: () => void;
 };
 
-/** What can be done with a friend: remove them or block them (screen 12; reporting is #970). */
-export function FriendMenu({ name, onSharing, onRemove, onBlock, onClose }: FriendMenuProps) {
+/** What can be done with a friend: remove, block or report them (screen 12). */
+export function FriendMenu({
+  name,
+  onSharing,
+  onRemove,
+  onBlock,
+  onReport,
+  onClose,
+}: FriendMenuProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const then = (action: () => void) => () => {
@@ -30,6 +39,11 @@ export function FriendMenu({ name, onSharing, onRemove, onBlock, onClose }: Frie
         <Button label={t('friends.menu.sharing')} onPress={closeThen(onClose, onSharing)} />
         <Button label={t('friends.menu.remove')} variant="secondary" onPress={then(onRemove)} />
         <Button label={t('friends.menu.block')} variant="danger" onPress={then(onBlock)} />
+        <Button
+          label={t('friends.menu.report')}
+          variant="secondary"
+          onPress={closeThen(onClose, onReport)}
+        />
         <Text variant="caption" color="textMuted">
           {t('friends.menu.notTold')}
         </Text>

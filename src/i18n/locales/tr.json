@@ -3303,14 +3303,16 @@
       "removed": "Arkadaşlardan çıkarıldı",
       "blockedDone": "Engellendi",
       "privacy": "Gizlilik",
-      "openProfile": "Profilini açar"
+      "openProfile": "Profilini açar",
+      "reportedBlocked": "Şikâyet edildi ve engellendi. Teşekkürler, inceleyeceğiz."
     },
     "menu": {
       "remove": "Arkadaşlardan çıkar",
       "block": "Engelle",
       "notTold": "Bunların hiçbiri karşı tarafa bildirilmez.",
       "cancel": "Vazgeç",
-      "sharing": "Bu arkadaşın gördükleri"
+      "sharing": "Bu arkadaşın gördükleri",
+      "report": "Profili şikâyet et"
     },
     "guest": {
       "title": "Birbirinizi motive edin",
@@ -3402,7 +3404,7 @@
       "done": "Tamam"
     },
     "profile": {
-      "more": "Daha fazla: bu arkadaşın gördükleri, çıkar, engelle",
+      "more": "Daha fazla: bu arkadaşın gördükleri, çıkar, engelle, şikâyet et",
       "streak": "Seri: {{count}} gün",
       "sharesWithYou": "Seninle paylaştıkları",
       "sharesNothing": "Henüz seninle bir şey paylaşmıyor.",
@@ -3457,6 +3459,21 @@
       "newEntries": "Arkadaşlardan yeni: {{count}}",
       "friends": "Arkadaş: {{count}}",
       "nothingNew": "Son baktığından beri yeni bir şey yok"
+    },
+    "report": {
+      "title": "Profili şikâyet et",
+      "question": "Sorun ne?",
+      "reasons": {
+        "photo": "Rahatsız edici fotoğraf",
+        "text": "Rahatsız edici ad ya da yazı",
+        "impersonation": "Başka biri gibi davranıyor",
+        "spam": "Spam ya da reklam",
+        "other": "Başka bir şey"
+      },
+      "block": "Bu kişiyi de engelle",
+      "send": "Şikâyeti gönder",
+      "sent": "Teşekkürler, inceleyeceğiz.",
+      "failed": "Şikâyet gönderilemedi. Tekrar dene."
     }
   }
 }

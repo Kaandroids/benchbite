@@ -14,7 +14,7 @@ import { SHARING_KEY } from './sharing';
 export const CODE_KEY = ['friends', 'code'];
 const OVERVIEW_KEY = ['friends', 'overview'];
 /** What a friend gained or lost changes: the lists, what is shared, the feed and Today's card. */
-const FRIENDS_CHANGED_KEYS = [OVERVIEW_KEY, SHARING_KEY, FEED_KEY, SUMMARY_KEY];
+export const FRIENDS_CHANGED_KEYS = [OVERVIEW_KEY, SHARING_KEY, FEED_KEY, SUMMARY_KEY];
 
 /** A user as the friends' lists show them. */
 export type FriendCard = {
@@ -27,7 +27,7 @@ export type FriendCard = {
 };
 
 /** How a friendship ended from a friend's profile, for the list to say so. */
-export type FriendEnded = 'removed' | 'blocked';
+export type FriendEnded = 'removed' | 'blocked' | 'reportedBlocked';
 
 /** A blocked user, by the name they had when blocked. */
 export type BlockedCard = { userId: string; name: string | null; since: string };

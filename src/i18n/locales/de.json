@@ -3303,14 +3303,16 @@
       "removed": "Aus Freunden entfernt",
       "blockedDone": "Blockiert",
       "privacy": "Datenschutz",
-      "openProfile": "Öffnet das Profil"
+      "openProfile": "Öffnet das Profil",
+      "reportedBlocked": "Gemeldet und blockiert. Danke, wir sehen es uns an."
     },
     "menu": {
       "remove": "Aus Freunden entfernen",
       "block": "Blockieren",
       "notTold": "Davon erfährt die Person nichts.",
       "cancel": "Abbrechen",
-      "sharing": "Was dieser Freund sieht"
+      "sharing": "Was dieser Freund sieht",
+      "report": "Profil melden"
     },
     "guest": {
       "title": "Motiviert euch gegenseitig",
@@ -3402,7 +3404,7 @@
       "done": "Fertig"
     },
     "profile": {
-      "more": "Mehr: was dieser Freund sieht, entfernen, blockieren",
+      "more": "Mehr: was dieser Freund sieht, entfernen, blockieren, melden",
       "streak": "Serie: {{count}} Tage",
       "sharesWithYou": "Teilt mit dir",
       "sharesNothing": "Teilt noch nichts mit dir.",
@@ -3457,6 +3459,21 @@
       "newEntries": "Neu von Freunden: {{count}}",
       "friends": "Freunde: {{count}}",
       "nothingNew": "Nichts Neues seit deinem letzten Blick"
+    },
+    "report": {
+      "title": "Profil melden",
+      "question": "Was stimmt damit nicht?",
+      "reasons": {
+        "photo": "Anstößiges Foto",
+        "text": "Anstößiger Name oder Text",
+        "impersonation": "Gibt sich als jemand anderes aus",
+        "spam": "Spam oder Werbung",
+        "other": "Etwas anderes"
+      },
+      "block": "Diese Person auch blockieren",
+      "send": "Meldung senden",
+      "sent": "Danke, wir sehen es uns an.",
+      "failed": "Die Meldung konnte nicht gesendet werden. Versuch es noch einmal."
     }
   }
 }
