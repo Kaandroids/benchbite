@@ -2018,6 +2018,74 @@ export type Database = {
         };
         Relationships: [];
       };
+      profile_removals: {
+        Row: {
+          created_at: string;
+          id: number;
+          note: string | null;
+          parts: string[];
+          photo_path: string | null;
+          reason: Database['public']['Enums']['profile_report_reason'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          note?: string | null;
+          parts: string[];
+          photo_path?: string | null;
+          reason: Database['public']['Enums']['profile_report_reason'];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          note?: string | null;
+          parts?: string[];
+          photo_path?: string | null;
+          reason?: Database['public']['Enums']['profile_report_reason'];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      profile_reports: {
+        Row: {
+          about: string | null;
+          created_at: string;
+          id: number;
+          name: string | null;
+          photo_path: string | null;
+          reason: Database['public']['Enums']['profile_report_reason'];
+          reported_id: string;
+          user_id: string | null;
+          username: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          about?: string | null;
+          created_at?: string;
+          id?: never;
+          name?: string | null;
+          photo_path?: string | null;
+          reason: Database['public']['Enums']['profile_report_reason'];
+          reported_id: string;
+          user_id?: string | null;
+          username?: string | null;
+        };
+        Update: {
+          about?: string | null;
+          created_at?: string;
+          id?: never;
+          name?: string | null;
+          photo_path?: string | null;
+          reason?: Database['public']['Enums']['profile_report_reason'];
+          reported_id?: string;
+          user_id?: string | null;
+          username?: string | null;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           activity_level: Database['public']['Enums']['activity_level'];
@@ -4157,6 +4225,16 @@ export type Database = {
       remove_old_contact_message_sends: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_data_exports: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_old_friend_limit_rows: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_old_profile_reports: { Args: Record<PropertyKey, never>; Returns: undefined };
+      remove_profile_content: {
+        Args: {
+          note?: string;
+          parts: string[];
+          reason: Database['public']['Enums']['profile_report_reason'];
+          target: string;
+        };
+        Returns: number;
+      };
       remove_unconfirmed_users: { Args: Record<PropertyKey, never>; Returns: undefined };
       rename_workout_alternative: {
         Args: { alternative_id: number; name: string };
@@ -4168,6 +4246,14 @@ export type Database = {
         Returns: undefined;
       };
       replace_friend_code: { Args: { caller_id: string }; Returns: string };
+      report_profile: {
+        Args: {
+          also_block?: boolean;
+          reason: Database['public']['Enums']['profile_report_reason'];
+          reported: string;
+        };
+        Returns: boolean;
+      };
       request_coach_media_expiry: { Args: Record<PropertyKey, never>; Returns: number };
       request_coach_media_purge: { Args: Record<PropertyKey, never>; Returns: number };
       request_data_exports_purge: { Args: Record<PropertyKey, never>; Returns: number };
@@ -4690,6 +4776,7 @@ export type Database = {
         | 'serving'
         | 'can'
         | 'bottle';
+      profile_report_reason: 'photo' | 'text' | 'impersonation' | 'spam' | 'other';
       sex: 'female' | 'male' | 'unspecified';
       share_scope: 'workouts' | 'records' | 'body' | 'meals' | 'meal_nutrition' | 'targets';
       streak_state: 'done' | 'frozen' | 'missed' | 'open';
@@ -5023,6 +5110,7 @@ export const Constants = {
         'can',
         'bottle',
       ],
+      profile_report_reason: ['photo', 'text', 'impersonation', 'spam', 'other'],
       sex: ['female', 'male', 'unspecified'],
       share_scope: ['workouts', 'records', 'body', 'meals', 'meal_nutrition', 'targets'],
       streak_state: ['done', 'frozen', 'missed', 'open'],
