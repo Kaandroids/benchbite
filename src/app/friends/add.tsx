@@ -16,7 +16,7 @@ export default function AddFriendRoute() {
       onBack={() => router.back()}
       onOpenProfile={() => router.push('/profile')}
       onCreateAccount={() => router.push('/account/create')}
-      onOpenFriends={() => router.push('/friends')}
+      onOpenFriends={() => router.push('/friends/list')}
       onOpenSharing={(friendId) => router.push(`/friends/sharing/${friendId}`)}
     />
   );

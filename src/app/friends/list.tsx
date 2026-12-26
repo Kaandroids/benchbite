@@ -7,7 +7,7 @@ import { FriendsListScreen } from '@/friends/friends-list-screen';
 // In place of the screen when it fails as it draws, with the way to Today (ADR 0150).
 export const ErrorBoundary = SectionErrorBoundary;
 
-export default function FriendsRoute() {
+export default function FriendsListRoute() {
   const { done } = useLocalSearchParams<{ done?: FriendEnded }>();
   // Friends open only from the developer tools until the first version is whole (#966, #967).
   if (!__DEV__) {

@@ -15,7 +15,7 @@ export default function FriendsPrivacyRoute() {
     <PrivacyScreen
       onBack={() => router.back()}
       onOpenFriend={(friendId) => router.push(`/friends/sharing/${friendId}`)}
-      onOpenBlocked={() => router.push('/friends')}
+      onOpenBlocked={() => router.push('/friends/list')}
     />
   );
 }

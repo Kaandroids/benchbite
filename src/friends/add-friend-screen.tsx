@@ -236,8 +236,8 @@ function AddByCode({ onDone }: { onDone: (message: string) => void }) {
   );
 }
 
-/** The requests sent to the user, to accept or decline, and the way to those the user sent. */
-function Requests({
+/** The requests sent to the user, to accept or decline, and the way to those the user sent; on Add friends and the Friends screen. */
+export function Requests({
   onDone,
   onAccepted,
   onOpenFriends,
