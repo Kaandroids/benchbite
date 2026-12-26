@@ -3300,10 +3300,10 @@
       "blocked": "Blockiert · {{count}}",
       "cancel": "Zurückziehen",
       "unblock": "Freigeben",
-      "openMenu": "Öffnet, was du tun kannst",
       "removed": "Aus Freunden entfernt",
       "blockedDone": "Blockiert",
-      "privacy": "Datenschutz"
+      "privacy": "Datenschutz",
+      "openProfile": "Öffnet das Profil"
     },
     "menu": {
       "remove": "Aus Freunden entfernen",
@@ -3400,6 +3400,20 @@
       "off": "Aus",
       "change": "Ändern",
       "done": "Fertig"
+    },
+    "profile": {
+      "more": "Mehr: was dieser Freund sieht, entfernen, blockieren",
+      "streak": "Serie: {{count}} Tage",
+      "sharesWithYou": "Teilt mit dir",
+      "sharesNothing": "Teilt noch nichts mit dir.",
+      "thisWeek": "Diese Woche",
+      "workouts": "Trainings: {{count}} · {{minutes}} Min.",
+      "today": "Mahlzeiten und Wasser heute",
+      "noMeals": "Heute noch keine Mahlzeiten eingetragen.",
+      "entries": "Lebensmittel: {{count}}",
+      "kcal": "{{kcal}} kcal",
+      "water": "Wasser: {{ml}} ml",
+      "targets": "{{kcal}} kcal · Protein {{protein}} g · Kohlenhydrate {{carbs}} g · Fett {{fat}} g"
     }
   }
 }

@@ -3300,10 +3300,10 @@
       "blocked": "Engellenen · {{count}}",
       "cancel": "Geri çek",
       "unblock": "Engeli kaldır",
-      "openMenu": "Yapabileceklerini açar",
       "removed": "Arkadaşlardan çıkarıldı",
       "blockedDone": "Engellendi",
-      "privacy": "Gizlilik"
+      "privacy": "Gizlilik",
+      "openProfile": "Profilini açar"
     },
     "menu": {
       "remove": "Arkadaşlardan çıkar",
@@ -3400,6 +3400,20 @@
       "off": "Kapalı",
       "change": "Değiştir",
       "done": "Tamam"
+    },
+    "profile": {
+      "more": "Daha fazla: bu arkadaşın gördükleri, çıkar, engelle",
+      "streak": "Seri: {{count}} gün",
+      "sharesWithYou": "Seninle paylaştıkları",
+      "sharesNothing": "Henüz seninle bir şey paylaşmıyor.",
+      "thisWeek": "Bu hafta",
+      "workouts": "Antrenman: {{count}} · {{minutes}} dk",
+      "today": "Bugünkü öğünler ve su",
+      "noMeals": "Bugün henüz öğün kaydedilmedi.",
+      "entries": "Yiyecek: {{count}}",
+      "kcal": "{{kcal}} kcal",
+      "water": "Su: {{ml}} ml",
+      "targets": "{{kcal}} kcal · protein {{protein}} g · karbonhidrat {{carbs}} g · yağ {{fat}} g"
     }
   }
 }

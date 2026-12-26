@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -14,9 +14,8 @@ import { TopBarButton } from '@/components/ui/top-bar-button';
 import { useIsAccount } from '@/providers/session-provider';
 import { useTheme } from '@/theme';
 
-import { FriendMenu } from './friend-menu';
 import { FriendRow } from './friend-row';
-import { friendName, useFriendAction, useFriendsOverview, type FriendCard } from './friends';
+import { useFriendAction, useFriendsOverview, type FriendEnded } from './friends';
 import { GuestFriends } from './guest-friends';
 
 type FriendsListScreenProps = {
@@ -25,8 +24,12 @@ type FriendsListScreenProps = {
   onCreateAccount: () => void;
   /** Opens Privacy for friends. */
   onOpenPrivacy: () => void;
-  /** Opens what one friend sees. */
-  onOpenSharing: (friendId: string) => void;
+  /** Opens a friend's profile. */
+  onOpenProfile: (friendId: string) => void;
+  /** What a friend's profile just did before it came back here, to say so. */
+  done?: FriendEnded;
+  /** Called once `done` was said, for it to be cleared and said again next time. */
+  onDoneShown: () => void;
 };
 
 /** The user's friends, the requests they sent and the users they blocked (#821, screen 9). */
@@ -35,18 +38,29 @@ export function FriendsListScreen({
   onAdd,
   onCreateAccount,
   onOpenPrivacy,
-  onOpenSharing,
+  onOpenProfile,
+  done,
+  onDoneShown,
 }: FriendsListScreenProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const isAccount = useIsAccount();
   const overview = useFriendsOverview();
   const cancel = useFriendAction('cancel');
-  const remove = useFriendAction('remove');
-  const block = useFriendAction('block');
   const unblock = useFriendAction('unblock');
-  const [menu, setMenu] = useState<FriendCard | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // The list stays open under a profile, which comes back here only with new params: each `done`
+  // is said once, as it arrives, then cleared so that the same one can be said again.
+  const [said, setSaid] = useState<FriendEnded | undefined>();
+  if (done !== said) {
+    setSaid(done);
+    if (done) {
+      setToast(t(done === 'removed' ? 'friends.list.removed' : 'friends.list.blockedDone'));
+    }
+  }
+  useEffect(() => {
+    if (done) onDoneShown();
+  }, [done, onDoneShown]);
   const title = t('friends.list.title');
   const failed = () => setToast(t('common.saveFailed'));
 
@@ -93,8 +107,8 @@ export function FriendsListScreen({
                       name={card.name}
                       username={card.username}
                       photoPath={card.photoPath}
-                      hint={t('friends.list.openMenu')}
-                      onPress={() => setMenu(card)}
+                      hint={t('friends.list.openProfile')}
+                      onPress={() => onOpenProfile(card.userId)}
                     />
                   ))}
                 </View>
@@ -147,25 +161,6 @@ export function FriendsListScreen({
           ) : null}
         </View>
       </Screen>
-      {menu ? (
-        <FriendMenu
-          name={friendName(menu)}
-          onSharing={() => onOpenSharing(menu.userId)}
-          onRemove={() =>
-            remove.mutate(menu.userId, {
-              onSuccess: () => setToast(t('friends.list.removed')),
-              onError: failed,
-            })
-          }
-          onBlock={() =>
-            block.mutate(menu.userId, {
-              onSuccess: () => setToast(t('friends.list.blockedDone')),
-              onError: failed,
-            })
-          }
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
       {toast ? <Toast message={toast} onHide={() => setToast(null)} /> : null}
     </>
   );

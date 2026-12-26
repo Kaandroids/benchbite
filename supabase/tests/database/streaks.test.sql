@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(44);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -219,6 +219,12 @@ select results_eq(
   $$ select count, counted_today, freezes, missed, saved_count from public.streak(current_date) $$,
   $$ values (2, false, 3, array[current_date - 3], 6) $$,
   'A missed day breaks the streak, and the break lists it with the streak it would save'
+);
+-- The count is kept with its day, for friends to be shown it (#966).
+select results_eq(
+  $$ select count, count_on from public.user_streaks where user_id = (select auth.uid()) $$,
+  $$ values (2, current_date) $$,
+  'streak() keeps the count it worked out, with the day'
 );
 
 reset role;

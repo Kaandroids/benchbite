@@ -1,5 +1,5 @@
 import { useIsAccount } from '@/providers/session-provider';
-import { fireEvent, render, screen, waitFor } from '@/test/render';
+import { fireEvent, render, screen } from '@/test/render';
 
 import { useFriendAction, useFriendsOverview } from './friends';
 import { FriendsListScreen } from './friends-list-screen';
@@ -19,7 +19,8 @@ const props = {
   onAdd: jest.fn(),
   onCreateAccount: jest.fn(),
   onOpenPrivacy: jest.fn(),
-  onOpenSharing: jest.fn(),
+  onOpenProfile: jest.fn(),
+  onDoneShown: jest.fn(),
 };
 const card = (userId: string, name: string, username: string) => ({
   userId,
@@ -55,30 +56,23 @@ it('lists friends, requests sent and blocked users', async () => {
   expect(actions.unblock).toHaveBeenCalledWith('d', expect.anything());
 });
 
-it('removes or blocks a friend from their menu', async () => {
-  await render(<FriendsListScreen {...props} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Ben, @ben' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Block' }));
-  expect(actions.block).toHaveBeenCalledWith('b', expect.anything());
-});
-
-it('says when blocking failed', async () => {
-  await render(<FriendsListScreen {...props} />);
-  actions.block?.mockImplementation((_id: string, options?: { onError?: () => void }) =>
-    options?.onError?.(),
-  );
-  await fireEvent.press(screen.getByRole('button', { name: 'Ben, @ben' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Block' }));
-  expect(screen.getByText('That couldn’t be saved. Try again.')).toBeTruthy();
-});
-
-it('opens Privacy and what a friend sees', async () => {
+it('opens Privacy and a friend’s profile', async () => {
   await render(<FriendsListScreen {...props} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Privacy' }));
   expect(props.onOpenPrivacy).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Ben, @ben' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'What this friend sees' }));
-  await waitFor(() => expect(props.onOpenSharing).toHaveBeenCalledWith('b'));
+  expect(props.onOpenProfile).toHaveBeenCalledWith('b');
+});
+
+it.each([
+  ['removed', 'Removed from friends'],
+  ['blocked', 'Blocked'],
+] as const)('says so when a profile comes back %s', async (done, message) => {
+  const { rerender } = await render(<FriendsListScreen {...props} />);
+  expect(screen.queryByText(message)).toBeNull();
+  await rerender(<FriendsListScreen {...props} done={done} />);
+  expect(screen.getByText(message)).toBeTruthy();
+  expect(props.onDoneShown).toHaveBeenCalledTimes(1);
 });
 
 it('adds a friend from the top bar', async () => {
