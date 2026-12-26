@@ -3484,6 +3484,10 @@ export type Database = {
         }[];
       };
       export_user_data: { Args: { user_id: string }; Returns: Json };
+      feed_entry: {
+        Args: { at: string; details: Json; entry_key: string; owner: string };
+        Returns: Json;
+      };
       feed_summary: { Args: { today: string }; Returns: Json };
       first_day_of_break: { Args: { today: string }; Returns: string };
       fitted_food_values: {
@@ -3537,7 +3541,10 @@ export type Database = {
       friends_caller: { Args: Record<PropertyKey, never>; Returns: string };
       friends_consent_given_at: { Args: { person: string }; Returns: string };
       friends_consent_version: { Args: Record<PropertyKey, never>; Returns: string };
-      friends_feed: { Args: { before?: string; page_size?: number }; Returns: Json };
+      friends_feed: {
+        Args: { before_at?: string; before_key?: string; page_size?: number };
+        Returns: Json;
+      };
       friends_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       give_friends_consent: { Args: Record<PropertyKey, never>; Returns: undefined };
       give_health_app_consent: {
